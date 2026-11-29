@@ -189,25 +189,11 @@ export const checkLabel = style({
   '@media': { [media.desktop]: { flex: '0 1 auto' } },
 });
 
-/** 체크 원 — DS `Box`(Checkbox round) 모양만(행이 링크라 입력이 아니다). 빈 칸 테두리 `surface/default-border` · 찬 칸 검정 + ✓ */
-export const checkMark = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 20,
-  height: 20,
-  boxSizing: 'border-box',
-  borderRadius: vars.radius.full,
-  border: `1.25px solid ${vars.color.surface.defaultBorder}`,
-  color: vars.color.text.inverse,
-  selectors: {
-    '&[data-done="true"]': {
-      background: vars.color.text.primaryLabel,
-      borderColor: vars.color.text.primaryLabel,
-    },
-  },
-});
+/**
+ * 체크 표시 — DS `Box` `type=no fill`(`CheckboxMark shape="none"`, Design Sync #401 — 2026-11-29 모바일 `727:23088` · `745:32167` ·
+ * PC `1929:*` 모두 DS `필수 체크리스트`가 바뀜). 꺼짐 회색 ✓ · 켜짐 검정 ✓. 행 안 자리만 정한다
+ */
+export const checkMark = style({ flexShrink: 0 });
 
 /**
  * 유의사항 — 아이콘 16(칸 20) + 간격 12. 모바일: 위 24(묶음 사이 12 + 위 12) · 좌우 32 · 아래 24(GUI `669:2787` · `727:23088` `AL`),

@@ -15,6 +15,7 @@ import { eventChipOf } from '@/features/hosting/shared/model/home-cards';
 import { EventPanelLayout } from '@/features/hosting/shared/ui/EventScopeFrame';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { Button } from '@/ui/components/Button/Button';
+import { CheckboxMark } from '@/ui/components/Checkbox/Checkbox';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { EntranceCard } from '@/ui/components/EntranceCard/EntranceCard';
@@ -222,9 +223,8 @@ function ChecklistSection({ d }: { d: Dashboard }) {
               {d.checklistItems.map((item) => (
                 <li key={item.key} data-testid={`checklist-${item.key}`} data-done={item.done}>
                   <Link href={item.href} className={s.checkRow}>
-                    <span className={s.checkMark} data-done={item.done} aria-hidden>
-                      {item.done && <Icon name="check" size={12} />}
-                    </span>
+                    {/* DS `Box` `type=no fill`(Design Sync #400 · #401 — 바운딩이 있으면 눌러야 할 것 같아 ✓만) */}
+                    <CheckboxMark checked={item.done} shape="none" className={s.checkMark} />
                     <span className={s.checkLabel}>
                       <Txt typography="labelMd">{item.label}</Txt>
                       <VisuallyHidden>{item.done ? ' — 완료' : ' — 미완료'}</VisuallyHidden>

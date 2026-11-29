@@ -135,3 +135,6 @@ export const desktopOnly = style({
 });
 
 export const note = style({ margin: 0 });
+
+/** [+ 문의처 추가] 아이콘 — DS Button small 아이콘 자리 16(`748:33414`). 코드 아이콘은 24 그림이라 줄여 그린다 */
+export const addIcon = style({ width: 16, height: 16 });

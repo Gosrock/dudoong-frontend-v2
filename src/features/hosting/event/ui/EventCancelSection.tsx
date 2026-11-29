@@ -156,7 +156,8 @@ export function EventCancelSection({
       <span className={s.sectionIcon} aria-hidden>
         <Icon name="circle-request" />
       </span>
-      <Flex direction="column" gap={2} style={{ minWidth: 0 }}>
+      {/* 제목 ↔ 설명 4(`space/1`, Design Sync #404 — 2026-11-29). 버튼 줄은 위 8을 더한다 */}
+      <Flex direction="column" gap={1} style={{ minWidth: 0 }}>
         <Txt as="h2" typography="labelMdEmphasized">
           <span id="event-cancel-title">공연 취소</span>
         </Txt>

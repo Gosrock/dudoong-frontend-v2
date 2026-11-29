@@ -73,11 +73,14 @@ export function FieldError({ children }: { children: ReactNode }) {
  * 하단 고정 바 [미리보기][저장하기] — 모바일 `748:33553`(primary 2 Large 121 + Primary Large, 좌우 24 · 위아래 36),
  * PC `748:34686`(오른쪽 정렬 primary 2 medium + Primary medium 229, 위 테두리 `surface/default-border`).
  * 미리보기는 저장할 수 있을 때만 연다(plan P11 V — 코멘트 Nemin 09-20).
+ * 기본 정보는 [미리보기]가 Secondary(Design Sync #398 · #399 — 2026-11-29, 모바일 Large · PC medium) — `previewVariant`.
+ * 상세 정보는 아직 primary 2(`767:39585` · `767:39645`)라 기본값 그대로.
  * `onPreview`를 주지 않으면 [저장]만 그린다(호스트 설정 P10b — 와이어 `503:32374`).
  */
 export function EditorBottomBar({
   canPreview = false,
   onPreview,
+  previewVariant = 'tonal',
   canSave,
   saving,
   formId,
@@ -87,6 +90,8 @@ export function EditorBottomBar({
   canPreview?: boolean;
   /** 없으면 [미리보기]를 그리지 않는다 */
   onPreview?: () => void;
+  /** [미리보기] 색 — 기본 primary 2(`tonal`), 기본 정보는 Secondary */
+  previewVariant?: 'tonal' | 'secondary';
   canSave: boolean;
   saving: boolean;
   /** 저장 버튼이 제출할 폼 */
@@ -101,7 +106,7 @@ export function EditorBottomBar({
       <div className={s.bottomInner}>
         {onPreview && (
           <Button
-            variant="tonal"
+            variant={previewVariant}
             className={s.previewButton}
             icon={<Icon name="preview" />}
             disabled={!canPreview}

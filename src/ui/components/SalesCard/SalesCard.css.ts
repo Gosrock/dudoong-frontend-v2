@@ -5,7 +5,8 @@ import { sprinkles } from '../../theme/sprinkles.css';
 import { vars } from '../../theme/tokens.css';
 
 /**
- * GUI `티켓 판매 정보_v2`(`1905:3535`, Design Sync #335 — 2026-11-21). 배경 #F7F7F6 · 모서리 20 · 패딩 16 · 24 · 간격 16.
+ * GUI `티켓 판매 정보_v2`(`1905:3535`, Design Sync #335 — 2026-11-21). 배경 #F7F7F6 · 모서리 20 · 패딩 위 24 · 좌우 24 · 아래 16
+ * (#402 2026-11-29 — 옛 위아래 16, 세 변형 모두 `Space/5` · `Space/4`) · 간격 16.
  * 제목 `Heading/md2 - emphasized` → 본문(가로: 도넛 120 + 간격 24 + 범례 / 세로: 도넛 가운데 → 간격 16 → 범례 전체 폭)
  * → 위 선 #DDDCDA · 위 12 · 오른쪽 정렬 "총액 n"(`Body/md` + `Heading/md - emphasized`, 간격 8).
  * 범례 줄: 점 10 + 간격 8 + 이름(`Label/sm` 회색, 남는 폭 · 1줄 말줄임) + 간격 8 + "N장"(`Label/sm`), 줄 간격 8.
@@ -28,7 +29,7 @@ export const card = style([
     flexDirection: 'column',
     gap: vars.space[4],
     minWidth: 0,
-    padding: `${vars.space[4]} ${vars.space[5]}`,
+    padding: `${vars.space[5]} ${vars.space[5]} ${vars.space[4]}`,
     boxSizing: 'border-box',
     borderRadius: vars.radius[6],
     background: vars.color.surface.container,

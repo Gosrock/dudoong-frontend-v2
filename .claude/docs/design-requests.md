@@ -114,6 +114,7 @@ axe(WCAG 2.1 AA 1.4.3 — 작은 글자 4.5:1, 큰 글자 3:1)가 주요 화면 
 | Q60 | Chip cyan weak(teal 400 / 50) | `#37c6cd` → `#e4fbfc` | 1.93 | 주문 승인 대기 · 티켓탭 | 글자 teal 700 이상(teal 600은 4.18) |
 | Q61 | 호스팅 사이드바 어두운 공연 카드의 호스트 · D-day(`text/secondary`, GUI 사이드바) | `#5f5e5a` → `#222221` | 2.45 | 공연 안 모든 호스팅 화면(PC) | 어두운 면용 보조 글자 — neutral 400(4.79) |
 | Q200 | 티켓탭 공지 바 [티켓보기 →](coral-red 400 — `brand/accent`) — 바가 Figma대로 #202020 직접 값이 된 뒤(M-3 #170, 분류표 U14). GUI `939:29784` 외 공지 바 11곳(Ready `908:3276`). Figma 코멘트 `939:29788`(2026-11-08) | `#e84230` → `#202020` | 4.08 | 티켓탭 | 링크 글자 coral-red 300(`#f05a55`, 4.89) 이상 |
+| Q270 | DS Button primary 2 small(`brand/on Primary container` Violet 400 / `brand/Primary container` Violet 100, 12px `Label/sm`) — 기본 정보 [+ 문의처 추가](GUI `748:33414` 외 Ready 8장, Design Sync #398 · #399 2026-11-29). Figma 코멘트 `2026789408`(`748:33414`, 2026-11-29) | `#633ee7` → `#d5c9ff` | 4.03 | 공연 기본 정보 | 글자 Violet 500(`#4b36c4`, 5.19). **답이 없으면 지금 그대로(DS 색)** |
 
 ### 스테이징 QA 제안 #93(2026-11-01)
 

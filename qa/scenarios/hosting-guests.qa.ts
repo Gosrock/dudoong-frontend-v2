@@ -76,6 +76,11 @@ scenario(
       await expect(sales.getByRole('list', { name: '티켓별 판매' })).toContainText(/\d+장/);
       await expect(sales).toContainText('총액');
       await expect(page.getByTestId('entrance')).toContainText('1/3');
+      // 패딩 — 판매 위 24 · 아래 16(#402), 입장 위 24 · 아래 8(#403)
+      await expect(sales).toHaveCSS('padding-top', '24px');
+      await expect(sales).toHaveCSS('padding-bottom', '16px');
+      await expect(page.getByTestId('entrance')).toHaveCSS('padding-top', '24px');
+      await expect(page.getByTestId('entrance')).toHaveCSS('padding-bottom', '8px');
       await expect(page.getByRole('link', { name: 'QR 체크인 열기' })).toHaveAttribute(
         'href',
         '/hosting/events/101/qr',
