@@ -11,10 +11,10 @@ const here = (page: Page) => decodeURIComponent(new URL(page.url()).search);
 const tagPanel = (page: Page) => page.getByRole('dialog', { name: '태그 고르기' });
 const chip = (page: Page, name: string) =>
   tagPanel(page).getByRole('button', { name, exact: true });
-/** [태그 ▾]를 눌러 태그 패널을 연다(이미 열려 있으면 그대로) */
+/** [태그 ▾]를 눌러 태그 패널을 연다(이미 열려 있으면 그대로). 이름이 "태그"로 시작하는 [태그 선택 초기화](#395 · #396)와 가른다 */
 async function openTags(page: Page) {
   if (!(await tagPanel(page).isVisible()))
-    await page.getByRole('button', { name: /^태그/ }).click();
+    await page.getByRole('button', { name: /^태그(\s*,|$)/ }).click();
   await expect(tagPanel(page)).toBeVisible();
 }
 

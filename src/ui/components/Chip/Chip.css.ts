@@ -1,3 +1,4 @@
+import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { vars } from '../../theme/tokens.css';
@@ -61,3 +62,19 @@ export const chip = recipe({
   ),
   defaultVariants: { size: 'sm', shape: 'square', color: 'grey', theme: 'weak' },
 });
+
+/**
+ * ✕가 붙은 칩(`RemovableChip`, GUI `2168:5599` — `tag_v2` small을 떼어 `ic_close` 12를 붙임).
+ * FIGMA-CUSTOM: 고른 태그 칩(gui 2168:5599 "tag_v2 / 정기공연") DS tag_v2 + ✕ — 왼쪽 8 · 오른쪽 4 · 간격 1. DS에 ✕ 변형이 없어 더함(2단계에서 디자인 시스템 Figma로). Figma 코멘트 2026-11-29
+ */
+export const removable = style({
+  gap: 1,
+  paddingRight: vars.space[1],
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  selectors: {
+    '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
+  },
+});
+
+export const removeIcon = style({ display: 'inline-flex', flexShrink: 0 });

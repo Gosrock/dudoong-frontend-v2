@@ -21,11 +21,27 @@ export const group = style({
   minWidth: 0,
 });
 
-export const groupHead = style({
+/** 고른 태그 줄(GUI `2168:5701` — 칩 묶음 + [초기화], 간격 8) */
+export const selectedRow = style({
   display: 'flex',
-  alignItems: 'center',
+  alignItems: 'flex-start',
   justifyContent: 'space-between',
+  gap: vars.space[2],
 });
+
+/** 칩 묶음(GUI `2168:5702` — 줄바꿈, 간격 8 · 줄 간격 8) */
+export const selectedList = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: vars.space[2],
+  minWidth: 0,
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+});
+
+// FIGMA-CUSTOM: 고른 태그 칩 글자 · ✕ 색(gui 2168:5600 "정기공연" #b8b7b3) DS tag_v2 grey weak(글자 strong-border)를 덮어씀 → 화면대로 text/tertiary. Figma 코멘트 2026-11-29
+export const selectedChip = style({ color: vars.color.text.tertiary });
 
 // FIGMA-CUSTOM: 태그 글자 칸(gui 759:12054 "Frame 1707480345" 4열 격자) 커스텀 → 커스텀 TagPanel.css.ts. DS 후보(design-system §3)
 export const tags = style({
@@ -61,17 +77,22 @@ export const tag = style({
   },
 });
 
-/** "초기화"(GUI `759:12053` 11 Regular tertiary, 밑줄) */
+/** [초기화](GUI `2168:5717` · `2168:5612` — 12 Medium tertiary, 밑줄, 좌우 8). 높이는 칩과 같은 22(Figma 21) */
 export const reset = style({
-  padding: 0,
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  height: 22,
+  padding: `0 ${vars.space[2]}`,
   border: 0,
   background: 'none',
   color: vars.color.text.tertiary,
   textDecoration: 'underline',
   textUnderlineOffset: 2,
+  whiteSpace: 'nowrap',
   cursor: 'pointer',
   selectors: {
-    '&:disabled': { cursor: 'default' },
+    '&:hover': { color: vars.color.text.secondary },
     '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
   },
 });

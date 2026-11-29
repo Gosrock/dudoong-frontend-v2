@@ -6,7 +6,8 @@ import { formatKstDateTime } from '../../src/api/shared/date';
 import { expect, scenario } from '../scenario';
 
 /**
- * 공연 리스트 `/events`(P5a-V) — GUI `759:7895` 예매하기 · `759:11869` 태그선택(모바일 390), PC는 GUI `1979:2257`(1024 · 4열) ·
+ * 공연 리스트 `/events`(P5a-V) — GUI `759:7895` 예매하기 · `2170:3574` 태그선택(#394, 옛 `759:11869`) · `2168:5298` 선택 칩(#395) ·
+ * `2168:5503` 태그선택된 상태(#396)(모바일 390), PC는 GUI `1979:2257`(1024 · 4열) ·
  * `1970:1939`(1440 · 6열, Design Sync #359 · #360 · #368).
  * 근거: plan P5a(V 범위 · 완료 기준 V), gui-screens §0·§1, patterns §12·§13, api-contract GP-2·GE-11.
  * 권한: 공개 화면이라 로그인 여부로 다른 것이 없다(헤더 오른쪽만 셸 몫 — shell 시나리오). 크롤러: `(app)` 화면이라 서버 조회가 없다(e2e `event-list.spec`).
@@ -55,7 +56,7 @@ scenario(
         await expect(
           page.getByRole('searchbox', { name: '공연명, 호스트, 공연장으로 검색' }),
         ).toBeVisible();
-        await expect(page.getByRole('button', { name: /^태그/ })).toBeVisible();
+        await expect(page.getByRole('button', { name: /^태그(\s*,|$)/ })).toBeVisible();
         await expect(page.getByRole('switch', { name: '지난공연보기' })).not.toBeChecked();
         await expect(page.getByText('공연임박순', { exact: true })).toBeVisible();
       },
@@ -101,19 +102,24 @@ scenario(
   {
     kind: '정상',
     summary:
-      '패널은 GE-11 응답 순서대로 분류(공연구분 · 장르 · 장소 · 팀)와 태그를 그린다. 고른 태그는 진한 글자, 칩에는 고른 수 배지. 주소에 바로 반영되고 기록은 쌓이지 않는다.',
-    basis: ['plan P5a', 'GUI 759:11869', 'patterns §13'],
+      '패널은 GE-11 응답 순서대로 분류(공연구분 · 장르 · 장소 · 팀)와 태그를 그린다. 고른 태그는 진한 글자, 칩에는 고른 수 배지. 고르면 패널 맨 위에 고른 태그 칩(✕) + [초기화](#395) — 안 고르면 [초기화]가 없다(#394). 주소에 바로 반영되고 기록은 쌓이지 않는다.',
+    basis: ['plan P5a', 'GUI 2170:3574', 'GUI 2168:5298', 'patterns §13'],
   },
   async ({ page, step, mockApi }) => {
     await step(
       '[태그 ▾]를 누르면 분류 4개가 있는 패널이 열린다',
       async () => {
         await page.goto('/events');
-        await page.getByRole('button', { name: /^태그/ }).click();
+        await page.getByRole('button', { name: /^태그(\s*,|$)/ }).click();
         await expect(tagPanel(page)).toBeVisible();
         for (const g of ['공연구분', '장르', '장소', '팀']) {
           await expect(tagPanel(page).getByRole('group', { name: g })).toBeVisible();
         }
+        // #394 — 고른 태그가 없으면 [초기화]도 고른 태그 줄도 없다
+        await expect(tagPanel(page).getByRole('button', { name: '태그 선택 초기화' })).toHaveCount(
+          0,
+        );
+        await expect(tagPanel(page).getByRole('list', { name: '고른 태그' })).toHaveCount(0);
       },
       { fullPage: false },
     );
@@ -125,6 +131,10 @@ scenario(
         await expect.poll(() => here(page)).toBe('?tagIds=1,2');
         await expect(tagChip(page, '정기공연')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByRole('button', { name: /^태그.*2개 선택됨/ })).toBeVisible();
+        // #395 — 패널 맨 위에 고른 태그 칩(패널 순서)
+        await expect(
+          tagPanel(page).getByRole('list', { name: '고른 태그' }).getByRole('button'),
+        ).toHaveText(['정기공연', '락밴드']);
         expect(mockApi.calls().some((c) => decodeURIComponent(c.path).includes('tagIds=1,2'))).toBe(
           true,
         );
@@ -132,14 +142,17 @@ scenario(
       { fullPage: false },
     );
     await step(
-      '초기화를 누르면 태그가 모두 풀리고 주소에서 빠진다',
+      '패널 위 칩 ✕로 하나를 빼고, [초기화]를 누르면 태그가 모두 풀리고 주소에서 빠진다',
       async () => {
+        await tagPanel(page).getByRole('button', { name: '락밴드 태그 빼기' }).click();
+        await expect.poll(() => here(page)).toBe('?tagIds=1');
+        await expect(tagChip(page, '락밴드')).toHaveAttribute('aria-pressed', 'false');
         await tagPanel(page).getByRole('button', { name: '태그 선택 초기화' }).click();
         await expect.poll(() => here(page)).toBe('');
         await expect(tagChip(page, '정기공연')).toHaveAttribute('aria-pressed', 'false');
-        await expect(
-          tagPanel(page).getByRole('button', { name: '태그 선택 초기화' }),
-        ).toBeDisabled();
+        await expect(tagPanel(page).getByRole('button', { name: '태그 선택 초기화' })).toHaveCount(
+          0,
+        );
       },
       { fullPage: false },
     );
@@ -148,6 +161,64 @@ scenario(
       async () => {
         await page.keyboard.press('Escape');
         await expect(tagPanel(page)).toBeHidden();
+      },
+      { fullPage: false },
+    );
+  },
+);
+
+scenario(
+  'EVL-2b',
+  '태그를 고른 채 닫으면 목록 위에 고른 태그 줄 — 많으면 가로 스크롤, ✕ · [초기화]로 뺀다',
+  {
+    kind: '정상',
+    summary:
+      'GUI `2168:5503`(#396): 필터 줄 아래 고른 태그 칩(DS tag_v2 grey round + ✕, 패널 순서) + 오른쪽 [초기화]. 칩이 많으면 가로로 스크롤되고 오른쪽 끝이 흐려진다. 칩 ✕는 그 태그만, [초기화]는 태그만 모두 뺀다(검색어 · 지난공연은 그대로). 안 고르면 줄이 없다.',
+    basis: ['GUI 2168:5503', 'plan P5a', 'patterns §13'],
+  },
+  async ({ page, step }) => {
+    const bar = () => page.getByRole('list', { name: '고른 태그' });
+    await step(
+      '태그 없이 열면 고른 태그 줄이 없다',
+      async () => {
+        await page.goto('/events');
+        await expect(page.getByRole('button', { name: /^태그(\s*,|$)/ })).toBeVisible();
+        await expect(bar()).toHaveCount(0);
+      },
+      { fullPage: false },
+    );
+    await step(
+      '태그를 여럿 고른 주소로 열면 목록 위에 칩이 나열되고 넘치면 가로 스크롤',
+      async () => {
+        await page.goto('/events?keyword=고스락&tagIds=1,2,3,4,5,6,7,8');
+        await expect(bar().getByRole('button')).toHaveCount(8);
+        // 모바일 폭에서는 8개가 넘쳐 가로로 스크롤된다(PC는 한 줄에 다 들어간다)
+        if ((page.viewportSize()?.width ?? 0) < 1024) {
+          const overflow = await bar().evaluate((el) => el.scrollWidth > el.clientWidth);
+          expect(overflow).toBe(true);
+        }
+        await expect(page.getByRole('button', { name: '태그 선택 초기화' })).toBeVisible();
+      },
+      { fullPage: false },
+    );
+    await step(
+      '칩 ✕는 그 태그만 뺀다',
+      async () => {
+        const first = bar().getByRole('button').first();
+        const name = (await first.textContent()) ?? '';
+        await first.click();
+        await expect(bar().getByRole('button')).toHaveCount(7);
+        await expect(bar().getByRole('button', { name: `${name} 태그 빼기` })).toHaveCount(0);
+        await expect.poll(() => here(page)).toContain('keyword=');
+      },
+      { fullPage: false },
+    );
+    await step(
+      '[초기화]는 태그만 모두 빼고 줄이 사라진다(검색어는 남음)',
+      async () => {
+        await page.getByRole('button', { name: '태그 선택 초기화' }).click();
+        await expect(bar()).toHaveCount(0);
+        await expect.poll(() => here(page)).toBe('?keyword=고스락');
       },
       { fullPage: false },
     );
@@ -347,9 +418,20 @@ scenario(
       async () => {
         await page.goto('/events');
         await expect(cards(page).first()).toBeVisible();
-        await page.getByRole('button', { name: /^태그/ }).click();
+        await page.getByRole('button', { name: /^태그(\s*,|$)/ }).click();
         await expect(tagPanel(page).getByText('태그를 불러오지 못했어요.')).toBeVisible();
         await expect(tagPanel(page).getByRole('button', { name: '다시 시도' })).toBeVisible();
+      },
+      { fullPage: false },
+    );
+    await step(
+      '태그가 걸린 주소면 이름을 몰라도 목록 위에 [초기화]만 남아 필터를 풀 수 있다(#396 · tap-review)',
+      async () => {
+        await page.goto('/events?tagIds=1');
+        await expect(page.getByRole('list', { name: '고른 태그' })).toHaveCount(0);
+        await page.getByRole('button', { name: '태그 선택 초기화' }).click();
+        await expect.poll(() => here(page)).toBe('');
+        await expect(page.getByRole('button', { name: '태그 선택 초기화' })).toHaveCount(0);
       },
       { fullPage: false },
     );

@@ -3,7 +3,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { formatDday } from '@/api/shared/dday';
 import { formatWon } from '@/utils/money';
 
-import { chip, type ChipColor, type ChipTheme } from './Chip.css';
+import { Icon } from '../../icons/Icon';
+import { chip, type ChipColor, type ChipTheme, removable, removeIcon } from './Chip.css';
 
 export type { ChipColor, ChipTheme };
 
@@ -51,5 +52,48 @@ export function Chip({
     >
       {children}
     </span>
+  );
+}
+
+export type RemovableChipProps = Omit<ChipProps, 'children'> & {
+  /** 칩 글자 */
+  label: string;
+  /** ✕(칩 전체)를 누르면 — 칩 하나가 버튼 하나다 */
+  onRemove: () => void;
+  /** 읽어 주는 이름. 기본 "<label> 빼기" */
+  removeLabel?: string;
+};
+
+/**
+ * `tag_v2` + 끝에 ✕(`ic_close` 12) — 고른 값을 칩으로 보여 주고 눌러 뺀다. 칩 전체가 버튼이다(22h는 ✕만 누르기에 작다).
+ * Figma GUI `2168:5599`(공연 리스트 고른 태그, Design Sync #395 · #396)가 `tag_v2`를 떼어 ✕를 붙인 모양 — 오른쪽 패딩 4 · 간격 1.
+ */
+export function RemovableChip({
+  size = 'sm',
+  shape = 'round',
+  color = 'grey',
+  theme = 'weak',
+  label,
+  onRemove,
+  removeLabel,
+  className,
+  style,
+}: RemovableChipProps) {
+  const cls = `${chip({ size, shape, color, theme })} ${removable}`;
+  return (
+    <button
+      type="button"
+      className={className ? `${cls} ${className}` : cls}
+      style={style}
+      data-color={color}
+      data-theme={theme}
+      aria-label={removeLabel ?? `${label} 빼기`}
+      onClick={onRemove}
+    >
+      {label}
+      <span className={removeIcon} aria-hidden>
+        <Icon name="close" size={12} />
+      </span>
+    </button>
   );
 }

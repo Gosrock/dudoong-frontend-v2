@@ -126,6 +126,9 @@ export function useEventList() {
     /** 기다리지 않고 바로 적용(엔터·검색 버튼) */
     submitKeyword: () => applyKeyword(keywordInput),
     toggleTag: (tagId: number) => update({ tagIds: toggleTagId(currentFilter().tagIds, tagId) }),
+    /** 칩 ✕ — 그 태그만 뺀다(#395 · #396) */
+    removeTag: (tagId: number) =>
+      update({ tagIds: currentFilter().tagIds.filter((id) => id !== tagId) }),
     resetTags: () => update({ tagIds: [] }),
     /** 검색어나 태그가 걸려 있는지 — 결과가 없을 때 "검색된 공연이 없습니다." + 추천을 보일지(GUI `1184:33829`, #158) */
     hasConditions: filter.keyword !== '' || filter.tagIds.length > 0,
@@ -134,6 +137,8 @@ export function useEventList() {
       status: tagsQuery.isPending ? 'pending' : tagsQuery.isError ? 'error' : 'success',
       groups: tagPanel.groups,
       selectedCount: tagPanel.selectedCount,
+      /** 고른 태그(패널 순서) — 패널 위쪽 칩 · 목록 위 태그 줄(#395 · #396) */
+      selected: tagPanel.selectedTags,
       retry: () => void tagsQuery.refetch(),
     },
     events: {

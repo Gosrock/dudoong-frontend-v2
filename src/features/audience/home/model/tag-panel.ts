@@ -29,6 +29,14 @@ export function toTagPanel(groups: readonly TagGroup[], selected: readonly numbe
   });
   return {
     groups: panel,
+    /**
+     * 고른 태그 — 패널 순서(분류 → 분류 안 순서, GE-11 응답 순). 패널 위쪽 칩 줄(#395)과 목록 위 태그 줄(#396)이 쓴다.
+     * 🤖 Figma(`2168:5298` · `2168:5503`)는 고른 순서처럼 보이지만 주소(`tagIds`)는 정렬된 id라 고른 순서를 남기지 않는다 —
+     * 데이터 계약(쿼리 모양)을 그대로 두려고 패널 순서로 둔다
+     */
+    selectedTags: panel.flatMap((g) =>
+      g.tags.filter((t) => t.selected).map(({ tagId, name }) => ({ tagId, name })),
+    ),
     /** 필터 칩 Badge 숫자(응답에 있는 태그 중 선택된 것) */
     selectedCount: panel.reduce((n, g) => n + g.selectedCount, 0),
   };
