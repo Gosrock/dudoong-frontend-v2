@@ -9,7 +9,7 @@ const KAKAO_LABEL = typographySpecs.labelMdEmphasized;
 /**
  * Figma Button(`36:24`, design-system §3). 크기 small 32 · medium 46 · Large 56, 모서리 8 · 10 · 12.
  * 상태 색은 2026-10-25 판(68개 변형, design-system §3 "Button 상태 색"). 빈 조합(Selected는 Secondary medium에만,
- * primary 2는 medium 아이콘형·Large에만)은 같은 규칙으로 채운다.
+ * primary 2는 medium 아이콘형·Large에만 — 2026-11-29 판에 small 8변형이 생겨 tonal sm과 같은 값)은 같은 규칙으로 채운다.
  * Disabled는 모든 색에서 배경 `interaction/disabled-bg` + 글자 `interaction/disabled-text`, 테두리 없음.
  * 2026-11-01: primary 2 글자만(`Icon=False`) medium·Large × 4상태가 생겼다 — 색은 아래 tonal과 같다.
  * 2026-11-08 판(#185 · #186): `Color=Warning` 28변형(채움 `brand/accent` 계열) · 글자 있는 변형마다 **min width**

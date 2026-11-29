@@ -4294,3 +4294,27 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **Figma 코멘트(2026-11-28)**: `2026668665` 결과 없음 `1184:33842` — `[개발 · 확인]` 결과 없음 두 화면 토글 크기. 두 이슈 프레임에 열린 코멘트는 없었다.
 
 **테스트**: 스토리 `Toggle` `Size18`(34×18 play 단언) · `Responsive`. QA `events` EVL-1에 토글 크기 단계(모바일 34×18 · PC 45×24). e2e `event-list` · `home` · `a11y` · `a11y-keyboard` 통과.
+
+## 기본 정보 · 공연 대시보드 Design Sync — 미리보기 · 문의처 추가 버튼, 체크리스트 바운딩 없는 체크, 카드 패딩, 공연 취소 간격 + DS Box no fill · Title 24(2026-11-29, `design-398-405` — Design Sync #398~#405)
+
+근거: Design Sync #398 · #399(기본 정보 모바일 `748:33351` · `748:33451` · `1269:29502`, PC 1440 `748:34006` · `1277:29907` · `1588:53014` · `1588:53738` · `1592:16568` · `1595:2407` — 모두 Ready. `1595:1697` 미리보기는 Ready가 아니라 보지 않음) · #400(DS `Box` `120:1249`) · #401(대시보드 등록 전 `727:23088` · `745:32167`) · #402(`티켓 판매 정보_v2` `1905:3535`) · #403 · #404(등록 후 `669:2787`) · #405(DS Typography `400:592`). 작성 Nemin 2026-11-29 16:03~16:32 KST. DS 판 비교 11-28T13:20Z → 11-29T07:17Z(design-system §8 2026-11-29 절).
+
+- **#398 · #399 기본 정보**: [미리보기]가 DS Button `Color=Secondary`(모바일 Large 56 · PC medium 46 — 전에는 primary 2). `EditorBottomBar`에 `previewVariant`(기본 `tonal`) — 기본 정보만 `secondary`. 상세 정보 Ready(`767:39585` primary 2 · `767:39645` Primary)는 그대로 두었다. [+ 문의처 추가]가 DS Button `Color=primary 2, size=small, Icon=True`(32h · 모서리 8 · 아이콘 16) — 코드 `tonal` `sm`이 같은 값. 아이콘 16은 코드 아이콘이 24 그림뿐이라 CSS로 줄여 그림(`BasicInfoSections.css.ts` `addIcon`). 둘 다 DS 인스턴스라 `FIGMA-CUSTOM` 없음.
+- **#400 DS Box `type=no fill`**: `Checkbox` `shape="none"`(테두리 · 채움 없음, 꺼짐 ✓ `text/disabled-label` · 켜짐 ✓ `text/primary-label`, Indicator를 늘 그림) + 입력이 아닌 표시 `CheckboxMark`(같은 recipe, `aria-hidden`).
+- **#401 대시보드 체크리스트**: DS `필수 체크리스트`(`2184:37163` · `2184:37164`)가 no fill 변형으로 바뀌어 등록 전 모바일 · PC(`1929:*` 6장 — REST로 확인, 모두 `type=no fill`) 모두 바뀜. 행 전체가 링크라 `CheckboxMark shape="none"`(옛 직접 그린 `checkMark` 원 지움). `data-done` · 숨은 "— 완료" 글자는 그대로.
+- **#402 판매 카드**: `SalesCard` 패딩 16 · 24 → 위 24 · 좌우 24 · 아래 16(세 변형 모두 — 모바일 · 1133 · 1280 · 1440 · 1920 인스턴스도 같은 값).
+- **#403 입장 현황**: `EntranceCard` 패딩 위 16 · 아래 4 → 위 24 · 아래 8(모바일 `767:37454`와 DS `입장 현황` 데스크탑이 같은 값 — PC 프레임 5장도 같음).
+- **#404 공연 취소**: 제목 ↔ 설명 간격 8 → 4(`space/1`). 버튼 줄 위 8은 그대로(설명 ↔ 버튼 12). PC 프레임 5장도 4.
+- **#405 Title 24**: `typography` `title24`(Kartrider 24/120%/-1%) · `titleNumber24`(숫자 글꼴 Pretendard — Q14). GUI 파일 전체(REST)에서 Ready 노드 중 새 24 스타일을 쓰는 텍스트 없음 — 토큰만(design-system §8 "쓰는 화면 없음 — 반영 대기 아님").
+
+**결정**
+- 🤖 Claude 판단 — `Box` no fill은 Figma에 `Status=disabled` 두 변형뿐이라 켤 수 있는 상태(`shape="none"`을 입력으로 쓸 때)도 같은 색 / 근거: 쓰는 곳(체크리스트)은 입력이 아니고 Figma에 다른 상태가 없다 / 되돌리려면 `Checkbox.css.ts` `shape.none` selectors.
+- 🤖 Claude 판단 — 체크리스트 표시는 Radix Checkbox가 아니라 `CheckboxMark`(span) / 근거: 행 전체가 링크(`<a>`)라 안에 버튼을 두면 상호작용이 겹친다(전에도 모양만 그린 span이었다) / 되돌리려면 `EventDashboardView.tsx` 체크 자리.
+- 🤖 Claude 판단 — [미리보기] 색은 기본 정보만 바꿈 / 근거: 이슈가 기본 정보 프레임만, 상세 정보 Ready는 아직 primary 2 / 되돌리려면 `EventInfoView` `previewVariant` 줄 삭제.
+- 🤖 Claude 판단 — [+ 문의처 추가] 글자 대비 4.03:1(Violet 400 on Violet 100, 12px)은 DS 색 그대로 두고 `e2e/a11y.spec.ts` `CONTRAST_PENDING_DESIGN`에 색 쌍을 더함(규칙은 끄지 않음) / 근거: 다른 토큰 대비 미달과 같은 처리(design-requests P14) / 되돌리려면 그 줄 삭제 — Q270, Figma 코멘트 `2026789408`(`748:33414`).
+
+**Figma 코멘트(2026-11-29)**: `2026789408` `748:33414` — `[개발 · 디자인 확인] [+ 문의처 추가] 글자 대비`. 대상 프레임의 열린 코멘트(11-22 Nemin 메모 "글씨 밸런스" · "크기, 색깔 개선" · "색깔 다시보기" · "왼쪽정렬로 수정" 등)는 이번 이슈 범위 밖 — 손대지 않음.
+
+**범위 밖(PR 본문)**: 입장 현황 숫자 정렬 — Figma 렌더는 왼쪽(묶음 정렬 MIN, 글자 칸 안에서만 오른쪽)이고 코드는 #327 반영대로 오른쪽. 문의처 추가 · 미리보기 버튼 폭이 Figma보다 몇 px 좁음(글자 폭 차이). `공연 리스트_Desktop` 칩 `tag_v2`, 11-28 Bottom sheet — DS 반영 대기.
+
+**테스트**: 스토리 `Checkbox` `NoFill`(꺼져도 ✓ · 바탕 투명) · `Mark` · `Matrix`에 none 줄. QA `hosting-event` HE-1(꺼짐 회색 ✓ · 바운딩 없음) · HE-2(켜짐 검정 ✓) · HE-4([미리보기] Secondary · [+ 문의처 추가] primary 2 32h) · HE-12(공연 취소 제목 ↔ 설명 4), `hosting-guests` 등록 후 대시보드(판매 24/16 · 입장 24/8). e2e `hosting-event` · `hosting` · `hosting-guests` · `hosting-ticket` · `hosting-checkin` · `a11y`(Q270 색 쌍) · `a11y-keyboard` · `shell` · `shell-activity` · `response-headers` 통과.

@@ -290,7 +290,7 @@ export function HasTicketSection({
   );
 }
 
-/** 문의처 — 줄마다 유형 드롭다운 + 값 + ✕, [+ 문의처 추가](Secondary medium) */
+/** 문의처 — 줄마다 유형 드롭다운 + 값 + ✕, [+ 문의처 추가](DS primary 2 small 아이콘 + 글자 — Design Sync #398 · #399, 2026-11-29. 옛 Secondary medium) */
 export function ContactsSection({
   register,
   values,
@@ -331,7 +331,12 @@ export function ContactsSection({
       <FieldError>{serverError}</FieldError>
       {contacts.canAdd && (
         <div>
-          <Button variant="secondary" icon={<Icon name="add" />} onClick={contacts.add}>
+          <Button
+            variant="tonal"
+            size="sm"
+            icon={<Icon name="add" className={s.addIcon} />}
+            onClick={contacts.add}
+          >
             문의처 추가
           </Button>
         </div>

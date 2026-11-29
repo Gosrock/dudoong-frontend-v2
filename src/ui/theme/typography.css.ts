@@ -11,7 +11,7 @@ type Spec = {
 };
 
 /**
- * Figma 텍스트 스타일 21개(design-system.md §1). 키는 Figma 이름을 정리한 것 — `Heading/md - emphasized` → `headingMdEmphasized`.
+ * Figma 텍스트 스타일 21개 + 2026-11-29 Title · Title_number 24(design-system.md §1). 키는 Figma 이름을 정리한 것 — `Heading/md - emphasized` → `headingMdEmphasized`.
  * 크기·행간이 프리셋에 없으면 프리셋을 추가할지 먼저 본다(patterns §2).
  */
 export const typographySpecs = {
@@ -21,6 +21,19 @@ export const typographySpecs = {
     size: 28,
     weight: 700,
     lineHeight: '130%',
+    letterSpacing: '-0.01em',
+  },
+  /**
+   * Figma `Title` 24(`1043:844`, Design Sync #405 — 2026-11-29): Kartrider Kor ExtraBold 24 / 120% / -1%. Figma 이름은 28과 같은
+   * "Title"이라 크기를 붙였다. 2026-11-29 지금 GUI Ready 노드 중 쓰는 곳 없음(design-system §8 — 토큰만)
+   */
+  title24: { font: 'display', size: 24, weight: 800, lineHeight: '120%', letterSpacing: '-0.01em' },
+  /** Figma `Title_number` 24(`400:655`, #405) — Saira Condensed라 숫자 글꼴(Pretendard, Q14)로 둔다. 쓰는 곳 없음 */
+  titleNumber24: {
+    font: 'number',
+    size: 24,
+    weight: 700,
+    lineHeight: '120%',
     letterSpacing: '-0.01em',
   },
   heading2xl: { font: 'body', size: 32, weight: 600, lineHeight: '130%', letterSpacing: '-0.01em' },

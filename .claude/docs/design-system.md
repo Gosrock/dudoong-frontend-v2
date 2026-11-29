@@ -24,6 +24,8 @@
 >
 > **2026-11-08 갱신(`ds-sync-1108`)**: 지금 판(버전 `2419385361681489603`, 2026-11-08T09:28Z)을 11-07T14:23Z 판과 비교했다 — `Design: 디자인 시스템` 이슈 #185(Button `Color=Warning` 28변형) · #186(Button 글자 있는 변형 min width) · #187(새 세트 `다이얼로그_데스크탑` `843:449`) · #188 · #189(ic_v2 `ic_list` · `ic_image` · `ic_trash` · `ic_edit_2`). 이슈 밖: Button medium 글자만 모든 색 45h · Primary small 아이콘형 Hover/Pressed 아이콘 18 → 16 · `img_검색 결과 없음` 선 2개 `#000` → `#141413`(코드 반영) · 새 `ic_expand`(반영 대기) · 개발이 올린 2단계 페이지 8개(`ds-upload-2026-11-08.md`). 변수는 Desktop Bridge로 읽음(Warning 채움 `brand/accent` · `accent-hover` · `accent-pressed`, 글자 `text/on-brand fixed` — 코드 토큰에 이미 있음). §8.
 >
+> **2026-11-29 갱신(`design-398-405`)**: 지금 판(`2427128887610058487`, 11-29T07:17Z)을 11-28T13:20Z 판과 비교 — `Design: 디자인 시스템` 이슈 #400(Box `type=no fill`) · #405(Title · Title_number 24), 이슈 밖 Button primary 2 small 8변형 · `입장 현황` 데스크탑 패딩(GUI #403과 같은 값) · 표 머리 · 행 글자 폭(크기만) · `공연 리스트_Desktop` 칩 `tag_v2`로 바꿈. 기준 버전은 그대로(11-28 절의 Bottom sheet가 아직 반영 대기). §8.
+>
 > **동기화 기준 버전: `2419464913593223537`(2026-11-08T13:32Z).** 다음 갱신은 이 버전과 비교한다. 디자인 시스템이 바뀌면 디자이너가 `Design: 디자인 시스템` 이슈(Figma 플러그인)를 남기고, 개발은 그 이슈를 화면 이슈보다 먼저 반영한다 — 이 문서 + 토큰·`src/ui` 컴포넌트·스토리를 고치고 PR `Closes #n`, 기준 버전을 올린다([`design-workflow.md`](./design-workflow.md) §4). 이슈 없이 바뀐 것도 잡도록 화면 작업을 시작할 때 버전 목록을 본다(스킬 `gui-implement` "디자인 시스템 변경").
 >
 > 관련 문서: 스타일링 방식 [`tech-decisions.md`](./tech-decisions.md) §6, 반응형·텍스트·레이아웃 패턴 [`patterns.md`](./patterns.md) §1~§3, Phase [`plan.md`](./plan.md) P1·P2, 와이어프레임 관측 [`figma-structure.md`](./figma-structure.md).
@@ -193,7 +195,7 @@ Light 값이 같은 의미 색이 있는 것도 있다(Coral-red/50 = `brand/acc
 
 | 그룹 | 스타일 (크기/행간) |
 |---|---|
-| Title | `Title` Kartrider Kor ExtraBold 28/130%, `Title_number` Saira Condensed Bold 28/130% |
+| Title | `Title` Kartrider Kor ExtraBold 28/130%, `Title_number` Saira Condensed Bold 28/130%. **2026-11-29(#405)**: 24 크기가 생김 — `Title`(`1043:844`) Kartrider 24/120% · `Title_number`(`400:655`, 옛 28 스타일 자리가 24로 바뀌고 28은 새 `1043:848`) Saira 24/120%, 자간 -1%. Figma 이름이 28과 같아 코드는 `title24` · `titleNumber24`(숫자는 Pretendard, Q14). 쓰는 GUI Ready 노드 없음 — 토큰만 |
 | Heading | `2xl` 32 SemiBold · `xl` 28 ExtraBold · `lg` 24 SemiBold · `lg-emphasized` 24 Bold · `md` 20 Regular · `md-emphasized` 20 Bold · `md2` 18 Regular · `md2-emphasized` 18 Bold · `sm` 16 Medium · `sm-emphasized` 16 Bold (모두 130%) |
 | Body | `lg` 16 · `md` 14 · `sm` 13, Regular, 140% |
 | Label | `lg-emphasized` 16 Bold 140%. 나머지 5개는 120% — `lg` 16 Regular · `md` 14 Medium · `md-emphasized` 14 Bold · `sm` 12 Medium · `xs` 11 Regular |
@@ -276,7 +278,7 @@ GUI 화면 파일에서 본 것(2026-10-15):
 | **Search Field** — Default/Focus/Filled(disabled 없음) | `<input type="search">` | Input | 검색 아이콘이 외부 `icon/search`다. 코드는 `ic/search`를 쓴다. **2026-11-03(#109)**: placeholder "검색어를 입력해 주세요"(띄어쓰기) — 기본값 `SEARCH_FIELD_PLACEHOLDER`, 화면이 주면 그 글자 | P2 |
 | **Dropdown** — 트리거(상태 1개) + dropdown item(selected) | Radix `Select` | Select / Combobox | 트리거 아이콘이 위아래 화살표(`ic/up down`)라 shadcn Combobox 모양에 가깝다. 열린 목록은 컴포넌트가 아닌 예시 프레임(`284:1755`)이다. placeholder·disabled·에러 상태 없음. placeholder 스타일은 Radix의 `[data-placeholder]`로 받는다 **2026-10-31**: dropdown item 높이 28 → **36** **2026-11-07(I-h3)**: 고른 항목(`selected=true`)은 정렬 SPACE_BETWEEN — ✓가 항목 오른쪽 끝(GUI 예매자 검색 기준 `1029:6014` · `1007:4083`도 같음). 코드는 ✓ 글자 바로 뒤였다 → `itemIndicator` `margin-left: auto` | P2 |
 | **SortButton**(페이지 이름 Sort Dropdown) — 라벨이 변형(공연임박순/최신등록순) | — | — | 정렬값이 서버에 하나뿐이라 **고정 라벨**(patterns §13) — 누를 수 없다. chevron-down 12는 **2026-11-08 밤부터 Figma대로 그린다**(공연 리스트 `759:8031`, 사용자 지정 근거 — 옛: chevron 없음) | P5a, P8 |
-| **Checkbox**(`Box`) — `checked` × `Status` default/disabled × `type` round/square(2026-11-01) | Radix `Checkbox` | Checkbox | 20px. 채움 색이 `text/primary-label`(검정)이다 — 브랜드색이 아니다 **2026-10-31**: disabled 채움·테두리가 Neutral 200(`interaction/disabled` 값 변경) **2026-11-01**(#23): `type=square`(모서리 4 `Space/1`)가 생겨 8변형. round 모서리 17 → 16(`Space/4`에 묶임 — 20의 원형 그대로). 코드 `<Checkbox shape="round" \| "square">`(기본 round — Figma `type`은 버튼 `type` 속성과 겹쳐 `shape`) **2026-11-01(3)**: 미선택 테두리 `text/primary-label` → `interaction/inactive`(#B8B7B3, §8) | P2 |
+| **Checkbox**(`Box`) — `checked` × `Status` default/disabled × `type` round/square(2026-11-01) | Radix `Checkbox` | Checkbox | 20px. 채움 색이 `text/primary-label`(검정)이다 — 브랜드색이 아니다 **2026-10-31**: disabled 채움·테두리가 Neutral 200(`interaction/disabled` 값 변경) **2026-11-01**(#23): `type=square`(모서리 4 `Space/1`)가 생겨 8변형. round 모서리 17 → 16(`Space/4`에 묶임 — 20의 원형 그대로). 코드 `<Checkbox shape="round" \| "square">`(기본 round — Figma `type`은 버튼 `type` 속성과 겹쳐 `shape`) **2026-11-01(3)**: 미선택 테두리 `text/primary-label` → `interaction/inactive`(#B8B7B3, §8) **2026-11-29**(#400): `type=no fill`(`1041:759` 꺼짐 · `1041:838` 켜짐 — 둘 다 `Status=disabled`뿐): 테두리 · 채움 없이 ✓ 12(선 2)만, 꺼짐 ✓ `text/disabled-label` · 켜짐 ✓ `text/primary-label`. 코드 `shape="none"`(Radix Indicator를 늘 그림) + 입력이 아닌 표시 `CheckboxMark`(행 전체가 링크인 `필수 체크리스트`가 씀, #401) | P2 |
 | **Radio** — `selected` × `disabled?`(2026-11-01) | Radix `RadioGroup` | Radio Group | 20px, 점 10 검정. **2026-11-01**(#25·#26): 테두리 1.25가 바깥 → **가운데** 정렬(바깥 지름 21.25 → 20), 미선택 테두리 `surface/default-border` → **`surface/strong-border`**(선택과 같음), `disabled?=true`가 생김 — 테두리·점 `interaction/disabled`(Neutral 200), 채움 없음 **2026-11-07(I-h4)**: DS Radio는 원만 있고 글자는 화면이 붙인다 — 코드 `<Radio size>` `md`(기본, Body/lg 16) · `sm`(Body/md 14 — GUI 예매자 거절 · 취소 사유 `1029:7095` · `1029:7509` · `1029:6920`, 줄 사이 12는 묶음 간격) | P2 |
 | **Toggle** — `State` Off/On × `disabled?`(2026-11-01) × `Size` 18/24(2026-11-28) | Radix `Switch` | Switch | 45×24. **2026-11-28**(#390 · #391): `Size=18` — 트랙 34×18 · 손잡이 14 · 안쪽 2(켜짐 x 18), 코드 `size={18}` · 화면별 `size={{ mobile: 18, desktop: 24 }}`(기본 24 — 다른 화면 그대로). **2026-11-01**(#27): `disabled?=true`가 생김 — 꺼짐 트랙 `interaction/disabled`(Neutral 200) · 켜짐 `brand/Primary container`(Violet 100), 손잡이 흰색 | P2 |
 | **Tabs** — `tab`(공연/호스트 2개 고정) + tab item(`selected` × `type` 모바일/데스크탑) | Radix `Tabs` | Tabs | 밑줄형. **2026-10-25 변경**: 선택 = 글자 `Label/lg-emphasized` + 아래 2px 모두 `text/primary-label`(검정, 옛 `brand/primary` 보라), 미선택 = `Label/lg`(16 Regular) `interaction/inactive`(회색, 옛 16 Bold `text/primary`). 모바일은 선택·미선택 모두 44h(옛 42h 차이 해소). `type=데스크탑`이 새로 생겼다 — 20px(`Heading/md` / `Heading/md - emphasized`), 선택 48h·미선택 44h. **코드(2026-10-25)**: `TabList`의 `size` — `md`(기본, `type=모바일` 16, 44h) · `lg`(`type=데스크탑` 20, **48h 하나로 통일** — Figma 선택 48·미선택 44와 다르다. 한 줄에서 밑줄 높이가 달라지지 않게). disabled 글자는 `interaction/disabled-text`(Neutral 300)라 미선택과 같은 색이다(§5 확인 요청). 탭 개수는 코드에서 자유롭게. 값은 URL과 묶을 수 있게 제어형(`?tab=`, tech-decisions §3) **2026-10-31**: 데스크탑 미선택 44 → **48** — 선택·미선택 모두 48이 됐다(개발 싱크 요청 `tabs-lg-48`이 반영됨, 코드는 이미 48) **2026-11-01(19:01Z 판)**: 견본 컴포넌트 `tab`(`271:1234`)에 미선택 "공연" tab item 2개가 더해져 4개(간격 24 그대로) — tab item 모양은 그대로라 코드 영향 없음(코드는 원래 탭 개수 자유) **2026-11-14(P13b-GUI)**: QR 체크인 GUI(`1360:13500`)가 `tab` 인스턴스의 채움 · 테두리를 덮어써 **밑줄 없음** — 화면대로(R1) `TabList` 새 prop `underline={false}`(기본 true 그대로, 스토리 `NoUnderline`). DS 후보(2단계 — 밑줄 없는 변형) | P2 |
@@ -690,6 +692,21 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 ## 8. 디자인 시스템 변경 반영 기록
 
 디자인 시스템 파일이 바뀔 때마다 절 하나를 위에 더한다. 받는 길은 둘이다 — 디자이너의 `Design: 디자인 시스템` 이슈, 그리고 화면 작업 시작 때 버전 목록 확인(이슈 없이 바뀐 것). 비교는 `python3 -I .claude/skills/gui-implement/ds_diff.py diff <기준 버전> --out <scratchpad>`, 변수 값은 Desktop Bridge(스킬 `gui-implement` "디자인 시스템 변경"). 끝나면 머리의 "동기화 기준 버전"을 올린다.
+
+### 2026-11-29 — Box no fill · Title 24 · `design-398-405`
+
+받은 이슈: `Design: 디자인 시스템` #400 · #405, GUI #398 · #399 · #401~#404. `ds_diff.py diff 2426882288305669800`(11-28T13:20Z → 지금 `2427128887610058487`, 11-29T07:17Z). 텍스트 스타일 값은 REST 노드로 읽음. Box ✓ 색 변수는 Desktop Bridge(GUI 파일)로 이름을 읽음(`text/disabled-label` · `text/primary-label`). **"동기화 기준 버전"은 그대로** — 11-28 절 Bottom sheet가 아직 반영 대기다.
+
+| 영역 | 바뀐 것 | 코드 |
+|---|---|---|
+| Checkbox `Box` `120:1249` | `type=no fill` 2변형(`checked=false/true, Status=disabled`) — 테두리 · 채움 없이 ✓만(꺼짐 회색 · 켜짐 검정) | **반영함** — `Checkbox` `shape="none"` + `CheckboxMark`. DS `필수 체크리스트`(꺼짐 · 켜짐)가 이 변형으로 바뀌어 대시보드 등록 전 모바일 · PC 모두(#401) |
+| 텍스트 스타일 | `Title` 24(`1043:844`) · `Title_number` 24(`400:655` — 28 스타일 자리가 24로, 28은 새 `1043:848`) | **토큰만**(`title24` · `titleNumber24`). GUI 파일 전체에서 Ready 노드 중 24 스타일을 쓰는 곳 없음 — 반영 대기 아님 |
+| Button `36:24` | primary 2 small 8변형(글자만 / 아이콘 + 글자 × 4상태): 32h · 모서리 8 · 좌우 12 · 간격 4 · 아이콘 16, 색은 다른 크기 primary 2와 같음 | 코드 `tonal` `sm`이 이미 같은 값 — 기본 정보 [+ 문의처 추가](#398 · #399)가 씀. 글자 대비 4.03:1(Q270) |
+| `입장 현황` `652:1902` 데스크탑 | 패딩 (위 16 · 아래 4) → (위 24 · 아래 8) | **반영함** — `EntranceCard`(GUI #403과 같은 값, 모바일 · PC 한 컴포넌트) |
+| `table header` · `table row` | 주문 번호 · 주문자 · 티켓 수 글자 칸 폭만(47 → 44, 73 → 69) | 없음(글자 폭) |
+| `공연 리스트_Desktop` `585:753` | 상태 칩 `Concert state chip` → `tag_v2` | 반영 대기(이번 범위 밖 — 공연준비 홈 PC는 이슈 없음) |
+
+PR 직전(11-29T08:03Z 판 `2427145964370909329`)에 이슈 없이 더 바뀐 것 — **반영 대기**(디자이너 작업 중으로 보임, 이슈가 오면 반영): `입장 현황` 변형 `type=데스크탑` → `default`(위와 같은 값) · `tablet`(제목 16, 높이 159) · `사이드바 메뉴` 글자 18 → 16(`Label/lg`류, 높이 47 → 45) · 새 세트 `Component 1`(`1044:911` default/tablet) · `티켓 판매 정보`(옛 v1) `판매 전` 위 패딩 16 → 24 · 단독 `승인 메뉴_desktop` 삭제.
 
 ### 2026-11-28 — Toggle `Size` 축 · `design-390-391`
 

@@ -80,6 +80,20 @@ scenario(
       await expect(page.getByRole('button', { name: '공연 등록하기' })).toBeDisabled();
     });
     await step(
+      '체크 표시는 바운딩 없는 회색 ✓(DS `Box` no fill — Design Sync #400 · #401)',
+      async () => {
+        const marks = page.getByTestId('dashboard-checklist').locator('[data-state]');
+        await expect(marks).toHaveCount(3);
+        for (const mark of await marks.all()) {
+          await expect(mark).toHaveAttribute('data-state', 'unchecked');
+          await expect(mark.locator('svg')).toHaveCount(1);
+          await expect(mark).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(mark).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+          await expect(mark).toHaveCSS('color', 'rgb(221, 220, 218)');
+        }
+      },
+    );
+    await step(
       isDesktop(testInfo)
         ? '사이드바에 메뉴 4개 · 대시보드 선택, "공연 페이지 보기"가 없다'
         : '모바일 헤더에 "대시보드" 제목과 공연명이 보인다',
@@ -141,6 +155,13 @@ scenario(
       await page.goto('/hosting/events/140/dashboard');
       await expect(page.getByTestId('checklist-progress')).toHaveText('3/3');
       await expect(page.getByRole('button', { name: '공연 등록하기' })).toBeEnabled();
+      // 켜진 체크도 채움 없이 검정 ✓만(DS `Box` no fill — #400 · #401)
+      const marks = page.getByTestId('dashboard-checklist').locator('[data-state="checked"]');
+      await expect(marks).toHaveCount(3);
+      for (const mark of await marks.all()) {
+        await expect(mark).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(mark).toHaveCSS('color', 'rgb(20, 20, 19)');
+      }
     });
     await step('누르면 등록 확인 팝업이 뜬다', async () => {
       await page.getByRole('button', { name: '공연 등록하기' }).click();
@@ -264,6 +285,20 @@ scenario(
       await expect(page.getByTestId('place-map')).toHaveAttribute('data-lng', '126.9219');
       await page.getByLabel('공연장 이름').fill('롤링홀');
     });
+    await step(
+      '[미리보기]는 Secondary(흰 바탕 · 회색 테두리), [+ 문의처 추가]는 primary 2 small 32(Design Sync #398 · #399)',
+      async () => {
+        const preview = page.getByRole('button', { name: '미리보기' });
+        await expect(preview).toBeEnabled();
+        await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(preview).toHaveCSS('border-top-color', 'rgb(221, 220, 218)');
+        await expect(preview).toHaveCSS('color', 'rgb(95, 94, 90)');
+        const add = page.getByRole('button', { name: '문의처 추가' });
+        await expect(add).toHaveCSS('background-color', 'rgb(213, 201, 255)');
+        await expect(add).toHaveCSS('color', 'rgb(99, 62, 231)');
+        expect((await add.boundingBox())?.height).toBe(32);
+      },
+    );
     await step('바꿨으니 [미리보기]가 열리고 포스터 · 공연명 · 장소가 보인다', async () => {
       await page.getByRole('button', { name: '미리보기' }).click();
       const preview = page.getByTestId('info-preview');
@@ -656,6 +691,17 @@ scenario(
       await expect(page.getByTestId('event-cancel')).toContainText(
         '시작 전 공연만 취소할 수 있어요.',
       );
+      // 제목 ↔ 설명 4(`space/1`, Design Sync #404)
+      const desc = await page
+        .getByTestId('event-cancel')
+        .getByText('시작 전 공연만 취소할 수 있어요.', { exact: false })
+        .boundingBox();
+      const titleBox = await page
+        .getByTestId('event-cancel')
+        .getByRole('heading', { name: '공연 취소' })
+        .boundingBox();
+      expect(desc && titleBox).toBeTruthy();
+      expect(Math.round(desc!.y - (titleBox!.y + titleBox!.height))).toBe(4);
     });
     await step(
       '누르면 분홍 안내(남은 주문 수) + 사유 칸 + 확인 체크 — 둘 다 없으면 [취소하기]가 꺼져 있다',

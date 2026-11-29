@@ -130,6 +130,7 @@ export function EventInfoView({ eventId }: { eventId: string }) {
           formId={formId}
           canPreview={status.canPreview}
           onPreview={() => openInfoPreview(values, info.tags.groups)}
+          previewVariant="secondary"
           canSave={status.canSave}
           saving={status.saving}
         />
