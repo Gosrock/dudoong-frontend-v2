@@ -28,14 +28,15 @@ import { concertCardDate } from './model/card-date';
 import { useEventList } from './model/useEventList';
 import { useRecommendedEvents } from './model/useRecommendedEvents';
 import { ScrollTopButton } from './ui/ScrollTopButton';
+import { SelectedTagBar } from './ui/SelectedTagBar';
 import { TagPanel } from './ui/TagPanel';
 
 /** 첫 페이지를 읽는 동안 그리는 카드 수(GUI `759:7895` 첫 화면 6장) */
 const SKELETON_COUNT = 6;
 
 /**
- * 공연 리스트(GP-2 + GE-11, GUI `759:7895` 예매하기 · `939:34039` 예매하기(2줄) · `759:11869` 태그선택 · `1184:33829` · `1270:36348` 결과 없음 · PC 와이어 `640:1032`·`640:1425`).
- * 검색칸 → [태그 ▾] · 지난공연보기 · 공연임박순(고정) → ConcertCard 격자(모바일 2 · 600~ 3 · PC 4열) → 무한 스크롤 → ↑.
+ * 공연 리스트(GP-2 + GE-11, GUI `759:7895` 예매하기 · `939:34039` 예매하기(2줄) · `2170:3574` 태그선택 · `2168:5298` 선택 칩 · `2168:5503` 태그선택된 상태 · `1184:33829` · `1270:36348` 결과 없음 · PC 와이어 `640:1032`·`640:1425`).
+ * 검색칸 → [태그 ▾] · 지난공연보기 · 공연임박순(고정) → 고른 태그 줄 → ConcertCard 격자(모바일 2 · 600~ 3 · PC 4열) → 무한 스크롤 → ↑.
  * 상태는 L 훅(`useEventList`)이 주소와 맞춘다. 헤더의 검색 아이콘은 숨긴다(`NO_SEARCH_ATTR`).
  */
 export function EventListView() {
@@ -110,6 +111,13 @@ export function EventListView() {
           <Icon name="chevron-down" size={12} />
         </span>
       </div>
+
+      {/* 고른 태그 줄(GUI `2168:5503` "태그선택된 상태", #396) — 칩 ✕로 하나씩, [초기화]로 모두 뺀다 */}
+      <SelectedTagBar
+        tags={list.tags.selected}
+        onRemove={list.removeTag}
+        onReset={list.resetTags}
+      />
 
       <section aria-label="공연 목록" aria-busy={events.status === 'pending'}>
         {events.status === 'pending' && (

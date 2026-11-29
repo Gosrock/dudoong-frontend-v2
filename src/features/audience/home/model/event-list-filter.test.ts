@@ -115,8 +115,16 @@ describe('태그 패널', () => {
     expect(panel.selectedCount).toBe(2);
   });
 
+  it('고른 태그는 id 순이 아니라 패널 순서(분류 → 분류 안 순서)로 나열한다(#395 · #396)', () => {
+    // 3(단독공연)이 2(락밴드)보다 id가 크지만 앞 분류라 먼저
+    expect(toTagPanel(groups, [2, 3, 999]).selectedTags).toEqual([
+      { tagId: 3, name: '단독공연' },
+      { tagId: 2, name: '락밴드' },
+    ]);
+  });
+
   it('태그가 없으면 빈 패널', () => {
-    expect(toTagPanel([], [1])).toEqual({ groups: [], selectedCount: 0 });
+    expect(toTagPanel([], [1])).toEqual({ groups: [], selectedCount: 0, selectedTags: [] });
   });
 });
 

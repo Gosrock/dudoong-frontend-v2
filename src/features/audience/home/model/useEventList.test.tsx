@@ -207,6 +207,14 @@ describe('공연 리스트 — 필터와 주소', () => {
     expect(search()).toBe('?keyword=락&includePast=true');
   });
 
+  it('칩 ✕(removeTag)는 그 태그만 빼고, 없는 태그면 그대로 둔다(#395 · #396)', async () => {
+    const { result } = await loaded('?keyword=락&tagIds=1,2');
+    act(() => result.current.removeTag(1));
+    expect(search()).toBe('?keyword=락&tagIds=2');
+    act(() => result.current.removeTag(99));
+    expect(search()).toBe('?keyword=락&tagIds=2');
+  });
+
   it('검색어나 태그가 있으면 조건이 걸린 것이다 — 지난공연만으로는 아니다(#158)', async () => {
     const { result } = await loaded('?keyword=락&tagIds=1,2&includePast=true');
     expect(result.current.hasConditions).toBe(true);

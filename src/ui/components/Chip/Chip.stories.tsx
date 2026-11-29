@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
-import { expect } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
 import { Flex } from '../../primitives/Flex';
 import { Txt } from '../../primitives/Txt';
@@ -12,6 +12,7 @@ import {
   type ChipTheme,
   formatDday,
   formatOptionAmount,
+  RemovableChip,
 } from './Chip';
 
 const meta = {
@@ -152,4 +153,25 @@ export const TicketManagementExample: Story = {
       <Chip>무제한 (공개)</Chip>
     </Flex>
   ),
+};
+
+/**
+ * ✕가 붙은 칩(`RemovableChip`, GUI `2168:5599` — 공연 리스트 고른 태그 #395 · #396). 칩 전체가 버튼, 기본 round · grey · weak.
+ * 공연 리스트는 글자 · ✕를 tertiary로 덮어쓴다(화면대로).
+ */
+const onRemove = fn();
+export const Removable: Story = {
+  render: () => (
+    <Flex gap={2} align="center">
+      <RemovableChip label="정기공연" onRemove={onRemove} />
+      <RemovableChip label="어쿠스틱·포크" onRemove={() => {}} />
+    </Flex>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    onRemove.mockClear();
+    const chip = canvas.getByRole('button', { name: '정기공연 빼기' });
+    await expect(chip.getBoundingClientRect().height).toBe(22);
+    await userEvent.click(chip);
+    await expect(onRemove).toHaveBeenCalledTimes(1);
+  },
 };

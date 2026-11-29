@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react';
 
+import { RemovableChip } from '@/ui/components/Chip/Chip';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { Divider } from '@/ui/primitives/Divider';
@@ -15,7 +16,8 @@ import * as s from './TagPanel.css';
 type EventListState = ReturnType<typeof useEventList>;
 
 /**
- * 태그 패널 내용(GUI `759:11869` "예매하기 - 태그선택" — 분류 4개 · 분류 사이 구분선 · 첫 분류 머리 오른쪽 "초기화").
+ * 태그 패널 내용(GUI `2170:3574` "예매하기 - 태그선택" #394 — 분류 4개 · 분류 사이 구분선. 옛 판 `759:11869`의 첫 분류 머리 "초기화"는 없어졌다).
+ * 고르면 맨 위에 고른 태그 칩 + [초기화](GUI `2168:5298` "선택 칩" #395).
  * 분류·태그는 GE-11 응답 순서대로 그린다(화면 값 아님, plan P5a). 칩을 누르면 바로 주소에 반영된다(L `toggleTag`).
  */
 export function TagPanel({
@@ -52,26 +54,26 @@ export function TagPanel({
   }
   return (
     <div className={s.root}>
+      {tags.selected.length > 0 && (
+        // 고른 태그(GUI `2168:5701` "선택된 태그", #395) — 칩은 줄바꿈, 오른쪽 위 [초기화]
+        <div className={s.selectedRow}>
+          <ul className={s.selectedList} aria-label="고른 태그">
+            {tags.selected.map((t) => (
+              <li key={t.tagId}>
+                <SelectedTagChip name={t.name} onRemove={() => onToggle(t.tagId)} />
+              </li>
+            ))}
+          </ul>
+          <ResetTagsButton onReset={onReset} />
+        </div>
+      )}
       {tags.groups.map((g, i) => (
         <Fragment key={`${g.category}-${g.index}`}>
           {i > 0 && <Divider />}
           <div className={s.group} role="group" aria-label={g.label}>
-            <div className={s.groupHead}>
-              <Txt typography="labelSm" color={colors.textPrimary}>
-                {g.label}
-              </Txt>
-              {i === 0 && (
-                <button
-                  type="button"
-                  className={s.reset}
-                  onClick={onReset}
-                  disabled={tags.selectedCount === 0}
-                  aria-label="태그 선택 초기화"
-                >
-                  <Txt typography="labelXs">초기화</Txt>
-                </button>
-              )}
-            </div>
+            <Txt typography="labelSm" color={colors.textPrimary}>
+              {g.label}
+            </Txt>
             <div className={s.tags}>
               {g.tags.map((t) => (
                 <button
@@ -89,5 +91,29 @@ export function TagPanel({
         </Fragment>
       ))}
     </div>
+  );
+}
+
+/**
+ * 고른 태그 칩 하나 — DS `tag_v2` small · round · grey · weak + ✕(`RemovableChip`).
+ * 글자 · ✕ 색은 화면대로 tertiary(GUI `2168:5600` #b8b7b3 — DS grey weak는 strong-border)
+ */
+export function SelectedTagChip({ name, onRemove }: { name: string; onRemove: () => void }) {
+  return (
+    <RemovableChip
+      label={name}
+      removeLabel={`${name} 태그 빼기`}
+      onRemove={onRemove}
+      className={s.selectedChip}
+    />
+  );
+}
+
+/** [초기화](GUI `2168:5717` · `2168:5612` — 12 Medium tertiary, 밑줄, 좌우 8) */
+export function ResetTagsButton({ onReset }: { onReset: () => void }) {
+  return (
+    <button type="button" className={s.reset} onClick={onReset} aria-label="태그 선택 초기화">
+      <Txt typography="labelSm">초기화</Txt>
+    </button>
   );
 }
