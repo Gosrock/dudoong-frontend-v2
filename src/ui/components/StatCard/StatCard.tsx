@@ -6,7 +6,7 @@ import * as s from './StatCard.css';
 
 export type StatCardProps = {
   href: string;
-  /** 36 그림(`<Illustration name="dashboard-*" />` — 디자인 시스템 `ic_대시보드`) */
+  /** 그림(`<Illustration name="dashboard-*" />` — 디자인 시스템 `ic_대시보드`). 크기는 CSS가 정한다(모바일 32 · PC 28) */
   icon: ReactNode;
   label: string;
   /** "n건"으로 그린다. `loading`이면 쓰지 않는다 */

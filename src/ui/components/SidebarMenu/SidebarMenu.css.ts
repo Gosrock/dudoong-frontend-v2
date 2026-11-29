@@ -10,11 +10,12 @@ import { typography, typographySpecs } from '../../theme/typography.css';
 export const sidebarTint = `color-mix(in srgb, ${vars.color.text.inverse} 10%, transparent)`;
 
 /**
- * 디자인 시스템 `사이드바 메뉴`(`91:913`) 한 줄 — 47h, 패딩 12, 아이콘 20 + 간격 16, 글자 #F7F7F6 `Heading/md2`
- * (선택은 `- emphasized` + 배경 10% · 모서리 12). 검정 면(`background.dark`) 위에서만 쓴다.
+ * 디자인 시스템 `사이드바 메뉴`(`91:913`) 한 줄 — 45h, 패딩 12, 아이콘 20 + 간격 16, 글자 #F7F7F6 `Heading/sm`(16/500)
+ * (선택은 `Heading/sm - emphasized` 700 + 배경 10% · 모서리 12). 검정 면(`background.dark`) 위에서만 쓴다.
+ * 2026-11-29 디자인 시스템 판(Design Sync #408과 같이 — 대시보드 PC 프레임 · `1929:*`): 글자 `Heading/md2`(18/400) · 선택 700 → 위 값, 47h → 45h.
  */
 export const item = style([
-  typography.headingMd2,
+  typography.headingSm,
   {
     display: 'flex',
     alignItems: 'center',
@@ -34,7 +35,7 @@ export const item = style([
 ]);
 
 globalStyle(`${item}[aria-current="page"]`, {
-  fontWeight: typographySpecs.headingMd2Emphasized.weight,
+  fontWeight: typographySpecs.headingSmEmphasized.weight,
 });
 
 /** 아이콘 24를 20으로(디자인 시스템도 24 아이콘을 20 칸에 놓았다) */

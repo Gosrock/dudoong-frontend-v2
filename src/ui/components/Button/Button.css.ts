@@ -65,21 +65,21 @@ export const button = recipe({
       },
       /**
        * Figma "primary 2"(토큰 primarySubtle과 다른 색이라 subtle로 부르지 않는다).
-       * Normal 배경 `brand/Primary container fixed`(Violet 100) + 글자·아이콘 `brand/on Primary container`(Violet 400),
-       * Hover `brand/Primary container-hover`(Violet 200) + `brand/on Primary container-hover`(Violet 400),
-       * Pressed `brand/Primary container-pressed`(Violet 300) + `text/on-brand fixed`(Neutral 50).
-       * Normal 대비가 2.75:1이라 디자이너 확인 중(design-system §3·§5) — Figma 값대로 둔다.
+       * 2026-11-29 판(Design Sync #409): 배경이 한 단계씩 밝아졌다 — Normal Violet 50(`671:760`) · Hover Violet 100(`671:762`) ·
+       * Pressed Violet 200(`671:761`). 코드 토큰 `brand.secondary` 계열과 같은 값이라 그것을 쓴다(아이콘만 변형과 같아짐).
+       * 글자·아이콘은 그대로 — Normal·Hover `brand/on Primary container`(Violet 400), Pressed `text/on-brand fixed`(Neutral 50).
+       * Normal 대비 5.47:1(전 Violet 100 위 4.04:1 — Q270 풀림).
        */
       tonal: {
-        background: vars.color.brand.primaryContainer,
+        background: vars.color.brand.secondary,
         color: vars.color.brand.onPrimaryContainer,
         selectors: {
           '&:hover:not(:disabled)': {
-            background: vars.color.brand.primaryContainerHover,
+            background: vars.color.brand.secondaryHover,
             color: vars.color.brand.onPrimaryContainerHover,
           },
           '&:active:not(:disabled)': {
-            background: vars.color.brand.primaryContainerPressed,
+            background: vars.color.brand.secondaryPressed,
             color: vars.color.text.onBrandFixed,
           },
         },
@@ -174,21 +174,8 @@ export const button = recipe({
     { variants: { size: 'sm', iconText: true }, style: { minWidth: 75 } },
     { variants: { size: 'md', iconText: true }, style: { minWidth: 92, height: 46 } },
     { variants: { size: 'lg', iconText: true }, style: { minWidth: 108 } },
-    /**
-     * primary 2 아이콘만(Figma Large `Text=false`, 2026-10-31)은 배경이 `brand/secondary` 계열 —
-     * Normal Violet 50 · Hover Violet 100 · Pressed Violet 200. 아이콘 색은 글자 있는 판과 같다.
-     * Figma에는 Large만 있다 — 다른 크기도 같은 규칙으로 채운다.
-     */
-    {
-      variants: { variant: 'tonal', iconOnly: true },
-      style: {
-        background: vars.color.brand.secondary,
-        selectors: {
-          '&:hover:not(:disabled)': { background: vars.color.brand.secondaryHover },
-          '&:active:not(:disabled)': { background: vars.color.brand.secondaryPressed },
-        },
-      },
-    },
+    // primary 2 아이콘만(Figma Large `Text=false`)은 2026-10-31부터 Violet 50 · 100 · 200 — 2026-11-29 판에 글자 있는 판도
+    // 같은 색이 되어 따로 덮지 않는다(위 tonal).
     /**
      * 카카오 로그인 버튼 — GUI 컴포넌트 `카카오 로그인 버튼`(`1516:55992`, 디자이너가 2026-11-16 바꾼 값 — 코멘트 `2008666517`, Q238):
      * 높이 45 · 모서리 10 · 좌우 38 · 심볼 18 · 간격 8 · 레이블 Pretendard Bold 14 / 120% / -1%(= `labelMdEmphasized`).

@@ -55,9 +55,6 @@ const CONTRAST_PENDING_DESIGN = new Set([
   // 호스팅 공연 사이드바 "호스트 · D-n" text/secondary — 검정 면 바로 위(GUI `사이드바_공연 정보` `1861:2065` #5F5E5A on #0A0A09,
   // 3.05:1 · Design Sync #335 2026-11-21 — 전에는 어두운 공연 카드 #222221 위)
   '#5f5e5a #0a0a09',
-  // DS Button primary 2 small 글자(Violet 400 on Violet 100, 12px — 4.03:1). 기본 정보 [+ 문의처 추가](GUI `748:33414`,
-  // Design Sync #398 · #399 2026-11-29). 디자인 답 대기 — design-requests Q270
-  '#633ee7 #d5c9ff',
 ]);
 
 type Screen = { name: string; path: string; session: MockSession };

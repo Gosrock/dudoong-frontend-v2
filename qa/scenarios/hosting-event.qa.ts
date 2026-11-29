@@ -286,7 +286,7 @@ scenario(
       await page.getByLabel('공연장 이름').fill('롤링홀');
     });
     await step(
-      '[미리보기]는 Secondary(흰 바탕 · 회색 테두리), [+ 문의처 추가]는 primary 2 small 32(Design Sync #398 · #399)',
+      '[미리보기]는 Secondary(흰 바탕 · 회색 테두리), [+ 문의처 추가]는 primary 2 small 32 · 바탕 Violet 50(Design Sync #398 · #399 · #409 · #410)',
       async () => {
         const preview = page.getByRole('button', { name: '미리보기' });
         await expect(preview).toBeEnabled();
@@ -294,7 +294,8 @@ scenario(
         await expect(preview).toHaveCSS('border-top-color', 'rgb(221, 220, 218)');
         await expect(preview).toHaveCSS('color', 'rgb(95, 94, 90)');
         const add = page.getByRole('button', { name: '문의처 추가' });
-        await expect(add).toHaveCSS('background-color', 'rgb(213, 201, 255)');
+        // primary 2 바탕 Violet 50(#F2EEFF) — 2026-11-29 DS 판(#409), 전에는 Violet 100
+        await expect(add).toHaveCSS('background-color', 'rgb(242, 238, 255)');
         await expect(add).toHaveCSS('color', 'rgb(99, 62, 231)');
         expect((await add.boundingBox())?.height).toBe(32);
       },

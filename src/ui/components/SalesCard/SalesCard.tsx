@@ -69,7 +69,9 @@ function Donut({ items, total }: { items: readonly SalesCardItem[]; total: numbe
         </g>
       </svg>
       <span className={s.donutCount}>
-        <Txt typography="headingLgEmphasized">{total.toLocaleString('ko-KR')}</Txt>
+        <Txt typography="headingLgEmphasized" className={s.donutCountText}>
+          {total.toLocaleString('ko-KR')}
+        </Txt>
       </span>
     </div>
   );
@@ -91,7 +93,7 @@ export function SalesCard({
   const selling = soldCount > 0;
   return (
     <section className={s.card} aria-label={title} data-testid={testId}>
-      <Txt as="h2" typography="headingMd2Emphasized">
+      <Txt as="h2" typography="headingMd2Emphasized" className={s.title}>
         {title}
       </Txt>
       {selling ? (
@@ -126,15 +128,17 @@ export function SalesCard({
             </ul>
           </div>
           <div className={s.total}>
-            <Txt typography="bodyMd" color={colors.textSecondaryLabel}>
+            <Txt typography="bodyMd" color={colors.textSecondaryLabel} className={s.totalLabel}>
               총액
             </Txt>
-            <Txt typography="headingMdEmphasized">{amount.toLocaleString('ko-KR')}</Txt>
+            <Txt typography="headingMdEmphasized" className={s.totalAmount}>
+              {amount.toLocaleString('ko-KR')}
+            </Txt>
           </div>
         </>
       ) : (
         <div className={s.empty}>
-          <Txt as="p" typography="bodyMd" color={colors.textTertiaryLabel}>
+          <Txt as="p" typography="bodyMd" color={colors.textTertiaryLabel} className={s.emptyText}>
             아직 판매된 티켓이 없어요!
           </Txt>
         </div>

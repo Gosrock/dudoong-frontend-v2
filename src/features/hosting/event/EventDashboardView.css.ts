@@ -2,8 +2,8 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
-import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 공연 대시보드 — GUI Ready 등록 전 모바일 `727:23088`·`745:32167` · PC `1929:6181`~(Design Sync #333 · #334) / 등록 후 모바일 `669:2787` ·
@@ -108,18 +108,15 @@ export const info = style({
 });
 
 /**
- * 호스트 이름 — 모바일 `Label/lg`(GUI `669:2799` · `727:23101` · `745:32176`, 16/120% 400), PC `Heading/sm`(`727:23247`, 16/130% 500).
- * `<Txt typography="labelLg">`에 PC만 덮어쓴다(분류표 H22, M-5 2026-11-08)
+ * 호스트 이름 — 모바일 `Label/lg`(GUI `669:2799` · `727:23101` · `745:32176`, 16/120% 400), PC `Label/md`(14/120% 500 —
+ * 2026-11-29 Design Sync #408, 전에는 `Heading/sm` 16/130% 500). `<Txt typography="labelLg">`에 PC만 덮어쓴다(분류표 H22, M-5 2026-11-08)
  */
-const hostPc = typographySpecs.headingSm;
 export const hostName = style({
-  selectors: {
-    '&&': {
-      '@media': {
-        [media.desktop]: {
-          fontWeight: hostPc.weight,
-          lineHeight: hostPc.lineHeight,
-          letterSpacing: hostPc.letterSpacing,
+  '@media': {
+    [media.desktop]: {
+      selectors: {
+        '&&': {
+          ...textOf('labelMd'),
           // GUI `712:1646` 호스트 줄 opacity 0.8
           opacity: 0.8,
         },
@@ -128,7 +125,7 @@ export const hostName = style({
   },
 });
 
-/** 일자·시간·장소·태그 4줄 — PC에만(모바일 GUI에는 없다). 라벨 칸 + 값 칸, 간격 12 · 줄 간격 4 */
+/** 일자·시간·장소·태그 4줄 — PC에만(모바일 GUI에는 없다). 라벨 칸 `Label/md-emphasized` + 값 칸 `Label/md`(2026-11-29 #408 — 전에는 `Heading/sm` 계열 16), 간격 12 · 줄 간격 4 */
 export const facts = style({
   display: 'none',
   '@media': {
