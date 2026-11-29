@@ -13,9 +13,11 @@ const size = (k: keyof typeof typographySpecs) => ({
 /**
  * 모바일 GUI `대시보드 모바일 버튼`(`1845:21576`) ↔ PC 디자인 시스템 `승인 메뉴_desktop`(`538:2562`, GUI `712:1646` 인스턴스).
  * 같은 DOM을 CSS가 바꾼다(반응형 규칙 — patterns §1). Design Sync #321 · #327 · #335(2026-11-21 — 토큰 값으로 정리).
- * - 모바일: 가로 — 아이콘 36 + 간격 8 + 라벨 `Label/sm` · 숫자 `Heading/md2 - emphasized` + 오른쪽 위 ↗ 18, 패딩 12, 높이 61
- * - PC: 세로 — 아이콘 36(위) · 간격 16 · 라벨 `Label/md` `text/secondary-label` · 숫자 `Heading/md - emphasized`, 오른쪽 위 ↗ 24,
- *   패딩 12 · 16(전에는 위 16 덮어쓰기 · 간격 20 — 2026-11-21 화면 값 12 · 16)
+ * - 모바일: 가로 — 아이콘 32 + 간격 8 + 라벨 `Label/sm` · 숫자 `Heading/md2 - emphasized` + 오른쪽 위 ↗ 18, 패딩 12
+ * - PC: 세로 — 아이콘 28(위) · 간격 16 · 라벨 `Label/md` `text/secondary-label` · 숫자 `Heading/md2 - emphasized`, 오른쪽 위 ↗ 24,
+ *   패딩 16
+ * 2026-11-29 Design Sync #408(PC 글자 크기 조정 — `712:1646` 외): PC 숫자 `Heading/md - emphasized`(20) → `Heading/md2 - emphasized`(18),
+ * 디자인 시스템 `ic_대시보드`가 36 → 28(PC 인스턴스 28 · 모바일 `669:2787` 인스턴스 32), PC 패딩 12 · 16 → 16(↗도 위 · 오른쪽 16).
  * 배경 #F7F7F6(`surface.container`), 모서리 20. 호버 · 눌림은 #000000 5% 겹침(`cardHover`).
  */
 export const card = style([
@@ -40,13 +42,20 @@ export const card = style([
         flexDirection: 'column',
         alignItems: 'flex-start',
         gap: vars.space[4],
-        padding: `${vars.space[3]} ${vars.space[4]}`,
+        padding: vars.space[4],
       },
     },
   },
 ]);
 
-export const icon = style({ display: 'inline-flex', flexShrink: 0, width: 36, height: 36 });
+export const icon = style({
+  display: 'inline-flex',
+  flexShrink: 0,
+  width: 32,
+  height: 32,
+  '@media': { [media.desktop]: { width: 28, height: 28 } },
+});
+globalStyle(`${icon} > *`, { width: '100%', height: '100%' });
 
 export const text = style({
   display: 'flex',
@@ -66,18 +75,14 @@ export const label = style([
   },
 ]);
 
-/** 숫자 — 모바일 `Heading/md2 - emphasized`(18) / PC `Heading/md - emphasized`(20). 숫자도 Pretendard(Q14) */
-export const count = style([
-  typography.headingMd2Emphasized,
-  { '@media': { [media.desktop]: size('headingMdEmphasized') } },
-]);
+/** 숫자 — 모바일 · PC 모두 `Heading/md2 - emphasized`(18, PC는 2026-11-29 #408에서 20 → 18). 숫자도 Pretendard(Q14) */
+export const count = style([typography.headingMd2Emphasized]);
 
-/** 숫자 자리 스켈레톤 — 숫자 줄 높이(모바일 23 · PC 26) 안 48×22, 모서리 8 · #DDDCDA(GUI `1887:2127`) */
+/** 숫자 자리 스켈레톤 — 숫자 줄 높이 23 안 48×22, 모서리 8 · #DDDCDA(GUI `1887:2127`) */
 export const countSkeleton = style({
   display: 'flex',
   alignItems: 'center',
   height: 23,
-  '@media': { [media.desktop]: { height: 26 } },
 });
 globalStyle(`${countSkeleton} > span`, { backgroundColor: vars.color.surface.defaultBorder });
 
@@ -89,7 +94,7 @@ export const arrow = style({
   '@media': {
     [media.desktop]: {
       position: 'absolute',
-      top: vars.space[3],
+      top: vars.space[4],
       right: vars.space[4],
     },
   },

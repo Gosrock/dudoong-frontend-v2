@@ -161,10 +161,10 @@ function EventHead({ event }: { event: EventManage }) {
           <dl className={s.facts}>
             {facts.map(([k, v]) => (
               <Flex key={k} style={{ display: 'contents' }}>
-                <Txt as="dt" typography="headingSmEmphasized">
+                <Txt as="dt" typography="labelMdEmphasized">
                   {k}
                 </Txt>
-                <Txt as="dd" typography="headingSm" className={s.factValue}>
+                <Txt as="dd" typography="labelMd" className={s.factValue}>
                   {v}
                 </Txt>
               </Flex>
@@ -329,7 +329,7 @@ function RegisteredStats({ d, eventId }: { d: Dashboard; eventId: string }) {
               <StatCard
                 href={c.href}
                 linkAs={Link}
-                icon={<Illustration name={STAT_ICON[c.key]} width={36} />}
+                icon={<Illustration name={STAT_ICON[c.key]} width={32} />}
                 label={c.label}
                 count={c.count}
                 loading={loading}

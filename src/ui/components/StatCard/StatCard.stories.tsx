@@ -9,7 +9,7 @@ const meta = {
   component: StatCard,
   args: {
     href: '#guests',
-    icon: <Illustration name="dashboard-pending" width={36} />,
+    icon: <Illustration name="dashboard-pending" width={32} />,
     label: '승인 대기',
     count: 2,
   },
@@ -65,7 +65,7 @@ export const Four: Story = {
         <li key={label}>
           <StatCard
             href="#"
-            icon={<Illustration name={icon} width={36} />}
+            icon={<Illustration name={icon} width={32} />}
             label={label}
             count={count}
           />

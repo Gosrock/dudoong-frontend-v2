@@ -86,6 +86,43 @@ scenario(
         '/hosting/events/101/qr',
       );
     });
+    await step(
+      '글자 크기 — PC는 한 단계 작게(Design Sync #408), 모바일은 그대로(669:2787)',
+      async () => {
+        const pc = isDesktop(testInfo);
+        const sales = page.getByTestId('sales');
+        const entrance = page.getByTestId('entrance');
+        const fs = (pcV: string, mV: string) => (pc ? pcV : mV);
+        // 제목 — PC Heading/sm-emph 16 · 모바일 Heading/md2-emph 18
+        await expect(sales.getByRole('heading', { name: '티켓 판매 정보' })).toHaveCSS(
+          'font-size',
+          fs('16px', '18px'),
+        );
+        await expect(entrance.getByRole('heading', { name: '입장 현황' })).toHaveCSS(
+          'font-size',
+          fs('16px', '18px'),
+        );
+        // 입장 숫자 — PC 18 · 모바일 24, "QR 체크인 열기" — PC 14 · 모바일 16
+        await expect(entrance.getByText('1/3')).toHaveCSS('font-size', fs('18px', '24px'));
+        await expect(entrance.getByText('QR 체크인 열기')).toHaveCSS(
+          'font-size',
+          fs('14px', '16px'),
+        );
+        // 총액 — PC Label/md 14/500 · 모바일 Body/md 14/400
+        await expect(sales.getByText('총액')).toHaveCSS('font-weight', fs('500', '400'));
+        // 통계 숫자 — 모두 18(PC는 20 → 18), 아이콘 PC 28 · 모바일 32
+        const stat = page.getByTestId('stat-pendingApprove');
+        await expect(stat.getByText('2건')).toHaveCSS('font-size', '18px');
+        expect((await stat.locator('img').boundingBox())?.width).toBe(pc ? 28 : 32);
+        if (pc) {
+          // 사이드바 메뉴(DS 사이드바 메뉴 2026-11-29) — 16 · 선택 700
+          const nav = page.getByRole('navigation', { name: '공연 메뉴' });
+          await expect(nav.getByRole('link', { name: '대시보드' })).toHaveCSS('font-size', '16px');
+          await expect(nav.getByRole('link', { name: '대시보드' })).toHaveCSS('font-weight', '700');
+          await expect(page.locator('dl dt').first()).toHaveCSS('font-size', '14px');
+        }
+      },
+    );
     if (isDesktop(testInfo)) {
       await step(
         'PC 우측 일정 패널에 "오늘 · M월 D일"과 단계가 있다(등록일 없음 → 등록 칸 없음, Q43)',

@@ -4318,3 +4318,22 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **범위 밖(PR 본문)**: 입장 현황 숫자 정렬 — Figma 렌더는 왼쪽(묶음 정렬 MIN, 글자 칸 안에서만 오른쪽)이고 코드는 #327 반영대로 오른쪽. 문의처 추가 · 미리보기 버튼 폭이 Figma보다 몇 px 좁음(글자 폭 차이). `공연 리스트_Desktop` 칩 `tag_v2`, 11-28 Bottom sheet — DS 반영 대기.
 
 **테스트**: 스토리 `Checkbox` `NoFill`(꺼져도 ✓ · 바탕 투명) · `Mark` · `Matrix`에 none 줄. QA `hosting-event` HE-1(꺼짐 회색 ✓ · 바운딩 없음) · HE-2(켜짐 검정 ✓) · HE-4([미리보기] Secondary · [+ 문의처 추가] primary 2 32h) · HE-12(공연 취소 제목 ↔ 설명 4), `hosting-guests` 등록 후 대시보드(판매 24/16 · 입장 24/8). e2e `hosting-event` · `hosting` · `hosting-guests` · `hosting-ticket` · `hosting-checkin` · `a11y`(Q270 색 쌍) · `a11y-keyboard` · `shell` · `shell-activity` · `response-headers` 통과.
+
+## 대시보드 PC 글자 크기 · DS Button primary 2 색 · 기본 정보 [+ 문의처 추가](2026-11-29, `design-408-410` — Design Sync #408 · #409 · #410)
+
+근거: Design Sync #408(대시보드 PC 23장 — 등록 후 `669:2350` · `669:2972` · `680:672` · `712:1646` · `745:32726` · 통계 `1887:*` · 가이드 `1904:2952` · 취소 `1912:*` · `1913:37541` · 등록 전 `727:23210` · `1929:*`, 모두 Ready) · #409(DS `Button` `36:24`) · #410(기본 정보 모바일 `748:33351` · `748:33451` · `1269:29502`). 작성 Nemin 2026-11-29 17:52~17:57 KST. GUI 판 비교 `2427139010836603360`(07:30Z) → 지금, DS 판 비교 07:17Z → `2427182119958720537`(09:02Z, design-system §8 "2026-11-29 저녁" 절).
+
+- **#408 대시보드 PC 글자**: PC 프레임 5폭(1133 · 1280 · 1440 · 1920)이 모두 같은 값으로 모임 — 머리 호스트 `Heading/sm` → `Label/md`, 일자 · 시간 · 장소 · 태그 16 → `Label/md-emphasized` / `Label/md`, 통계 숫자 20 → `Heading/md2 - emphasized`(18), 판매 · 입장 제목 18 → `Heading/sm - emphasized`, 도넛 · 입장 숫자 24 → 18, 금액 20 → 18, "총액" · 판매 전 문구 `Body/md` → `Label/md`, "QR 체크인 열기" 16 → `Label/md-emphasized`, 사이드바 메뉴 18 → 16(DS `사이드바 메뉴`). 모바일 3장(`669:2787` · `727:23088` · `745:32167`) 글자는 안 바뀜 → `SalesCard` · `EntranceCard`는 모바일 값 그대로 PC(1024~)만 `desktopText()`(새 `src/ui/theme/text-style.ts`, 호스팅 티켓의 `textOf`를 옮겨 옴)로 덮음. 통계 카드는 글자와 같이 PC 패딩 12 · 16 → 16 · ↗ 위 16 · DS `ic_대시보드` 36 → 28(PC 28 · 모바일 인스턴스 32).
+- **#409 Button primary 2**: 글자 있는 변형 배경 Violet 100 · 200 · 300 → 50 · 100 · 200(아이콘만 판과 같은 색). `tonal` 배경을 `brand.secondary` 계열로, 아이콘만 compound는 지움. 글자 그대로 → Normal 대비 5.47:1로 Q270 풀림 — `e2e/a11y.spec.ts` `CONTRAST_PENDING_DESIGN`의 `#633ee7 #d5c9ff` 줄 지움. 쓰는 곳: 기본 정보 [+ 문의처 추가] · 상세 정보 [미리보기](`EditorBottomBar` 기본) · 선물 받기 · 선물 완료 [홈] Large · 아이콘만(공연 상세 [문의] · 주문 상세 말풍선 — 색 원래 같음).
+- **#410 [+ 문의처 추가]**: 노드 다시 받음 — DS `primary 2, small, Icon=True` 그대로, 99×32 · 패딩 12 · 간격 4 · 아이콘 16(DS도 `ic add size=24`를 16으로 줄인 것 — 16 변형 없음) · 글자 12/500. 바뀐 것은 바탕 #F2EEFF뿐(#409로 해결). CSS 축소(`addIcon`)는 유지. PC `748:35297`도 같음.
+
+**결정**
+- 🤖 Claude 판단 — 통계 카드 패딩 16 · 아이콘 28(모바일 32)도 같이 반영 / 근거: #408 프레임에서 글자와 같이 바뀌었고 DS `ic_대시보드` 자체가 28로 바뀜(모바일 인스턴스는 32로 덮어씀) / 되돌리려면 `StatCard.css.ts` `card` PC 패딩 · `icon`.
+- 🤖 Claude 판단 — DS `사이드바 메뉴` 16은 대시보드뿐 아니라 공연 사이드바 전체(모든 공연 화면 PC · 모바일 공연 메뉴 드로어)에 퍼짐 / 근거: DS 컴포넌트 값 자체가 바뀜(인스턴스 override 아님), 드로어는 와이어 근거라 같은 컴포넌트 / 되돌리려면 `SidebarMenu.css.ts` `headingSm` → `headingMd2`.
+- 🤖 Claude 판단 — primary 2 새 변수 이름 없이 값으로 매핑(`brand.secondary` 계열) / 근거: Desktop Bridge 라이브러리 조회가 시간 초과, 값이 Violet 50 · 100 · 200으로 기존 토큰과 같음 / 되돌리려면 `Button.css.ts` `tonal`.
+
+**Figma 코멘트**: 없음.
+
+**범위 밖(PR 본문)**: 사이드바 공연 카드 공연 이름(코드 `Heading/md2 - emphasized` 18, Figma 16/700 — 이번 판에서 안 바뀜) · 등록 전 [공연 등록하기] Disabled 글자(GUI 인스턴스 `Label/lg` 400 — DS는 700, 코드 700) · 취소 확인 체크됨 `1913:37541`만 유의사항 16(다른 프레임 14) · 태블릿 `680:672` 사이드바 "대시보드"가 선택인데 500 · 입장 숫자 정렬(#406 그대로) · 일정 패널 단계 날짜 `Label/xs` 11 vs `Body/sm` 13 섞임.
+
+**테스트**: 스토리 `Button` `StateColors`(tonal 바탕 #F2EEFF · hover/active `brand.secondary*`). QA `hosting-guests` HG-1 새 단계(PC/모바일 글자 크기 · 통계 아이콘 28/32 · 사이드바 16/700), `hosting-event` HE-4([+ 문의처 추가] 바탕 Violet 50). e2e는 PR 본문.

@@ -30,11 +30,11 @@ export function EntranceCard({
   const ratio = total === 0 ? 0 : Math.min(entered / total, 1);
   return (
     <section className={s.card} aria-label={title} data-testid={testId}>
-      <Txt as="h2" typography="headingMd2Emphasized">
+      <Txt as="h2" typography="headingMd2Emphasized" className={s.title}>
         {title}
       </Txt>
       <div className={s.figure}>
-        <Txt typography="headingLgEmphasized">
+        <Txt typography="headingLgEmphasized" className={s.count}>
           {entered.toLocaleString('ko-KR')}/{total.toLocaleString('ko-KR')}
         </Txt>
         <div
@@ -50,7 +50,9 @@ export function EntranceCard({
       </div>
       {action && (
         <LinkTag href={action.href} className={s.action}>
-          <Txt typography="labelLgEmphasized">{action.label}</Txt>
+          <Txt typography="labelLgEmphasized" className={s.actionLabel}>
+            {action.label}
+          </Txt>
           <span className={s.actionIcon} aria-hidden>
             <Icon name="forward" />
           </span>

@@ -204,7 +204,7 @@ export const Round: Story = {
 /**
  * 상태 색(design-system §3 "Button 상태 색"). Hover·Pressed는 CSS 상태라 화면에서는 마우스로 확인하고,
  * play는 규칙 값을 Figma 변형과 맞춘다 — Secondary Hover `650:1200`·Pressed `438:1793`,
- * primary 2 Normal `645:1506`·Hover `650:1219`·Pressed `650:1224`.
+ * primary 2 Normal `645:1506`·Hover `650:1219`·Pressed `650:1224`(2026-11-29 판 배경 Violet 50 · 100 · 200 — #409).
  */
 export const StateColors: Story = {
   render: () => (
@@ -233,14 +233,14 @@ export const StateColors: Story = {
     const tonal = canvas.getAllByRole('button', { name: 'tonal' })[0]!;
     // Normal 글자 brand/on Primary container — Violet 400(#633EE7, 2026-10-25 Figma에서 300 → 400)
     await expect(getComputedStyle(tonal).color).toBe('rgb(99, 62, 231)');
-    await expect(pseudoStyle(tonal, ':hover', 'background')).toBe(
-      vars.color.brand.primaryContainerHover,
-    );
+    // Normal 배경 Violet 50(#F2EEFF) — 2026-11-29 판(#409), 전에는 Violet 100
+    await expect(getComputedStyle(tonal).backgroundColor).toBe('rgb(242, 238, 255)');
+    await expect(pseudoStyle(tonal, ':hover', 'background')).toBe(vars.color.brand.secondaryHover);
     await expect(pseudoStyle(tonal, ':hover', 'color')).toBe(
       vars.color.brand.onPrimaryContainerHover,
     );
     await expect(pseudoStyle(tonal, ':active', 'background')).toBe(
-      vars.color.brand.primaryContainerPressed,
+      vars.color.brand.secondaryPressed,
     );
     await expect(pseudoStyle(tonal, ':active', 'color')).toBe(vars.color.text.onBrandFixed);
   },

@@ -2,6 +2,7 @@ import { createContainer, style } from '@vanilla-extract/css';
 
 import { cardHover } from '../../theme/card-hover.css';
 import { sprinkles } from '../../theme/sprinkles.css';
+import { desktopText } from '../../theme/text-style';
 import { vars } from '../../theme/tokens.css';
 
 /**
@@ -11,6 +12,9 @@ import { vars } from '../../theme/tokens.css';
  * → 위 선 #DDDCDA · 위 12 · 오른쪽 정렬 "총액 n"(`Body/md` + `Heading/md - emphasized`, 간격 8).
  * 범례 줄: 점 10 + 간격 8 + 이름(`Label/sm` 회색, 남는 폭 · 1줄 말줄임) + 간격 8 + "N장"(`Label/sm`), 줄 간격 8.
  * 가로/세로는 카드 폭으로(컨테이너 쿼리 — 세로 프레임 폭 258, 가로 326 · 360). 화면 크기 JS 분기를 쓰지 않는다(patterns §1)
+ * 글자는 모바일(`669:2787`) 값이 기본이고, PC(1024~)는 2026-11-29 Design Sync #408(`712:1646` 외 PC 프레임)로 한 단계씩 작다 —
+ * 제목 `Heading/sm - emphasized` · 가운데 숫자 `Heading/md2 - emphasized` · "총액" `Label/md` · 금액 `Heading/md2 - emphasized` ·
+ * 판매 전 문구 `Label/md`.
  */
 const cardContainer = createContainer('sales-card');
 
@@ -119,3 +123,18 @@ export const empty = style({
   justifyContent: 'center',
   padding: `${vars.space[6]} 0 ${vars.space[7]}`,
 });
+
+/** 제목 — 모바일 `Heading/md2 - emphasized`(18) / PC `Heading/sm - emphasized`(16, #408) */
+export const title = style(desktopText('headingSmEmphasized'));
+
+/** 가운데 총 판매 매수 — 모바일 `Heading/lg-emphasized`(24) / PC `Heading/md2 - emphasized`(18, #408) */
+export const donutCountText = style(desktopText('headingMd2Emphasized'));
+
+/** "총액" — 모바일 `Body/md` / PC `Label/md`(14/500, #408) */
+export const totalLabel = style(desktopText('labelMd'));
+
+/** 금액 — 모바일 `Heading/md - emphasized`(20) / PC `Heading/md2 - emphasized`(18, #408) */
+export const totalAmount = style(desktopText('headingMd2Emphasized'));
+
+/** 판매 전 문구 — 모바일 `Body/md` / PC `Label/md`(14/500, #408) */
+export const emptyText = style(desktopText('labelMd'));
