@@ -16,8 +16,9 @@ const size = (k: keyof typeof typographySpecs) => ({
  * - 모바일: 가로 — 아이콘 32 + 간격 8 + 라벨 `Label/sm` · 숫자 `Heading/md2 - emphasized` + 오른쪽 위 ↗ 18, 패딩 12
  * - PC: 세로 — 아이콘 28(위) · 간격 16 · 라벨 `Label/md` `text/secondary-label` · 숫자 `Heading/md2 - emphasized`, 오른쪽 위 ↗ 24,
  *   패딩 16
- * 2026-11-29 Design Sync #408(PC 글자 크기 조정 — `712:1646` 외): PC 숫자 `Heading/md - emphasized`(20) → `Heading/md2 - emphasized`(18),
- * 디자인 시스템 `ic_대시보드`가 36 → 28(PC 인스턴스 28 · 모바일 `669:2787` 인스턴스 32), PC 패딩 12 · 16 → 16(↗도 위 · 오른쪽 16).
+ * 2026-11-29 Design Sync #408(`712:1646` 외): PC 인스턴스가 새 디자인 시스템 `대시보드 _ 티켓`(`1044:911`) `tablet`으로 바뀜 —
+ * 숫자 `Heading/md - emphasized`(20) → `Heading/md2 - emphasized`(18), `ic_대시보드` 36 → 28, 패딩 12 · 16 → 16(↗도 위 · 오른쪽 16).
+ * 모바일 `669:2787` 인스턴스 아이콘은 32.
  * 배경 #F7F7F6(`surface.container`), 모서리 20. 호버 · 눌림은 #000000 5% 겹침(`cardHover`).
  */
 export const card = style([

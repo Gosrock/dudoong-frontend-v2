@@ -9,8 +9,8 @@ import { vars } from '../../theme/tokens.css';
  * 배경 #F7F7F6 · 모서리 20 · 패딩 위 24 · 좌우 24 · 아래 8(#403 2026-11-29 — DS `type=데스크탑`과 모바일 `669:2787` 같은 값, 옛 16 · 24 · 4). 제목 `Heading/md2 - emphasized` → 숫자 `Heading/lg-emphasized` **오른쪽 정렬**
  * + 막대(높이 10, 바탕 Neutral 200 · 채움 `brand/primary`, 모서리 24) 위아래 8 · 간격 8 → "QR 체크인 열기" `Label/lg-emphasized`
  * `brand/primary` + `ic/forward` 16(위아래 16). 호버는 #000000 5% 겹침(`cardHover` — `1887:1876` · `1880:33697`).
- * 위 글자는 모바일 값. PC(1024~)는 2026-11-29 Design Sync #408(`712:1646` 외 PC 프레임)로 제목 `Heading/sm - emphasized` ·
- * 숫자 `Heading/md2 - emphasized` · "QR 체크인 열기" `Label/md-emphasized`.
+ * 위 글자는 `type=default`(모바일). PC(1024~)는 `type=tablet`(2026-11-29 — GUI PC 인스턴스 `727:17817` 등, Design Sync #408)으로
+ * 제목 `Heading/sm - emphasized` · 숫자 `Heading/md2 - emphasized` · "QR 체크인 열기" `Label/md-emphasized`.
  */
 export const card = style([
   cardHover,

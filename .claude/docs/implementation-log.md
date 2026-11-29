@@ -4328,7 +4328,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - **#410 [+ 문의처 추가]**: 노드 다시 받음 — DS `primary 2, small, Icon=True` 그대로, 99×32 · 패딩 12 · 간격 4 · 아이콘 16(DS도 `ic add size=24`를 16으로 줄인 것 — 16 변형 없음) · 글자 12/500. 바뀐 것은 바탕 #F2EEFF뿐(#409로 해결). CSS 축소(`addIcon`)는 유지. PC `748:35297`도 같음.
 
 **결정**
-- 🤖 Claude 판단 — 통계 카드 패딩 16 · 아이콘 28(모바일 32)도 같이 반영 / 근거: #408 프레임에서 글자와 같이 바뀌었고 DS `ic_대시보드` 자체가 28로 바뀜(모바일 인스턴스는 32로 덮어씀) / 되돌리려면 `StatCard.css.ts` `card` PC 패딩 · `icon`.
+- 통계 카드 PC 패딩 16 · 아이콘 28 · 숫자 18은 판단이 아니라 DS 값 — PC 인스턴스가 새 DS `대시보드 _ 티켓`(`1044:911`) `tablet`, 입장 현황 PC는 DS `입장 현황` `type=tablet`(둘 다 크기 외 override 없음, tap-review에서 다시 확인). 모바일 통계 아이콘 32는 GUI 로컬 `대시보드 모바일 버튼` 인스턴스 값(기존 FIGMA-CUSTOM).
 - 🤖 Claude 판단 — DS `사이드바 메뉴` 16은 대시보드뿐 아니라 공연 사이드바 전체(모든 공연 화면 PC · 모바일 공연 메뉴 드로어)에 퍼짐 / 근거: DS 컴포넌트 값 자체가 바뀜(인스턴스 override 아님), 드로어는 와이어 근거라 같은 컴포넌트 / 되돌리려면 `SidebarMenu.css.ts` `headingSm` → `headingMd2`.
 - 🤖 Claude 판단 — primary 2 새 변수 이름 없이 값으로 매핑(`brand.secondary` 계열) / 근거: Desktop Bridge 라이브러리 조회가 시간 초과, 값이 Violet 50 · 100 · 200으로 기존 토큰과 같음 / 되돌리려면 `Button.css.ts` `tonal`.
 
