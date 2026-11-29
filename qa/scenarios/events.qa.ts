@@ -424,6 +424,17 @@ scenario(
       },
       { fullPage: false },
     );
+    await step(
+      '태그가 걸린 주소면 이름을 몰라도 목록 위에 [초기화]만 남아 필터를 풀 수 있다(#396 · tap-review)',
+      async () => {
+        await page.goto('/events?tagIds=1');
+        await expect(page.getByRole('list', { name: '고른 태그' })).toHaveCount(0);
+        await page.getByRole('button', { name: '태그 선택 초기화' }).click();
+        await expect.poll(() => here(page)).toBe('');
+        await expect(page.getByRole('button', { name: '태그 선택 초기화' })).toHaveCount(0);
+      },
+      { fullPage: false },
+    );
   },
 );
 

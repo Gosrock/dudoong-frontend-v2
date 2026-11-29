@@ -117,6 +117,7 @@ export function EventListView() {
         tags={list.tags.selected}
         onRemove={list.removeTag}
         onReset={list.resetTags}
+        hasHiddenTags={list.tags.status === 'error' && list.filter.tagIds.length > 0}
       />
 
       <section aria-label="공연 목록" aria-busy={events.status === 'pending'}>

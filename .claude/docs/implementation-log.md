@@ -4357,6 +4357,8 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - [초기화] 높이 22(Figma 21 — 칩과 같은 줄 높이로 위아래 간격 16을 맞춤). 읽어 주는 이름 "태그 선택 초기화"는 그대로.
 - 뒤로가기: 태그 패널은 Radix Popover라 patterns §6 "팝오버는 해당 없다"대로 뒤로가기가 패널을 닫지 않고 이전 화면으로 간다(ego-browser 확인). 바꾸려면 Popover에 `useCloseOnBack`을 붙여야 하는데, 칩 클릭마다 주소를 `history.replaceState(null, …)`로 바꿔 오버레이 표시(`ddOverlay`)가 지워진다 — 그대로 둠.
 
+- tap-review(#413): 태그 목록(GE-11)을 못 읽으면 칩 이름을 몰라 목록 위 줄이 통째로 사라져 `?tagIds`로 걸린 필터를 풀 길이 없었다 → 그때는 칩 없이 [초기화]만 둔다(`hasHiddenTags`). QA EVL-8에 단계 추가.
+
 **Figma 코멘트(2026-11-29)**: `2026859733` `2168:5596` — `[개발 · 디자인 없음] 목록 위 고른 태그 줄 — 비어 있는 상태들` · `2026859737` `2168:5701` — `[개발 · 디자인 확인] 태그 창 위쪽 고른 태그 칩`.
 
 **테스트**: 단위 `event-list-filter.test`(고른 태그 패널 순서) · `useEventList.test`(`removeTag`). 스토리 `Chip` `Removable`(22h · 누르면 `onRemove`). QA `events` EVL-2(#394 [초기화] 없음 · #395 패널 위 칩 · ✕ · [초기화] 뒤 사라짐) · 새 EVL-2b(#396 줄 없음 → 8개 · 모바일 가로 넘침 → ✕ → [초기화]로 태그만). e2e `event-list`(태그 버튼 선택자 `/^태그(\s*,|$)/` — [태그 선택 초기화]와 겹쳐서) · `a11y` · `font-preload` · `home` · `shell-activity` · `response-headers` · `shell`.
