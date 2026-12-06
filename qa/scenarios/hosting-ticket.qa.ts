@@ -83,7 +83,7 @@ scenario(
       await expect(page.getByTestId('ticket-card')).toHaveCount(3);
       const sold = card(page, '일반 예매');
       await expect(sold.getByTestId('ticket-chip')).toHaveText('판매 중');
-      await expect(sold.getByTestId('ticket-stock')).toHaveText('42/100매 (공개)');
+      await expect(sold.getByTestId('ticket-stock')).toHaveText('42/100 (공개)');
       // 판매 기간을 정하지 않은 티켓도 실제로 살 수 있는 때까지(디자이너 답 2026-11-11 — Figma 코멘트 910:3358)
       await expect(sold.getByTestId('ticket-period')).toHaveText(
         /^등록 즉시 ~ 공연 시작 전\(\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}\)$/,
@@ -96,6 +96,26 @@ scenario(
       ).toBeVisible();
       await expect(page.getByRole('button', { name: '새 티켓 만들기' })).toBeVisible();
     });
+    if (testInfo.project.name === 'desktop') {
+      await step(
+        'PC 두 열은 따로 쌓인다 — 세 번째 카드가 첫 카드 바로 아래 16(GUI 767:46943)',
+        async () => {
+          const cards = page.getByTestId('ticket-card');
+          await expect(page.getByRole('list', { name: '티켓 목록' })).toHaveAttribute(
+            'data-columns',
+            'on',
+          );
+          const [first, third] = await Promise.all([
+            cards.nth(0).boundingBox(),
+            cards.nth(2).boundingBox(),
+          ]);
+          if (!first || !third) throw new Error('카드 위치를 못 읽음');
+          expect(third.x).toBe(first.x);
+          expect(third.y - (first.y + first.height)).toBeGreaterThanOrEqual(16);
+          expect(third.y - (first.y + first.height)).toBeLessThan(18);
+        },
+      );
+    }
   },
 );
 
@@ -274,6 +294,12 @@ scenario(
       await page.getByRole('switch', { name: '판매 기간 설정' }).click();
       await expect(page.getByLabel('1인 최대 매수')).toBeVisible();
       await expect(page.getByTestId('sale-period')).toBeVisible();
+      // 켜면 즉시 판매 체크가 해제된 채 시작 칸이 보인다(GUI 767:46664 · 821:25649 — Q283 🤖 Ready 그대로)
+      await expect(
+        page.getByRole('checkbox', { name: '공연 등록 즉시 판매 시작' }),
+      ).not.toBeChecked();
+      await expect(page.getByLabel('판매 시작 날짜')).toBeVisible();
+      await expect(page.getByLabel('판매 시작 시각')).toBeVisible();
     });
     await step(
       '환불 의무 안내 — 모바일은 토글 아래, PC는 왼쪽 열 계좌 아래 · 동의를 체크해야 [티켓 만들기]가 열린다',

@@ -68,6 +68,13 @@ export function TicketFormToggles({ form, readOnly, err }: TicketSectionProps) {
   );
 }
 
+/**
+ * 날짜 · 시각 칸 자리 글자 — GUI `767:46664` · `821:25649` 회색 placeholder "2026-10-11" · "21:00"(Q283 ② 🤖 Ready 그대로, 2026-12-07).
+ * 되돌리려면 "날짜 선택" · "시간 선택"
+ */
+const DATE_PLACEHOLDER = '2026-10-11';
+const TIME_PLACEHOLDER = '21:00';
+
 /** 판매 시작(즉시 체크 · 날짜 · 시각) · 판매 종료(날짜 · 시각) */
 function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
   const v = form.values;
@@ -88,14 +95,14 @@ function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
           <div className={s.dateTime}>
             <DatePicker
               aria-label="판매 시작 날짜"
-              placeholder="날짜 선택"
+              placeholder={DATE_PLACEHOLDER}
               value={v.saleStartDate}
               readOnly={readOnly}
               onChange={(e) => form.set.saleStart(e.target.value, v.saleStartTime)}
             />
             <TimePicker
               aria-label="판매 시작 시각"
-              placeholder="시간 선택"
+              placeholder={TIME_PLACEHOLDER}
               value={v.saleStartTime}
               readOnly={readOnly}
               onChange={(e) => form.set.saleStart(v.saleStartDate, e.target.value)}
@@ -111,14 +118,14 @@ function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
         <div className={s.dateTime}>
           <DatePicker
             aria-label="판매 종료 날짜"
-            placeholder="날짜 선택"
+            placeholder={DATE_PLACEHOLDER}
             value={v.saleEndDate}
             readOnly={readOnly}
             onChange={(e) => form.set.saleEnd(e.target.value, v.saleEndTime)}
           />
           <TimePicker
             aria-label="판매 종료 시각"
-            placeholder="시간 선택"
+            placeholder={TIME_PLACEHOLDER}
             value={v.saleEndTime}
             readOnly={readOnly}
             onChange={(e) => form.set.saleEnd(v.saleEndDate, e.target.value)}

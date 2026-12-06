@@ -53,7 +53,7 @@ export function OptionFields({
     priceOn || (readOnly && values.yesAdditionalPrice !== '' && values.yesAdditionalPrice !== '0');
   const priceLocked = readOnly || priceDisabled || !setPrice;
   return (
-    <div>
+    <div className={s.fields}>
       <FormSection
         title="옵션 이름"
         required={!readOnly}

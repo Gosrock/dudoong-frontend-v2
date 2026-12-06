@@ -83,7 +83,9 @@ export const initialTicketFormValues = (): TicketFormValues => ({
   accountHolder: '',
   accountNumber: '',
   salePeriod: false,
-  saleStartNow: true,
+  // 판매 기간을 켜면 시작 칸이 보이는 채로(GUI `767:46664` · `821:25649` — 즉시 판매 체크 해제 + 시작 날짜 · 시각 칸).
+  // Q283 ① 🤖 Ready 그대로(2026-12-07). 되돌리려면 true(켜면 즉시 판매 체크 · 시작 칸 숨김)
+  saleStartNow: false,
   saleStartDate: '',
   saleStartTime: '',
   saleEndDate: '',
