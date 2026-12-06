@@ -26,8 +26,13 @@ export const desktopTitle = style({
   '@media': { [media.desktop]: { display: 'block', marginBottom: vars.space[5] } },
 });
 
-/** DS Top app bar 오른쪽 여백 24를 없앤다 — [공연 추가하기]가 960 칸 오른쪽 끝(`1554:105204` x 1070~1200) */
-export const desktopHeader = style({ selectors: { '&&': { paddingRight: 0 } } });
+/**
+ * DS Top app bar 오른쪽 여백 24를 없앤다 — [공연 추가하기]가 960 칸 오른쪽 끝(`1554:105204` x 1070~1200).
+ * 왼쪽은 ← 누름 칸(40)이 960 칸 왼쪽 끝 — ← 아이콘 x248 · 제목 x296(Ready `1496:12596`, 전에는 266 · 312 — Ready 전수조사 2026-12-06)
+ */
+export const desktopHeader = style({
+  selectors: { '&&': { paddingLeft: vars.space[2], paddingRight: 0 } },
+});
 
 /** [+ 공연 추가하기] — 링크에 버튼 모양 */
 export const addLink = style({ textDecoration: 'none' });

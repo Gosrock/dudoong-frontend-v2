@@ -618,6 +618,87 @@ scenario(
   },
 );
 
+scenario(
+  'SHELL-13',
+  '관객 PC 상단 바 — 🔔 · 메뉴 색 · 아바타 메뉴 자리(Ready 전수조사 2026-12-06)',
+  {
+    kind: '정상',
+    summary:
+      '로그인: 검색 · 🔔(빨간 점) · 아바타 ▾, 익명: 검색 · [로그인](벨 없음). 공연홈은 메뉴 둘 다 검정, 그 밖 관객 화면은 "공연 둘러보기"만 검정 · "공연 준비하기" 회색. 아바타 메뉴는 바 아래 12 · 오른쪽 21.',
+    basis: [
+      'GUI 1960:2475 · 1989:33304 공연홈 로그인 후 · 1974:63985 로그인 전',
+      'GUI 1970:1939 공연 둘러보기 · 1989:28064 공연 상세 · 1495:8685 호스트 홈',
+      'design-requests Q54(벨 — Ready가 답) · Q272 기본안(🔍 남김 · 공연홈 둘 다 검정)',
+    ],
+    viewports: ['desktop'],
+  },
+  async ({ page, step }) => {
+    const bar = () => page.locator('header', { has: desktopTopBar(page) });
+    const navColor = (name: string) =>
+      desktopTopBar(page)
+        .getByRole('link', { name })
+        .evaluate((el) => getComputedStyle(el).color);
+    const BLACK = 'rgb(20, 20, 19)';
+    const GRAY = 'rgb(184, 183, 179)';
+
+    await setMockSession(page, 'loggedIn');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await step('로그인 공연홈 — 검색 · 🔔(빨간 점) · 아바타 ▾, 메뉴 둘 다 검정', async () => {
+      await page.goto('/');
+      await expect(bar().getByRole('link', { name: '알림(새 알림 있음)' })).toBeVisible();
+      await expect(bar().getByRole('link', { name: '공연 검색' })).toBeVisible();
+      await expect(bar().getByRole('button', { name: /내 메뉴/ })).toBeVisible();
+      expect(await navColor('공연 둘러보기')).toBe(BLACK);
+      expect(await navColor('공연 준비하기')).toBe(BLACK);
+    });
+    await step('🔔를 누르면 알림함으로 간다', async () => {
+      await bar().getByRole('link', { name: /^알림/ }).click();
+      await expect(page).toHaveURL(/\/mypage\/notifications$/);
+    });
+    await step(
+      '아바타 메뉴는 바 아래 12 · 화면 오른쪽 21에 열린다(1960:2475 My x1156 y70)',
+      async () => {
+        await page.goto('/');
+        await bar()
+          .getByRole('button', { name: /내 메뉴/ })
+          .click();
+        const box = await page.getByRole('menu').boundingBox();
+        expect(Math.round(box!.y)).toBe(70);
+        expect(Math.round(box!.x + box!.width)).toBe(1440 - 21);
+        await page.keyboard.press('Escape');
+      },
+    );
+    for (const [label, path] of [
+      ['공연 상세', '/events/101'],
+      ['공개 호스트 홈', '/hosts/11'],
+    ] as const) {
+      await step(`${label} — "공연 둘러보기"만 검정, "공연 준비하기" 회색`, async () => {
+        await page.goto(path);
+        await expect(bar().getByRole('link', { name: /^알림/ })).toBeVisible();
+        expect(await navColor('공연 둘러보기')).toBe(BLACK);
+        expect(await navColor('공연 준비하기')).toBe(GRAY);
+        // 검정은 색만 — 지금 페이지가 아니므로 "현재 페이지"로 읽히지 않는다(tap-review #430)
+        await expect(
+          desktopTopBar(page).getByRole('link', { name: '공연 둘러보기' }),
+        ).not.toHaveAttribute('aria-current');
+      });
+    }
+    await step('1024폭 공연홈 — 같은 구성', async () => {
+      await page.setViewportSize({ width: 1024, height: 900 });
+      await page.goto('/');
+      await expect(bar().getByRole('link', { name: /^알림/ })).toBeVisible();
+    });
+
+    await setMockSession(page, 'anonymous');
+    await step('익명 공연홈 — 검색 · [로그인]만(벨 없음)', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/');
+      await expect(bar().getByRole('link', { name: '로그인' })).toBeVisible();
+      await expect(bar().getByRole('link', { name: /^알림/ })).toHaveCount(0);
+    });
+  },
+);
+
 scenario.manual('SHELL-12', '실기기 고무줄 오버스크롤 — 상단 바 고정', {
   kind: '반응형',
   basis: ['이슈 #95 §1', 'tech-decisions §33'],

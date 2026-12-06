@@ -57,7 +57,7 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 |---|---|---|---|---|---|
 | RA-A | `ready-audit-a` | Ready for dev 전수조사 A(관객 · 호스트 홈 · 기본/상세 정보 · 대시보드 Ready 210장) — 판정 표 · 작업 목록 18줄 · Q271~Q280 · B77 · B78([보고서](./ready-audit-2026-12-06-a.md)). 코드 안 고침 | — | 끝(#417) | J Ready 전수조사 2026-12-06 |
 | RA-A1 | `ready-fix-checkout-agree` | 체크아웃 판매정보 동의 방식 · 취소기한 · 개별 옵션 펼침(#415 — legal-copy · `AGREEMENT_VERSION`) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #1 | B76 답 · Q273(남은 칸만) | 끝(#422) | J Ready 전수조사 2026-12-06 |
-| RA-A2 | `ready-fix-audience-pc-shell` | 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 간격(+ 공개 호스트 홈 · 초대 수락 PC) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | Q272(🔍) | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A2 | `ready-fix-audience-pc-shell` | 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 간격(+ 공개 호스트 홈 · 초대 수락 PC) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | Q272(🔍) | 끝(#430) | J Ready 전수조사 2026-12-06 |
 | RA-A3 | `ready-fix-home-pc` | 공연홈 PC 히어로 판 · 두둥 소개 제목 24 · 카드 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | Q271 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A4 | `ready-fix-ds-1206` | DS 11-29 → 12-06 반영(Fab round Primary 보라 · list state · My List · Bottom sheet 11-28 대기분) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | — | 끝(#423) | J Ready 전수조사 2026-12-06 |
 | RA-A5 | `ready-fix-confirm-dialog` | 공용 확인 창 모바일 342 · PC 342 + ✕(앱 전체) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 · Closes #421(DS dropdown 화살표) | Q275 | 끝(#424) | J Ready 전수조사 2026-12-06 |

@@ -5,9 +5,11 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 
 import { homeRecentEventsQuery } from '@/api/event/queries';
+import { PLAIN_NAV_ATTR } from '@/features/audience/shell/AudienceShell.css';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { eventHref } from '@/features/shared/routes';
 import { ConcertCard } from '@/ui/components/ConcertCard/ConcertCard';
+import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { assetSrc } from '@/ui/illustrations/assetSrc';
 import { Txt } from '@/ui/primitives/Txt';
@@ -31,9 +33,11 @@ import { ScrollTopButton } from './ui/ScrollTopButton';
 export function HomeView() {
   const { data } = useSuspenseQuery(homeRecentEventsQuery());
   const events = data.content;
+  // PC 상단 바 메뉴 둘 다 검정(`PLAIN_NAV_ATTR` — Ready `1960:2475`)
+  const markerRef = useActivityMarker<HTMLElement>();
   return (
     <>
-      <main className={s.main}>
+      <main ref={markerRef} className={s.main} {...{ [PLAIN_NAV_ATTR]: '' }}>
         <VisuallyHidden asChild>
           <h1>두둥</h1>
         </VisuallyHidden>

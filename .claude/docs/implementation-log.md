@@ -4470,3 +4470,22 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 돋보기 #AAAAAA는 토큰이 아니라 `text/tertiary`(#B8B7B3, 지우기 ✕와 같은 색) / 되돌리려면 `GuestParts.css.ts` globalStyle 삭제.
 
 **검사**: typecheck · eslint · vitest related 36/0(+ `useLastCounts` 1) · `pnpm qa hosting-guests` 41/0(HG-11 실패 칩 숫자 · 모바일 머리 체크박스 단언 더함) · e2e hosting-guests · hosting · a11y · notifications 205/0. ego-browser 390 · 1440 — 칩 y = 검색 y · 돋보기 #B8B7B3 · 모바일 칸 x 37/65/153/205/337 · 거절 라디오 x 40 · 기타 칸 68/282 · 글자 수 14 #141413 · 모달 아래 24 · 실패 칩 숫자 유지 · 모바일 슬롯 240 / PC 320.
+
+## Ready 고치기 6 — 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 · 호스트 공연 리스트 PC ←(2026-12-07, `ready-fix-audience-pc-shell` #430 — Ready 전수조사 A #2, RA-A2)
+
+근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #2 + [셸PC]. GUI 노드 11장 중 `1960:2475` · `1974:63985` · `1989:33304` · `1970:1939` · `1989:28064` · `1495:8685` · `1496:12596` · `1496:13112`를 작업 시작 때 `figma_nodes.py shot`으로 다시 받음 — 보고서 판과 같음. 수치는 REST 노드(`Top bar - web` `1989:2786`, `My`, DS `538:4222`)에서.
+
+**고친 것**
+- 🔔 — 로그인 PC 상단 바에 `ShellBell`(모바일 햄버거 벨과 같은 값 · 안 읽은 알림이면 빨간 점, 누르면 알림함). 익명은 [로그인]만(`1974:63985`). 1440에서 벨 x1252 · 아바타 x1312 — Figma와 같음.
+- 메뉴 색 — 관객 화면은 "공연 둘러보기" 지금 섹션(검정) · "공연 준비하기" 회색(`text/tertiary-label`). 공연홈만 둘 다 검정 — 홈 `main`에 `PLAIN_NAV_ATTR` 표시(셸은 경로를 읽지 않음, `NO_SEARCH_ATTR`와 같은 `:has` 방식).
+- 아바타 메뉴(`AccountMenu`, 호스팅 PC도 같이) — 바 아래 12 · 화면 오른쪽 21(`sideOffset` 8 → 21 · `alignOffset` 9, Figma `My` x1156 y70과 같음). 닉네임 ↔ ⌄ 0 → 14.
+- 호스트 공연 리스트 PC(`1496:12596`) — ← 누름 칸이 960 칸 왼쪽 끝(← 아이콘 x248 · 제목 x296, 전에는 266 · 312).
+- `TopBar` 스토리 `AudienceSession`을 Ready 판(지금 섹션 + 🔔)으로, QA `SHELL-13`(벨 · 메뉴 색 · 메뉴 자리 · 익명 벨 없음) 추가.
+
+**결정**
+- 🤖 Claude 판단 — 🔍(공연 검색)는 PC 상단 바에 남김 / 근거: design-requests Q272 기본안(공연 리스트로 가는 길) / 되돌리려면 `AudienceShell.tsx` `TopBar` `trailing`의 `TopBarIconLink`(공연 검색) 삭제. Figma 코멘트 `1989:2786`.
+- 🤖 Claude 판단 — 공연홈은 메뉴 둘 다 검정(1440 판), 1024 판(`1989:33304` "공연 준비하기" 회색)과 Figma끼리 다름 / 근거: Q272 기본안 / 되돌리려면 `HomeView.tsx`의 `PLAIN_NAV_ATTR` 삭제. Figma 코멘트 `1989:2786`.
+- 🤖 Claude 판단 — 공개 호스트 홈 · 초대 수락 PC는 관객 상단 바("공연 둘러보기" 검정) — Figma는 `Top bar_Host`("공연 준비하기" 검정) / 근거: Q272 기본안(관객 화면) / 되돌리려면 그 화면에 "공연 준비하기"를 지금 섹션으로 하는 표시를 더함. Figma 코멘트 `1495:8686`.
+- 🤖 Claude 판단 — 닉네임 ↔ ⌄를 고정 14로 / 근거: DS는 닉네임 칸 폭 50 고정이라 "김두둥"(약 36)이면 14 — 고정 폭은 이름 길이마다 간격이 달라짐 / 되돌리려면 `AccountMenu.css.ts` `triggerChevron` 삭제.
+- 아바타 메뉴 오른쪽은 1440 판(21)에 맞춤 — 1024 판(`1989:33304`)은 24라 3px 다름(Figma끼리).
+- tap-review(#430): NAV `active: true`가 모든 관객 화면에서 "공연 둘러보기"를 `aria-current="page"`로 읽히게 했다 → `active` 빼고 셸 CSS(PC 바 안 `a[href="/events"]`)로 색만 칠함. 공연홈 "둘 다 검정" 선택자도 PC 바 안으로 좁힘.

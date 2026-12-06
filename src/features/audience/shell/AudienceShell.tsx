@@ -7,7 +7,7 @@ import { NoticeBannerView } from '@/features/shared/notice/NoticeBannerView';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { barSpace } from '@/features/shared/shell/shell.css';
 import { ShellMenuButton } from '@/features/shared/shell/ShellMenuButton';
-import { ShellAccountMenu, ShellRetry } from '@/features/shared/shell/ShellParts';
+import { ShellAccountMenu, ShellBell, ShellRetry } from '@/features/shared/shell/ShellParts';
 import { button } from '@/ui/components/Button/Button.css';
 import { Header } from '@/ui/components/Header/Header';
 import { TopBar, TopBarIconLink } from '@/ui/components/TopBar/TopBar';
@@ -15,7 +15,14 @@ import { Icon } from '@/ui/icons/Icon';
 
 import * as s from './AudienceShell.css';
 
-/** PC 상단 바 글자 메뉴 — 와이어 `626:19888`(둘 다 검정, 지금 있는 곳 표시 없음 — 사용자 결정 2026-10-31). 익명이 "공연 준비하기"를 누르면 호스팅 게이트가 로그인으로 보낸다 */
+/**
+ * PC 상단 바 글자 메뉴 — Ready `1970:1939` · `1989:28064` 등: 관객 화면은 "공연 둘러보기"가 지금 섹션(검정), "공연 준비하기"는 회색
+ * (`text/tertiary-label`). 공연홈만 둘 다 검정(`1960:2475` — 홈이 `PLAIN_NAV_ATTR`를 둔다). 경로를 읽지 않는다(아래 셸 설명).
+ * 검정은 CSS로만 칠한다(`AudienceShell.css`의 `a[href="/events"]` 규칙) — `active`(`aria-current="page"`)를 주면 `/events`가 아닌
+ * 주문내역 · 공지 등에서도 "현재 페이지"로 읽힌다(tap-review #430).
+ * 공개 호스트 홈 · 초대 수락도 관객 화면이라 같은 상단 바(Q272 기본안 🤖 — Figma는 `Top bar_Host` "공연 준비하기" 활성으로 그림).
+ * 익명이 "공연 준비하기"를 누르면 호스팅 게이트가 로그인으로 보낸다
+ */
 const NAV = [
   { key: 'browse', label: '공연 둘러보기', href: '/events' },
   { key: 'hosting', label: '공연 준비하기', href: '/hosting' },
@@ -24,7 +31,8 @@ const NAV = [
 /**
  * 관객 셸(plan P4s V — 와이어 근거, design-workflow §3). 서버와 브라우저가 같은 DOM을 그리고 CSS가 하나만 보인다(patterns §1):
  * - 1024 미만: 로고 헤더(와이어 `128:738` — ☰ · 로고 · 검색 · 티켓) + 햄버거 드로어
- * - 1024 이상: PC 상단 바(와이어 `626:19888` 로그인 전 · `640:17991` 로그인 후 — 로고 · 글자 메뉴 · 검색 · [로그인] / 아바타 ▾)
+ * - 1024 이상: PC 상단 바(GUI Ready `1960:2475` 로그인 후 · `1974:63985` 로그인 전 — 로고 · 글자 메뉴 · 검색 · 🔔 + 아바타 ▾ / [로그인]).
+ *   🔔는 Ready대로(Q54 닫음 — 모바일 `ShellBell`과 같은 값 · 빨간 점). 🔍는 Ready에 없지만 공연 리스트로 가는 길이라 남긴다(Q272 기본안 🤖)
  *
  * 하위 화면(주문내역 등)은 페이지가 `AudienceSubHeader`(뒤로가기 + 제목)를 두면 로고 헤더가 숨는다(CSS `:has`).
  * 공연 리스트는 `NO_SEARCH_ATTR`를 두어 검색 아이콘을 숨긴다 — 선택자가 아이콘의 `href`·`aria-label`("공연 검색")을 쓴다.
@@ -67,7 +75,6 @@ export function AudienceShell({ children }: { children: ReactNode }) {
         linkAs={Link}
         logoHref="/"
         nav={NAV}
-        plainNav
         trailing={
           <>
             <TopBarIconLink
@@ -87,7 +94,7 @@ export function AudienceShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** PC 오른쪽 끝 — 세션이면 아바타 ▾, 익명이면 [로그인], 확인 중이면 같은 높이의 빈 자리 */
+/** PC 오른쪽 끝 — 세션이면 🔔 + 아바타 ▾(간격 20 — `TopBar` 오른쪽 슬롯), 익명이면 [로그인]만(`1974:63985` — 벨 없음), 확인 중이면 같은 높이의 빈 자리 */
 function AudienceAccount() {
   const state = useShellMenu();
   if (state.status === 'error') return <ShellRetry state={state} />;
@@ -99,5 +106,10 @@ function AudienceAccount() {
       </Link>
     );
   }
-  return <ShellAccountMenu menu={state.menu} state={state} noticesHref="/notices" />;
+  return (
+    <>
+      <ShellBell state={state} />
+      <ShellAccountMenu menu={state.menu} state={state} noticesHref="/notices" />
+    </>
+  );
 }
