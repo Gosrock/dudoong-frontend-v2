@@ -63,6 +63,29 @@ export type ModalProps = {
   titleAlign?: 'start' | 'center';
 };
 
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * 확인 창(alertdialog) 첫 포커스 — 확인 버튼(버튼 줄의 마지막)에는 처음 포커스를 주지 않는다(Enter 한 번에 확정하지 않게).
+ * 보이는 것 중 확인 버튼이 아닌 첫 요소([취소] · 본문 칸 · PC ✕)로 보낸다. PC에서 [취소]를 숨긴 창(`hideCancelOnDesktop`)은 ✕로 간다.
+ * 그런 요소가 없으면(모바일 버튼 하나) Radix 기본대로
+ */
+function focusFirstNonConfirm(e: Event) {
+  const content = e.currentTarget;
+  if (!(content instanceof HTMLElement)) return;
+  const visible = [...content.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => el.getClientRects().length > 0,
+  );
+  const confirm = [...content.querySelectorAll<HTMLElement>(`.${s.footer} > *`)]
+    .filter((el) => el.getClientRects().length > 0)
+    .at(-1);
+  const target = visible.find((el) => el !== confirm && !confirm?.contains(el));
+  if (!target) return;
+  e.preventDefault();
+  target.focus();
+}
+
 /** `layout`이 있으면 그 판, 없으면 `size` 판 */
 const LAYOUT_CLASS: Record<NonNullable<ModalProps['layout']>, string> = {
   summary: s.contentSummary,
@@ -141,6 +164,10 @@ export function Modal({
           // 설명이 없으면 Radix의 aria-describedby 경고를 끈다
           {...(description ? {} : { 'aria-describedby': undefined })}
           {...focus}
+          onOpenAutoFocus={(e) => {
+            focus.onOpenAutoFocus(e);
+            if (role === 'alertdialog') focusFirstNonConfirm(e);
+          }}
           onEscapeKeyDown={(e) => {
             if (!dismissible) e.preventDefault();
           }}

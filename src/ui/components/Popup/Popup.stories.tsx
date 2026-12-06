@@ -141,6 +141,9 @@ export const HideCancelOnDesktop: Story = {
     // 숨은 버튼은 접근 이름이 비어 글자로 찾는다. 버튼 줄의 flex 항목이라 계산값은 flex
     const cancel = within(dialog).getByText('취소').closest('button');
     await expect(cancel && getComputedStyle(cancel).display).toBe(isDesktop() ? 'none' : 'flex');
+    // 첫 포커스는 확인 버튼이 아니다 — PC는 ✕, 모바일은 [취소]
+    const close = within(dialog).getByRole('button', { name: '닫기', hidden: true });
+    await waitFor(() => expect(isDesktop() ? close : cancel).toHaveFocus());
   },
 };
 

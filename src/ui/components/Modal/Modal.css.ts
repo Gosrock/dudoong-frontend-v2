@@ -147,13 +147,15 @@ globalStyle(`${contentCompact} > ${footer}`, { marginTop: vars.space[4] });
 
 /**
  * PC ✕(흐름 밖, 오른쪽 20 + 24)가 긴 제목을 덮지 않게 제목 칸 오른쪽을 비운다. 가운데 제목은 양쪽을 같이 비워 가운데를 지킨다.
+ * 비우는 폭 = ✕ 24(`Space/5`) + 4(`Space/1`) — ✕가 판 안쪽(24)보다 4 더 들어와 있어(오른쪽 20) 제목 끝과 붙지 않게.
  * Figma `1496:10812` 제목은 HUG라 겹칠 일이 없다 — 겹침 방지만(🤖 2026-12-06)
  */
+const closeClearance = `calc(${vars.space[5]} + ${vars.space[1]})`;
 globalStyle(`${contentCompact} ${title}`, {
-  '@media': { [media.desktop]: { paddingRight: 28 } },
+  '@media': { [media.desktop]: { paddingRight: closeClearance } },
 });
 globalStyle(`${contentCompact} ${titleCenter}`, {
-  '@media': { [media.desktop]: { paddingLeft: 28 } },
+  '@media': { [media.desktop]: { paddingLeft: closeClearance } },
 });
 
 /** 입금 확인 창 — 카드 → 버튼 16 = 간격 8 + 8(`567:9756` 카드 · 버튼 묶음 간격 16) */
