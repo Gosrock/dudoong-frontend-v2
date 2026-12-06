@@ -57,12 +57,12 @@ const ACTION_DONE_TOAST = {
   resume: '티켓을 다시 판매하기 시작했어요.',
 } as const;
 
-/** 재고 칩 — "무제한 (공개)" · 수량이면 "남은/전체매 (공개)"(🤖 GUI는 무제한만) */
+/** 재고 칩 — "무제한 (공개)" · 수량이면 "남은/전체 (공개)"(GUI `767:50048` "42/100 (공개)" — "매" 없음, Ready 전수조사 2026-12-06) */
 export function stockText(t: Card['ticket']) {
   const open = t.isQuantityPublic ? '공개' : '비공개';
   return t.supplyCount === null
     ? `무제한 (${open})`
-    : `${formatCount(t.remaining ?? 0)}/${formatCount(t.supplyCount)}매 (${open})`;
+    : `${formatCount(t.remaining ?? 0)}/${formatCount(t.supplyCount)} (${open})`;
 }
 
 // FIGMA-CUSTOM: 티켓 카드(gui 910:3335 "티켓 행_모바일" · 910:3433 "티켓 행_데스크탑" 로컬 컴포넌트) 커스텀 → 커스텀 TicketCard.css.ts. DS 후보(design-system §3)

@@ -28,6 +28,7 @@ import {
   isLastTicketOfRegistered,
   isTicketLocked,
   newTicketHref,
+  sortTicketCards,
   TICKET_MENU_LABEL,
   TICKET_SALE_CHIP_LABEL,
   type TicketMenuAction,
@@ -67,6 +68,7 @@ export type TicketCard = {
  * 공연 스코프 레이아웃 안에서 쓴다(GE-3 `useEventScope`).
  *
  * - 티켓 없음 공연(`hasTicket=false`)은 추가할 수 없다(`canAdd` false, `noTicketEvent`) — 서버도 `Ticket_Item_400_12`
+ * - 카드 순서: 판매 중 → 예정 → 중단 → 종료(`sortTicketCards`, 같은 칩끼리 서버 순서)
  * - 메뉴: 수정 · 삭제(잠기지 않은 티켓만) · 판매 중단/재개(`ticketMenuOf`). 일반 멤버·끝난 공연은 메뉴가 없다.
  *   등록된 공연의 마지막 티켓은 삭제 대신 판매 중단(`Ticket_Item_400_16`, Api 2.5.15)
  * - 판매 중단·재개(멱등): 응답을 목록에 넣고 관객 GP-5를 무효화 — 공연 상세 티켓 목록에 바로 반영
@@ -100,21 +102,23 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
   const keepOne = isLastTicketOfRegistered(scope.registered, tickets.length);
   const cards: TicketCard[] = useMemo(
     () =>
-      tickets.map((t) => {
-        const chip = ticketSaleChipOf(t, scope.event.startAt, nowText, scope.registered);
-        return {
-          ticket: t,
-          chip,
-          chipLabel: TICKET_SALE_CHIP_LABEL[chip],
-          locked: isTicketLocked(t),
-          menu: ticketMenuOf(t, scope.canEdit, { keepOne }).map((action) => ({
-            action,
-            label: TICKET_MENU_LABEL[action],
-          })),
-          editHref: editTicketHref(eventId, t.ticketItemId),
-          canManageOptions: canChangeTicketOptions(t, scope.canEdit),
-        };
-      }),
+      sortTicketCards(
+        tickets.map((t) => {
+          const chip = ticketSaleChipOf(t, scope.event.startAt, nowText, scope.registered);
+          return {
+            ticket: t,
+            chip,
+            chipLabel: TICKET_SALE_CHIP_LABEL[chip],
+            locked: isTicketLocked(t),
+            menu: ticketMenuOf(t, scope.canEdit, { keepOne }).map((action) => ({
+              action,
+              label: TICKET_MENU_LABEL[action],
+            })),
+            editHref: editTicketHref(eventId, t.ticketItemId),
+            canManageOptions: canChangeTicketOptions(t, scope.canEdit),
+          };
+        }),
+      ),
     [eventId, keepOne, nowText, scope.canEdit, scope.event.startAt, scope.registered, tickets],
   );
 

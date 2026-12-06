@@ -19,6 +19,7 @@ import * as s from './TicketListView.css';
 import { TicketCard } from './ui/TicketCard';
 import { openOptionGuide } from './ui/TicketGuides';
 import * as parts from './ui/TicketParts.css';
+import { useCardColumns } from './ui/useCardColumns';
 
 /**
  * `/hosting/events/[eventId]/tickets` 티켓 관리 — GUI 빈 목록 `767:46535`·PC `821:26240`, 목록 `767:50048`·`913:949`(옵션 있음)·
@@ -36,6 +37,9 @@ export function TicketListView({ eventId }: { eventId: string }) {
 function TicketList({ eventId }: { eventId: string }) {
   const list = useTicketList(eventId);
   const router = useRouter();
+  const columns = useCardColumns<HTMLUListElement>(
+    list.cards.map((c) => c.ticket.ticketItemId).join(','),
+  );
   return (
     <section aria-labelledby="tickets-title" className={s.page}>
       <div className={s.head}>
@@ -98,7 +102,7 @@ function TicketList({ eventId }: { eventId: string }) {
           }
         />
       ) : (
-        <ul className={s.cards} aria-label="티켓 목록">
+        <ul ref={columns} className={s.cards} aria-label="티켓 목록">
           {list.cards.map((c) => (
             <TicketCard
               key={c.ticket.ticketItemId}

@@ -9,7 +9,7 @@ import { textOf } from './ui/text-style';
 /**
  * 티켓 관리 목록 — 모바일(GUI `767:50048`): 좌우 24 · 위아래 12, 안내 + "티켓 옵션이란?" 아래 16, 카드 사이 12.
  * PC(`767:46943`): 위 28(→ 24) · 좌우 24, 제목 `Heading/lg-emphasized` + 안내(간격 4) + "티켓 옵션이란?"(간격 12) + 아래 24,
- * 카드 두 열(554 | 16 | 554 — 1440 기준, 좁으면 같은 비율로 준다)
+ * 카드 두 열(554 | 16 | 554 — 1440 기준, 좁으면 같은 비율로 준다). 두 열은 따로 쌓인다(아래 `columnsOn`)
  */
 export const page = style({
   display: 'flex',
@@ -58,6 +58,26 @@ export const cards = style({
   '@media': {
     [media.desktop]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: vars.space[4] },
   },
+});
+
+/**
+ * PC 두 열 따로 쌓기(`ui/useCardColumns` — GUI `767:46943`): 카드 높이를 잰 뒤(`data-columns="on"`) 1px 줄 + 카드마다
+ * `--rows`줄, 홀수 카드는 왼쪽 · 짝수는 오른쪽 열에 고정한다. 열이 고정된 카드는 그 열에서 앞 카드 바로 아래에 놓인다(grid 자동 배치).
+ * 세로 간격 16은 `--rows`에 들어 있어 줄 간격은 0
+ */
+const columnsOn = `${cards}[data-columns='on']`;
+globalStyle(columnsOn, {
+  // dense — 열이 고정된 카드도 배치 커서가 앞 카드 행 뒤로 밀리지 않고 그 열의 가장 위 빈자리로(sparse면 4번째 카드가 3번째 행 뒤에 놓인다)
+  '@media': { [media.desktop]: { gridAutoRows: '1px', rowGap: 0, gridAutoFlow: 'row dense' } },
+});
+globalStyle(`${columnsOn} > li`, {
+  '@media': { [media.desktop]: { gridRowEnd: 'span var(--rows, 1)' } },
+});
+globalStyle(`${columnsOn} > li:nth-child(odd)`, {
+  '@media': { [media.desktop]: { gridColumnStart: 1 } },
+});
+globalStyle(`${columnsOn} > li:nth-child(even)`, {
+  '@media': { [media.desktop]: { gridColumnStart: 2 } },
 });
 
 /** 빈 상태 — 위아래 40, 일러스트 170 + 문구(간격 4) + 버튼(위 10 + 10) */
