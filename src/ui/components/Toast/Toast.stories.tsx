@@ -6,7 +6,7 @@ import { Flex } from '../../primitives/Flex';
 import { Button } from '../Button/Button';
 import { Fab } from '../Fab/Fab';
 import { FAB_HIDDEN_ATTR } from '../Fab/fab-attrs';
-import { toast, Toaster } from './Toast';
+import { toast, Toaster, ToastNarrowArea } from './Toast';
 
 function Demo() {
   return (
@@ -129,5 +129,45 @@ export const Danger: Story = {
     await expect(css.color).toBe('rgb(232, 66, 48)');
     await expect(css.fontWeight).toBe('700');
     await expect(css.borderTopLeftRadius).toBe('16px');
+  },
+};
+
+const toastWidth = (text: string) =>
+  (screen.getByText(text).closest('[data-sonner-toast]') as HTMLElement).getBoundingClientRect()
+    .width;
+
+/** 폭 — DS 358(모바일 390에서 좌우 16, 그보다 넓으면 358) */
+export const Width: Story = {
+  render: () => (
+    <>
+      <Button onClick={() => toast('공연을 등록했어요.')}>토스트</Button>
+      <Toaster />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    await screen.findByText('공연을 등록했어요.');
+    const expected = window.innerWidth <= 600 ? window.innerWidth - 32 : 358;
+    await waitFor(() => expect(toastWidth('공연을 등록했어요.')).toBe(expected));
+  },
+};
+
+/**
+ * 좁은 토스트(`ToastNarrowArea`) — 호스트 홈 · 멤버 Ready(`1422:1164` · `1496:12051`)가 DS 358을 342로 덮어씀(FIGMA-CUSTOM).
+ * 모바일 390에서 좌우 24
+ */
+export const Narrow: Story = {
+  render: () => (
+    <>
+      <ToastNarrowArea />
+      <Button onClick={() => toast('멤버를 삭제했어요.')}>토스트</Button>
+      <Toaster />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    await screen.findByText('멤버를 삭제했어요.');
+    const expected = window.innerWidth <= 600 ? window.innerWidth - 48 : 342;
+    await waitFor(() => expect(toastWidth('멤버를 삭제했어요.')).toBe(expected));
   },
 };

@@ -3,7 +3,9 @@
 import type { CSSProperties } from 'react';
 import { toast as sonnerToast, Toaster as SonnerToaster } from 'sonner';
 
+import { useActivityMarker } from '../../hooks/useActivityMarker';
 import * as s from './Toast.css';
+import { TOAST_NARROW_ATTR } from './toast-attrs';
 
 export type ToastOptions = {
   /**
@@ -58,12 +60,21 @@ export function Toaster() {
       containerAriaLabel="알림"
       offset={s.toastOffset}
       mobileOffset={s.toastMobileOffset}
-      // sonner 목록 폭 변수 — Figma 358
-      style={{ '--width': '358px' } as CSSProperties}
+      // sonner 목록 폭 변수 — DS 358(좁은 토스트 화면은 342 — `ToastNarrowArea`)
+      style={{ '--width': s.toastWidth } as CSSProperties}
       toastOptions={{
         unstyled: true,
         classNames: { toast: s.toast, title: s.title, description: s.description },
       }}
     />
   );
+}
+
+/**
+ * 이 화면의 토스트를 342 · 모바일 좌우 24로(DS 358 · 16 대신) — 호스트 홈 · 멤버 Ready가 DS 폭을 덮어쓴 화면에 하나 둔다.
+ * 보이지 않는 표시만 그린다. 숨은 Activity가 되면 판정에서 빠진다(`useActivityMarker`)
+ */
+export function ToastNarrowArea() {
+  const ref = useActivityMarker<HTMLSpanElement>();
+  return <span ref={ref} hidden {...{ [TOAST_NARROW_ATTR]: '' }} />;
 }

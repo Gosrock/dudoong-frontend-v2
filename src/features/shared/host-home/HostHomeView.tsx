@@ -13,6 +13,7 @@ import { FAB_ATTR } from '@/ui/components/Fab/fab-attrs';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
+import { ToastNarrowArea } from '@/ui/components/Toast/Toast';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
@@ -72,6 +73,8 @@ export function HostHomeView({ hostId }: { hostId: string }) {
 
   return (
     <main className={s.page}>
+      {/* FIGMA-CUSTOM: 토스트 342 · 모바일 좌우 24(gui 1522:35609 클립보드 복사 — DS Toast popup 358을 덮어씀) */}
+      <ToastNarrowArea />
       <HostHomeTopBar title={hostName} settingsHref={settingsHref} watchRef={bannerRef} />
 
       <div ref={bannerRef} className={s.banner}>
@@ -286,7 +289,8 @@ function SectionTitle({ id, href, children }: { id: string; href?: string; child
   );
 }
 
-/** 오른쪽 아래 [+](GUI DS Button round Primary — `741:30958`). 새 공연 만들기로 가는 링크라 `Fab` 모양만 빌린다 */
+/** 오른쪽 아래 [+](GUI DS Button round Primary — `741:30958` · Ready `1452:40792`). 새 공연 만들기로 가는 링크라 `Fab` 모양만 빌린다.
+ * FIGMA-CUSTOM: 채움을 검정으로 덮어씀(DS 2026-12-06 판 기본은 보라) — Figma대로 `dark` */
 function NewEventFab({ href }: { href: string }) {
   const ref = useActivityMarker<HTMLAnchorElement>();
   return (

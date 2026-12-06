@@ -144,7 +144,7 @@ export const FlatHeaderStart: Story = {
     playOverlayBasics({ canvasElement, trigger: '열기', name: '옵션 상세' }),
 };
 
-/** raised — 선물 확인 시트(GUI `939:26914`): 막대 · 제목 24 가운데 · 설명 Label/md · 버튼 사이 12 */
+/** raised — DS `surface=raised`(`835:2799`, 2026-11-28 판) · 선물 확인 시트: 위 모서리 16 · 테두리 · 그림자 없음 · 막대 · 제목 24 가운데 · 설명 Label/md · 묶음 ↔ 버튼 24 · 버튼 사이 8 */
 export const Raised: Story = {
   args: {
     variant: 'raised',

@@ -111,6 +111,30 @@ export const Matrix: Story = {
   ),
 };
 
+/**
+ * Secondary 글자색은 크기마다 다르다 — small `text/primary` #141413, medium · Large `text/secondary-label` #5F5E5A
+ * (DS `36:24`, Ready 전수조사 B 2026-12-06 — 티켓 옵션 추가 · 예매자 엑셀 · QR 입장 취소)
+ */
+export const SecondaryLabelColor: Story = {
+  render: () => (
+    <Flex gap={3} align="center">
+      {(['sm', 'md', 'lg'] as const).map((size) => (
+        <Button key={size} size={size} variant="secondary">
+          {size}
+        </Button>
+      ))}
+    </Flex>
+  ),
+  play: async ({ canvasElement }) => {
+    const color = (name: string) =>
+      getComputedStyle(canvasElement.querySelector(`button:nth-of-type(${name})`) as HTMLElement)
+        .color;
+    await expect(color('1')).toBe('rgb(20, 20, 19)');
+    await expect(color('2')).toBe('rgb(95, 94, 90)');
+    await expect(color('3')).toBe('rgb(95, 94, 90)');
+  },
+};
+
 /** medium 글자만은 모든 색이 45h(2026-11-08 판), 아이콘이 있으면 46 · 아이콘만 46×46 */
 export const MediumHeight: Story = {
   render: () => (

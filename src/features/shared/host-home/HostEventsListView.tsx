@@ -91,7 +91,10 @@ export function HostEventsListView({ hostId }: { hostId: string }) {
   );
 }
 
-/** 오른쪽 아래 [+](GUI `1423:2693` DS Button round Primary) — 새 공연 만들기 링크 */
+/**
+ * 오른쪽 아래 [+](GUI `1423:2693` DS Button round Primary) — 새 공연 만들기 링크.
+ * FIGMA-CUSTOM: 채움을 검정으로 덮어씀(DS 2026-12-06 판 기본은 보라) — Figma대로 `dark`
+ */
 function NewEventFab({ href }: { href: string }) {
   const ref = useActivityMarker<HTMLAnchorElement>();
   return (

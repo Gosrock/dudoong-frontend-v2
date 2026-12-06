@@ -23,7 +23,7 @@ import { Fab } from '@/ui/components/Fab/Fab';
 import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Input } from '@/ui/components/Input/Input';
-import { toast } from '@/ui/components/Toast/Toast';
+import { toast, ToastNarrowArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -95,6 +95,8 @@ function HostMembers({ hostId }: { hostId: string }) {
 
   return (
     <main className={page.page}>
+      {/* FIGMA-CUSTOM: 토스트 342 · 모바일 좌우 24(gui 1422:1164 · 1496:12051 등 — DS Toast popup 358을 덮어씀) */}
+      <ToastNarrowArea />
       <Header
         title="멤버"
         backHref={hostHref(hostId)}
@@ -134,7 +136,9 @@ function HostMembers({ hostId }: { hostId: string }) {
         <PendingInvitations hostId={hostId} myRole={members.myRole} />
       </div>
       {members.canInvite && (
+        // FIGMA-CUSTOM: 멤버 [+](gui 1418:39654 · 1418:39658)가 DS round Primary 채움을 검정으로 덮어씀 — Figma대로(Fab `tone="dark"`)
         <Fab
+          tone="dark"
           className={s.fab}
           aria-label="멤버 초대하기"
           icon={<Icon name="add" />}
