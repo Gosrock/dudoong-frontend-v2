@@ -4407,7 +4407,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint(바꾼 파일) · vitest(체크아웃 · 동의 · 인증 · 호스트 크리티컬 패스 644) · `pnpm qa checkout` 34/0(새 CHK-22) · `pnpm qa integration` 8/0 · `pnpm qa hosting-guests` 41/0 · e2e checkout · a11y · a11y-keyboard · legal · hosting-guests · response-headers 186/0.
 
-## Ready 고치기 4 — QR 체크인 위치 · 간격 · 스피너 · 관객 탭(2026-12-06, `ready-fix-qr` — Ready 전수조사 B #2, J-B2)
+## Ready 고치기 4 — QR 체크인 위치 · 간격 · 스피너 · 관객 탭(2026-12-06, `ready-fix-qr` #425 — Ready 전수조사 B #2, J-B2)
 
 근거: [`ready-audit-2026-12-06-b.md`](./ready-audit-2026-12-06-b.md) 작업 목록 #2 ①~⑪ + QR체크인 표 "작음" 71줄. GUI 노드는 작업 시작 때 REST로 다시 받음(파일 lastModified 2026-12-06T14:09Z — 보고서 수치와 같음).
 
