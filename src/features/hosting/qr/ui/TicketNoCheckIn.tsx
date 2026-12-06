@@ -8,6 +8,7 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Input } from '@/ui/components/Input/Input';
 import { toast } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
+import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
@@ -31,6 +32,7 @@ export function TicketNoCheckIn({ eventId }: { eventId: string }) {
   const ticketNo = useTicketNoCheckIn(eventId);
   const [value, setValue] = useState('');
   const titleId = useId();
+  const errorId = useId();
   if (ticketNo.blocked) return null;
   const st = ticketNo.state;
   const card = ticketNoCard(st);
@@ -77,13 +79,28 @@ export function TicketNoCheckIn({ eventId }: { eventId: string }) {
             showCount={false}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            error={invalid}
+            invalid={Boolean(invalid)}
+            aria-describedby={invalid ? errorId : undefined}
             className={s.ticketNoInput}
           />
-          <Button type="submit" variant="primary" size="md" loading={ticketNo.checking}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            loading={ticketNo.checking}
+            className={s.ticketNoSubmit}
+          >
             입장 처리
           </Button>
         </form>
+        {/* 오류는 입력 줄 아래 한 줄 `Body/md`(`1368:6862`) — Input 칸 아래 문구 대신 */}
+        {invalid && (
+          <Txt as="p" typography="bodyMd" color={colors.statusError} className={s.ticketNoError}>
+            <span id={errorId} role="alert">
+              {invalid}
+            </span>
+          </Txt>
+        )}
         {!card && !invalid && (
           <Txt typography="labelSm" color={colors.textSecondary}>
             카메라를 쓸 수 없을 때 티켓의 번호를 입력해요. 숫자만 입력해도 돼요.
@@ -128,7 +145,8 @@ function TicketNoResultCard({
             <Icon name={tone.icon} variant="filled" />
           </span>
         )}
-        <div>
+        {/* 제목 ↔ 설명 4(`1368:4838` 텍스트 gap 4) */}
+        <Flex direction="column" gap={1}>
           <Txt as="p" typography="headingMd2Emphasized">
             {card.title}
           </Txt>
@@ -137,7 +155,7 @@ function TicketNoResultCard({
               {card.description}
             </Txt>
           )}
-        </div>
+        </Flex>
       </div>
       {card.ticket && (
         <div className={s.ticketNoOwner}>

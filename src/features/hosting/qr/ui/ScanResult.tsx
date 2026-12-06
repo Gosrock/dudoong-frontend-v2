@@ -3,6 +3,7 @@
 import { Button } from '@/ui/components/Button/Button';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { Icon } from '@/ui/icons/Icon';
+import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
@@ -66,7 +67,8 @@ function ResultCard({
             <Icon name={SCAN_TONE[card.tone].icon} variant="filled" />
           </span>
         )}
-        <div>
+        {/* 제목 ↔ 설명 4(`1362:1203` 텍스트 gap 4) */}
+        <Flex direction="column" gap={1}>
           <Txt as="p" typography="headingMd2Emphasized">
             {card.title}
           </Txt>
@@ -75,7 +77,7 @@ function ResultCard({
               {card.description}
             </Txt>
           )}
-        </div>
+        </Flex>
       </div>
       {card.ticket && (
         <dl className={s.ticketList} data-testid="scan-ticket">

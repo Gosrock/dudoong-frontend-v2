@@ -1,4 +1,4 @@
-import { keyframes, style, styleVariants } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 
 import { FULL_SCREEN_MIN_HEIGHT } from '../../theme/bars';
 import { vars } from '../../theme/tokens.css';
@@ -18,13 +18,18 @@ export const spinner = style({
 
 /**
  * sm 16 — Button sm·md 라벨(12·14px) 자리, base 20 — 디자인 시스템 `Spinner`(`772:1176`, 2026-10-31T17:25Z: 20 틀 · 원 16 · 선 2.5 —
- * 24 viewBox 원 r9·선 3을 20으로 줄이면 원 15 · 선 2.5), md 24 — Button lg·화면 로딩
+ * 24 viewBox 원 r9·선 3을 20으로 줄이면 원 15 · 선 2.5), md 24 — Button lg·화면 로딩, xl 48 — 디자인 시스템 `Spinner`를 48로
+ * 키운 인스턴스(QR 체크인 카메라 켜는 중 `1360:23251` · `1360:23028`: 원 38 · 선 5)
  */
 export const spinnerSize = styleVariants({
   sm: { width: 16, height: 16 },
   base: { width: 20, height: 20 },
   md: { width: 24, height: 24 },
+  xl: { width: 48, height: 48 },
 });
+
+/** xl 선 5 — 그대로 키우면 6이 되므로 viewBox 단위 2.5(48에서 5)로 가늘게 */
+globalStyle(`${spinnerSize.xl} > *`, { strokeWidth: 2.5 });
 
 /** 바탕 원 투명도 0.3 — `772:1178` track 값 그대로(M-2 2026-11-08) */
 export const track = style({ opacity: 0.3 });

@@ -31,10 +31,10 @@ import { useStageFullscreen } from './ui/useStageFullscreen';
 // 카메라는 브라우저에서만 — 서버 렌더에서 MediaDevices·BarcodeDetector를 건드리지 않는다
 const CameraScanner = dynamic(() => import('./ui/CameraScanner').then((m) => m.CameraScanner), {
   ssr: false,
-  // 카메라 코드를 받는 동안 — 스피너만(GUI `1360:23251` · `1360:23028` "카메라 켜는중_스피너", #225 · #229)
+  // 카메라 코드를 받는 동안 — 스피너 48만(GUI `1360:23251` · `1360:23028` "카메라 켜는중_스피너", #225 · #229)
   loading: () => (
     <span className={s.checkingSpinner}>
-      <Spinner size="md" label="카메라를 켜는 중" />
+      <Spinner size="xl" label="카메라를 켜는 중" />
     </span>
   ),
 });
@@ -193,7 +193,8 @@ function HostScan({ eventId }: { eventId: string }) {
       data-fullscreen={full || undefined}
     >
       <CameraScanner onScan={submitScan} onPhaseChange={setPhase} />
-      {showGuide && <ScanGuide fullscreen={full} />}
+      {/* 전체화면 모바일은 카드가 뜨면 가이드를 올린다(`1367:4189`) */}
+      {showGuide && <ScanGuide fullscreen={full} raised={full && status !== 'idle'} />}
       {showHint && (
         <Txt
           typography="labelLgEmphasized"
@@ -213,9 +214,12 @@ function HostScan({ eventId }: { eventId: string }) {
 }
 
 /** 스캔 가이드 네 모서리(`1360:13502` — 흰 꺾쇠). 꾸밈 */
-function ScanGuide({ fullscreen }: { fullscreen: boolean }) {
+function ScanGuide({ fullscreen, raised }: { fullscreen: boolean; raised: boolean }) {
+  const className = [s.guide, fullscreen && s.guideFullscreen, raised && s.guideRaised]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className={fullscreen ? `${s.guide} ${s.guideFullscreen}` : s.guide} aria-hidden>
+    <div className={className} data-raised={raised || undefined} aria-hidden>
       <span className={s.guideCorner.tl} />
       <span className={s.guideCorner.tr} />
       <span className={s.guideCorner.bl} />
@@ -288,6 +292,7 @@ function AudienceScan({ eventId }: { eventId: string }) {
             <span className={s.audienceLogo} data-testid="audience-logo">
               <Logo height={62} title="" />
             </span>
+            <span className={s.audienceSpacer.top} aria-hidden />
             <h2 className={s.audienceTitle}>{event.name}</h2>
             <div className={`${s.qrCard} ${s.qrCardLarge}`}>
               <div className={s.qrImageLarge}>
@@ -299,12 +304,13 @@ function AudienceScan({ eventId }: { eventId: string }) {
                 />
               </div>
             </div>
+            <span className={s.audienceSpacer.bottom} aria-hidden />
             <Txt as="p" typography="labelLg" className={s.audienceCaption}>
               {SELF_CHECK_IN_CAPTION}
             </Txt>
           </div>
         ) : (
-          <Flex direction="column" align="center" gap={3}>
+          <div className={s.audienceBody}>
             <div className={s.qrCard}>
               <div className={s.qrImage}>
                 <QrCode
@@ -318,7 +324,7 @@ function AudienceScan({ eventId }: { eventId: string }) {
             <Txt as="p" typography="labelLg" align="center" className={s.qrCaption}>
               {SELF_CHECK_IN_CAPTION}
             </Txt>
-          </Flex>
+          </div>
         ))}
     </section>
   );
