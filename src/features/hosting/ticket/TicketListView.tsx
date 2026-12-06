@@ -119,9 +119,8 @@ function TicketList({ eventId }: { eventId: string }) {
       )}
 
       {list.canAdd && !list.empty && list.status === 'success' && (
-        // FIGMA-CUSTOM: 새 티켓 FAB(gui 793:2469 "Button" round Primary, 채움을 보라 Primary로 덮어씀) — Figma대로 보라(Fab `tone="brand"`, R1b 2026-11-08)
+        // 새 티켓 FAB(gui 793:2469 DS round Primary — 2026-12-06 판부터 DS 기본이 보라)
         <Fab
-          tone="brand"
           className={s.fab}
           icon={<Icon name="add" />}
           aria-label="새 티켓 만들기"

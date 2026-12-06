@@ -4362,3 +4362,23 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **Figma 코멘트(2026-11-29)**: `2026859733` `2168:5596` — `[개발 · 디자인 없음] 목록 위 고른 태그 줄 — 비어 있는 상태들` · `2026859737` `2168:5701` — `[개발 · 디자인 확인] 태그 창 위쪽 고른 태그 칩`.
 
 **테스트**: 단위 `event-list-filter.test`(고른 태그 패널 순서) · `useEventList.test`(`removeTag`). 스토리 `Chip` `Removable`(22h · 누르면 `onRemove`). QA `events` EVL-2(#394 [초기화] 없음 · #395 패널 위 칩 · ✕ · [초기화] 뒤 사라짐) · 새 EVL-2b(#396 줄 없음 → 8개 · 모바일 가로 넘침 → ✕ → [초기화]로 태그만). e2e `event-list`(태그 버튼 선택자 `/^태그(\s*,|$)/` — [태그 선택 초기화]와 겹쳐서) · `a11y` · `font-preload` · `home` · `shell-activity` · `response-headers` · `shell`.
+
+## Ready 고치기 — DS 2026-12-06 반영 · Button Secondary small · Toast 폭(2026-12-06, `ready-fix-ds-1206` — Ready 전수조사 A #4 · #14, B #1)
+
+근거: Ready 전수조사 A(`ready-audit-2026-12-06-a.md`) 작업 #4 · #14, B(`ready-audit-2026-12-06-b.md`) 작업 #1. DS 판 비교 `ds_diff.py diff 2427182119958720537` → `2429860361715908560`(12-06T13:47Z). GUI 노드는 작업 시작 때 REST로 다시 받음(판 `2429860542610144870`).
+
+- **Fab(DS Button `round Primary`)**: DS 채움이 검정 → 보라 `brand/Primary`(Hover #4b36c4 · Pressed #301891). `Fab` 기본을 `tone="brand"`로. 관객 ↑ · 티켓 [+]는 Figma도 보라. 호스트 홈 · 호스트 공연 리스트 · 멤버 [+](`1452:40792` · `1423:2693` · `1418:39654` · `1418:39658`)는 Ready가 채움을 #0a0a09로 덮어써 `tone="dark"`(FIGMA-CUSTOM). 보고서의 "[+]도 보라"는 호스트 쪽 Ready와 다름 — 노드 채움으로 확인.
+- **Button Secondary small 글자** `text.secondaryLabel` → `text.primary`(compound `secondary × sm`). medium · Large 그대로. 스토리 `SecondaryLabelColor`.
+- **BottomSheet `raised`**(DS 11-28 대기분): 테두리 · 그림자 없음 · 위 모서리 16 · 막대 위 12 · 버튼 줄 위 24 · 버튼 사이 8. 쓰는 곳은 선물 확인 시트(`GiftActionSections` · `TicketGiftButton` — Ready 프레임 밖이라 DS가 근거). flat의 아래 32/34는 O12 그대로(16 + 안전 영역). 12-06 판의 2단 버튼 글자 칸 폭은 코드 영향 없음.
+- **list `202:2034`**: `state` 축 + `second-radio` drop down/up 4변형 — 쓰는 Ready는 체크아웃 판매정보 동의(#415)뿐이라 반영 대기(RA-A1). `List` `274:1669`는 변형 이름만.
+- **Toast 폭**: Figma를 다시 읽으니 DS `Toast popup`은 358 그대로이고, 342는 호스트 홈 · 멤버 Ready 7장만 덮어쓴 값(대시보드 `1913:46871` · 상세 정보 `1336:1131` · 티켓 `958:20841` · 예매자 `1029:5720` 등은 358). 그래서 앱 전체가 아니라 그 화면만 342 · 모바일 좌우 24 — `ToastNarrowArea`(숨은 Activity 표시는 빼고 봄). sonner `--width` · `mobileOffset` 좌우를 CSS 변수(`toastPosition.width` · `mobileInset`)로.
+
+**결정**
+- 🤖 Claude 판단 — Toast 342를 호스트 홈 · 멤버만 / 근거: DS 컴포넌트 358, 다른 Ready 화면 358, 342는 그 화면 인스턴스 덮어쓰기(R1 화면대로) / 되돌리려면 `Toast.css.ts` `toastWidth` 기본을 342 · `mobileInset` 24로 하고 `ToastNarrowArea` 두 곳을 지운다. Figma 코멘트 `1422:1392`로 확인 요청.
+- 🤖 Claude 판단 — PC 토스트 가로 위치(Q279)는 지금대로 공연 화면 본문 영역 가운데 / 근거: `1929:7691`(대시보드 등록 완료)만 화면 가운데, 같은 사이드바 화면 `1325:15101` · `975:8897` · `975:9788` · `956:3647` · `1029:5720`은 본문 가운데(x 854). design-requests Q279 "지금: … 화면 가운데"는 지금 코드(본문 가운데)와 다르게 적혀 있어 다수 Ready를 따름 / 되돌리려면 `EventScopeFrame.css.ts` `shiftX`를 0으로. Figma 코멘트 `1929:7757`.
+- 🤖 Claude 판단 — list drop down/up 변형은 코드에 넣지 않음 / 근거: 쓰는 Ready가 #415 체크아웃 동의 하나이고 그 작업(RA-A1)이 동의 방식 · 문구(legal-copy · `AGREEMENT_VERSION`)와 같이 바꿔야 함 / 되돌리려면 RA-A1에서 `InfoRow` 또는 체크아웃 css로.
+- 🤖 Claude 판단 — `Fab` `dark` 색은 옛 DS 값(#141413 · Hover #232220 · Pressed #0a0a09)을 그대로 / 근거: Ready 덮어쓰기 값 #0a0a09는 1단계 차이, 상태 색이 없음 / 되돌리려면 `Fab.css.ts` `tone.dark` 배경을 `surface.inversePressed`로.
+
+**Figma 코멘트**: GUI `1422:1392`(토스트 342 — 앱 전체 한 폭이면 어느 쪽인지) · GUI `1929:7757`(PC 토스트 화면 가운데 ↔ 본문 가운데).
+
+**테스트**: 스토리 `Fab`(Default 보라 · StateColors · Dark), `Button` `SecondaryLabelColor`, `Toast` `Width`(358 · 좌우 16) · `Narrow`(342 · 좌우 24), `BottomSheet` `Raised`.

@@ -15,10 +15,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Figma Button `Color=Primary, type=round` */
+/** Figma Button `Color=Primary, size=round` — 2026-12-06 판부터 보라 `brand/Primary` */
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: '새 공연 만들기' });
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(99, 62, 231)');
     button.focus();
     await userEvent.keyboard('{Enter}');
     await expect(args.onClick).toHaveBeenCalledTimes(1);
@@ -28,23 +29,23 @@ export const Default: Story = {
 /** Figma `650:1264` — 배경 `interaction/disabled-bg` */
 export const Disabled: Story = { args: { disabled: true } };
 
-/** Hover #232220(`650:1260`)·Pressed #0A0A09(`650:1262`). 마우스로 확인하고, play는 규칙 값을 맞춘다 */
+/** Hover #4b36c4(`33:104`) · Pressed #301891(`36:145`). 마우스로 확인하고, play는 규칙 값을 맞춘다 */
 export const StateColors: Story = {
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: '새 공연 만들기' });
-    await expect(pseudoStyle(button, ':hover', 'background')).toBe(vars.color.surface.inverseHover);
+    await expect(pseudoStyle(button, ':hover', 'background')).toBe(vars.color.brand.primaryHover);
     await expect(pseudoStyle(button, ':active', 'background')).toBe(
-      vars.color.surface.inversePressed,
+      vars.color.brand.primaryPressed,
     );
   },
 };
 
-/** 보라 Primary — 티켓 목록 FAB(gui `793:2469`가 round Primary 채움을 `brand/Primary`로 덮어씀, R1b) */
-export const Brand: Story = {
-  args: { tone: 'brand' },
+/** 검정(`tone="dark"`) — 호스트 홈 · 멤버 [+]가 round Primary 채움을 검정으로 덮어쓴 것(gui `1452:40792` · `1418:39654`, FIGMA-CUSTOM) */
+export const Dark: Story = {
+  args: { tone: 'dark' },
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: '새 공연 만들기' });
-    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(99, 62, 231)');
-    await expect(pseudoStyle(button, ':hover', 'background')).toBe(vars.color.brand.primaryHover);
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(20, 20, 19)');
+    await expect(pseudoStyle(button, ':hover', 'background')).toBe(vars.color.surface.inverseHover);
   },
 };
