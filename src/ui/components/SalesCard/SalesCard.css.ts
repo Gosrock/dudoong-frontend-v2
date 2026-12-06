@@ -125,8 +125,8 @@ export const empty = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  // 값 그대로(H2) — `Space/7`은 PC에서 48로 커져 PC 프레임 40과 어긋난다
-  padding: '40px 0 48px',
+  // 40 · 48 고정 — `Space/7` · `Space/8`은 PC에서 48 · 64로 커져 PC 프레임 40 · 48과 어긋나 고정 토큰 합으로(32 + 8 · 24 + 24)
+  padding: `calc(${vars.space[6]} + ${vars.space[2]}) 0 calc(${vars.space[5]} + ${vars.space[5]})`,
 });
 
 /** 제목 — 모바일 `Heading/md2 - emphasized`(18) / PC `Heading/sm - emphasized`(16, #408) */
