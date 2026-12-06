@@ -86,8 +86,7 @@ export async function openLoginForContacts(navigate: (href: string) => void) {
     description: '로그인하면 호스트의 전화번호와 이메일을 볼 수 있어요.',
     cancelLabel: '취소',
     confirmLabel: '카카오 로그인',
-    // PC도 모바일 다이얼로그 모양 342 + 오른쪽 위 ✕(GUI `1539:15046` "다이얼로그_로그인 필요 + 닫기", Design Sync #291)
-    popupVariant: 'compact',
+    // PC도 모바일 다이얼로그 모양 342 + 오른쪽 위 ✕(GUI `1539:15046` "다이얼로그_로그인 필요 + 닫기", Design Sync #291) — 확인 창 기본 모양(Q275)
     // 로그인으로 가는 버튼은 카카오 로그인 버튼(디자이너 요청 — GUI 코멘트 `2008666517`, 2026-11-15 "가이드대로")
     intent: 'kakaoLogin',
   });

@@ -4,7 +4,7 @@ import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
 /**
- * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24.
+ * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24(회색 — 아래 `icon`).
  * 테두리 상자는 Input과 같은 `box`를 쓰고, 여기서는 트리거 차이만 덧붙인다.
  */
 export const trigger = style([
@@ -42,7 +42,16 @@ export const value = style({
   },
 });
 
-export const icon = style({ display: 'inline-flex', flexShrink: 0 });
+/**
+ * 아이콘 `ic_up-down` — 두 꺾쇠(DS 2026-12-06 판, Design Sync #421). 색은 DS가 원시 색 Neutral/400(#8e8d89, `VariableID:36:90`)에 직접 묶었다 —
+ * 같은 값의 의미 색 `surface/strong-border`를 쓴다(🤖 2026-12-06). 비활성이면 글자와 같은 비활성 색
+ */
+export const icon = style({
+  display: 'inline-flex',
+  flexShrink: 0,
+  color: vars.color.surface.strongBorder,
+  selectors: { [`:disabled > &`]: { color: vars.color.interaction.disabledText } },
+});
 
 /**
  * 열린 목록. 면은 `theme/surface.css` `dropdownSurface`(DS `dropdown` — 안쪽 12/8 · 항목 사이 4 · 그림자 없음, GUI `1029:6014` ·

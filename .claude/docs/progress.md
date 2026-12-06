@@ -60,7 +60,7 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 | RA-A2 | `ready-fix-audience-pc-shell` | 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 간격(+ 공개 호스트 홈 · 초대 수락 PC) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | Q272(🔍) | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A3 | `ready-fix-home-pc` | 공연홈 PC 히어로 판 · 두둥 소개 제목 24 · 카드 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | Q271 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A4 | `ready-fix-ds-1206` | DS 11-29 → 12-06 반영(Fab round Primary 보라 · list state · My List · Bottom sheet 11-28 대기분) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | — | 끝(#423) | J Ready 전수조사 2026-12-06 |
-| RA-A5 | `ready-fix-confirm-dialog` | 공용 확인 창 모바일 342 · PC 342 + ✕(앱 전체) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 | Q275 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A5 | `ready-fix-confirm-dialog` | 공용 확인 창 모바일 342 · PC 342 + ✕(앱 전체) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 · Closes #421(DS dropdown 화살표) | Q275 | 끝(#424) | J Ready 전수조사 2026-12-06 |
 | RA-A6 | `ready-fix-host-members-header` | 호스트 멤버 모바일 셸 헤더 빼기 · PC 행 호버 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #6 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A7 | `ready-fix-leave-guard-menu` | 공연 스코프 모바일 제목 ▾ 메뉴 이동 때 이탈 확인 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #7 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A8 | `ready-fix-audience-pc-space` | 관객 PC 간격(space 7~10 Desktop 값) · 주문 완료 가운데 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #8 | RA-A2 | 대기 | J Ready 전수조사 2026-12-06 |

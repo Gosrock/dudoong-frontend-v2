@@ -4407,6 +4407,23 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint(바꾼 파일) · vitest(체크아웃 · 동의 · 인증 · 호스트 크리티컬 패스 644) · `pnpm qa checkout` 34/0(새 CHK-22) · `pnpm qa integration` 8/0 · `pnpm qa hosting-guests` 41/0 · e2e checkout · a11y · a11y-keyboard · legal · hosting-guests · response-headers 186/0.
 
+## Ready 고치기 — 앱 공용 확인 창 342 + PC ✕ · DS dropdown 화살표(2026-12-06, `ready-fix-confirm-dialog` #424 — Ready 전수조사 A #5, Design Sync #421)
+
+근거: Ready 전수조사 A(`ready-audit-2026-12-06-a.md`) 작업 #5(Q275) · [팝업M] · [팝업PC]. GUI 노드 15장은 작업 시작 때 `figma_nodes.py shot`으로 다시 받아 보고서 판과 같음을 확인. PC "다이얼로그 + 닫기"(`1496:10812`)를 REST로 재니 DS `다이얼로그` 인스턴스(`2245:32438`) 342 · 안쪽 24 · 묶음 간격 24 · 제목 16/700 · 본문 12/500 · 버튼 줄 꽉 참(45h) + ✕ 24(위 23 · 오른쪽 20) — 이미 있던 `Modal layout="compact"`(연락처 팝업 · 로그인 필요 PC)와 값이 같다.
+
+- **확인 창(`Popup` 기본 · `openConfirm`)**: 모바일 310 → **342**(좌우 24), PC DS `다이얼로그_데스크탑` 420(제목 18 · 본문 14 · 오른쪽 글자 폭 버튼) → **342 + 오른쪽 위 ✕ · 꽉 찬 두 버튼 · 글자 모바일과 같음**. `Popup` `dialog` → `Modal layout="compact"`, `layout="popup"` · `contentPopup` · `popupVariant`(EasyOverlay) · `Popup variant="compact"`는 하나로 합쳐 없앰. 입금 확인 `summary`는 그대로. `openConfirm` 계약(false/throw면 열린 채)은 그대로.
+- ✕를 DOM에서 버튼 줄 뒤로 옮김(화면 위치는 그대로 오른쪽 위) — PC에서 첫 포커스가 ✕로 가서 "첫 포커스 [취소]"가 깨졌다(스토리 `Default`가 잡음). 연락처 팝업도 같은 판이라 같이 바뀜(✕가 마지막 탭 순서).
+- 확인 창에 본문(content)이 있으면 글자 → 본문 24(권한 변경 `1496:10331` · `1422:1121` — 옛 16). 연락처 팝업(dialog)은 제목 → 값 8 그대로(`[role=alertdialog]`에만).
+- 새 `hideCancelOnDesktop`(`Popup` · `openConfirm`) — PC만 [취소]를 숨겨 ✕ + 확인 하나(멤버 권한 변경 PC `1496:10331` "[변경하기] 하나"). 멤버 화면 권한 변경에만 줌.
+- **#421 dropdown 화살표**: DS `ic_up-down` 모양이 두 꺾쇠로 바뀜 → SVG 교체 + registry 생성. dropdown 안 색 #8e8d89 → `Dropdown` 아이콘 색.
+
+**결정**
+- 🤖 Claude 판단 — Q275 답 전에 기본안(Ready 다수 = 342 + PC ✕ + 꽉 찬 버튼)으로 앱 전체 확인 창을 한 모양으로 / 근거: design-requests Q275 기본안, Ready 모바일 6장 · PC 5장이 같은 판. 어긋난 Figma(대시보드 등록 PC `1929:7633` 310 · ✕ 없음, 기본/상세 저장 PC `1595:2407` · `1331:838` DS 420, 저장 없이 이동 `1452:42653` 310, 티켓 · 옵션 · 입장 취소 PC 480/520 — B 보고서 Q213 판정)도 같은 판이 됨 / 되돌리려면 `Popup.tsx` `POPUP_LAYOUT.dialog`를 옛 `popup` 판으로(이 PR의 `Modal.css.ts` `contentPopup` 되살림). Figma 코멘트로 확인 요청.
+- 🤖 Claude 판단 — PC 제목 칸 오른쪽 28 비움(가운데 제목은 양쪽) / 근거: Figma 제목은 HUG라 ✕와 겹칠 일이 없지만 긴 제목이 ✕ 밑으로 들어가지 않게 / 되돌리려면 `Modal.css.ts` `contentCompact ${title}` 두 줄 삭제.
+- 🤖 Claude 판단 — dropdown 아이콘 색은 `surface/strong-border`(Neutral 400) / 근거: DS가 원시 변수 `36:90`(#8e8d89)에 직접 묶음 — 같은 값의 의미 색. Desktop Bridge 미연결로 변수 이름은 못 읽음 / 되돌리려면 `Dropdown.css.ts` `icon` color 삭제(글자색 상속).
+- 권한 변경 창이 열릴 때 첫 포커스가 드롭다운(보라 테두리)인 것과 모바일 [취소] 포커스 테두리는 원래 동작 — 작업 #17(첫 포커스 `:focus-visible`) 몫으로 둠.
+- tap-review(#424): PC에서 `hideCancelOnDesktop`이면 첫 포커스가 확인 버튼으로 갈 수 있었다 → `Modal` alertdialog는 확인 버튼(버튼 줄 마지막)에 처음 포커스를 주지 않음(취소 · 본문 칸 · PC ✕ 순). 제목 여백 28 → `Space/5 + Space/1`.
+
 ## Ready 고치기 4 — QR 체크인 위치 · 간격 · 스피너 · 관객 탭(2026-12-06, `ready-fix-qr` #425 — Ready 전수조사 B #2, J-B2)
 
 근거: [`ready-audit-2026-12-06-b.md`](./ready-audit-2026-12-06-b.md) 작업 목록 #2 ①~⑪ + QR체크인 표 "작음" 71줄. GUI 노드는 작업 시작 때 REST로 다시 받음(파일 lastModified 2026-12-06T14:09Z — 보고서 수치와 같음).

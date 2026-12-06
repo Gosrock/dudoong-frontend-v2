@@ -29,7 +29,9 @@
 >
 > **2026-12-06 갱신(`ready-fix-ds-1206`)**: 지금 판(`2429860361715908560`, 12-06T13:47Z — 마지막 공개 `2429839032906034019` 12:15Z)을 11-29T09:02Z 판과 비교 — 이슈 없음(Ready 전수조사 A §0-2가 찾음). Button `round Primary` 검정 → 보라 `brand/Primary`(`Fab` 기본 — **반영함**), list `202:2034` `state` 축 · `second-radio` drop down/up 4변형(쓰는 Ready는 체크아웃 #415뿐 — 반영 대기, RA-A1), `List` `274:1669` 변형 이름만, `example poster` 모서리 반올림, Bottom sheet 버튼 글자 폭. 11-28 절의 Bottom sheet `raised`도 같이 반영해 **기준 버전을 올린다**. §8.
 >
-> **동기화 기준 버전: `2429860361715908560`(2026-12-06T13:47Z).** 다음 갱신은 이 버전과 비교한다. 디자인 시스템이 바뀌면 디자이너가 `Design: 디자인 시스템` 이슈(Figma 플러그인)를 남기고, 개발은 그 이슈를 화면 이슈보다 먼저 반영한다 — 이 문서 + 토큰·`src/ui` 컴포넌트·스토리를 고치고 PR `Closes #n`, 기준 버전을 올린다([`design-workflow.md`](./design-workflow.md) §4). 이슈 없이 바뀐 것도 잡도록 화면 작업을 시작할 때 버전 목록을 본다(스킬 `gui-implement` "디자인 시스템 변경").
+> **2026-12-06 갱신(2)(`ready-fix-confirm-dialog`)**: 지금 판(`2429868389529950096`, 12-06T13:57Z)을 13:47Z 판과 비교 — `Design: 디자인 시스템` #421(`dropdown` `284:1737` 화살표). 아이콘 `ic_up-down` `741:1222` 모양이 위아래 화살표 → 두 꺾쇠(10×5.83 둘), dropdown 안 색 Neutral/400 #8e8d89(`VariableID:36:90`). **반영함** — 기준 버전을 올린다. §8.
+>
+> **동기화 기준 버전: `2429868389529950096`(2026-12-06T13:57Z).** 다음 갱신은 이 버전과 비교한다. 디자인 시스템이 바뀌면 디자이너가 `Design: 디자인 시스템` 이슈(Figma 플러그인)를 남기고, 개발은 그 이슈를 화면 이슈보다 먼저 반영한다 — 이 문서 + 토큰·`src/ui` 컴포넌트·스토리를 고치고 PR `Closes #n`, 기준 버전을 올린다([`design-workflow.md`](./design-workflow.md) §4). 이슈 없이 바뀐 것도 잡도록 화면 작업을 시작할 때 버전 목록을 본다(스킬 `gui-implement` "디자인 시스템 변경").
 >
 > 관련 문서: 스타일링 방식 [`tech-decisions.md`](./tech-decisions.md) §6, 반응형·텍스트·레이아웃 패턴 [`patterns.md`](./patterns.md) §1~§3, Phase [`plan.md`](./plan.md) P1·P2, 와이어프레임 관측 [`figma-structure.md`](./figma-structure.md).
 
@@ -279,7 +281,7 @@ GUI 화면 파일에서 본 것(2026-10-15):
 | **numbering** — minus/plus × default/pressed, 20×20 | `<button>` | — | 수량 스테퍼(P6)의 부품 | P2 |
 | **Input** 3종 — input field · text input(단위 접미사 "원") · icon input, `State` Default/Focus/Filled/disabled | `<input>` | Input | `leading?`(아이콘), `trailing?`(단위). 44h, 모서리 8, 포커스는 보라 테두리. Focus·Filled는 CSS 상태 **2026-10-31**: icon input의 앞 아이콘이 20×20 틀(패딩 2) 안 16px로 바뀌었다(옛 24). disabled 테두리는 `interaction/disabled` 값이 바뀌어 Neutral 200 | P2 |
 | **Search Field** — Default/Focus/Filled(disabled 없음) | `<input type="search">` | Input | 검색 아이콘이 외부 `icon/search`다. 코드는 `ic/search`를 쓴다. **2026-11-03(#109)**: placeholder "검색어를 입력해 주세요"(띄어쓰기) — 기본값 `SEARCH_FIELD_PLACEHOLDER`, 화면이 주면 그 글자 | P2 |
-| **Dropdown** — 트리거(상태 1개) + dropdown item(selected) | Radix `Select` | Select / Combobox | 트리거 아이콘이 위아래 화살표(`ic/up down`)라 shadcn Combobox 모양에 가깝다. 열린 목록은 컴포넌트가 아닌 예시 프레임(`284:1755`)이다. placeholder·disabled·에러 상태 없음. placeholder 스타일은 Radix의 `[data-placeholder]`로 받는다 **2026-10-31**: dropdown item 높이 28 → **36** **2026-11-07(I-h3)**: 고른 항목(`selected=true`)은 정렬 SPACE_BETWEEN — ✓가 항목 오른쪽 끝(GUI 예매자 검색 기준 `1029:6014` · `1007:4083`도 같음). 코드는 ✓ 글자 바로 뒤였다 → `itemIndicator` `margin-left: auto` | P2 |
+| **Dropdown** — 트리거(상태 1개) + dropdown item(selected) | Radix `Select` | Select / Combobox | 트리거 아이콘이 위아래 화살표(`ic/up down`)라 shadcn Combobox 모양에 가깝다. **2026-12-06(#421)**: 아이콘 `ic_up-down`이 두 꺾쇠(⌃⌄)로 바뀌고 트리거 안 색이 회색 Neutral/400 #8e8d89(원시 변수 `36:90`) — 코드 아이콘 SVG 교체 · `Dropdown` 아이콘 색 `surface/strong-border`(같은 값의 의미 색 🤖) · 비활성이면 `interaction/disabled-text`. 열린 목록은 컴포넌트가 아닌 예시 프레임(`284:1755`)이다. placeholder·disabled·에러 상태 없음. placeholder 스타일은 Radix의 `[data-placeholder]`로 받는다 **2026-10-31**: dropdown item 높이 28 → **36** **2026-11-07(I-h3)**: 고른 항목(`selected=true`)은 정렬 SPACE_BETWEEN — ✓가 항목 오른쪽 끝(GUI 예매자 검색 기준 `1029:6014` · `1007:4083`도 같음). 코드는 ✓ 글자 바로 뒤였다 → `itemIndicator` `margin-left: auto` | P2 |
 | **SortButton**(페이지 이름 Sort Dropdown) — 라벨이 변형(공연임박순/최신등록순) | — | — | 정렬값이 서버에 하나뿐이라 **고정 라벨**(patterns §13) — 누를 수 없다. chevron-down 12는 **2026-11-08 밤부터 Figma대로 그린다**(공연 리스트 `759:8031`, 사용자 지정 근거 — 옛: chevron 없음) | P5a, P8 |
 | **Checkbox**(`Box`) — `checked` × `Status` default/disabled × `type` round/square(2026-11-01) | Radix `Checkbox` | Checkbox | 20px. 채움 색이 `text/primary-label`(검정)이다 — 브랜드색이 아니다 **2026-10-31**: disabled 채움·테두리가 Neutral 200(`interaction/disabled` 값 변경) **2026-11-01**(#23): `type=square`(모서리 4 `Space/1`)가 생겨 8변형. round 모서리 17 → 16(`Space/4`에 묶임 — 20의 원형 그대로). 코드 `<Checkbox shape="round" \| "square">`(기본 round — Figma `type`은 버튼 `type` 속성과 겹쳐 `shape`) **2026-11-01(3)**: 미선택 테두리 `text/primary-label` → `interaction/inactive`(#B8B7B3, §8) **2026-11-29**(#400): `type=no fill`(`1041:759` 꺼짐 · `1041:838` 켜짐 — 둘 다 `Status=disabled`뿐): 테두리 · 채움 없이 ✓ 12(선 2)만, 꺼짐 ✓ `text/disabled-label` · 켜짐 ✓ `text/primary-label`. 코드 `shape="none"`(Radix Indicator를 늘 그림) + 입력이 아닌 표시 `CheckboxMark`(행 전체가 링크인 `필수 체크리스트`가 씀, #401) | P2 |
 | **Radio** — `selected` × `disabled?`(2026-11-01) | Radix `RadioGroup` | Radio Group | 20px, 점 10 검정. **2026-11-01**(#25·#26): 테두리 1.25가 바깥 → **가운데** 정렬(바깥 지름 21.25 → 20), 미선택 테두리 `surface/default-border` → **`surface/strong-border`**(선택과 같음), `disabled?=true`가 생김 — 테두리·점 `interaction/disabled`(Neutral 200), 채움 없음 **2026-11-07(I-h4)**: DS Radio는 원만 있고 글자는 화면이 붙인다 — 코드 `<Radio size>` `md`(기본, Body/lg 16) · `sm`(Body/md 14 — GUI 예매자 거절 · 취소 사유 `1029:7095` · `1029:7509` · `1029:6920`, 줄 사이 12는 묶음 간격) | P2 |
@@ -695,6 +697,15 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 ## 8. 디자인 시스템 변경 반영 기록
 
 디자인 시스템 파일이 바뀔 때마다 절 하나를 위에 더한다. 받는 길은 둘이다 — 디자이너의 `Design: 디자인 시스템` 이슈, 그리고 화면 작업 시작 때 버전 목록 확인(이슈 없이 바뀐 것). 비교는 `python3 -I .claude/skills/gui-implement/ds_diff.py diff <기준 버전> --out <scratchpad>`, 변수 값은 Desktop Bridge(스킬 `gui-implement` "디자인 시스템 변경"). 끝나면 머리의 "동기화 기준 버전"을 올린다.
+
+### 2026-12-06(2) — #421 dropdown 화살표(`ic_up-down`) · `ready-fix-confirm-dialog`
+
+받은 이슈: #421(`dropdown` `284:1737` "화살표 아이콘 수정함"). `ds_diff.py diff 2429860361715908560`(12-06T13:47Z → 지금 `2429868389529950096`, 13:57Z). 변수는 Desktop Bridge가 연결돼 있지 않아 REST 바인딩 id만 읽음.
+
+| 영역 | 바뀐 것 | 코드 |
+|---|---|---|
+| `ic_up-down` `741:1222`(`size=24, type=outline` `740:1371`) | 위아래 화살표 한 획(12×18) → 꺾쇠 둘(⌃ · ⌄, 각 10×5.83, 채움 #141413) | **반영함** — `src/ui/icons/svg/up-down-outline-24.svg`를 Figma SVG 내보내기로 바꾸고 `generate.mjs`로 registry 갱신(쓰는 곳은 `Dropdown`뿐) |
+| `dropdown` `284:1737` | 안의 `ic` 인스턴스 → `ic_up-down` 인스턴스, 아이콘 채움 #8e8d89(`VariableID:36:90` — 원시 색 Neutral/400으로 보임) | **반영함** — `Dropdown` 아이콘 색 `surface/strong-border`(Neutral 400, 같은 값의 의미 색 🤖 — 변수 이름은 Desktop Bridge로 확인 못 함), 비활성 `interaction/disabled-text`. 쓰는 화면: 호스트 설정 · 기본 정보 연락처 유형 · 예매자 검색 기준 · 새 티켓 은행 · 멤버 권한 변경 |
 
 ### 2026-12-06 — round Primary 보라 · list state · Bottom sheet raised · `ready-fix-ds-1206`
 
