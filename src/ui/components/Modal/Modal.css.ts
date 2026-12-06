@@ -2,7 +2,6 @@ import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
 import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
-import { typographySpecs } from '../../theme/typography.css';
 
 const fadeIn = keyframes({ from: { opacity: 0 } });
 const fadeOut = keyframes({ to: { opacity: 0 } });
@@ -65,21 +64,6 @@ export const contentMedium = style({ ...sheetPanel, maxWidth: 480 });
 export const contentLarge = style({ ...sheetPanel, maxWidth: 520 });
 
 /**
- * 확인 팝업 = 디자인 시스템 `다이얼로그`(`758:1714`, 2026-11-01): 310폭, 모서리 16, 안쪽 24(`Space/5`), 흰 판.
- * 글자 묶음(제목 → 본문 8)과 버튼 줄 사이 24 — 묶음 간격 8 + footer 위 16(본문이 있으면 설명 → 본문 8).
- * 데스크탑(1024~)은 `다이얼로그_데스크탑`(`843:449`, 2026-11-08 #187): 420 · 안쪽 24 · 모서리 16 · 간격 8,
- * 제목 `Heading/md2 - emphasized` · 본문 `Body/md`, 본문 → 버튼 26(간격 8 + 빈 틀 10 + 8), 버튼은 글자 폭 · 오른쪽 정렬(아래 globalStyle).
- * 옛 R1f 폭(PC 520 · 480 — Ready `975:8593` · `1030:9318`)은 DS 데스크탑 세트로 바꿨다(관제탑 지시 "DS가 정본", 🤖 2026-11-08)
- */
-export const contentPopup = style({
-  gap: vars.space[2],
-  maxWidth: 310,
-  padding: vars.space[5],
-  background: vars.color.background.normal,
-  '@media': { [media.desktop]: { maxWidth: 420 } },
-});
-
-/**
  * 입금 확인 창(R1e — GUI `567:9756`, Ready `567:9468`): 342, 회색 판 `surface/container`, 안쪽 16, 간격 8, ✕,
  * 흰 카드 둘(본문) → 버튼 16. FIGMA-CUSTOM: DS `다이얼로그 - 결제 요약` 대신 화면이 직접 그린 판(2단계 후보)
  */
@@ -91,9 +75,13 @@ export const contentSummary = style({
 });
 
 /**
- * 작은 팝업(`compact`) — GUI 호스트 홈 연락처 팝업(`1529:13695` — 342 · 흰 판 · 안쪽 24 · 모서리 16, 타이틀 → 값 8 · 값 → 버튼 24)과
- * 로그인 필요 PC(`1539:15046` — 모바일 다이얼로그 모양 그대로 342 + ✕). 모바일 · PC 같은 폭, ✕는 PC만(`closeCompact`).
- * 묶음 간격 8 + footer 위 16 = 24(확인 팝업과 같은 방식). FIGMA-CUSTOM: GUI 로컬 "연락처 팝업"이 직접 그린 판(2단계 후보)
+ * 확인 팝업 · 작은 팝업(`compact`) — 342 · 흰 판 · 안쪽 24 · 모서리 16, 글자 묶음(제목 → 본문 8) → 버튼 24, 버튼 둘은 같은 폭으로 꽉 차게.
+ * 모바일 · PC 같은 폭(모바일은 좌우 24 남김 — 390에서 342), ✕는 PC(1024~)만(`closeCompact`). 글자는 PC도 모바일 DS `다이얼로그`
+ * (제목 `Heading/sm - emphasized` 16/700 · 본문 `Label/sm` 12/500) 그대로.
+ * 근거: GUI Ready 확인 창 모바일 `1422:1395` · `1422:1695` · `1476:7882` · `1470:5877` · `1549:15221` · `1551:104649`(DS `다이얼로그` 342),
+ * PC `1496:10812` · `1496:11055` · `1496:12298` · `1556:15836` "다이얼로그 + 닫기"(같은 판 + ✕), 연락처 팝업 `1529:13695`, 로그인 필요 PC `1539:15046`.
+ * 옛 판(모바일 DS 310 · PC DS `다이얼로그_데스크탑` 420 · 버튼 오른쪽 글자 폭)은 Ready 다수에 맞춰 바꿨다(Q275 🤖 기본안, 2026-12-06 `ready-fix-confirm-dialog`).
+ * 묶음 간격 8 + footer 위 16 = 24. FIGMA-CUSTOM: DS `다이얼로그`는 310이고 ✕가 없다 — Ready 화면이 342 + PC ✕로 덮어썼다(2단계 후보)
  */
 export const contentCompact = style({
   gap: vars.space[2],
@@ -148,43 +136,27 @@ export const footer = style({
 /** 버튼은 같은 폭으로 나뉜다 */
 globalStyle(`${footer} > *`, { flex: 1 });
 
-/** 확인 팝업 — 설명 → 본문 16 = 간격 8 + 8(옛 값 그대로) */
-globalStyle(`${contentPopup} > ${body}`, { marginTop: vars.space[2] });
+/**
+ * 확인 팝업(`Popup` — alertdialog) — 글자 묶음 → 본문 24 = 간격 8 + 16(GUI 권한 변경 `1496:10331` · `1422:1121` 묶음 간격 24).
+ * 연락처 팝업(dialog)은 제목 → 값 8 그대로
+ */
+globalStyle(`${contentCompact}[role="alertdialog"] > ${body}`, { marginTop: vars.space[4] });
 
-/** 확인 팝업 — 글자(또는 본문) → 버튼 24 = 간격 8 + 16. 데스크탑은 26 = 간격 8 + 18(`843:368` 빈 틀 10 + 간격 8) */
-globalStyle(`${contentPopup} > ${footer}`, {
-  marginTop: vars.space[4],
-  '@media': { [media.desktop]: { marginTop: 18, justifyContent: 'flex-end' } },
-});
-
-/** 데스크탑 확인 팝업 버튼은 글자 폭(Button min width 69) — `843:370` · `843:371` HUG */
-globalStyle(`${contentPopup} > ${footer} > *`, {
-  '@media': { [media.desktop]: { flex: '0 0 auto' } },
-});
-
-const desktopText = (spec: (typeof typographySpecs)[keyof typeof typographySpecs]) => ({
-  fontFamily: vars.font[spec.font],
-  fontSize: spec.size,
-  fontWeight: spec.weight,
-  lineHeight: spec.lineHeight,
-  letterSpacing: spec.letterSpacing,
-});
-
-/** 데스크탑 확인 팝업 제목 `Heading/md2 - emphasized` 18/700(`843:366`) — 모바일은 `Heading/sm - emphasized` */
-globalStyle(`${contentPopup} ${title} > *`, {
-  '@media': { [media.desktop]: desktopText(typographySpecs.headingMd2Emphasized) },
-});
+/** 확인 · 작은 팝업 — 글자(또는 본문) → 버튼 24 = 간격 8 + 16 */
+globalStyle(`${contentCompact} > ${footer}`, { marginTop: vars.space[4] });
 
 /**
- * 데스크탑 확인 팝업 본문 `Body/md` 14/400(`843:367`). 색은 Figma가 변수 없이 #73726E — 가장 가까운 의미 색인
- * 모바일 다이얼로그 본문 색 `text/secondary-label`을 그대로 둔다(🤖 2026-11-08, Figma 코멘트)
+ * PC ✕(흐름 밖, 오른쪽 20 + 24)가 긴 제목을 덮지 않게 제목 칸 오른쪽을 비운다. 가운데 제목은 양쪽을 같이 비워 가운데를 지킨다.
+ * 비우는 폭 = ✕ 24(`Space/5`) + 4(`Space/1`) — ✕가 판 안쪽(24)보다 4 더 들어와 있어(오른쪽 20) 제목 끝과 붙지 않게.
+ * Figma `1496:10812` 제목은 HUG라 겹칠 일이 없다 — 겹침 방지만(🤖 2026-12-06)
  */
-globalStyle(`${contentPopup} ${description} > *`, {
-  '@media': { [media.desktop]: desktopText(typographySpecs.bodyMd) },
+const closeClearance = `calc(${vars.space[5]} + ${vars.space[1]})`;
+globalStyle(`${contentCompact} ${title}`, {
+  '@media': { [media.desktop]: { paddingRight: closeClearance } },
 });
-
-/** 작은 팝업 — 글자 묶음 → 버튼 24 = 간격 8 + 16 */
-globalStyle(`${contentCompact} > ${footer}`, { marginTop: vars.space[4] });
+globalStyle(`${contentCompact} ${titleCenter}`, {
+  '@media': { [media.desktop]: { paddingLeft: closeClearance } },
+});
 
 /** 입금 확인 창 — 카드 → 버튼 16 = 간격 8 + 8(`567:9756` 카드 · 버튼 묶음 간격 16) */
 globalStyle(`${contentSummary} > ${footer}`, { marginTop: vars.space[2] });

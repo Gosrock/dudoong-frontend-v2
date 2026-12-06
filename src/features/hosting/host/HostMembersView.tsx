@@ -182,6 +182,8 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
         />
       ),
       confirmLabel: '변경하기',
+      // PC는 ✕ + [변경하기] 하나(`1496:10331`), 모바일은 [취소][변경하기](`1422:1121`)
+      hideCancelOnDesktop: true,
       // 지금 역할을 그대로 고르면 요청 없이 닫는다(🤖 — 팝업 드롭다운에 지금 역할도 있다, `1452:42791`)
       onConfirm: () =>
         picked.role === member.role

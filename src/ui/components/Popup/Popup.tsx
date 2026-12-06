@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Button } from '../Button/Button';
 import { LoadingLabel } from '../Loader/Loader';
 import { Modal, type ModalProps } from '../Modal/Modal';
+import * as s from './Popup.css';
 
 /**
  * 확인 버튼 색 — `kakaoLogin`은 로그인으로 가는 확인(카카오 로그인 버튼 가이드 — `Button variant="kakao"`).
@@ -43,30 +44,34 @@ export type PopupProps = {
    */
   intent?: ConfirmIntent;
   /**
-   * 모양. `dialog`(기본) = DS `다이얼로그`.
+   * PC(1024~)에서 [취소]를 숨긴다 — ✕가 취소를 맡고 확인 버튼 하나가 꽉 찬다(GUI 권한 변경 PC `1496:10331` "[변경하기] 하나").
+   * 모바일은 [취소][확인] 그대로(`1422:1121`)
+   */
+  hideCancelOnDesktop?: boolean;
+  /**
+   * 모양. `dialog`(기본) = GUI Ready 확인 창(Q275): 342 · 흰 판 · 안쪽 24 · 버튼 둘 꽉 찬 같은 폭 · PC만 오른쪽 위 ✕.
+   * 모바일은 DS `다이얼로그` 그대로(폭만 342 — `1422:1395` 등), PC는 같은 판 + ✕("다이얼로그 + 닫기" `1496:10812` 등).
    * `summary` = 입금 확인 창(R1e — GUI `567:9756`): 342 · 회색 판 · 안쪽 16 · 간격 8 · 오른쪽 위 ✕ · 제목 `Label/lg-emphasized` ·
    * 설명 `Label/md` 진한색 · 버튼은 확인 하나를 꽉 차게(Large). 본문(children)에 흰 카드를 넣는다. `cancelLabel`은 쓰지 않는다(✕가 취소)
-   * `compact` = 모바일 다이얼로그 모양을 PC에서도 그대로(342) + PC만 오른쪽 위 ✕(GUI 로그인 필요 PC `1539:15046`, Design Sync #291)
    */
-  variant?: 'dialog' | 'summary' | 'compact';
+  variant?: 'dialog' | 'summary';
 };
 
 /** `variant` → Modal 판 */
 const POPUP_LAYOUT = {
-  dialog: 'popup',
+  // FIGMA-CUSTOM: 확인 창(gui 1496:10812 "다이얼로그 + 닫기" · 1422:1395 342) 커스텀 → DS 다이얼로그(310 · ✕ 없음)를 342 + PC ✕로. DS 후보(design-system §3)
+  dialog: 'compact',
   summary: 'summary',
-  // FIGMA-CUSTOM: 로그인 필요 PC(gui 1539:15046 "다이얼로그_로그인 필요 + 닫기") 커스텀 → DS 다이얼로그 모바일 모양을 PC에도 + ✕. DS 후보(design-system §3)
-  compact: 'compact',
 } as const satisfies Record<NonNullable<PopupProps['variant']>, ModalProps['layout']>;
 
 /**
- * 확인 팝업 — 모바일은 디자인 시스템 `다이얼로그`(`758:1714`, 2026-11-01): 310, 제목 `Heading/sm - emphasized`, 본문 `Label/sm`,
- * [취소](Secondary medium)[확인](Primary medium) 같은 폭. 데스크탑(1024~)은 `다이얼로그_데스크탑`(`843:449`, 2026-11-08 #187):
- * 420, 제목 `Heading/md2 - emphasized`, 본문 `Body/md`, 버튼은 글자 폭(min width 69)으로 오른쪽 정렬 — 모양은 CSS가 정한다(Modal.css).
- * 진행 중은 `다이얼로그 - 로딩`(`772:1180`) — 취소 Disabled, 확인은 Primary 색 그대로 +
- * `Spinner` 20(`772:1176`, 코드 `size="base"`). 옛 근거는 GUI 확인 모달 `567:9468`(342폭 · Large 버튼).
- * 사용자의 결정을 받는 창이라 `role="alertdialog"`이고, 바깥 클릭으로는 닫지 않는다(Esc·취소로 닫는다).
- * 첫 포커스는 [취소](Radix가 첫 버튼에 둔다) — 되돌릴 수 없는 확인을 Enter 한 번에 하지 않게.
+ * 확인 팝업 — GUI Ready 확인 창(Q275 🤖 기본안, 2026-12-06): 342 흰 판 · 안쪽 24 · 모서리 16, 제목 `Heading/sm - emphasized` ·
+ * 본문 `Label/sm`, [취소](Secondary medium)[확인] 같은 폭으로 꽉 차게. PC(1024~)도 같은 판에 오른쪽 위 ✕만 더한다
+ * (모바일 `1422:1395` · `1422:1695` · `1476:7882` · `1470:5877` · `1549:15221` · `1551:104649`, PC `1496:10812` · `1496:11055` ·
+ * `1496:12298` · `1556:15836`). 옛 판은 모바일 DS `다이얼로그` 310 · PC DS `다이얼로그_데스크탑` 420(버튼 오른쪽 글자 폭)이었다.
+ * 진행 중은 `다이얼로그 - 로딩`(`772:1180`) — 취소 · ✕ Disabled, 확인은 Primary 색 그대로 + `Spinner` 20(코드 `size="base"`).
+ * 사용자의 결정을 받는 창이라 `role="alertdialog"`이고, 바깥 클릭으로는 닫지 않는다(Esc · 취소 · ✕로 닫는다).
+ * 첫 포커스는 [취소] — 되돌릴 수 없는 확인을 Enter 한 번에 하지 않게. 확인 버튼에는 처음 포커스를 주지 않는다(`Modal` alertdialog — 본문 칸이 있으면 그 칸, 취소가 없으면 PC는 ✕).
  * 확인을 눌러도 스스로 닫지 않는다. 서버 호출 후 닫기는 `EasyOverlay`의 `openConfirm`을 쓴다.
  */
 export function Popup({
@@ -85,6 +90,7 @@ export function Popup({
   onExited,
   intent = 'default',
   variant = 'dialog',
+  hideCancelOnDesktop,
 }: PopupProps) {
   const summary = variant === 'summary';
   return (
@@ -93,7 +99,7 @@ export function Popup({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      showClose={summary || variant === 'compact'}
+      showClose
       dismissible={!loading}
       closeOnBack={closeOnBack}
       closeOnOutsideClick={false}
@@ -106,6 +112,7 @@ export function Popup({
             <Button
               variant="secondary"
               size="md"
+              className={hideCancelOnDesktop ? s.mobileOnly : undefined}
               disabled={loading}
               onClick={() => {
                 onCancel?.();

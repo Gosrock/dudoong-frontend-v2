@@ -28,10 +28,10 @@ export type ConfirmOptions = {
    * 실패 안내는 onConfirm 쪽이 맡는다(`handleError` — patterns §4-5).
    */
   onConfirm?: () => Promise<unknown>;
-  /** popup(기본) = 확인 팝업, responsive = PC 모달 · 모바일 바텀시트 */
+  /** popup(기본) = 확인 팝업(342 · PC만 ✕ — Q275), responsive = PC 모달 · 모바일 바텀시트 */
   variant?: 'popup' | 'responsive';
-  /** popup의 모양(`Popup` `variant`) — `compact`는 PC에서도 342 + ✕(GUI 로그인 필요 PC `1539:15046`). 기본 `dialog` */
-  popupVariant?: 'dialog' | 'compact';
+  /** popup에서 PC(1024~)만 [취소]를 숨긴다 — ✕가 취소, 확인 하나가 꽉 참(GUI 권한 변경 PC `1496:10331`, `Popup` 같은 이름) */
+  hideCancelOnDesktop?: boolean;
   /**
    * 확인 버튼 색 — `delete`면 Warning(DS `다이얼로그_데스크탑` `Property 1=삭제`, #185 · #187). 되돌리기 어려운 동작에 준다.
    * `kakaoLogin`이면 카카오 로그인 버튼(로그인으로 가는 확인). popup · responsive 둘 다
@@ -69,7 +69,7 @@ export function EasyOverlay({
   cancelLabel = '취소',
   onConfirm,
   variant = 'popup',
-  popupVariant = 'dialog',
+  hideCancelOnDesktop,
   intent = 'default',
   sheetVariant = 'raised',
 }: EasyOverlayProps) {
@@ -113,7 +113,7 @@ export function EasyOverlay({
         closeOnBack={false}
         onExited={onExited}
         intent={intent}
-        variant={popupVariant}
+        hideCancelOnDesktop={hideCancelOnDesktop}
       >
         {content}
       </Popup>
