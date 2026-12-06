@@ -4422,3 +4422,4 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — PC 제목 칸 오른쪽 28 비움(가운데 제목은 양쪽) / 근거: Figma 제목은 HUG라 ✕와 겹칠 일이 없지만 긴 제목이 ✕ 밑으로 들어가지 않게 / 되돌리려면 `Modal.css.ts` `contentCompact ${title}` 두 줄 삭제.
 - 🤖 Claude 판단 — dropdown 아이콘 색은 `surface/strong-border`(Neutral 400) / 근거: DS가 원시 변수 `36:90`(#8e8d89)에 직접 묶음 — 같은 값의 의미 색. Desktop Bridge 미연결로 변수 이름은 못 읽음 / 되돌리려면 `Dropdown.css.ts` `icon` color 삭제(글자색 상속).
 - 권한 변경 창이 열릴 때 첫 포커스가 드롭다운(보라 테두리)인 것과 모바일 [취소] 포커스 테두리는 원래 동작 — 작업 #17(첫 포커스 `:focus-visible`) 몫으로 둠.
+- tap-review(#424): PC에서 `hideCancelOnDesktop`이면 첫 포커스가 확인 버튼으로 갈 수 있었다 → `Modal` alertdialog는 확인 버튼(버튼 줄 마지막)에 처음 포커스를 주지 않음(취소 · 본문 칸 · PC ✕ 순). 제목 여백 28 → `Space/5 + Space/1`.
