@@ -275,10 +275,14 @@ scenario(
       await expect(page.getByTestId('host-scan')).toHaveAttribute('data-fullscreen', 'true');
       await expect(page.getByRole('button', { name: '전체화면 닫기' })).toBeVisible();
     });
-    await step('전체화면에서 찍으면 결과 카드가 보인다', async () => {
-      await scan(page, TICKET_UUID.approved);
-      await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
-    });
+    await step(
+      '전체화면에서 찍으면 결과 카드가 보이고, 모바일은 가이드가 위로 올라간다(`1367:4189`)',
+      async () => {
+        await scan(page, TICKET_UUID.approved);
+        await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
+        await expect(page.getByTestId('host-scan').locator('[data-raised]')).toHaveCount(1);
+      },
+    );
     await step('뒤로가기를 누르면 전체화면만 닫히고 QR 체크인에 남는다', async () => {
       await page.goBack();
       await expect(page).toHaveURL(QR);
@@ -468,7 +472,11 @@ scenario(
         });
         await field.fill('abc');
         await box.getByRole('button', { name: '입장 처리' }).click();
-        await expect(box.getByText('티켓 번호를 확인해 주세요 (예: T1000118)')).toBeVisible();
+        const error = box.getByText('티켓 번호를 확인해 주세요 (예: T1000118)');
+        await expect(error).toBeVisible();
+        // 입력 줄 아래 한 줄 `Body/md` 14(`1368:6862`) — 칸이 오류를 가리킨다
+        await expect(error).toHaveCSS('font-size', '14px');
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
         await expect(page.getByTestId('ticket-no-result')).toHaveCount(0);
         expect(sent).toEqual([]);
       },

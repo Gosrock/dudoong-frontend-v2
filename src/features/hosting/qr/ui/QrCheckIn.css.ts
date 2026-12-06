@@ -176,9 +176,9 @@ export const cornerButton = style({
   },
 });
 
-/** 전체화면의 [✕] — 안전 영역 아래(모바일 상태 표시줄), PC 36 */
+/** 전체화면의 [✕] — 안전 영역(모바일 상태 표시줄) 아래 12(`1359:404` y59 = 상태 바 47 + 12), PC 36 */
 export const cornerButtonFullscreen = style({
-  top: `calc(env(safe-area-inset-top, 0px) + ${vars.space[4]})`,
+  top: `calc(env(safe-area-inset-top, 0px) + ${vars.space[3]})`,
   '@media': { [media.desktop]: { top: 36, right: 36 } },
 });
 
@@ -190,24 +190,41 @@ export const scannerVideo = style({ width: '100%', height: '100%', objectFit: 'c
 
 /**
  * 스캔 가이드(네 모서리, `1360:13502`) — 모바일 180 · PC 250, 전체화면 240(`1359:399`) · PC 360(`1352:30986`).
- * 흰 선 3 · 모서리 둥근 꺾쇠. 라이브러리의 파인더 대신 Figma 모양을 그린다
+ * 흰 선 3 · 모서리 둥근 꺾쇠. 라이브러리의 파인더 대신 Figma 모양을 그린다.
+ * 자리 위에서 64(카메라 자리 패딩 — 모바일 `1360:13502` y383 · PC `1352:31250` y453, 둘 다 자리 + 64)
  */
 export const guide = style({
   position: 'absolute',
-  top: '50%',
+  top: 64,
   left: '50%',
   zIndex: 1,
   width: 180,
   height: 180,
-  transform: 'translate(-50%, -50%)',
+  transform: 'translateX(-50%)',
   pointerEvents: 'none',
   '@media': { [media.desktop]: { width: 250, height: 250 } },
 });
 
+/**
+ * 전체화면 — 모바일은 가운데보다 27 위(390×844에서 275 — `1359:399`), PC는 가운데(1440×1024에서 332 — `1352:30986`).
+ * 높이가 다른 폰에서도 같은 자리에 오게 가운데 기준으로 잰다
+ */
 export const guideFullscreen = style({
+  top: 'calc(50% - 147px)',
   width: 240,
   height: 240,
-  '@media': { [media.desktop]: { width: 360, height: 360 } },
+  '@media': {
+    [media.desktop]: { top: '50%', width: 360, height: 360, transform: 'translate(-50%, -50%)' },
+  },
+});
+
+/**
+ * 전체화면 모바일에서 결과 카드가 뜨면 가이드를 더 올린다 — 844에서 200(`1367:4127` · `1367:4189` 등, 큰 카드 545~와 겹치지 않게).
+ * PC는 가운데 그대로(`1367:4147` 332)
+ */
+export const guideRaised = style({
+  top: 'calc(50% - 222px)',
+  '@media': { [media.desktop]: { top: '50%' } },
 });
 globalStyle(`${guideFullscreen} > span`, {
   '@media': { [media.desktop]: { width: 62, height: 62 } },
@@ -337,7 +354,8 @@ export const resultDockFullscreen = style({
   left: vars.space[4],
   right: vars.space[4],
   bottom: `calc(env(safe-area-inset-bottom, 0px) + 34px)`,
-  '@media': { [media.desktop]: { bottom: vars.space[7] } },
+  // PC 40(`1367:4147` 카드 984 → 1024). space[7]은 PC에서 48이 되므로 값으로
+  '@media': { [media.desktop]: { bottom: 40 } },
 });
 
 /** 흰 카드 r20 · 24 · 사이 16 · 그림자(DS `drop shadow`) */
@@ -405,12 +423,36 @@ export const qrImage = style({
   '@media': { [media.desktop]: { width: 169 } },
 });
 
-/** 안내 — `Label/lg`, 위아래 12 · 좌우 24(`1360:25940`), QR 판과 사이 12 */
-export const qrCaption = style({ padding: `${vars.space[3]} ${vars.space[5]}`, margin: 0 });
+/**
+ * [관객이 스캔] 자리 안 — QR 판은 위에서 64(호스트 가이드와 같은 줄 — 모바일 `1360:26009` · PC `1447:24695`).
+ * space[9]는 PC에서 80이 되므로 값으로
+ */
+export const audienceBody = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  width: '100%',
+  height: '100%',
+  boxSizing: 'border-box',
+  paddingTop: 64,
+});
+
+/**
+ * 안내 — `Label/lg`, 위아래 12 · 좌우 24(`1360:25940`). 모바일은 자리 아래 끝(아래 15 — 호스트 알약과 같은 윗줄 661,
+ * `1360:25912`), PC는 QR 판 아래 40(글자까지 52 — `1447:24697`). space[7]은 PC에서 48이 되므로 값으로
+ */
+export const qrCaption = style({
+  margin: 0,
+  marginTop: 'auto',
+  marginBottom: 15,
+  padding: `${vars.space[3]} ${vars.space[5]}`,
+  '@media': { [media.desktop]: { marginTop: 40, marginBottom: 0 } },
+});
 
 /**
  * 관객 전체화면 — 모바일 `1561:105352`(#300): 공연 이름(Kartrider 32) → QR 판 230(QR 156) → 아래 끝 안내 `Label/lg`(아래 56),
- * 로고 없음. PC `1360:27107`: 로고 → 공연 이름(Kartrider 48) → QR 판 486(r≈50) → 안내 `Heading/2xl`, 가운데 모음
+ * 로고 없음. PC `1360:27107`: 위에서 58에 로고 → 49 → 공연 이름(Kartrider 48) → 38 → QR 판 486(r≈50) → 49 → 안내 `Heading/2xl`,
+ * 위부터 쌓는다(1024에서 아래 154 남음). PC 간격은 Figma에서 잰 값(토큰에 없음)
  */
 export const audienceFull = style({
   display: 'flex',
@@ -423,25 +465,28 @@ export const audienceFull = style({
   textAlign: 'center',
   '@media': {
     [media.desktop]: {
-      justifyContent: 'center',
-      gap: vars.space[6],
-      height: 'auto',
-      maxHeight: '100dvh',
-      padding: vars.space[5],
+      padding: `58px ${vars.space[5]} ${vars.space[5]}`,
     },
   },
 });
 
-/** 로고 — PC만(모바일 `1561:105352`에는 없다) */
+/**
+ * 모바일: 남는 높이를 이름 위 : QR 아래(안내 위) = 2 : 3으로 나눈다 — 390×844에서 Figma 이름 183 · QR 판 281
+ * (남는 393 = 159 : 234). PC는 위부터 쌓으므로 없앤다
+ */
+export const audienceSpacer = styleVariants({
+  top: { flexGrow: 2, '@media': { [media.desktop]: { display: 'none' } } },
+  bottom: { flexGrow: 3, '@media': { [media.desktop]: { display: 'none' } } },
+});
+
+/** 로고 — PC만(모바일 `1561:105352`에는 없다), 62 높이(`1407:22643`) */
 export const audienceLogo = style({
   display: 'none',
-  '@media': { [media.desktop]: { display: 'block' } },
+  '@media': { [media.desktop]: { display: 'block', flexShrink: 0 } },
 });
 
 export const audienceTitle = style({
   margin: 0,
-  // 모바일: 남는 높이를 이름 위와 QR 아래(안내 위)로 나눈다 — Figma 위 183 · 아래 234
-  marginTop: 'auto',
   marginBottom: AUDIENCE_GAP_MOBILE,
   fontFamily: vars.font.display,
   fontWeight: 800,
@@ -449,10 +494,11 @@ export const audienceTitle = style({
   lineHeight: '130%',
   letterSpacing: '-0.01em',
   color: vars.color.text.primary,
-  '@media': { [media.desktop]: { margin: 0, fontSize: 48 } },
+  '@media': { [media.desktop]: { margin: '49px 0 38px', fontSize: 48 } },
 });
 
-const QR_CARD_LARGE = 'min(80vw, 46dvh, 486px)';
+/** PC 486(1024 높이). 낮은 화면은 위아래 고정 높이(로고 · 이름 · 안내 · 간격 384 + 아래 154)를 빼고 줄인다 */
+const QR_CARD_LARGE = 'min(486px, 80vw, max(240px, calc(100dvh - 538px)))';
 
 /**
  * 모바일 230(`1561:105379`) — 가로로 눕힌 폰처럼 낮은 화면에서는 높이의 40%까지 줄어 안내가 잘리지 않게. PC는 크게.
@@ -466,7 +512,8 @@ export const qrCardLarge = style({
     [media.desktop]: {
       width: QR_CARD_LARGE,
       height: QR_CARD_LARGE,
-      borderRadius: `calc(${vars.radius[7]} * 2)`,
+      // 판 크기에 비례(486에서 50.7 — `1360:27122`, 모바일 230 · PC 탭 250의 24 · 26과 같은 비율)
+      borderRadius: '10.4%',
     },
   },
 });
@@ -477,12 +524,10 @@ export const qrImageLarge = style({ width: '68%' });
 /** 안내 — 모바일 `Label/lg` 위아래 12 · 좌우 24(`1561:105360`, 아래 끝), PC `Heading/2xl`(32) */
 export const audienceCaption = style({
   margin: 0,
-  marginTop: 'auto',
   padding: `${vars.space[3]} ${vars.space[5]}`,
   '@media': {
     [media.desktop]: {
-      marginTop: 0,
-      padding: 0,
+      marginTop: 49,
       fontSize: typographySpecs.heading2xl.size,
       fontWeight: typographySpecs.heading2xl.weight,
       lineHeight: typographySpecs.heading2xl.lineHeight,
@@ -557,3 +602,15 @@ export const ticketNoOwner = style({
 });
 
 export const ticketNoFoot = style({ display: 'flex', justifyContent: 'flex-end' });
+
+/**
+ * 번호 오류 문구 — 입력 줄(칸 + 버튼) 아래 한 줄, `Body/md` 빨강(로컬 `티켓 번호 오류 문구` `1368:4839` · `1368:6862`).
+ * FIGMA-CUSTOM: Input 칸 아래 오류(`Body/sm` 13)를 쓰지 않고 이 화면만 14로 따로 그린다
+ */
+export const ticketNoError = style({ margin: 0 });
+
+/**
+ * [입장 처리] 처리 중 스피너 20(`1368:5079` — DS `Spinner` 20). FIGMA-CUSTOM: Button md 로딩 스피너(16)를 이 화면만 키운다
+ */
+export const ticketNoSubmit = style({});
+globalStyle(`${ticketNoSubmit}[aria-busy="true"] svg`, { width: 20, height: 20 });
