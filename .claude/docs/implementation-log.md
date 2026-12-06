@@ -4407,7 +4407,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint(바꾼 파일) · vitest(체크아웃 · 동의 · 인증 · 호스트 크리티컬 패스 644) · `pnpm qa checkout` 34/0(새 CHK-22) · `pnpm qa integration` 8/0 · `pnpm qa hosting-guests` 41/0 · e2e checkout · a11y · a11y-keyboard · legal · hosting-guests · response-headers 186/0.
 
-## Ready 고치기 — 앱 공용 확인 창 342 + PC ✕ · DS dropdown 화살표(2026-12-06, `ready-fix-confirm-dialog` — Ready 전수조사 A #5, Design Sync #421)
+## Ready 고치기 — 앱 공용 확인 창 342 + PC ✕ · DS dropdown 화살표(2026-12-06, `ready-fix-confirm-dialog` #424 — Ready 전수조사 A #5, Design Sync #421)
 
 근거: Ready 전수조사 A(`ready-audit-2026-12-06-a.md`) 작업 #5(Q275) · [팝업M] · [팝업PC]. GUI 노드 15장은 작업 시작 때 `figma_nodes.py shot`으로 다시 받아 보고서 판과 같음을 확인. PC "다이얼로그 + 닫기"(`1496:10812`)를 REST로 재니 DS `다이얼로그` 인스턴스(`2245:32438`) 342 · 안쪽 24 · 묶음 간격 24 · 제목 16/700 · 본문 12/500 · 버튼 줄 꽉 참(45h) + ✕ 24(위 23 · 오른쪽 20) — 이미 있던 `Modal layout="compact"`(연락처 팝업 · 로그인 필요 PC)와 값이 같다.
 
