@@ -6,15 +6,15 @@ import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
- * 공연 리스트(GUI `759:7895`). 모바일 좌우 24, 위 16(헤더 아래), 묶음 간격 16.
- * PC는 GUI `1979:2257`(1024 — 좌우 40) · `1970:1939`(1440 — 좌우 80, 본문 최대 1280), 위 24 · 아래 80 · 묶음 간격 24(#359 · #368).
- */
-/**
  * PC 좌우 · 아래 여백. `space[7..10]`은 PC에서 48 · 64 · 80 · 96으로 커지므로(Figma Desktop 모드) Figma 숫자에 맞는 토큰을 고른다
  * (Ready 전수조사 2026-12-06 작업 #8): 1024 좌우 40 = 32 + 8(PC에 40 토큰이 없다), 1440 좌우 · 아래 80 = `space[9]`(PC 80).
  */
 const PC_EDGE = `calc(${vars.space[6]} + ${vars.space[2]})`;
 
+/**
+ * 공연 리스트(GUI `759:7895`). 모바일 좌우 24, 위 16(헤더 아래), 묶음 간격 16.
+ * PC는 GUI `1979:2257`(1024 — 좌우 40) · `1970:1939`(1440 — 좌우 80, 본문 최대 1280), 위 24 · 아래 80 · 묶음 간격 24(#359 · #368).
+ */
 export const main = style({
   display: 'flex',
   flexDirection: 'column',
