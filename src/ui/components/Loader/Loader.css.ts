@@ -28,7 +28,10 @@ export const spinnerSize = styleVariants({
   xl: { width: 48, height: 48 },
 });
 
-/** xl 선 5 — 그대로 키우면 6이 되므로 viewBox 단위 2.5(48에서 5)로 가늘게 */
+/**
+ * xl 선 5 — 그대로 키우면 6이 되므로 viewBox 단위 2.5(48에서 5)로 가늘게.
+ * FIGMA-CUSTOM: QR 체크인 카메라 켜는 중(gui `1360:23251` "Spinner" 48 인스턴스)이 DS `Spinner`(20)를 키워 덮어씀 → 변형 xl. 2단계에서 DS로 올릴 후보
+ */
 globalStyle(`${spinnerSize.xl} > *`, { strokeWidth: 2.5 });
 
 /** 바탕 원 투명도 0.3 — `772:1178` track 값 그대로(M-2 2026-11-08) */
