@@ -55,7 +55,7 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 
 | # | 워크트리 | Phase | V 선행 | 상태 | 그룹 |
 |---|---|---|---|---|---|
-| J-B | `ready-audit-b` | Ready for dev 전수조사 B — 티켓관리 · 예매자관리 · QR체크인 211 프레임 대조 · 작업 목록 · Q281~Q290([보고서](./ready-audit-2026-12-06-b.md)). docs만 | — | 끝(#PR) | J Ready 전수조사 2026-12-06 |
+| J-B | `ready-audit-b` | Ready for dev 전수조사 B — 티켓관리 · 예매자관리 · QR체크인 211 프레임 대조 · 작업 목록 · Q281~Q290([보고서](./ready-audit-2026-12-06-b.md)). docs만 | — | 끝(#420) | J Ready 전수조사 2026-12-06 |
 | J-B1 | `ready-fix-ui-secondary-small` | 공용 Button Secondary small 글자색 `text.secondaryLabel` → `text.primary`(DS small, 🤖) — 티켓 옵션 추가 · 예매자 엑셀/다시 시도/입장 처리/복사 · QR 입장 취소. S · `src/ui` Button(다른 Button 작업과 병렬 금지) | — | 대기 | J Ready 전수조사 2026-12-06 |
 | J-B2 | `ready-fix-qr` | QR 체크인 — 스캔 가이드 위치 · 결과 카드 제목↔설명 4 · 전체화면 결과 배치 · 번호 오류 문구 14 · 카메라 스피너 48 · 관객 탭 배치 (Q287~Q290 답 뒤 조건부 줄). M · `src/ui` Spinner 48 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | J-B3 | `ready-fix-guests` | 예매자 관리 — 사유 글자 수 · 라디오 들여쓰기 · 모달 아래 여백 · 칩 줄 정렬 · 실패 때 칩 숫자 · 모바일 빈 칸 · 표 칸 폭 (Q284~Q286 답 뒤 조건부 줄). M | — | 대기 | J Ready 전수조사 2026-12-06 |
