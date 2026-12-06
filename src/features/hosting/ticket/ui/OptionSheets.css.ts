@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -24,7 +24,7 @@ export const pickList = style([
 /**
  * 옵션 고르기 항목 — GUI 로컬 컴포넌트 `옵션 선택 항목`(`931:1323`): 342×72 · 패딩 12 16 · 간격 12 · 모서리 8 ·
  * 테두리 `surface/default-border`, 고르면 테두리 `brand/primary` + 배경 `brand/primary-subtle`(`931:1356`).
- * 이미 붙은 옵션은 고른 모양 + 흐리게(`940:13011`)
+ * 이미 붙은 옵션은 고른 모양 + 항목 전체 불투명도 0.4(`940:13011` — `옵션 선택 항목` 선택=true · 불투명도 40%)
  */
 export const pickItem = style({
   display: 'flex',
@@ -42,8 +42,35 @@ export const pickItem = style({
       background: vars.color.brand.primarySubtle,
     },
     '&[data-disabled="true"]': { cursor: 'not-allowed' },
-    '&[data-attached="true"]': { opacity: 0.5 },
+    '&[data-attached="true"]': { opacity: 0.4 },
   },
+});
+
+/**
+ * 이미 붙은 옵션의 체크 상자 — Figma는 DS 체크박스 `checked=true · Status=default`(검정 채움 + 흰 체크)를 항목째 0.4로 흐린다
+ * (`940:13011` · `956:3525` — 회색 채움 + 흰 체크로 보임). 고를 수 없어 `disabled`는 두지만 DS disabled 색(`interaction/disabled`)
+ * 대신 켜짐 색을 쓴다(Ready 전수조사 2026-12-06 B #5 ② — DS 체크박스 변형이 아니라 이 항목만의 모양이라 `src/ui`는 그대로)
+ */
+export const attachedCheck = style({
+  selectors: {
+    '&&:disabled[data-state="checked"]': {
+      borderColor: vars.color.text.primaryLabel,
+      background: vars.color.text.primaryLabel,
+    },
+  },
+});
+
+/**
+ * [새 옵션 직접 만들기] — DS Button Secondary medium 꽉 찬 폭(`940:13043`): "+"는 왼쪽 끝(안쪽 16), 글자는 남은 칸 가운데.
+ * FIGMA-CUSTOM: Figma 인스턴스는 글자 칸이 늘어나(287) 아이콘만 왼쪽에 붙는다 — 공용 Button은 아이콘 + 글자를 가운데 묶어
+ * 이 버튼만 아이콘을 왼쪽 안쪽에 둔다(Ready 전수조사 2026-12-06 B #5 ①)
+ */
+export const createButton = style({ selectors: { '&&': { position: 'relative' } } });
+globalStyle(`${createButton} > :first-child`, {
+  position: 'absolute',
+  left: vars.space[4],
+  top: '50%',
+  transform: 'translateY(-50%)',
 });
 
 export const pickText = style({
@@ -52,6 +79,13 @@ export const pickText = style({
   gap: vars.space[1],
   minWidth: 0,
 });
+
+/**
+ * 옵션 칸 묶음 — 시트 · 모달 머리(‹ 제목 / [✎ 수정]) 또는 노란 안내 → "옵션 이름"은 본문 간격 24만(GUI `932:1567` 간격 24 · `943:2200`).
+ * 공용 칸 묶음(`FormSection`)의 위 16을 첫 묶음에서만 뺀다(Ready 전수조사 2026-12-06 B #5 ③ — 40 → 24)
+ */
+export const fields = style({});
+globalStyle(`${fields} > :first-child`, { paddingTop: 0 });
 
 /** 시트 머리 ← + 제목(`932:1570`) */
 export const titleRow = style({ display: 'inline-flex', alignItems: 'center', gap: vars.space[2] });

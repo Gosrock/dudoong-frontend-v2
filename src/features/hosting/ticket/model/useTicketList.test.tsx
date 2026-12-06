@@ -160,13 +160,17 @@ describe('판매 중단 · 재개(T-5 · T-6)', () => {
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const sent = recordRequests();
+    // 카드는 칩 순서로 정렬된다(판매 중단은 뒤로 — `sortTicketCards`) — 501 카드를 id로 찾는다
+    const card501 = () => result.current.cards.find((c) => c.ticket.ticketItemId === 501)!;
     expect(await act(() => result.current.suspend(501))).toBe(true);
     expect((await writes(sent)).map((r) => [r.method, r.path])).toEqual([
       ['POST', '/api/v2/events/101/ticket-items/501/suspend'],
     ]);
-    await waitFor(() => expect(result.current.cards[0]!.chipLabel).toBe('판매 중단'));
+    await waitFor(() => expect(card501().chipLabel).toBe('판매 중단'));
+    // 판매 중단한 카드는 판매 중 카드 뒤로(GUI `958:20841` — Q281 ③)
+    expect(result.current.cards.at(-1)!.ticket.ticketItemId).toBe(501);
     // 판매 중단은 잠긴(판매된) 티켓에만 — GUI `958:20819`(P12-V)
-    expect(result.current.cards[0]!.menu.map((m) => m.action)).toEqual(['edit', 'resume']);
+    expect(card501().menu.map((m) => m.action)).toEqual(['edit', 'resume']);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: eventTicketItemsQuery('101').queryKey,
       exact: true,
@@ -179,7 +183,8 @@ describe('판매 중단 · 재개(T-5 · T-6)', () => {
     ]);
 
     expect(await act(() => result.current.resume(501))).toBe(true);
-    await waitFor(() => expect(result.current.cards[0]!.chipLabel).toBe('판매 중'));
+    await waitFor(() => expect(card501().chipLabel).toBe('판매 중'));
+    expect(result.current.cards[0]!.ticket.ticketItemId).toBe(501);
     expect((await gp5()).map((t) => t.isSuspended)).toEqual([false, false, false]);
   });
 
@@ -187,7 +192,11 @@ describe('판매 중단 · 재개(T-5 · T-6)', () => {
     const { result } = setup('101');
     await loaded(result);
     expect(await act(() => result.current.suspend(501))).toBe(true);
-    await waitFor(() => expect(result.current.cards[0]!.ticket.saleState).toBe('SUSPENDED'));
+    await waitFor(() =>
+      expect(
+        result.current.cards.find((c) => c.ticket.ticketItemId === 501)!.ticket.saleState,
+      ).toBe('SUSPENDED'),
+    );
   });
 });
 

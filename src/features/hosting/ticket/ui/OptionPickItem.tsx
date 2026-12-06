@@ -35,6 +35,7 @@ export function OptionPickItem({
       >
         <Checkbox
           shape="square"
+          className={attached ? s.attachedCheck : undefined}
           aria-label={attached ? `${name}(이미 추가됨)` : name}
           checked={checked}
           disabled={attached || disabled}

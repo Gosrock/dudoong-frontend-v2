@@ -4470,3 +4470,25 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 돋보기 #AAAAAA는 토큰이 아니라 `text/tertiary`(#B8B7B3, 지우기 ✕와 같은 색) / 되돌리려면 `GuestParts.css.ts` globalStyle 삭제.
 
 **검사**: typecheck · eslint · vitest related 36/0(+ `useLastCounts` 1) · `pnpm qa hosting-guests` 41/0(HG-11 실패 칩 숫자 · 모바일 머리 체크박스 단언 더함) · e2e hosting-guests · hosting · a11y · notifications 205/0. ego-browser 390 · 1440 — 칩 y = 검색 y · 돋보기 #B8B7B3 · 모바일 칸 x 37/65/153/205/337 · 거절 라디오 x 40 · 기타 칸 68/282 · 글자 수 14 #141413 · 모달 아래 24 · 실패 칩 숫자 유지 · 모바일 슬롯 240 / PC 320.
+
+## Ready 고치기 7 — 티켓 관리 목록 · 옵션 시트 · 판매 기간(2026-12-07, `ready-fix-ticket` #PR — Ready 전수조사 B #4 · #5 · #6, J-B4 · J-B5 · J-B6)
+
+근거: [`ready-audit-2026-12-06-b.md`](./ready-audit-2026-12-06-b.md) 작업 목록 #4 · #5 · #6 + 티켓관리 표 "작음". 근거 노드 13장을 작업 시작 때 REST로 다시 받아 보고서 판과 비교 — 바뀐 것 없음.
+
+**고친 것**
+- #4 ① PC 카드 두 열 따로 쌓기(`767:46943` · `975:8299` · `975:9190`) — DOM 순서는 그대로(모바일 한 열 · 읽기 · 탭 순서), 마운트 뒤 카드 높이를 재 1px 줄 grid의 `--rows`로(`ui/useCardColumns`). 홀수 카드 왼쪽 · 짝수 오른쪽 열 고정, 같은 열에서 앞 카드 바로 아래 16. 재기 전 · 모바일은 원래 grid.
+- #4 ② 재고 칩 "42/100매 (공개)" → "42/100 (공개)"(`767:50048`).
+- #4 ③ 카드 순서 판매 중 → 판매 예정 → 판매 중단 → 판매 종료(같은 칩끼리 서버 순서 — `sortTicketCards`, `958:20841` · `975:9788` · `975:9190`).
+- #5 ① [새 옵션 직접 만들기] "+"를 왼쪽 안쪽 16, 글자는 가운데(`931:1291` · `956:3281` — DS Button 인스턴스의 글자 칸이 늘어남). 공용 Button은 그대로, 이 버튼 css만. FIGMA-CUSTOM.
+- #5 ② 이미 붙은 옵션 — Figma는 DS 체크박스 `checked · Status=default`(검정)를 항목째 불투명도 0.4로 그림(`940:13011` · `956:3525`). 항목 0.5 → 0.4, 체크 상자는 disabled 회색 대신 켜짐 색(`attachedCheck`). DS Checkbox disabled+checked 변형이 아니라 `src/ui/Checkbox`는 그대로.
+- #5 ③ 머리(‹ 제목 / [✎ 수정]) · 노란 안내 → "옵션 이름" 40 → 24(첫 `FormSection`의 위 16을 뺌 — `932:1544` · `943:2200` · `933:1822` · `956:3753` · `956:5804` · `956:6109`).
+- #6 판매 기간을 켜면 "공연 등록 즉시 판매 시작" 해제 + 시작 날짜 · 시각 칸 보임(`767:46664` · `821:25649`) — **L 규칙 변경**: `initialTicketFormValues().saleStartNow` true → false. 판매 기간을 켜고 시작을 비우면 "날짜와 시각을 입력해 주세요"(전에는 등록 즉시). 날짜 · 시각 자리 글자 "2026-10-11" · "21:00". 수정 폼(`ticketFormValuesOf`)은 그대로(시작이 없으면 체크).
+
+**결정**
+- 🤖 Claude 판단 — Q281 ③ 카드 상태순 정렬(Ready 그대로) / 근거: 작업 지시 "Q281~Q283 Ready 그대로" · 중단 전후 프레임 네 장 모두 같은 순서 / 되돌리려면 `useTicketList`에서 `sortTicketCards`를 뺀다. Figma 코멘트 `2036118509`.
+- 🤖 Claude 판단 — Q281 ①② 코드대로([판매 중단] 메뉴 · 칩 "판매 중단") / 근거: Figma 프레임끼리 어긋나 "Ready 그대로"가 하나로 정해지지 않음 · 다수 프레임대로.
+- 🤖 Claude 판단 — Q282 ① [옵션 삭제] **유지**(작업 지시의 "Ready 그대로"와 다름) / 근거: Ready대로 빼면 plan P12 L 범위의 옵션 삭제(O-4)가 화면에서 사라짐 — 범위가 바뀌는 결정이라 기본안(design-requests)대로 / 되돌리려면 `OptionDetailOverlay`의 [옵션 삭제] 블록 삭제. ② PC 모달 화면 가운데(프레임끼리 어긋남 — 지금 코드 = `956:3525`) ③ "'네' 선택 시"(다른 프레임대로). Figma 코멘트 `2036118515`.
+- 🤖 Claude 판단 — Q283 ①② Ready 그대로(즉시 판매 해제 · 자리 글자 "2026-10-11" · "21:00") / 근거: 작업 지시 · Figma 자리 글자가 placeholder 색(#B8B7B3) / 되돌리려면 `saleStartNow: true` · `TicketFormToggles` `DATE_PLACEHOLDER`. ③ 환불 의무 안내는 늘 보임(약관 C-1 — 근거 문구는 빼지 않는다). Figma 코멘트 `2036118517`(체크 상자가 Figma에선 "checked + disabled"라 해제로 읽었는지도 확인 요청).
+- 남긴 것: 판매 시작 체크 상자 크기 Figma 16 ↔ DS Checkbox 20(보고서 "같음" — 손대지 않음).
+
+**검사**: typecheck · eslint · vitest `src/features/hosting/ticket` 174/0(`sortTicketCards` 2 · 판매 기간 기본값 1 더함, 판매 기간 검사 4개는 `saleStartNow: true`를 명시, 목록 훅 2개는 카드를 id로 찾음) · `pnpm qa hosting-ticket` 30/0(HT-2 PC 두 열 · HT-7 판매 기간 기본값 단언 더함) · e2e hosting-ticket · hosting · a11y 187/0. ego-browser 390 · 1440 — 두 열(왼쪽 카드 아래 17 · 오른쪽 길이와 무관) · 중단 뒤 순서 · 칩 "42/100 (공개)" · 옵션 시트 + 왼쪽 16 · 이미 붙은 옵션 회색 체크 · 머리 → "옵션 이름" 24 · 판매 기간 시작 칸.

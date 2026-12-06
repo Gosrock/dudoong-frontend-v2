@@ -193,6 +193,7 @@ export function AddOptionsOverlay({
           <Button
             variant="secondary"
             fullWidth
+            className={s.createButton}
             icon={<Icon name="add" />}
             disabled={!options.canChange || !options.canAttachMore}
             onClick={() => setView('create')}

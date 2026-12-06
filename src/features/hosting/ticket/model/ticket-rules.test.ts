@@ -36,6 +36,7 @@ import {
   isLastTicketOfRegistered,
   isTicketLocked,
   parseTicketItemIdParam,
+  sortTicketCards,
   ticketMenuOf,
   ticketSaleChipOf,
 } from './ticket-rules';
@@ -239,6 +240,18 @@ describe('티켓 폼 — 기본값 · 칸 사이 규칙', () => {
     expect(body).not.toHaveProperty('supplyCount');
   });
 
+  it('판매 기간을 켜면 즉시 판매 체크가 해제된 채 시작 칸을 묻는다(GUI `767:46664` — Q283 ①)', () => {
+    expect(initialTicketFormValues()).toMatchObject({ salePeriod: false, saleStartNow: false });
+    expect(
+      validateTicketForm(
+        filled({ salePeriod: true, saleEndDate: '2026-11-20', saleEndTime: '19:00' }),
+        ctx,
+      ),
+    ).toHaveProperty('saleStart');
+    // 판매 기간을 끄면 시작 칸 값과 상관없이 등록 즉시 ~ 공연 시작
+    expect(validateTicketForm(filled({ salePeriod: false }), ctx)).toEqual({});
+  });
+
   it('무제한이면 재고 공개를 끄고 비활성', () => {
     const v = normalizeTicketForm(
       filled({ unlimited: false, supplyCount: '10', isQuantityPublic: true }),
@@ -313,12 +326,12 @@ describe('티켓 폼 — 칸 검사', () => {
     ],
     [
       '종료가 공연 시작 뒤',
-      { salePeriod: true, saleEndDate: '2026-11-21', saleEndTime: '19:01' },
+      { salePeriod: true, saleStartNow: true, saleEndDate: '2026-11-21', saleEndTime: '19:01' },
       'saleEnd',
     ],
     [
       '종료가 지났다',
-      { salePeriod: true, saleEndDate: '2026-10-29', saleEndTime: '11:59' },
+      { salePeriod: true, saleStartNow: true, saleEndDate: '2026-10-29', saleEndTime: '11:59' },
       'saleEnd',
     ],
   ] as const)('%s → %s 오류', (_, over, field) => {
@@ -341,7 +354,12 @@ describe('티켓 폼 — 칸 검사', () => {
   it('종료 = 공연 시작은 된다(종료 ≤ 공연 시작)', () => {
     expect(
       validateTicketForm(
-        filled({ salePeriod: true, saleEndDate: '2026-11-21', saleEndTime: '19:00' }),
+        filled({
+          salePeriod: true,
+          saleStartNow: true,
+          saleEndDate: '2026-11-21',
+          saleEndTime: '19:00',
+        }),
         ctx,
       ),
     ).toEqual({});
@@ -352,6 +370,7 @@ describe('티켓 폼 — 칸 검사', () => {
       name: '아주아주긴v1티켓이름이에요',
       bankCode: '',
       salePeriod: true,
+      saleStartNow: true,
       saleEndDate: '2026-10-01',
       saleEndTime: '10:00',
     });
@@ -722,5 +741,25 @@ describe('RHF 경로(dirtyFields → 값 비교) — 같은 입력이면 같은 
         toUpdateOptionBody(optionBase, values, flags),
       );
     }
+  });
+});
+
+describe('sortTicketCards — 목록 카드 순서(GUI `958:20841` · `975:9788`)', () => {
+  it('판매 중 → 판매 예정 → 판매 중단 → 판매 종료, 같은 칩끼리는 서버 순서', () => {
+    const cards = [
+      { id: 1, chip: 'ended' },
+      { id: 2, chip: 'suspended' },
+      { id: 3, chip: 'upcoming' },
+      { id: 4, chip: 'onSale' },
+      { id: 5, chip: 'ended' },
+      { id: 6, chip: 'onSale' },
+    ] as const;
+    expect(sortTicketCards(cards).map((c) => c.id)).toEqual([4, 6, 3, 2, 1, 5]);
+  });
+
+  it('원래 배열은 바꾸지 않는다', () => {
+    const cards = [{ chip: 'ended' as const }, { chip: 'onSale' as const }];
+    sortTicketCards(cards);
+    expect(cards[0]!.chip).toBe('ended');
   });
 });
