@@ -6,7 +6,8 @@ import { vars } from '../../theme/tokens.css';
 
 /**
  * 디자인 시스템 `입장 현황`(`652:1902`) — GUI 인스턴스(`712:1646` · `669:2787`, Design Sync #321 · #327 — 2026-11-21) 값:
- * 배경 #F7F7F6 · 모서리 20 · 패딩 위 24 · 좌우 24 · 아래 8(#403 2026-11-29 — DS `type=데스크탑`과 모바일 `669:2787` 같은 값, 옛 16 · 24 · 4). 제목 `Heading/md2 - emphasized` → 숫자 `Heading/lg-emphasized` **오른쪽 정렬**
+ * 배경 #F7F7F6 · 모서리 20 · 패딩 위 24 · 좌우 24 · 아래 8(#403 2026-11-29 — DS `type=데스크탑`과 모바일 `669:2787` 같은 값, 옛 16 · 24 · 4). 제목 `Heading/md2 - emphasized` → 숫자 `Heading/lg-emphasized` **왼쪽**(Ready 화면 그대로 — 2026-12-06 전수조사 #10 · #15, Q278 기본안.
+ * #327 "숫자 오른쪽"으로 오른쪽에 두었으나 Ready 렌더는 글자 상자가 왼쪽에 붙어 왼쪽으로 보인다)
  * + 막대(높이 10, 바탕 Neutral 200 · 채움 `brand/primary`, 모서리 24) 위아래 8 · 간격 8 → "QR 체크인 열기" `Label/lg-emphasized`
  * `brand/primary` + `ic/forward` 16(위아래 16). 호버는 #000000 5% 겹침(`cardHover` — `1887:1876` · `1880:33697`).
  * 위 글자는 `type=default`(모바일). PC(1024~)는 `type=tablet`(2026-11-29 — GUI PC 인스턴스 `727:17817` 등, Design Sync #408)으로
@@ -28,7 +29,7 @@ export const card = style([
 export const figure = style({
   display: 'flex',
   flexDirection: 'column',
-  alignItems: 'flex-end',
+  alignItems: 'flex-start',
   gap: vars.space[2],
   padding: `${vars.space[2]} 0`,
 });
