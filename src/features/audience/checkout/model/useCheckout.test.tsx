@@ -227,7 +227,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
       agreeRefundPolicy: true,
       hostProvisionAgreed: true,
       dudoongTicketNoticeConfirmed: true,
-      agreementVersion: '2026-12',
+      agreementVersion: '2026-11',
     });
     expect(CreateOrderRequestSchema.safeParse(post?.body).success).toBe(true);
 
@@ -266,7 +266,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
       paymentChannel: 'FREE',
       agreeRefundPolicy: true,
       hostProvisionAgreed: true,
-      agreementVersion: '2026-12',
+      agreementVersion: '2026-11',
     });
     const order = r.queryClient.getQueryData<MyOrderDetail>(myOrderQuery(created()!).queryKey)!;
     expect(order).toMatchObject({ status: 'PENDING_APPROVE', payment: null, issuedTickets: [] });
@@ -554,7 +554,7 @@ describe('동의 칸(#840 — 2026-11-01 붙임) — 체크 전 제출 불가, �
     expect(post?.body).toMatchObject({
       hostProvisionAgreed: true,
       dudoongTicketNoticeConfirmed: true,
-      agreementVersion: '2026-12',
+      agreementVersion: '2026-11',
     });
     expect(created()).not.toBeNull();
   });
@@ -570,7 +570,7 @@ describe('동의 칸(#840 — 2026-11-01 붙임) — 체크 전 제출 불가, �
     const sent = recordRequests();
     await submitAndWait(r.result);
     const [post] = await posted(sent);
-    expect(post?.body).toMatchObject({ hostProvisionAgreed: true, agreementVersion: '2026-12' });
+    expect(post?.body).toMatchObject({ hostProvisionAgreed: true, agreementVersion: '2026-11' });
     expect(post?.body).not.toHaveProperty('dudoongTicketNoticeConfirmed');
     expect(created()).not.toBeNull();
   });

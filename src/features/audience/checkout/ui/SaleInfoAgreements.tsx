@@ -11,7 +11,7 @@ import { colors } from '@/ui/theme/colors';
 import { refundPolicyItems } from '../model/refund-policy';
 import type { CheckoutState } from '../model/useCheckout';
 import { bodyList, collapseTopLine, grayBox } from './checkout.css';
-import { HOST_PROVISION_LABEL, hostProvisionItems } from './CheckoutAgreements';
+import { HOST_PROVISION_LABEL, hostProvisionItems, REFUND_AGREE_LABEL } from './CheckoutAgreements';
 import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 import * as s from './SaleInfoAgreements.css';
 
@@ -21,14 +21,9 @@ import * as s from './SaleInfoAgreements.css';
 const ALL_LABEL = '전체 동의';
 
 /**
- * 환불/취소 규정 동의(`agreeRefundPolicy`) — GUI `2251:12614` 글자. 예전 하단 바 "주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다."를
- * #415로 판매정보 안 이 줄로 옮겼다(동의 칸 문구가 바뀌어 `AGREEMENT_VERSION` 2026-12). PC 패널은 Q273 답 전이라 예전 문구 그대로
- */
-export const REFUND_AGREE_LABEL = 'DUDOONG 구매 및 환불/취소 규정 동의';
-
-/**
  * 판매정보 동의 세 줄(DS list `second-radio` · `drop down/up` — `2251:12608` · `1952:51389` · `2251:12614`): ○ 전체 동의* ·
  * ○ 호스트에게 개인정보 제공 동의* · ○ DUDOONG 구매 및 환불/취소 규정 동의*. 체크는 왼쪽, 오른쪽 ⌄로 내용을 편다 — **처음엔 모두 닫힘**(#415).
+ * 동의 칸 글자는 운영 승인 확정 문구 그대로(`HOST_PROVISION_LABEL` "(필수) …" · `REFUND_AGREE_LABEL` "주문내용과 …") — GUI 글자와 의도된 차이(B76-2 대기).
  * 전체 동의의 ⌄는 두 내용을 같이 펴고 접는다(🤖 Figma에 동작이 없어 정함).
  *
  * 중개자 문장(legal-copy A-5)은 약관상 결제 화면에 늘 보여야 해 접히는 영역 밖 — 규정 줄 아래 회색 상자에 둔다(GUI는 규정 상자 끝).
@@ -81,6 +76,7 @@ export function SaleInfoAgreements({
     <>
       <AgreementRow
         label={ALL_LABEL}
+        toggleLabel="전체 동의 내용"
         checkbox={(label) => (
           <Checkbox checked={allAgreed} onCheckedChange={setAll} label={label} />
         )}
@@ -96,6 +92,7 @@ export function SaleInfoAgreements({
           render={({ field, fieldState }) => (
             <AgreementRow
               label={HOST_PROVISION_LABEL}
+              toggleLabel="호스트에게 개인정보 제공 동의 내용"
               checkbox={(label, errorId) => (
                 <Checkbox
                   ref={field.ref}
@@ -132,6 +129,7 @@ export function SaleInfoAgreements({
         render={({ field, fieldState }) => (
           <AgreementRow
             label={REFUND_AGREE_LABEL}
+            toggleLabel="DUDOONG 구매 및 환불/취소 규정 내용"
             checkbox={(label, errorId) => (
               <Checkbox
                 ref={field.ref}
@@ -170,6 +168,7 @@ export function SaleInfoAgreements({
  */
 function AgreementRow({
   label,
+  toggleLabel,
   checkbox,
   error,
   open,
@@ -177,6 +176,8 @@ function AgreementRow({
   onOpenChange,
 }: {
   label: string;
+  /** ⌄ 단추 이름 — 동의 문구와 따로(GUI 줄 이름). 동의 문구는 확정 문구라 길다 */
+  toggleLabel: string;
   checkbox: (label: ReactNode, errorId: string) => ReactNode;
   error?: string;
   /** `undefined`면 펼칠 내용이 없다(⌄ 없음) */
@@ -204,7 +205,7 @@ function AgreementRow({
             aria-expanded={open}
             // 닫히면 내용을 그리지 않으므로 열려 있을 때만 잇는다
             aria-controls={open ? controls : undefined}
-            aria-label={`${label} 내용`}
+            aria-label={toggleLabel}
             onClick={() => onOpenChange(!open)}
             data-state={open ? 'open' : 'closed'}
           >

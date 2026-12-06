@@ -43,6 +43,13 @@ const DUDOONG_NOTICE_LABEL = '(필수) 위 내용을 확인했으며 이에 동�
 export const HOST_PROVISION_LABEL = '(필수) 호스트에게 개인정보 제공 동의';
 
 /**
+ * 환불/취소 규정 동의(`agreeRefundPolicy`) 글자 — 운영 승인 확정 문구(Backend #939 §1 · legal-copy A-5). 모바일은 #415로 판매정보 셋째 줄,
+ * PC는 판매정보 패널. GUI `2251:12614` 글자 "DUDOONG 구매 및 환불/취소 규정 동의"와는 의도된 차이 — B76-2(Backend #969) 답 전에는 바꾸지 않는다
+ * (바꾸면 `AGREEMENT_VERSION`을 올린다)
+ */
+export const REFUND_AGREE_LABEL = '주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다.';
+
+/**
  * PC 판매정보 카드 안 ② 호스트 제공 동의(GUI `1989:32209` 동의 행 + `1989:32213` 항목 — Design Sync #363): 체크 왼쪽 + `Body/sm` 글자,
  * 아래 항목 목록. 문구는 모바일과 같다(`HOST_PROVISION_LABEL` — GUI 글자는 "(필수)"가 없지만 동의 문구라 그대로, Figma 코멘트 2026-11-22)
  */

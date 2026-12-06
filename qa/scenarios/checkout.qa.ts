@@ -49,7 +49,7 @@ async function fillPaidOptions(page: Page, answer: '예' | '아니오' = '예') 
 
 /**
  * 결제방식(두둥 — 처음엔 아무것도 안 고름, GUI 564:4156 2026-12-06)을 아직 안 골랐으면 [계좌이체]를 고르고, 환불/취소 규정 · 호스트 제공 동의를 체크한다.
- * 환불/취소 규정 동의 글자는 모바일 "DUDOONG 구매 및 환불/취소 규정 동의"(#415) · PC "주문내용과 환불/취소 규정을 확인하였으며…"(Q273 답 전)
+ * 환불/취소 규정 동의 글자는 모바일 · PC 모두 확정 문구 "주문내용과 환불/취소 규정을 확인하였으며…"(GUI 글자와 의도된 차이 — B76-2 대기)
  */
 async function agree(page: Page) {
   const refund = page.getByRole('checkbox', { name: /환불\/취소 규정/ });
@@ -766,7 +766,7 @@ scenario(
         const saleInfo = page.getByRole('region', { name: '판매정보' });
         if (testInfo.project.name !== 'desktop') {
           await expect(saleInfo.getByText(/^제공받는 자:/)).toHaveCount(0);
-          await page.getByRole('button', { name: `${HOST_CHECK} 내용` }).click();
+          await page.getByRole('button', { name: '호스트에게 개인정보 제공 동의 내용' }).click();
         }
         await expect(
           saleInfo.getByText(/^제공받는 자: 고스락 제37회 정기공연의 호스트$/),
@@ -811,7 +811,7 @@ scenario(
       checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }),
     );
     await step('규정 상자에 "두둥은 통신판매중개자로서 … 호스트에게 있습니다."', async () => {
-      // 모바일은 판매정보 안 "DUDOONG 구매 및 환불/취소 규정 동의" 줄의 ⌄(#415 — 처음 닫힘), PC는 오른쪽 판매정보 패널 머리(#363 — 처음 펼침)
+      // 모바일은 판매정보 안 환불/취소 규정 동의 줄의 ⌄(#415 — 처음 닫힘), PC는 오른쪽 판매정보 패널 머리(#363 — 처음 펼침)
       const desktop = testInfo.project.name === 'desktop';
       const saleInfo = page.getByRole('region', { name: '판매정보' });
       if (desktop) {
@@ -821,7 +821,7 @@ scenario(
         );
       } else {
         const policy = page.getByRole('button', {
-          name: 'DUDOONG 구매 및 환불/취소 규정 동의 내용',
+          name: 'DUDOONG 구매 및 환불/취소 규정 내용',
         });
         await expect(policy).toHaveAttribute('aria-expanded', 'false');
         // 닫혀 있어도 중개자 문장은 보인다(A-5)
@@ -850,7 +850,7 @@ scenario(
       ).toBeVisible();
       await expect(
         page.getByRole('checkbox', {
-          name: desktop ? /주문내용과 환불\/취소 규정/ : 'DUDOONG 구매 및 환불/취소 규정 동의',
+          name: /주문내용과 환불\/취소 규정/,
         }),
       ).toBeVisible();
     });
@@ -863,7 +863,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ DUDOONG 구매 및 환불/취소 규정 동의*, 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의의 ⌄는 두 내용을 같이 편다(🤖). PC 패널은 Q273 답 전이라 지금 판.',
+      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ 환불/취소 규정 동의*(글자는 확정 문구 "주문내용과 …" — GUI "DUDOONG 구매 및 환불/취소 규정 동의"와 의도된 차이, B76-2 대기), 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위(하단 바) 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의의 ⌄는 두 내용을 같이 편다(🤖). PC 패널은 Q273 답 전이라 지금 판.',
     basis: [
       'GUI 564:4156 · 567:9316 · 567:9159 · 567:8532',
       'Design Sync #415',
@@ -877,7 +877,7 @@ scenario(
     const saleInfo = page.getByRole('region', { name: '판매정보' });
     const all = saleInfo.getByRole('checkbox', { name: '전체 동의' });
     const host = saleInfo.getByRole('checkbox', { name: HOST_CHECK });
-    const refund = saleInfo.getByRole('checkbox', { name: 'DUDOONG 구매 및 환불/취소 규정 동의' });
+    const refund = saleInfo.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ });
     await step(
       '처음엔 세 줄 모두 꺼져 있고 닫혀 있다 · 결제방식도 안 골랐다 · 하단 바에 동의 줄이 없다',
       async () => {
@@ -885,8 +885,8 @@ scenario(
         for (const box of [all, host, refund]) await expect(box).not.toBeChecked();
         for (const name of [
           '전체 동의 내용',
-          `${HOST_CHECK} 내용`,
-          'DUDOONG 구매 및 환불/취소 규정 동의 내용',
+          '호스트에게 개인정보 제공 동의 내용',
+          'DUDOONG 구매 및 환불/취소 규정 내용',
         ]) {
           await expect(saleInfo.getByRole('button', { name })).toHaveAttribute(
             'aria-expanded',
@@ -896,7 +896,9 @@ scenario(
         await expect(
           page.getByRole('radio', { checked: true }).filter({ hasText: /계좌이체|토스간편송금/ }),
         ).toHaveCount(0);
-        await expect(page.getByRole('checkbox', { name: /주문내용과/ })).toHaveCount(0);
+        // 환불/취소 규정 동의는 판매정보 안 한 칸뿐 — 하단 바에 따로 없다
+        await expect(page.getByRole('checkbox', { name: /주문내용과/ })).toHaveCount(1);
+        await expect(refund).toHaveCount(1);
       },
     );
     await step('전체 동의를 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다', async () => {

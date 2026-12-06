@@ -24,18 +24,12 @@ import { colors } from '@/ui/theme/colors';
 import { firstInvalidTicket } from '../model/option-form';
 import { type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
-import { DudoongNoticeField } from './CheckoutAgreements';
+import { DudoongNoticeField, REFUND_AGREE_LABEL } from './CheckoutAgreements';
 import * as s from './CheckoutForm.css';
 import { AmountInfo, DepositSummary, PaymentChannelField, PaymentInfo } from './CheckoutPayment';
 import { CheckoutAmountPanel, CheckoutSaleInfoPanel } from './CheckoutSidePanel';
 import { OptionFields } from './OptionFields';
 import { SaleInfoAgreements } from './SaleInfoAgreements';
-
-/**
- * PC 판매정보 패널의 환불/취소 규정 동의 글자 — GUI `1999:3036` 그대로. 모바일은 #415로 판매정보 안 "DUDOONG 구매 및 환불/취소 규정 동의" 줄
- * (`SaleInfoAgreements`). PC가 새 판을 따를지는 Q273 답 전이라 이 글자 그대로
- */
-const AGREE_LABEL = '주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다.';
 
 /**
  * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(티켓 아코디언) /
@@ -369,7 +363,7 @@ function AgreeRefundPolicyField({ c }: { c: CheckoutState }) {
                 <span aria-hidden className={s.requiredMark}>
                   *
                 </span>
-                {AGREE_LABEL}
+                {REFUND_AGREE_LABEL}
               </Txt>
             }
           />
