@@ -46,6 +46,7 @@ export const pickItem = style({
   },
 });
 
+// FIGMA-CUSTOM: 이미 붙은 옵션 체크 상자(gui 940:13011 · 956:3525 "옵션 선택 항목" 안 DS 체크박스 checked · default를 항목째 0.4) 커스텀 → 이 화면 css로 disabled 색 대신 켜짐 색. DS 후보(Checkbox "고를 수 없음 · 켜짐")
 /**
  * 이미 붙은 옵션의 체크 상자 — Figma는 DS 체크박스 `checked=true · Status=default`(검정 채움 + 흰 체크)를 항목째 0.4로 흐린다
  * (`940:13011` · `956:3525` — 회색 채움 + 흰 체크로 보임). 고를 수 없어 `disabled`는 두지만 DS disabled 색(`interaction/disabled`)

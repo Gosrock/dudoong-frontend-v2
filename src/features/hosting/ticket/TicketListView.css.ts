@@ -67,7 +67,8 @@ export const cards = style({
  */
 const columnsOn = `${cards}[data-columns='on']`;
 globalStyle(columnsOn, {
-  '@media': { [media.desktop]: { gridAutoRows: '1px', rowGap: 0 } },
+  // dense — 열이 고정된 카드도 배치 커서가 앞 카드 행 뒤로 밀리지 않고 그 열의 가장 위 빈자리로(sparse면 4번째 카드가 3번째 행 뒤에 놓인다)
+  '@media': { [media.desktop]: { gridAutoRows: '1px', rowGap: 0, gridAutoFlow: 'row dense' } },
 });
 globalStyle(`${columnsOn} > li`, {
   '@media': { [media.desktop]: { gridRowEnd: 'span var(--rows, 1)' } },
