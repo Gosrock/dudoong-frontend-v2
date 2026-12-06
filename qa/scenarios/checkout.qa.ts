@@ -749,6 +749,10 @@ scenario(
         await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
         await page.getByRole('button', { name: '결제하기' }).click();
         await expect(page.getByText('결제방식을 선택해 주세요')).toBeVisible();
+        // 첫 오류 칸(결제방식)의 첫 버튼으로 포커스가 간다(묶음 div는 포커스를 못 받는다 — tap-review)
+        await expect(
+          page.getByRole('radiogroup', { name: '결제방식' }).getByRole('radio').first(),
+        ).toBeFocused();
         await expect(page.getByText('개인정보 제공에 동의해 주세요')).toBeVisible();
         await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toHaveAccessibleDescription(
           '개인정보 제공에 동의해 주세요',

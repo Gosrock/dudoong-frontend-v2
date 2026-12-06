@@ -202,7 +202,8 @@ function AgreementRow({
             type="button"
             className={s.toggle}
             aria-expanded={open}
-            aria-controls={controls}
+            // 닫히면 내용을 그리지 않으므로 열려 있을 때만 잇는다
+            aria-controls={open ? controls : undefined}
             aria-label={`${label} 내용`}
             onClick={() => onOpenChange(!open)}
             data-state={open ? 'open' : 'closed'}

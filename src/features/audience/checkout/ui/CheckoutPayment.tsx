@@ -94,7 +94,14 @@ export function PaymentChannelField({ c }: { c: CheckoutState }) {
           render={({ field, fieldState }) => (
             <Flex direction="column" gap={2}>
               <SelectButton
-                ref={field.ref}
+                // 고르지 않고 내면 RHF가 이 칸으로 포커스한다 — 묶음(div)은 포커스를 못 받아 첫 버튼으로 보낸다(스크롤도 따라온다)
+                ref={(el) =>
+                  field.ref(
+                    el && {
+                      focus: () => el.querySelector<HTMLButtonElement>('[role="radio"]')?.focus(),
+                    },
+                  )
+                }
                 aria-labelledby={titleId}
                 aria-describedby={fieldState.error ? errorId : undefined}
                 value={field.value ?? ''}
