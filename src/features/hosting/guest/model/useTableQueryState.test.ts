@@ -34,15 +34,24 @@ describe('useLastCounts — 목록이 실패해도 칩 숫자를 지우지 않�
   it('받은 건수를 두었다가 응답이 비면(실패) 그대로 돌려준다', () => {
     const a = { all: 6 };
     const b = { all: 4 };
-    const { result, rerender } = renderHook(({ counts }) => useLastCounts(counts), {
-      initialProps: { counts: undefined as { all: number } | undefined },
+    const { result, rerender } = renderHook(({ id, counts }) => useLastCounts(id, counts), {
+      initialProps: { id: '101', counts: undefined as { all: number } | undefined },
     });
     expect(result.current).toBeNull();
-    rerender({ counts: a });
+    rerender({ id: '101', counts: a });
     expect(result.current).toBe(a);
-    rerender({ counts: undefined });
+    rerender({ id: '101', counts: undefined });
     expect(result.current).toBe(a);
-    rerender({ counts: b });
+    rerender({ id: '101', counts: b });
     expect(result.current).toBe(b);
+  });
+
+  it('공연이 바뀌면 이전 공연의 건수를 보이지 않는다', () => {
+    const a = { all: 6 };
+    const { result, rerender } = renderHook(({ id, counts }) => useLastCounts(id, counts), {
+      initialProps: { id: '101', counts: a as { all: number } | undefined },
+    });
+    rerender({ id: '102', counts: undefined });
+    expect(result.current).toBeNull();
   });
 });

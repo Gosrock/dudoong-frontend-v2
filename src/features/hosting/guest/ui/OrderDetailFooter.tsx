@@ -108,7 +108,8 @@ function ActionFooter({
   const refuse = has('refuse');
   const cancel = has('cancel');
   const refund = has('completeRefund');
-  if (!approve && !refuse && !cancel && !refund) return null;
+  // 그릴 버튼이 있는지는 `hasOrderDetailFooter` 한 곳에서 정한다(오버레이가 footer 칸을 둘지도 같은 판정)
+  if (!hasOrderDetailFooter(state, 'detail')) return null;
   // 계좌 없음은 "환불 정보" 칸이 이미 말한다(GUI `1029:8117`) — 버튼 위 안내는 그 밖의 이유만
   const blockedBy = state.actions.find(
     (a) => a.blockedBy && a.blockedBy !== 'noAccount',

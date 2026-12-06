@@ -37,7 +37,7 @@ export function useOrderList(eventId: string) {
     placeholderData: keepPreviousData,
   });
   const data = query.data;
-  const counts = useLastCounts(data?.counts);
+  const counts = useLastCounts(eventId, data?.counts);
   useClampPage(page, data?.orders.totalPages ?? null, table.setPage);
 
   const exporter = useGuestExport(

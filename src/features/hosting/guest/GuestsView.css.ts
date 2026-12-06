@@ -64,7 +64,8 @@ export const tab = style({
  * FIGMA-CUSTOM: 공용 `DataTable` 슬롯 칸은 폭과 상관없이 320 — 이 화면 모바일만 덮는다(슬롯 칸만 `colspan`을 쓴다)
  */
 globalStyle(`${tab} td[colspan]`, {
-  '@media': { 'screen and (max-width: 1023.98px)': { height: 240 } },
+  height: 240,
+  '@media': { [media.desktop]: { height: 320 } },
 });
 
 export const inlineFlex = style({ display: 'inline-flex' });

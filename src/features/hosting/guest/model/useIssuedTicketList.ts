@@ -56,7 +56,7 @@ export function useIssuedTicketList(eventId: string) {
     placeholderData: keepPreviousData,
   });
   const data = query.data;
-  const counts = useLastCounts(data?.counts);
+  const counts = useLastCounts(eventId, data?.counts);
   useClampPage(page, data?.tickets.totalPages ?? null, table.setPage);
 
   // ─── 상세(GI-2) ───
