@@ -2,10 +2,13 @@ import type { ReactNode } from 'react';
 
 import * as s from './Loader.css';
 
-export type SpinnerSize = 'sm' | 'base' | 'md';
+export type SpinnerSize = 'sm' | 'base' | 'md' | 'xl';
 
 export type SpinnerProps = {
-  /** sm 16(Button sm·md), base 20(디자인 시스템 `Spinner` `772:1176` — 다이얼로그 로딩), md 24(Button lg·화면 로딩) */
+  /**
+   * sm 16(Button sm·md), base 20(디자인 시스템 `Spinner` `772:1176` — 다이얼로그 로딩), md 24(Button lg·화면 로딩),
+   * xl 48(굵기 5 — QR 체크인 카메라 켜는 중 `1360:23251` · `1360:23028`)
+   */
   size?: SpinnerSize;
   /** 주면 role="status" + 이름. 버튼 안처럼 다른 곳이 상태를 알리면 비운다(장식) */
   label?: string;
