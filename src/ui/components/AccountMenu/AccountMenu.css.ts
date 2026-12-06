@@ -123,8 +123,8 @@ export const ellipsis = style({
 });
 
 /**
- * 상단 바 오른쪽 아바타 ▾ — Avatar 32 + 간격 10 + 닉네임 + ▾ 12(닉네임 ↔ ▾ 0), GUI `712:1648` · DS `538:4222`
- * 값 그대로(M-2 2026-11-08 — 전에는 둘 다 8).
+ * 상단 바 오른쪽 아바타 ▾ — Avatar 32 + 간격 10 + 닉네임 + 간격 14 + ▾ 12, GUI `712:1648` · DS `538:4222`
+ * (M-2 2026-11-08 — 전에는 둘 다 8). 닉네임 ↔ ▾는 아래 `triggerChevron`.
  * 호버·누름 영역은 디자인이 없다(Figma 코멘트 `[개발 · 디자인 없음]`, fix-qa-1101) — 벨(40 원)과 어울리게 높이 40 · 좌우 12의 알약.
  * 좌우 여백 12만큼 바깥 여백을 음수로 두어 아바타 · ▾ 자리는 Figma와 같다(벨 ↔ 아바타 20, ▾ ↔ 바 오른쪽 끝 24).
  */
@@ -149,3 +149,9 @@ export const trigger = style({
 
 globalStyle(`${trigger} > img, ${trigger} > svg`, { flexShrink: 0 });
 globalStyle(`${trigger} > :first-child`, { marginRight: 10 });
+
+/**
+ * 닉네임 ↔ ▾ — DS `538:4222`는 닉네임 글자 칸이 폭 50 고정이고 ▾가 바로 붙는다(Ready `1960:2475` "김두둥" 글자 끝 → ▾ 약 14).
+ * 고정 폭은 닉네임 길이마다 간격이 달라지므로 글자 끝 ↔ ▾ 14로 둔다(Ready 전수조사 2026-12-06 — 앱은 0으로 붙어 있었다)
+ */
+export const triggerChevron = style({ marginLeft: 14 });

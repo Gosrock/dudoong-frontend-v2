@@ -55,7 +55,7 @@ export const Hosting: Story = {
   },
 };
 
-/** 관객 로그인 전 — 와이어 `626:19888`: 메뉴 둘 다 검정(`plainNav`), 검색 + [로그인] */
+/** 관객 공연홈 로그인 전 — GUI Ready `1974:63985`: 메뉴 둘 다 검정(`plainNav` — 앱은 홈의 `PLAIN_NAV_ATTR`), 검색(Q272 🤖) + [로그인] */
 export const AudienceAnonymous: Story = {
   args: {
     plainNav: true,
@@ -74,16 +74,34 @@ export const AudienceAnonymous: Story = {
   },
 };
 
-/** 관객 로그인 후 — 와이어 `640:17991`: 검색 + 아바타 ▾ */
+/** 관객 로그인 후(공연홈 밖) — GUI Ready `1970:1939` · `1989:28064`: "공연 둘러보기"만 검정, 검색(Q272 🤖) + 🔔(빨간 점) + 아바타 ▾ */
 export const AudienceSession: Story = {
   args: {
-    plainNav: true,
-    nav: AudienceAnonymous.args!.nav!,
+    nav: [
+      { key: 'browse', label: '공연 둘러보기', href: '#events', active: true },
+      { key: 'hosting', label: '공연 준비하기', href: '#hosting' },
+    ],
     trailing: (
       <>
         <TopBarIconLink href="#events" aria-label="공연 검색" icon={<Icon name="search" />} />
+        <TopBarIconLink
+          href="#notifications"
+          aria-label="알림(새 알림 있음)"
+          icon={<Icon name="notification-on" />}
+        />
         {account}
       </>
     ),
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('link', { name: '공연 둘러보기' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(c.getByRole('link', { name: '공연 준비하기' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    await expect(c.getByRole('link', { name: '알림(새 알림 있음)' })).toBeVisible();
   },
 };

@@ -91,7 +91,10 @@ export function AccountMenu({
         <RadixMenu.Content
           side="bottom"
           align="end"
-          sideOffset={8}
+          // GUI `1960:2475` · `1989:33304`: `My` 위 = 상단 바 아래 12(y 70), 오른쪽 끝 = 바 오른쪽 21(x 1419).
+          // 트리거(높이 40, 바 58 가운데)의 아래 49에서 21 · 트리거 오른쪽(▾ 끝 + 음수 여백 12 = 바 오른쪽 12)에서 왼쪽으로 9
+          sideOffset={21}
+          alignOffset={9}
           collisionPadding={16}
           className={s.content}
         >
@@ -190,7 +193,7 @@ export function AccountMenuTrigger({
         {name}
       </Txt>
       <VisuallyHidden> 내 메뉴</VisuallyHidden>
-      <Icon name="chevron-down" size={12} />
+      <Icon name="chevron-down" size={12} className={s.triggerChevron} />
     </button>
   );
 }
