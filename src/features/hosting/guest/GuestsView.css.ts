@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
@@ -57,6 +57,22 @@ export const tab = style({
   flexDirection: 'column',
   gap: vars.space[4],
   '@media': { [media.desktop]: { gap: `calc(${vars.space[4]} + ${vars.space[1]})` } },
+});
+
+/**
+ * 모바일 빈 · 결과 없음 · 실패 칸 240(GUI `987:790` · `987:596` · `1009:4796` — PC `1029:5135`는 320 그대로, Ready 전수조사 2026-12-06 ⑥).
+ * FIGMA-CUSTOM: 공용 `DataTable` 슬롯 칸은 폭과 상관없이 320 — 이 화면 모바일만 덮는다(슬롯 칸만 `colspan`을 쓴다)
+ */
+globalStyle(`${tab} td[colspan]`, {
+  '@media': { 'screen and (max-width: 1023.98px)': { height: 240 } },
+});
+
+export const inlineFlex = style({ display: 'inline-flex' });
+
+/** PC에서만 보인다(모바일 실패 표의 머리 체크박스 — `987:790`) */
+export const desktopOnly = style({
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'inline-flex' } },
 });
 
 /** 표 머리의 숨김 글자 — 절대 위치를 쓰지 않는다(표 가로 스크롤 밖으로 빠져 화면 폭을 넓히지 않게) */

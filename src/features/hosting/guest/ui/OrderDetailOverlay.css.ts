@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -98,6 +99,15 @@ export const alert = style({ margin: 0 });
 /** 버튼 위 가운데 안내(GUI `1029:7706` "입장했거나 선물한 티켓이 있어 …") */
 export const centerNote = style({ margin: 0, textAlign: 'center' });
 
+/**
+ * 입금 미확인 거절 안내 — 가운데 · 사유 목록 아래 24(묶음 간격 8 + 16 — GUI `1029:7114` · `1000:2640`). 문구가 GUI보다 길어(Q285 기본안 —
+ * "되돌릴 수 없어요" 유지) 모바일에서 두 줄이 되므로 낱말 단위로 고르게 끊는다(Ready 전수조사 2026-12-06 ⑧)
+ */
+export const depositNote = style([
+  centerNote,
+  { marginTop: vars.space[4], wordBreak: 'keep-all', textWrap: 'balance' },
+]);
+
 /** 사유 라디오 — 세로(간격 12, GUI 라디오 줄 32 간격) */
 export const reasons = style({
   display: 'flex',
@@ -112,6 +122,19 @@ export const reasonText = style({
   flexDirection: 'column',
   gap: vars.space[1],
   paddingLeft: `calc(${vars.space[5]} + ${vars.space[1]})`,
+});
+
+/** 모바일 거절 사유 — 라디오 · 기타 입력 좌우 16(GUI `996:1410` "사유 목록" 패딩 16 — PC `1029:6920`은 0, Ready 전수조사 2026-12-06 ②) */
+export const reasonsIndentMobile = style({
+  paddingInline: vars.space[4],
+  '@media': { [media.desktop]: { paddingInline: 0 } },
+});
+
+/** 기타 입력 글자 수 — 칸 아래 오른쪽(간격 4는 `reasonText` gap) */
+export const reasonCount = style({
+  margin: 0,
+  textAlign: 'right',
+  fontVariantNumeric: 'tabular-nums',
 });
 
 globalStyle(`${lineValue} > button`, { flexShrink: 0 });

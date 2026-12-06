@@ -33,7 +33,7 @@ import {
 } from './guest-rules';
 import { useGuestExport } from './useGuestExport';
 import { useMissingDetail } from './useMissingDetail';
-import { useClampPage, useTableQueryState } from './useTableQueryState';
+import { useClampPage, useLastCounts, useTableQueryState } from './useTableQueryState';
 
 /**
  * 예매자 관리 발급된 티켓 탭(GI-1 · GI-2 · GI-3, plan P13a). 입장 필터·검색(현재 소유자 기준 — 이름·연락처)·페이지 번호,
@@ -56,6 +56,7 @@ export function useIssuedTicketList(eventId: string) {
     placeholderData: keepPreviousData,
   });
   const data = query.data;
+  const counts = useLastCounts(data?.counts);
   useClampPage(page, data?.tickets.totalPages ?? null, table.setPage);
 
   // ─── 상세(GI-2) ───
@@ -164,15 +165,15 @@ export function useIssuedTicketList(eventId: string) {
     retry: () => void query.refetch(),
     fetching: query.isFetching,
     /** 입장 상태별 건수(검색어 반영) */
-    counts: data?.counts ?? null,
+    counts,
     entranceFilters: ENTRANCE_FILTER_OPTIONS.map((f) => ({
       ...f,
-      count: data
+      count: counts
         ? f.key === 'ALL'
-          ? data.counts.issuedCount
+          ? counts.issuedCount
           : f.key === 'DONE'
-            ? data.counts.enteredCount
-            : data.counts.notEnteredCount
+            ? counts.enteredCount
+            : counts.notEnteredCount
         : null,
       selected: f.key === entrance,
     })),

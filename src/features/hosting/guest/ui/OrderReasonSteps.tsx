@@ -24,7 +24,7 @@ import { ReasonFields } from './ReasonFields';
 export function DepositUnconfirmedNote({ reasonType }: { reasonType: RefuseReasonKey | null }) {
   if (!showsDepositUnconfirmedNote(reasonType)) return null;
   return (
-    <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.centerNote}>
+    <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.depositNote}>
       <span data-testid="refuse-deposit-note">{REFUSE_DEPOSIT_UNCONFIRMED_NOTE}</span>
     </Txt>
   );
@@ -46,6 +46,7 @@ export function RefuseStep({ state }: { state: OrderDetailState }) {
         textLabel="기타 사유"
         textError={form.errors.reasonText}
         typeError={form.errors.reasonType}
+        indentMobile
       />
       <DepositUnconfirmedNote reasonType={form.reasonType} />
       {state.refuseConfirm.dudoongNotice && (

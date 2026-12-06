@@ -14,7 +14,7 @@ import {
   searchEmptyMessageOf,
 } from './guest-rules';
 import { useGuestExport } from './useGuestExport';
-import { useClampPage, useTableQueryState } from './useTableQueryState';
+import { useClampPage, useLastCounts, useTableQueryState } from './useTableQueryState';
 
 /**
  * 예매자 관리 주문 탭(GR-1, plan P13a). 상태 탭·검색·페이지 번호와 엑셀(GR-6)을 돌려준다. UI 동작은 없다.
@@ -37,6 +37,7 @@ export function useOrderList(eventId: string) {
     placeholderData: keepPreviousData,
   });
   const data = query.data;
+  const counts = useLastCounts(data?.counts);
   useClampPage(page, data?.orders.totalPages ?? null, table.setPage);
 
   const exporter = useGuestExport(
@@ -56,7 +57,7 @@ export function useOrderList(eventId: string) {
     statusTabs: ORDER_STATUS_TABS.map((t) => ({
       key: t.key,
       label: t.label,
-      count: data ? data.counts[t.count] : null,
+      count: counts ? counts[t.count] : null,
       selected: t.key === status,
     })),
     statusFilter: status,
