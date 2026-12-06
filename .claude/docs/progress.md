@@ -55,6 +55,13 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 
 | # | 워크트리 | Phase | V 선행 | 상태 | 그룹 |
 |---|---|---|---|---|---|
+| J-B | `ready-audit-b` | Ready for dev 전수조사 B — 티켓관리 · 예매자관리 · QR체크인 211 프레임 대조 · 작업 목록 · Q281~Q290([보고서](./ready-audit-2026-12-06-b.md)). docs만 | — | 끝(#PR) | J Ready 전수조사 2026-12-06 |
+| J-B1 | `ready-fix-ui-secondary-small` | 공용 Button Secondary small 글자색 `text.secondaryLabel` → `text.primary`(DS small, 🤖) — 티켓 옵션 추가 · 예매자 엑셀/다시 시도/입장 처리/복사 · QR 입장 취소. S · `src/ui` Button(다른 Button 작업과 병렬 금지) | — | 대기 | J Ready 전수조사 2026-12-06 |
+| J-B2 | `ready-fix-qr` | QR 체크인 — 스캔 가이드 위치 · 결과 카드 제목↔설명 4 · 전체화면 결과 배치 · 번호 오류 문구 14 · 카메라 스피너 48 · 관객 탭 배치 (Q287~Q290 답 뒤 조건부 줄). M · `src/ui` Spinner 48 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| J-B3 | `ready-fix-guests` | 예매자 관리 — 사유 글자 수 · 라디오 들여쓰기 · 모달 아래 여백 · 칩 줄 정렬 · 실패 때 칩 숫자 · 모바일 빈 칸 · 표 칸 폭 (Q284~Q286 답 뒤 조건부 줄). M | — | 대기 | J Ready 전수조사 2026-12-06 |
+| J-B4 | `ready-fix-ticket-list` | 티켓 관리 목록 — PC 카드 두 열 따로 쌓기 · 재고 칩 "매" 빼기 (Q281 답 뒤 카드 순서). S | — | 대기 | J Ready 전수조사 2026-12-06 |
+| J-B5 | `ready-fix-ticket-options` | 티켓 옵션 시트 · 모달 — [새 옵션 직접 만들기] 아이콘 자리 · 이미 붙은 옵션 체크 모양 · 머리↔옵션 이름 24 (Q282 답 뒤 [옵션 삭제] · PC 자리). S · Checkbox 변경일 수 있음 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| J-B6 | `ready-fix-ticket-form-period` | 새 티켓 판매 기간 — "즉시 판매 시작" 기본값 · 시작 칸 · 자리 글자. S | Q283 답 | 대기 | J Ready 전수조사 2026-12-06 |
 | DS-394 | `design-394-396` | Design Sync #394 · #395 · #396 — 공연 리스트(GUI 구현됨) 태그 선택 새 프레임: 태그 패널 열림 `2170:3574`(Ready) · 선택 칩 `2168:5298` · 태그 선택된 상태 `2168:5503`(목록 위 태그 줄 · 가로 스크롤 · [초기화] · 칩 ✕). `Design: 신규 화면`·`Ready for dev` → 계획만(사용자 지시 2026-11-01). `Closes #394 #395 #396` | — | 끝(#413) — #395 · #396 Ready 아님, 사용자 결정 2026-11-29로 구현 | 관객 |
 | DS-408 | `design-408-410` | Design Sync #408 · #409 · #410 — 대시보드(GUI 구현됨) PC 23장 글자 한 단계 작게(머리 호스트 · 일자 등 14, 통계 숫자 18 · 아이콘 28 · 패딩 16, 판매 · 입장 제목 16 · 숫자 18 · QR 링크 14 — 모바일 그대로, 통계 아이콘만 32) + DS `사이드바 메뉴` 16 / DS Button primary 2 바탕 Violet 50 · 100 · 200(`tonal`, 대비 5.47 — Q270 닫음) / 기본 정보 [+ 문의처 추가] 색. `Closes #408 #409 #410` | — | 끝(#411) | Design Sync 2026-11-29 |
 | DS-398 | `design-398-405` | Design Sync #398~#405 — 기본 정보(GUI 구현됨) [미리보기] Secondary(`EditorBottomBar` `previewVariant`, 상세 정보는 그대로) · [+ 문의처 추가] primary 2 small(대비 4.03 — Q270) / 대시보드 등록 전 체크리스트 DS `Box` 새 `type=no fill`(`Checkbox` `shape="none"` · `CheckboxMark`, PC도) · 등록 후 판매 카드 패딩 24/16 · 입장 현황 24/8 · 공연 취소 제목 ↔ 설명 4 / DS 타이포 `title24` · `titleNumber24`(쓰는 Ready 없음 — 토큰만). `Closes #398 #399 #400 #401 #402 #403 #404 #405` | — | 끝(#406) | Design Sync 2026-11-29 |
