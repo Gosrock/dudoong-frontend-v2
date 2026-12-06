@@ -41,7 +41,7 @@ function OrderComplete({ orderUuid }: { orderUuid: string }) {
   const kind = orderResultKind(order);
   return (
     <Flex direction="column" align="center" gap={5} fullWidth className={s.content}>
-      <Illustration name="booking-complete" />
+      <Illustration name="booking-complete" className={s.illustration} />
       <Flex direction="column" align="center" gap={2}>
         <Txt as="h1" typography="headingLgEmphasized" color={colors.textPrimaryLabel}>
           {ORDER_RESULT_TITLE[kind]}

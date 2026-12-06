@@ -495,6 +495,25 @@ scenario(
         expect(perRow).toBe(4);
         const search = await page.getByRole('search').boundingBox();
         expect(Math.round(search!.width)).toBe(Math.round(first.width * 2 + 24));
+        // 좌우 40(Ready `1979:2259` — space[7]이 PC 48이라 32 + 8, 작업 #8)
+        const firstLeft = await cards(page)
+          .first()
+          .evaluate((e) => Math.round(e.getBoundingClientRect().left));
+        expect(firstLeft).toBe(40);
+      },
+      { fullPage: false },
+    );
+    await step(
+      '1440 폭에서 좌우 80 · 카드 193 · 검색칸 846(Ready `1970:1939`)',
+      async () => {
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.goto('/events');
+        await expect(cards(page).first()).toBeVisible();
+        const box = (await cards(page).first().boundingBox())!;
+        expect(Math.round(box.x)).toBe(80);
+        expect(Math.round(box.width)).toBe(193);
+        const search = (await page.getByRole('search').boundingBox())!;
+        expect(Math.abs(search.width - 846)).toBeLessThanOrEqual(1);
       },
       { fullPage: false },
     );
