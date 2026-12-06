@@ -1,8 +1,9 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
+/** PC 한 줄 — 칩 줄(32)은 검색 칸(44)과 위쪽 정렬(GUI `980:24267` "도구 줄"의 "상태 필터" 44 안에서 칩이 위, Ready 전수조사 2026-12-06 ④) */
 export const toolbar = style({
   display: 'flex',
   flexDirection: 'column',
@@ -10,7 +11,7 @@ export const toolbar = style({
   '@media': {
     [media.desktop]: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: vars.space[4],
     },
@@ -53,6 +54,12 @@ export const search = style({
 export const searchType = style({ flex: '0 0 116px' });
 
 export const searchInput = style({ flex: '1 1 auto', minWidth: 0 });
+
+/**
+ * 검색 칸 돋보기 회색 — DS Search Field(`73:19`) · GUI `980:24267` 모두 #AAAAAA(토큰 아님 — 가까운 `text/tertiary`, 지우기 ✕와 같은 색).
+ * FIGMA-CUSTOM: 공용 `SearchField`가 아이콘을 글자색(검정)으로 그려 이 화면에서만 덮는다 — 공용 수정은 PR "남긴 것"(Ready 전수조사 2026-12-06 ④)
+ */
+globalStyle(`${searchInput} > span:last-child`, { color: vars.color.text.tertiary });
 
 export const noticeClose = style({
   display: 'inline-flex',

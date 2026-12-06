@@ -79,3 +79,18 @@ export function useClampPage(
     if (page > last) setPage(last);
   }, [page, totalPages, setPage]);
 }
+
+/**
+ * 마지막으로 받은 상태별 건수. 목록이 실패해도(필터 · 페이지 · 다시 시도 중 500) 칩 숫자를 지우지 않는다 — 건수가 목록 응답에 실려 와서
+ * 실패하면 `data`가 비기 때문(GUI `1029:5135` · `987:790` 실패에도 숫자 유지, Ready 전수조사 2026-12-06 ⑤). 첫 조회부터 실패하면 숫자 없음.
+ * `scope`(공연 id)가 바뀌면 버린다 — 다른 공연의 숫자를 보이지 않게. `counts`는 TanStack Query가 참조를 유지하는 값을 넘긴다
+ */
+export function useLastCounts<T>(scope: string, counts: T | undefined): T | null {
+  const [last, setLast] = useState<{ scope: string; counts: T } | null>(
+    counts === undefined ? null : { scope, counts },
+  );
+  if (counts !== undefined && (last?.counts !== counts || last.scope !== scope)) {
+    setLast({ scope, counts });
+  }
+  return counts ?? (last?.scope === scope ? last.counts : null);
+}

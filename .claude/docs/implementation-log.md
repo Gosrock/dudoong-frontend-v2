@@ -4449,6 +4449,28 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 248/0 · e2e hosting-checkin · a11y · legacy-urls · hosting · security 241/0 · `pnpm qa hosting-qr` 18/0(QR-5 가이드 올림 · QR-10 오류 14 단언 더함) · `pnpm qa self-checkin` 14/0. ego-browser 390 · 1440(가짜 카메라 영상) — 가이드 64 · 275/200 · 332, 카드 아래 34/40, 관객 탭 · 전체화면 수치 Figma와 같음.
 
+## Ready 고치기 5 — 예매자 관리 작은 차이(2026-12-07, `ready-fix-guests` #429 — Ready 전수조사 B #3, J-B3)
+
+근거: [`ready-audit-2026-12-06-b.md`](./ready-audit-2026-12-06-b.md) 작업 목록 #3 ①~⑩ + 예매자관리 표 "작음". GUI 노드는 작업 시작 때 REST로 다시 받아 보고서 판(`2429848633220510407`)과 비교 — 바뀐 것은 셸 · 아이콘 교체 · 줄 높이뿐, 예매자 본문은 같음.
+
+**고친 것**
+- ① 기타 사유 글자 수 — DS Input 카운터(12 `text/tertiary`) 대신 `Body/md` 14 `text/primary`(`1029:6920` · `996:1410` · `1029:7509` · `1000:1695`). `Input showCount={false}` + 화면이 직접 그림. FIGMA-CUSTOM.
+- ② 모바일 **거절** 사유 라디오 · 기타 칸 좌우 16(`996:1410` "사유 목록" 패딩 16). PC · 모바일 취소(`1000:1695`)는 Figma도 0이라 그대로(`ReasonFields indentMobile`).
+- ③ 버튼 없는 상세 모달 아래 48 → 24(`1029:8322` · `1029:8733`) — 처리 버튼이 없어도 빈 footer 칸을 넘겨 묶음 간격 24가 한 번 더 생겼다. `hasOrderDetailFooter`로 그릴 것이 있을 때만 footer.
+- ④ PC 칩 줄을 검색 칸과 위쪽 정렬(`980:24267` — 칩 y = 검색 y) · 검색 칸 돋보기 회색(DS `73:19`도 #AAAAAA → 가까운 `text/tertiary`, 이 화면 css로만 — 공용 `SearchField`는 남긴 것).
+- ⑤ 목록이 실패해도 칩 숫자 유지 — 건수가 목록 응답에 실려 와 실패하면 사라졌다. `useLastCounts`(주문 · 발급된 티켓). 첫 조회부터 실패하면 숫자 없음.
+- ⑥ 모바일 빈 · 결과 없음 · 실패 칸 320 → 240(`987:790` · `987:596` · `1009:4796`, 이 화면 css로 공용 `DataTable` 슬롯 칸을 덮음 — FIGMA-CUSTOM), 모바일 실패 때 머리 체크박스 숨김(칸 자리는 둠 — PC `1029:5135`는 보임).
+- ⑦ 모바일 주문 표 칸 — 선택 37 · 주문자 65 · 티켓 수 153(44) · 상태 205(124) · 상세 337(`980:24474`와 같음, `mobileWidth`).
+- ⑧ 입금 미확인 거절 안내 — 가운데(이미 가운데였음) · 사유 목록 아래 8 → 24 · 모바일 두 줄을 낱말 단위로 고르게(`keep-all` + `text-wrap: balance`).
+
+**결정**
+- 🤖 Claude 판단 — Q284 "취소한 사람" 줄 유지 / 근거: design-requests 기본안 · 서버 값 그대로 / 되돌리려면 `OrderInfo` 거절 상태에서 줄을 뺀다. Figma 코멘트 `2036112819`.
+- 🤖 Claude 판단 — Q285 문구 "…생기지 않고 되돌릴 수 없어요." 유지 / 근거: 기본안(되돌릴 수 없다는 사실 안내) / 되돌리려면 `REFUSE_DEPOSIT_UNCONFIRMED_NOTE`. Figma 코멘트 `2036112823`.
+- 🤖 Claude 판단 — Q286 ① 드롭다운 항목 DS 36 ② 페이지 줄 비활성 회색 · 36 유지, ③ 들여쓰기는 프레임대로 모바일 거절만 16 / 근거: 기본안 · 모바일 취소 `1000:1695`는 Figma도 0(보고서는 "같음"이라 적었지만 다시 읽으니 0) / 되돌리려면 `CancelStep`에도 `indentMobile`. Figma 코멘트 `2036112825`.
+- 🤖 Claude 판단 — 돋보기 #AAAAAA는 토큰이 아니라 `text/tertiary`(#B8B7B3, 지우기 ✕와 같은 색) / 되돌리려면 `GuestParts.css.ts` globalStyle 삭제.
+
+**검사**: typecheck · eslint · vitest related 36/0(+ `useLastCounts` 1) · `pnpm qa hosting-guests` 41/0(HG-11 실패 칩 숫자 · 모바일 머리 체크박스 단언 더함) · e2e hosting-guests · hosting · a11y · notifications 205/0. ego-browser 390 · 1440 — 칩 y = 검색 y · 돋보기 #B8B7B3 · 모바일 칸 x 37/65/153/205/337 · 거절 라디오 x 40 · 기타 칸 68/282 · 글자 수 14 #141413 · 모달 아래 24 · 실패 칩 숫자 유지 · 모바일 슬롯 240 / PC 320.
+
 ## Ready 고치기 6 — 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 · 호스트 공연 리스트 PC ←(2026-12-07, `ready-fix-audience-pc-shell` #430 — Ready 전수조사 A #2, RA-A2)
 
 근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #2 + [셸PC]. GUI 노드 11장 중 `1960:2475` · `1974:63985` · `1989:33304` · `1970:1939` · `1989:28064` · `1495:8685` · `1496:12596` · `1496:13112`를 작업 시작 때 `figma_nodes.py shot`으로 다시 받음 — 보고서 판과 같음. 수치는 REST 노드(`Top bar - web` `1989:2786`, `My`, DS `538:4222`)에서.
