@@ -24,8 +24,11 @@ export const root = style({
     '&[data-visible]': { opacity: 1, visibility: 'visible' },
   },
   '@media': {
-    // PC — 본문(최대 1280) 오른쪽 끝에 맞춘다: 1024에서 40 · 1440에서 80(GUI `1979:2281` · `1970:2153` · `1989:28156`, 2026-11-22)
-    [media.desktop]: { right: `max(${vars.space[7]}, calc((100vw - 1280px) / 2))` },
+    // PC — 본문(최대 1280) 오른쪽 끝에 맞춘다: 1024에서 40 · 1440에서 80(GUI `1979:2281` · `1970:2153` · `1989:28156`, 2026-11-22).
+    // 40 = 32 + 8(`space[7]`은 PC 48 — 작업 #8)
+    [media.desktop]: {
+      right: `max(calc(${vars.space[6]} + ${vars.space[2]}), calc((100vw - 1280px) / 2))`,
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

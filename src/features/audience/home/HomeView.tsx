@@ -48,7 +48,7 @@ export function HomeView() {
             className={s.heroImage}
             src={assetSrc(heroSmall)}
             srcSet={`${assetSrc(heroSmall)} 780w, ${assetSrc(heroLarge)} 1170w`}
-            sizes="(min-width: 600px) 600px, 100vw"
+            sizes="(min-width: 1024px) 752px, (min-width: 600px) 600px, 100vw"
             width={390}
             height={390}
             alt=""
@@ -94,7 +94,8 @@ export function HomeView() {
         {/* 두둥 소개(GUI `759:22549`) — 빈 카드(사용자 결정 2026-11-09). 내용·목적지가 정해지면 링크로 바꾼다 */}
         <section className={s.intro} aria-label="두둥 소개">
           <div className={s.introHead}>
-            <Txt as="h2" typography="headingMdEmphasized">
+            {/* PC 24/700(Ready `1974:64001` — `Heading/lg - emphasized`), 모바일 20 */}
+            <Txt as="h2" typography="headingMdEmphasized" className={s.sectionTitle}>
               두둥 소개
             </Txt>
             {/* ↗ DS ic_diagonal outline 24(GUI `1383:7790`) — 🤖 Figma대로 그리되 누를 수 없음(목적지 없음) */}

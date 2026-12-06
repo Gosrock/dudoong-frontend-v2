@@ -24,8 +24,14 @@ export const desktopOnly = style({
   '@media': { [media.desktop]: { display: 'block' } },
 });
 
+/** PC 위 40 · 아래 80(Ready `1989:28066` 본문 안쪽 40 · 80). `space[7]`은 PC 48이라 위는 32 + 8, `space[9]`는 PC 80(작업 #8) */
 export const page = style({
-  '@media': { [media.desktop]: { paddingTop: vars.space[7], paddingBottom: vars.space[9] } },
+  '@media': {
+    [media.desktop]: {
+      paddingTop: `calc(${vars.space[6]} + ${vars.space[2]})`,
+      paddingBottom: vars.space[9],
+    },
+  },
 });
 
 const GUTTER = vars.space[5]; // PC 12열 격자 간격 24

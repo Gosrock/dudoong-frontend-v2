@@ -29,14 +29,26 @@ export const main = style({
 const HERO_BG = '#5b85ff';
 
 /**
+ * PC 히어로 판 높이 — 상단 바 아래 폭 가득 판(GUI 1024 `1989:33799` 1024×566 · 1440 `1974:63986` 1440×810 − 상단 바 58 = 752).
+ * 두 프레임 사이는 폭에 따라 곧게 늘리고, 1440 위는 752로 둔다(1920 판은 디자인 없음).
+ */
+const HERO_PC_MIN = 566;
+const HERO_PC_MAX = 752;
+const heroDesktopHeight = `clamp(${HERO_PC_MIN}px, calc(${HERO_PC_MIN}px + (100vw - 1024px) * ${(HERO_PC_MAX - HERO_PC_MIN) / (1440 - 1024)}), ${HERO_PC_MAX}px)`;
+
+/**
  * 히어로(GUI `759:22590` 390×390 — 이미지 + 뒤 사각형). 모바일은 화면 폭 정사각, 600부터는 600 정사각을 가운데 두고
- * 양옆을 그림 바탕색으로 채운다(600 이상 넓은 배치는 디자인 없음 — Figma 코멘트).
+ * 양옆을 그림 바탕색으로 채운다(600 ~ 1023 넓은 배치는 디자인 없음 — Figma 코멘트).
+ * PC(1024~)는 Ready `1974:63985` · `1960:2475` · `1989:33304`의 폭 가득 판(위 `heroDesktopHeight`). Figma 판은 회색 "히어로 이미지 자리"라
+ * 안에는 지금 히어로 그림을 판 높이 정사각으로 가운데 둔다(🤖 Q271 기본안 — 판에 넣을 그림이 오면 바꾼다).
  */
 export const hero = style({
   display: 'flex',
   justifyContent: 'center',
+  overflow: 'hidden',
   // FIGMA-CUSTOM: 히어로 뒤 사각형(gui 759:22587, 변수 없는 직접 값) → Figma대로 #5B85FF. 2단계 후보(figma-deviations §5)
   background: HERO_BG,
+  '@media': { [media.desktop]: { height: heroDesktopHeight } },
 });
 
 export const heroImage = style({
@@ -45,6 +57,7 @@ export const heroImage = style({
   maxWidth: 600,
   height: 'auto',
   aspectRatio: '1 / 1',
+  '@media': { [media.desktop]: { width: 'auto', maxWidth: 'none', height: '100%' } },
 });
 
 /** 섹션(GUI `759:22572` 위아래 32) */
@@ -160,21 +173,25 @@ export const intro = style({
   },
 });
 
-/** "두둥 소개" + ↗(GUI `759:22544` 간격 12) — 링크가 아니다 */
+/** "두둥 소개" + ↗(GUI `759:22544` 간격 12, PC `1974:64001` 8) — 링크가 아니다 */
 export const introHead = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[3],
   color: vars.color.text.primary,
+  '@media': { [media.desktop]: { gap: vars.space[2] } },
 });
 
 /**
- * 빈 파란 카드(GUI `759:22571` 342×258 · 모서리 12 · #5B85FF 직접 값 + 노이즈 효과). 높이는 모든 폭에서 258(🤖 PC 디자인 없음).
+ * 빈 파란 카드(GUI `759:22571` 342×258 · 모서리 12 · #5B85FF 직접 값 + 노이즈 효과). 모바일은 모든 폭에서 258.
+ * PC는 Ready `1974:64004` "두둥 소개 이미지 자리" 1280×720(16:9 — 1024 판은 본문 864 폭) 크기만 따른다. Figma 판은 회색 자리표시라
+ * 색은 모바일과 같은 파랑, 그 아래 "두둥 소개글"(자리표시 글자)은 그리지 않는다(🤖 Q271 기본안 — 내용이 오면 바꾼다).
  * 노이즈 효과는 CSS로 옮기지 않았다(🤖 — 내용이 들어올 때 디자인을 다시 받는다).
  */
 export const introCard = style({
   height: 258,
   borderRadius: vars.radius[4],
+  '@media': { [media.desktop]: { height: 'auto', aspectRatio: '16 / 9' } },
   // FIGMA-CUSTOM: 두둥 소개 카드(gui 759:22571, 변수 없는 직접 값) → 히어로 뒤 사각형과 같은 #5B85FF. 2단계 후보(figma-deviations §5)
   background: HERO_BG,
 });
