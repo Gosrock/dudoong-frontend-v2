@@ -4449,7 +4449,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 248/0 · e2e hosting-checkin · a11y · legacy-urls · hosting · security 241/0 · `pnpm qa hosting-qr` 18/0(QR-5 가이드 올림 · QR-10 오류 14 단언 더함) · `pnpm qa self-checkin` 14/0. ego-browser 390 · 1440(가짜 카메라 영상) — 가이드 64 · 275/200 · 332, 카드 아래 34/40, 관객 탭 · 전체화면 수치 Figma와 같음.
 
-## Ready 고치기 5 — 예매자 관리 작은 차이(2026-12-07, `ready-fix-guests` #PR — Ready 전수조사 B #3, J-B3)
+## Ready 고치기 5 — 예매자 관리 작은 차이(2026-12-07, `ready-fix-guests` #429 — Ready 전수조사 B #3, J-B3)
 
 근거: [`ready-audit-2026-12-06-b.md`](./ready-audit-2026-12-06-b.md) 작업 목록 #3 ①~⑩ + 예매자관리 표 "작음". GUI 노드는 작업 시작 때 REST로 다시 받아 보고서 판(`2429848633220510407`)과 비교 — 바뀐 것은 셸 · 아이콘 교체 · 줄 높이뿐, 예매자 본문은 같음.
 
