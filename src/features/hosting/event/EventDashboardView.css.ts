@@ -12,6 +12,19 @@ import { vars } from '@/ui/theme/tokens.css';
  */
 export const page = style({ display: 'flex', flexDirection: 'column' });
 
+/**
+ * 등록 전 PC 칸 — 가운데 + 오른쪽 빈 칸(GUI `727:23210` · `1929:6181`~ — 체크리스트 묶음이 가운데 784, 오른쪽 388은 비어 있다.
+ * Ready 전수조사 2026-12-06 #10 · Q279 기본안 "Ready 그대로"). 빈 칸 폭은 등록 후 일정 패널(`EventPanelLayout`)과 같은 단계
+ * 286 → 335 → 388 — 등록하면 같은 자리에 패널이 들어선다. 일정 패널이 없어 `<aside>`를 두지 않는다
+ */
+export const prePanel = style({
+  '@media': {
+    [media.desktop]: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 286px' },
+    [media.desktopS]: { gridTemplateColumns: 'minmax(0, 1fr) 335px' },
+    [media.desktopL]: { gridTemplateColumns: 'minmax(0, 1fr) 388px' },
+  },
+});
+
 /** 모바일 본문 좌우 32(GUI `669:2787` · `727:23088` 본문 묶음 좌우 32 — 2026-11-21, 전에는 36) */
 const MOBILE_SIDE = vars.space[6];
 /** PC 묶음 안쪽 24(GUI `712:1646` 머리 · 통계 · 판매 · 체크리스트 묶음 패딩 24 — 전에는 28) */
@@ -57,12 +70,15 @@ export const head = style({
   },
 });
 
-/** 포스터 — 모바일 180×254 · 모서리 10 / PC 176×248 · 모서리 9.8(GUI `727:23244` r9.78 — 값 그대로, H2), 오른쪽 위에 상태 칩 */
+/**
+ * 포스터 — 모바일 180×254 · 모서리 10 / PC 1024~1279 120×169(GUI 1133 `680:672` — Ready 전수조사 2026-12-06 #10) ·
+ * 1280~ 176×248 · 모서리 9.8(GUI `727:23244` r9.78 — 값 그대로, H2), 오른쪽 위에 상태 칩
+ */
 export const posterBox = style({
   position: 'relative',
   flexShrink: 0,
   width: 180,
-  '@media': { [media.desktop]: { width: 176 } },
+  '@media': { [media.desktop]: { width: 120 }, [media.desktopS]: { width: 176 } },
 });
 
 export const poster = style({
@@ -72,7 +88,10 @@ export const poster = style({
   height: 'auto',
   aspectRatio: '180 / 254',
   borderRadius: vars.radius[3],
-  '@media': { [media.desktop]: { aspectRatio: '176 / 248', borderRadius: 9.8 } },
+  '@media': {
+    [media.desktop]: { aspectRatio: '120 / 169', borderRadius: 9.8 },
+    [media.desktopS]: { aspectRatio: '176 / 248' },
+  },
   objectFit: 'cover',
   background: vars.color.surface.imageBg,
 });
@@ -181,6 +200,17 @@ export const checkRow = style({
   borderRadius: vars.radius[2],
 });
 
+/**
+ * › — 20 칸 · Neutral 400(GUI `1929:6181` · `727:23088` `ic` #8E8D89 — Ready 전수조사 2026-12-06 #10, 전에는 글자색).
+ * PC는 글자 바로 옆(GUI 글자 ↔ › 0 — 행 간격 12를 되돌린다)
+ */
+export const checkChevron = style({
+  display: 'inline-flex',
+  flexShrink: 0,
+  color: vars.color.surface.strongBorder,
+  '@media': { [media.desktop]: { marginInlineStart: `calc(-1 * ${vars.space[3]})` } },
+});
+
 export const checkLabel = style({
   flex: '1 1 auto',
   '@media': { [media.desktop]: { flex: '0 1 auto' } },
@@ -284,9 +314,22 @@ export const noticeRow = style({ display: 'flex', gap: vars.space[3] });
 /** PC 정보 값 — 글자 80%(GUI `712:1646` 값 줄 opacity 0.8) */
 export const factValue = style({ margin: 0, opacity: 0.8 });
 
-/** 체크리스트 불러오는 중 — 행 자리(높이 28 · 위아래 4)에 스켈레톤 160×20 모서리 6 #DDDCDA(GUI `1929:7153`) */
-export const checkSkeleton = style({ display: 'flex', alignItems: 'center', height: 28 });
-globalStyle(`${checkSkeleton} > span`, {
+/**
+ * 체크리스트 불러오는 중 — 행 자리(높이 28 · 위아래 4)에 스켈레톤 160×20 모서리 6 #DDDCDA(GUI `1929:7153`).
+ * 모바일은 줄 끝에 ›(GUI `1913:40061` — Ready 전수조사 2026-12-06 #15 · Q278 기본안 "Ready 그대로"), PC는 없다(`1929:7153`)
+ */
+export const checkSkeleton = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  height: 28,
+});
+
+export const checkSkeletonChevron = style([
+  checkChevron,
+  { '@media': { [media.desktop]: { display: 'none' } } },
+]);
+globalStyle(`${checkSkeleton} > span:first-child`, {
   borderRadius: 6,
   backgroundColor: vars.color.surface.defaultBorder,
 });
@@ -297,4 +340,12 @@ export const checkError = style({
   alignItems: 'center',
   justifyContent: 'center',
   minHeight: 116,
+});
+
+/**
+ * 실패 칸 [다시 시도] 글자 — `Label/sm` 12/500 검정 #141413(GUI `1929:7393` · `1913:39956` · `1887:2382` — Ready 전수조사 2026-12-06 #10).
+ * FIGMA-CUSTOM: Ready 화면이 DS Button secondary 글자색(`text/secondary-label`)을 덮어씀 — 이 화면 실패 칸에서만
+ */
+globalStyle(`${checkError} button, ${statsState} button`, {
+  color: vars.color.text.primaryLabel,
 });

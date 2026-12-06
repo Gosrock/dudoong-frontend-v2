@@ -59,16 +59,18 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
       <RegisteredDashboard d={dashboard} eventId={eventId} />
     </EventPanelLayout>
   ) : (
-    <DashboardPage
-      d={dashboard}
-      head={
-        <div className={s.headBlock}>
-          <EventHead event={dashboard.event} />
-        </div>
-      }
-    >
-      <ChecklistSection d={dashboard} />
-    </DashboardPage>
+    <div className={s.prePanel}>
+      <DashboardPage
+        d={dashboard}
+        head={
+          <div className={s.headBlock}>
+            <EventHead event={dashboard.event} />
+          </div>
+        }
+      >
+        <ChecklistSection d={dashboard} />
+      </DashboardPage>
+    </div>
   );
 }
 
@@ -207,6 +209,9 @@ function ChecklistSection({ d }: { d: Dashboard }) {
               {[0, 1, 2].map((i) => (
                 <span key={i} className={s.checkSkeleton}>
                   <Skeleton width={160} height={20} />
+                  <span className={s.checkSkeletonChevron} aria-hidden>
+                    <Icon name="chevron-right" size={20} />
+                  </span>
                 </span>
               ))}
             </div>
@@ -229,7 +234,9 @@ function ChecklistSection({ d }: { d: Dashboard }) {
                       <Txt typography="labelMd">{item.label}</Txt>
                       <VisuallyHidden>{item.done ? ' — 완료' : ' — 미완료'}</VisuallyHidden>
                     </span>
-                    <Icon name="chevron-right" size={20} />
+                    <span className={s.checkChevron} aria-hidden>
+                      <Icon name="chevron-right" size={20} />
+                    </span>
                   </Link>
                 </li>
               ))}

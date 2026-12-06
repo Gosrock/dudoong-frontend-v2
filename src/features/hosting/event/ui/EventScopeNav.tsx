@@ -4,12 +4,19 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
 import { overlay } from 'overlay-kit';
-import { Suspense } from 'react';
+import {
+  type ButtonHTMLAttributes,
+  cloneElement,
+  type ReactElement,
+  Suspense,
+  useState,
+} from 'react';
 
 import { eventDashboardQuery } from '@/api/dashboard/queries';
 import type { EventMenuKey } from '@/features/hosting/shared/model/event-scope';
 import { eventMetaLineOf } from '@/features/hosting/shared/model/home-cards';
 import type { useEventScope } from '@/features/hosting/shared/model/useEventScope';
+import { confirmLeave } from '@/features/hosting/shared/ui/EditorParts';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { ShellBell } from '@/features/shared/shell/ShellParts';
@@ -79,7 +86,8 @@ function EventSidebarBody({
           <Txt typography="labelMd">내 공연</Txt>
         </Link>
         <Flex direction="column" gap={1} style={{ minWidth: 0 }}>
-          <Txt typography="headingMd2Emphasized" color={colors.textInverse} lines={2}>
+          {/* 공연명 `Heading/sm - emphasized` 16/700(GUI `712:1646` · `680:672` — Ready 전수조사 2026-12-06 #10, 전에는 18) */}
+          <Txt typography="headingSmEmphasized" color={colors.textInverse} lines={2}>
             {event.name ?? UNNAMED_EVENT}
           </Txt>
           <Txt typography="bodyMd" color={colors.textSecondary} lines={1}>
@@ -170,24 +178,41 @@ function EventMobileHeaderBody({ scope, active }: { scope: Scope; active: EventM
   const router = useRouter();
   const label = scope.menu.find((m) => m.key === active)?.label ?? '공연 관리';
   const name = scope.event.name ?? UNNAMED_EVENT;
+  // 메뉴가 제목을 덮어 열리므로(아래 `sideOffset`) 누르는 순간(pointerdown)에 열면 손을 뗀 자리(pointerup)의 항목이 바로 골라진다
+  // (Radix 메뉴 항목은 누르고 끌어 떼기 고르기를 받는다). 그래서 포인터는 click에 열고, 키보드(Enter · Space · ↓)는 Radix가 연다
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <Header
       titleAs="div"
       title={label}
       switcher={{
         subtitle: name,
+        onClick: () => setMenuOpen(true),
         'aria-label': `${label} — ${name}. 공연 화면 바꾸기`,
         // GUI `대시보드_드롭다운 오픈`(`1880:34018`, Design Sync #321 — 2026-11-21): ▾는 이 공연의 화면 메뉴(DS `dropdown item`
         // `size=larger`, 고른 화면 ✓). 전에는 디자인 없이 "다른 공연으로 바꾸기" 시트였다 — 다른 공연은 ☰ → "← 내 공연"으로
         wrap: (button) => (
           <DropdownMenu
-            trigger={button}
+            trigger={cloneElement(button as ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>, {
+              onPointerDown: (e) => e.preventDefault(),
+            })}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
             align="start"
+            // 메뉴가 제목을 덮어 열린다 — 면 위 = 제목 버튼 위(머리 위 11), 왼쪽 = 제목 − 10(GUI `1880:34018` `dropdown open`
+            // x 62 · y 58, 제목 x 72 · y 58 — Ready 전수조사 2026-12-06 #15). 제목 버튼 높이 26 + 아래 4를 거슬러 올린다
+            sideOffset={-26}
+            alignOffset={-10}
             size="larger"
             items={scope.menu.map((m) => ({
               label: m.label,
               selected: m.key === active,
-              onSelect: () => router.push(m.href),
+              // 편집 화면(기본 · 상세 정보 · 티켓 폼)에 저장하지 않은 변경이 있으면 ☰ 드로어 링크처럼 먼저 묻는다(GUI `1336:1168`,
+              // Ready 전수조사 2026-12-06 #7). 지금 경로와 같으면 이동이 없어 묻지 않는다(티켓 폼에서 "티켓 관리"는 이동)
+              onSelect: () => {
+                if (location.pathname === m.href) return;
+                void confirmLeave().then((ok) => ok && router.push(m.href));
+              },
             }))}
           />
         ),

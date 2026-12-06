@@ -37,6 +37,10 @@ export const card = style([
     boxSizing: 'border-box',
     borderRadius: vars.radius[6],
     background: vars.color.surface.container,
+    selectors: {
+      // 판매 전(`empty`) — 간격 4 · 아래 4(GUI `745:32726` · `1913:37905` 판매 전 인스턴스)
+      '&[data-empty]': { gap: vars.space[1], paddingBottom: vars.space[1] },
+    },
   },
 ]);
 
@@ -113,15 +117,16 @@ export const total = style({
 });
 
 /**
- * 판매 전 — 가운데 문구. GUI `1913:37905`(모바일) · `745:32726`(PC) 카드 높이 ≈ 163 — 제목 아래 위 32 · 아래 40(값 그대로).
- * 남는 높이는 가운데로
+ * 판매 전 — 가운데 문구. GUI `1913:37905`(모바일) · `745:32726`(PC) 카드 높이 159 — 카드 간격 4 · 아래 4, 문구 칸 위 40 · 아래 48
+ * (Ready 전수조사 2026-12-06 #10 · #15 — 전에는 간격 16 · 아래 16 · 위 32 · 아래 40으로 170~172). 남는 높이는 가운데로
  */
 export const empty = style({
   flex: '1 0 auto',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  padding: `${vars.space[6]} 0 ${vars.space[7]}`,
+  // 값 그대로(H2) — `Space/7`은 PC에서 48로 커져 PC 프레임 40과 어긋난다
+  padding: '40px 0 48px',
 });
 
 /** 제목 — 모바일 `Heading/md2 - emphasized`(18) / PC `Heading/sm - emphasized`(16, #408) */
