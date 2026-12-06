@@ -54,21 +54,19 @@ export type ModalProps = {
   headerStart?: ReactNode;
   /**
    * @internal Popup이 쓴다.
-   * `popup` — 확인 팝업(DS `다이얼로그` 310 · 데스크탑 `다이얼로그_데스크탑` 420).
    * `summary` — 입금 확인 창(GUI `567:9756`): 342 · 회색 판 · 안쪽 16 · 간격 8 · ✕
-   * `compact` — 342 흰 판(모바일 · PC 같은 폭) · 안쪽 24 · 글자 묶음 → 버튼 24, ✕는 PC(1024~)에서만 오른쪽 위에 뜬다
-   *   (GUI 호스트 홈 연락처 팝업 `1529:13695` · 로그인 필요 PC `1539:15046`, Design Sync #281 · #291)
+   * `compact` — 342 흰 판(모바일 · PC 같은 폭) · 안쪽 24 · 글자 묶음 → 버튼 24, ✕는 PC(1024~)에서만 오른쪽 위에 뜬다.
+   *   확인 팝업(`Popup` 기본 — GUI Ready 확인 창 "다이얼로그 + 닫기" `1496:10812` 등, Q275) · 연락처 팝업 `1529:13695` · 로그인 필요 PC `1539:15046`
    */
-  layout?: 'popup' | 'summary' | 'compact';
+  layout?: 'summary' | 'compact';
   /** 제목 정렬 — `center`는 연락처 팝업(`1529:13695` 타이틀 가운데). 기본 `start` */
   titleAlign?: 'start' | 'center';
 };
 
 /** `layout`이 있으면 그 판, 없으면 `size` 판 */
 const LAYOUT_CLASS: Record<NonNullable<ModalProps['layout']>, string> = {
-  popup: s.contentPopup,
   summary: s.contentSummary,
-  // FIGMA-CUSTOM: 작은 팝업(gui 1529:13695 "연락처 팝업" · 1539:15046 "다이얼로그_로그인 필요 + 닫기") — DS 다이얼로그(310 · PC 420)와 다른 342 판 + PC만 ✕. DS 후보(design-system §3)
+  // FIGMA-CUSTOM: 확인 · 작은 팝업(gui 1496:10812 "다이얼로그 + 닫기" · 1529:13695 "연락처 팝업" · 1539:15046) — DS 다이얼로그(310 · ✕ 없음)와 다른 342 판 + PC만 ✕. DS 후보(design-system §3)
   compact: s.contentCompact,
 };
 const SIZE_CLASS: Record<NonNullable<ModalProps['size']>, string> = {
@@ -118,6 +116,8 @@ export function Modal({
       <Txt typography={overlayTitleTypography[titleSize]}>{title}</Txt>
     </Dialog.Title>
   );
+  // compact의 ✕는 판 오른쪽 위에 떠 있어(흐름 밖) DOM에서는 버튼 줄 뒤에 둔다 — 첫 포커스가 [취소]에 가게(Popup 계약)
+  const floatingClose = layout === 'compact';
   const closeNode = showClose && (
     <Dialog.Close
       className={layout === 'compact' ? `${s.closeButton} ${s.closeCompact}` : s.closeButton}
@@ -127,10 +127,8 @@ export function Modal({
       <Icon name="close" />
     </Dialog.Close>
   );
-  const desc = overlayDescriptionText(
-    descriptionStyle,
-    layout === 'popup' || layout === 'compact' ? 'popup' : 'modal',
-  );
+  const headerClose = floatingClose ? false : closeNode;
+  const desc = overlayDescriptionText(descriptionStyle, layout === 'compact' ? 'popup' : 'modal');
   const contentClass = `${s.content} ${layout ? LAYOUT_CLASS[layout] : SIZE_CLASS[size]}`;
 
   return (
@@ -151,12 +149,12 @@ export function Modal({
           }}
         >
           {/* 머리 묶음 — 제목 행(앞 슬롯 · 제목 · ✕) + 설명. 보일 것이 없으면 묶음을 그리지 않는다(간격이 생기지 않게) */}
-          {!(hideTitle && !headerStart && !closeNode && !description) ? (
+          {!(hideTitle && !headerStart && !headerClose && !description) ? (
             <div className={s.headGroup}>
               {hideTitle && !headerStart ? (
                 <>
                   <VisuallyHidden asChild>{titleNode}</VisuallyHidden>
-                  {closeNode && <div className={s.headerEnd}>{closeNode}</div>}
+                  {headerClose && <div className={s.headerEnd}>{headerClose}</div>}
                 </>
               ) : (
                 <div className={s.header}>
@@ -166,7 +164,7 @@ export function Modal({
                   ) : (
                     <div className={s.headTitle}>{titleNode}</div>
                   )}
-                  {closeNode}
+                  {headerClose}
                 </div>
               )}
               {description && (
@@ -182,6 +180,7 @@ export function Modal({
           )}
           {children && <div className={s.body}>{children}</div>}
           {footer && <div className={s.footer}>{footer}</div>}
+          {floatingClose && closeNode}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

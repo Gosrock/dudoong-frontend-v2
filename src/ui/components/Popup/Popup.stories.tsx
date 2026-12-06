@@ -99,7 +99,7 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
 
 /**
  * 삭제(`intent="delete"`) — [확인]이 Warning(DS `다이얼로그_데스크탑` `Property 1=삭제` `843:375`, #185 · #187).
- * 데스크탑(1024~)은 420 · 제목 18 · 본문 14/400 · 버튼 글자 폭 오른쪽 정렬, 모바일은 DS `다이얼로그` 310 · 같은 폭 버튼
+ * 모양은 Ready 확인 창(Q275): 모바일 · PC 모두 342 · 제목 16 · 같은 폭 버튼, PC만 오른쪽 위 ✕(`1496:10812` "다이얼로그 + 닫기")
  */
 export const Delete: Story = {
   args: {
@@ -116,16 +116,31 @@ export const Delete: Story = {
     await expect(getComputedStyle(confirm).backgroundColor).toBe('rgb(232, 66, 48)');
     const css = getComputedStyle(dialog);
     const title = within(dialog).getByText('[얼리버드] 티켓을 삭제할까요?');
-    if (isDesktop()) {
-      await expect(css.maxWidth).toBe('420px');
-      await expect(getComputedStyle(title).fontSize).toBe('18px');
-      await expect(getComputedStyle(confirm).flexGrow).toBe('0');
-      await expect(getComputedStyle(confirm).minWidth).toBe('69px');
-    } else {
-      await expect(css.maxWidth).toBe('310px');
-      await expect(getComputedStyle(title).fontSize).toBe('16px');
-      await expect(getComputedStyle(confirm).flexGrow).toBe('1');
-    }
+    await expect(css.maxWidth).toBe('342px');
+    await expect(getComputedStyle(title).fontSize).toBe('16px');
+    await expect(getComputedStyle(confirm).flexGrow).toBe('1');
+    // ✕는 PC만(흐름 밖에 떠서 계산값은 flex)
+    const close = within(dialog).getByRole('button', { name: '닫기', hidden: true });
+    await expect(getComputedStyle(close).display).toBe(isDesktop() ? 'flex' : 'none');
+  },
+};
+
+/**
+ * PC만 [취소] 숨김(`hideCancelOnDesktop`) — 권한 변경 PC `1496:10331`: ✕ + 확인 하나 꽉 참. 모바일은 [취소][확인](`1422:1121`)
+ */
+export const HideCancelOnDesktop: Story = {
+  args: {
+    defaultOpen: true,
+    hideCancelOnDesktop: true,
+    title: '멤버 권한 변경',
+    description: '멤버의 권한이 다음과 같이 변경됩니다.',
+    confirmLabel: '변경하기',
+  },
+  play: async () => {
+    const dialog = await screen.findByRole('alertdialog');
+    // 숨은 버튼은 접근 이름이 비어 글자로 찾는다. 버튼 줄의 flex 항목이라 계산값은 flex
+    const cancel = within(dialog).getByText('취소').closest('button');
+    await expect(cancel && getComputedStyle(cancel).display).toBe(isDesktop() ? 'none' : 'flex');
   },
 };
 
