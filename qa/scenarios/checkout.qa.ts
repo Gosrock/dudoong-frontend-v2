@@ -37,16 +37,31 @@ async function confirmDeposit(page: Page) {
   await confirmDialog(page).getByRole('button', { name: '입금완료' }).click();
 }
 
+/** 첫 티켓(또는 모든 티켓 동일)의 옵션 — 개별 옵션이면 티켓이 모두 펼쳐져 있어(GUI 567:8532) 첫 칸을 고른다 */
 async function fillPaidOptions(page: Page, answer: '예' | '아니오' = '예') {
   await page
     .getByRole('radiogroup', { name: /뒤풀이 참석/ })
+    .first()
     .getByRole('radio', { name: answer })
     .click();
-  await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('보컬');
+  await page.getByRole('textbox', { name: '응원하는 멤버' }).first().fill('보컬');
 }
 
+/**
+ * 결제방식(두둥 — 처음엔 아무것도 안 고름, GUI 564:4156 2026-12-06)을 아직 안 골랐으면 [계좌이체]를 고르고, 환불/취소 규정 · 호스트 제공 동의를 체크한다.
+ * 환불/취소 규정 동의 글자는 모바일 "DUDOONG 구매 및 환불/취소 규정 동의"(#415) · PC "주문내용과 환불/취소 규정을 확인하였으며…"(Q273 답 전)
+ */
 async function agree(page: Page) {
-  await page.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }).click();
+  const refund = page.getByRole('checkbox', { name: /환불\/취소 규정/ });
+  // 화면이 그려진 뒤에 본다(count는 기다리지 않는다)
+  await expect(refund).toBeVisible();
+  const bank = page.getByRole('radio', { name: '계좌이체' });
+  const toss = page.getByRole('radio', { name: '토스간편송금' });
+  const chosen = async (r: typeof bank) => (await r.count()) > 0 && (await r.isChecked());
+  if ((await bank.count()) > 0 && !(await chosen(bank)) && !(await chosen(toss))) {
+    await bank.click();
+  }
+  await refund.click();
   await page.getByRole('checkbox', { name: HOST_CHECK }).click();
 }
 
@@ -213,7 +228,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '개별 옵션(GUI 567:8532). 끄면 지금 공통 답을 티켓마다 복사한다. 검증 실패면 확인 다이얼로그를 열지 않고 첫 오류 티켓 아코디언을 펼쳐 칸 아래 오류를 보인다. 다시 켤 때 답이 다르면 1번 티켓 답으로 맞출지 묻는다(디자인 없음 — Figma 코멘트).',
+      '개별 옵션(GUI 567:8532). 끄면 지금 공통 답을 티켓마다 복사하고 티켓을 모두 편다(Ready 전수조사 2026-12-06). 검증 실패면 확인 다이얼로그를 열지 않고 첫 오류 티켓 아코디언을 펼쳐 칸 아래 오류를 보인다. 다시 켤 때 답이 다르면 1번 티켓 답으로 맞출지 묻는다(디자인 없음 — Figma 코멘트).',
     basis: [
       'GUI 567:8532',
       'tech-decisions §18 옵션 폼(첫 오류 티켓 열기)',
@@ -223,12 +238,20 @@ scenario(
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidWithOptions, 2));
-    await step('동일 옵션 적용을 끄면 체크가 풀린다', async () => {
-      await page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }).click();
-      await expect(
-        page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }),
-      ).not.toBeChecked();
-    });
+    await step(
+      '동일 옵션 적용을 끄면 체크가 풀리고 티켓이 모두 펼쳐진다(GUI 567:8532)',
+      async () => {
+        await page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }).click();
+        await expect(
+          page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }),
+        ).not.toBeChecked();
+        for (const n of ['1/2', '2/2']) {
+          await expect(
+            page.getByRole('button', { name: new RegExp(`\\(${n}\\)`) }),
+          ).toHaveAttribute('aria-expanded', 'true');
+        }
+      },
+    );
     await step(
       '1번 티켓만 채우고 [결제하기]를 누르면 2번 티켓이 펼쳐지고 칸 아래 오류가 나온다',
       async () => {
@@ -705,34 +728,42 @@ scenario(
 
 scenario(
   'CHK-20',
-  '주문 동의 칸 — 호스트 제공 동의는 판매정보 안(체크 전 막힘 · 항목 늘 펼침), 두둥 입금 전 확인은 입금 확인 다이얼로그 안',
+  '주문 동의 칸 — 호스트 제공 동의는 판매정보 안(체크 전 막힘 · 모바일은 처음 닫힘), 두둥 입금 전 확인은 입금 확인 다이얼로그 안',
   {
     kind: '정상',
     summary:
-      'GUI 판매정보(`567:9159` — Design Sync #349): ② 호스트 제공 동의(legal-copy B-1 원문, 두둥은 ", 입금자명·환불 계좌") — 줄 오른쪽 체크 + 아래 회색 상자에 항목을 늘 펼침, 미체크로 누르면 줄 아래 오류. ③ 입금 전 확인(A-6 ①~③) — 체크 전 [입금완료] 비활성. 무료는 ③이 없다(무료 승인형 시나리오 — 다이얼로그 없이 완료).',
+      'GUI 판매정보(`564:4156` — Design Sync #415): ② 호스트 제공 동의(legal-copy B-1 원문, 두둥은 ", 입금자명·환불 계좌") — 모바일은 줄 왼쪽 체크 + ⌄로 펴는 회색 상자(처음 닫힘), PC는 늘 펼침. 미체크로 누르면 줄 아래 오류. 결제방식은 처음에 안 고름. ③ 입금 전 확인(A-6 ①~③) — 체크 전 [입금완료] 비활성. 무료는 ③이 없다(무료 승인형 시나리오 — 다이얼로그 없이 완료).',
     basis: [
       '백엔드 #905 1-1',
       'design-requests Q42 ②·③',
       'legal-copy B-1 · A-6',
-      'Design Sync #349',
+      'Design Sync #349 · #415',
     ],
   },
-  async ({ page, step }) => {
+  async ({ page, step, testInfo }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
-    await step('환불 규정만 체크하고 누르면 호스트 제공 동의 오류', async () => {
-      await page.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }).click();
-      await page.getByRole('button', { name: '결제하기' }).click();
-      await expect(page.getByText('개인정보 제공에 동의해 주세요')).toBeVisible();
-      await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toHaveAccessibleDescription(
-        '개인정보 제공에 동의해 주세요',
-      );
-      await expect(confirmDialog(page)).toBeHidden();
-    });
     await step(
-      '판매정보에 제공받는 자 · 항목(두둥은 입금자명·환불 계좌) · 보유기간이 늘 보인다',
+      '결제방식을 안 고르고 환불 규정만 체크하고 누르면 결제방식 · 호스트 제공 동의 오류',
+      async () => {
+        await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+        await page.getByRole('button', { name: '결제하기' }).click();
+        await expect(page.getByText('결제방식을 선택해 주세요')).toBeVisible();
+        await expect(page.getByText('개인정보 제공에 동의해 주세요')).toBeVisible();
+        await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toHaveAccessibleDescription(
+          '개인정보 제공에 동의해 주세요',
+        );
+        await expect(confirmDialog(page)).toBeHidden();
+      },
+    );
+    await step(
+      '판매정보에 제공받는 자 · 항목(두둥은 입금자명·환불 계좌) · 보유기간 — 모바일은 처음 닫힘이라 ⌄로 편다(#415), PC는 늘 보인다',
       async () => {
         const saleInfo = page.getByRole('region', { name: '판매정보' });
+        if (testInfo.project.name !== 'desktop') {
+          await expect(saleInfo.getByText(/^제공받는 자:/)).toHaveCount(0);
+          await page.getByRole('button', { name: `${HOST_CHECK} 내용` }).click();
+        }
         await expect(
           saleInfo.getByText(/^제공받는 자: 고스락 제37회 정기공연의 호스트$/),
         ).toBeVisible();
@@ -745,6 +776,7 @@ scenario(
     await step(
       '체크하면 입금 확인 다이얼로그 — 입금 전 확인 전에는 [입금완료]가 막힌다',
       async () => {
+        await page.getByRole('radio', { name: '계좌이체' }).click();
         await page.getByRole('checkbox', { name: HOST_CHECK }).click();
         await page.getByRole('button', { name: '결제하기' }).click();
         await expect(
@@ -762,12 +794,12 @@ scenario(
 
 scenario(
   'CHK-21',
-  '판매정보 — 취소·환불 규정 상자(처음부터 펼침) 끝에 중개자 문장 · 호스트 환불 기준 · 이용약관',
+  '판매정보 — 중개자 문장 · 호스트 환불 기준 · 이용약관은 늘 보이고, 취소·환불 규정은 모바일에서 ⌄로 편다(#415)',
   {
     kind: '정상',
     summary:
-      '약관 제24조① · 제3조③ 예매 확인 화면 중개자 지위. 2026-11-22 GUI(`1952:50161`, Design Sync #349)대로 규정 목록 아래(옛 하단 바 — Q151). 취소 기한 줄은 A-7 공통 행 그대로 + 공연 시작 일시.',
-    basis: ['legal-copy A-5 · A-7', 'v1-additions C-3', 'Design Sync #349'],
+      '약관 제24조① · 제3조③ 예매 확인 화면 중개자 지위. GUI 규정 목록 아래(옛 하단 바 — Q151). 모바일 판매정보는 처음 닫힘(#415) — 중개자 문장은 약관상 늘 보여야 해 접히는 영역 밖. 취소 기한 줄은 A-7 공통 행 그대로 + 공연 시작 일시(B76 답 전).',
+    basis: ['legal-copy A-5 · A-7', 'v1-additions C-3', 'Design Sync #349 · #415'],
   },
   async ({ page, step, testInfo }) => {
     await setMockSession(page, 'loggedIn');
@@ -775,13 +807,29 @@ scenario(
       checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }),
     );
     await step('규정 상자에 "두둥은 통신판매중개자로서 … 호스트에게 있습니다."', async () => {
-      // 모바일은 판매정보 안 "DUDOONG 구매 및 환불/취소 규정" 줄, PC는 오른쪽 판매정보 패널 머리(#363) — 둘 다 처음부터 펼침
+      // 모바일은 판매정보 안 "DUDOONG 구매 및 환불/취소 규정 동의" 줄의 ⌄(#415 — 처음 닫힘), PC는 오른쪽 판매정보 패널 머리(#363 — 처음 펼침)
       const desktop = testInfo.project.name === 'desktop';
-      const policy = page.getByRole('button', {
-        name: desktop ? '판매정보' : 'DUDOONG 구매 및 환불/취소 규정',
-      });
-      await expect(policy).toHaveAttribute('aria-expanded', 'true');
       const saleInfo = page.getByRole('region', { name: '판매정보' });
+      if (desktop) {
+        await expect(page.getByRole('button', { name: '판매정보' })).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
+      } else {
+        const policy = page.getByRole('button', {
+          name: 'DUDOONG 구매 및 환불/취소 규정 동의 내용',
+        });
+        await expect(policy).toHaveAttribute('aria-expanded', 'false');
+        // 닫혀 있어도 중개자 문장은 보인다(A-5)
+        await expect(
+          saleInfo.getByText(
+            '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.',
+          ),
+        ).toBeVisible();
+        await expect(saleInfo.getByText('공연 시작 전 까지')).toHaveCount(0);
+        await policy.click();
+        await expect(policy).toHaveAttribute('aria-expanded', 'true');
+      }
       await expect(saleInfo.getByText('공연 시작 전 까지')).toBeVisible();
       await expect(saleInfo.getByRole('link', { name: '호스트 환불 기준' })).toHaveAttribute(
         'href',
@@ -797,8 +845,69 @@ scenario(
         ),
       ).toBeVisible();
       await expect(
-        page.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }),
+        page.getByRole('checkbox', {
+          name: desktop ? /주문내용과 환불\/취소 규정/ : 'DUDOONG 구매 및 환불/취소 규정 동의',
+        }),
       ).toBeVisible();
+    });
+  },
+);
+
+scenario(
+  'CHK-22',
+  '판매정보 동의(모바일 #415) — 전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 세 줄, 체크 왼쪽 · 처음 닫힘, 전체 동의가 둘을 같이 켠다',
+  {
+    kind: '정상',
+    summary:
+      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ DUDOONG 구매 및 환불/취소 규정 동의*, 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의의 ⌄는 두 내용을 같이 편다(🤖). PC 패널은 Q273 답 전이라 지금 판.',
+    basis: [
+      'GUI 564:4156 · 567:9316 · 567:9159 · 567:8532',
+      'Design Sync #415',
+      'design-requests Q273',
+    ],
+    viewports: ['mobile'],
+  },
+  async ({ page, step }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(href(CHECKOUT_TICKET.paidWithOptions, 3));
+    const saleInfo = page.getByRole('region', { name: '판매정보' });
+    const all = saleInfo.getByRole('checkbox', { name: '전체 동의' });
+    const host = saleInfo.getByRole('checkbox', { name: HOST_CHECK });
+    const refund = saleInfo.getByRole('checkbox', { name: 'DUDOONG 구매 및 환불/취소 규정 동의' });
+    await step(
+      '처음엔 세 줄 모두 꺼져 있고 닫혀 있다 · 결제방식도 안 골랐다 · 하단 바에 동의 줄이 없다',
+      async () => {
+        await saleInfo.scrollIntoViewIfNeeded();
+        for (const box of [all, host, refund]) await expect(box).not.toBeChecked();
+        for (const name of [
+          '전체 동의 내용',
+          `${HOST_CHECK} 내용`,
+          'DUDOONG 구매 및 환불/취소 규정 동의 내용',
+        ]) {
+          await expect(saleInfo.getByRole('button', { name })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+          );
+        }
+        await expect(
+          page.getByRole('radio', { checked: true }).filter({ hasText: /계좌이체|토스간편송금/ }),
+        ).toHaveCount(0);
+        await expect(page.getByRole('checkbox', { name: /주문내용과/ })).toHaveCount(0);
+      },
+    );
+    await step('전체 동의를 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다', async () => {
+      await all.click();
+      await expect(host).toBeChecked();
+      await expect(refund).toBeChecked();
+      await host.click();
+      await expect(all).not.toBeChecked();
+      await host.click();
+      await expect(all).toBeChecked();
+    });
+    await step('전체 동의의 ⌄는 두 내용을 같이 편다', async () => {
+      await saleInfo.getByRole('button', { name: '전체 동의 내용' }).click();
+      await expect(saleInfo.getByText(/^제공받는 자:/)).toBeVisible();
+      await expect(saleInfo.getByText('공연 시작 전 까지')).toBeVisible();
     });
   },
 );

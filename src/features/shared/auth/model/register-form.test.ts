@@ -160,7 +160,7 @@ describe('제출 본문(POST /oauth/kakao/register)', () => {
       name: '새내기',
       marketingAgree: true,
       termsAgreed: true,
-      agreementVersion: '2026-11',
+      agreementVersion: '2026-12',
     });
   });
 
@@ -170,19 +170,19 @@ describe('제출 본문(POST /oauth/kakao/register)', () => {
       '이용약관 체크 → termsAgreed·agreementVersion',
       false,
       true,
-      { termsAgreed: true, agreementVersion: '2026-11' },
+      { termsAgreed: true, agreementVersion: '2026-12' },
     ],
     [
       '만 14세 + 이용약관 체크 → 둘 다 + agreementVersion',
       true,
       true,
-      { ageOver14Confirmed: true, termsAgreed: true, agreementVersion: '2026-11' },
+      { ageOver14Confirmed: true, termsAgreed: true, agreementVersion: '2026-12' },
     ],
     [
       '만 14세만 체크 → ageOver14Confirmed·agreementVersion',
       true,
       false,
-      { ageOver14Confirmed: true, agreementVersion: '2026-11' },
+      { ageOver14Confirmed: true, agreementVersion: '2026-12' },
     ],
     ['아무것도 미체크 → 동의 키가 하나도 없다', false, false, {}],
   ])('%s', (_, ageOver14, terms, expected) => {

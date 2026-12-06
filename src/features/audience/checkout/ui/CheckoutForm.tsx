@@ -22,22 +22,24 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { firstInvalidTicket } from '../model/option-form';
-import { refundPolicyItems } from '../model/refund-policy';
 import { type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
-import { DudoongNoticeField, HostProvisionField } from './CheckoutAgreements';
+import { DudoongNoticeField } from './CheckoutAgreements';
 import * as s from './CheckoutForm.css';
 import { AmountInfo, DepositSummary, PaymentChannelField, PaymentInfo } from './CheckoutPayment';
 import { CheckoutAmountPanel, CheckoutSaleInfoPanel } from './CheckoutSidePanel';
 import { OptionFields } from './OptionFields';
-import { RefundPolicy } from './RefundPolicy';
+import { SaleInfoAgreements } from './SaleInfoAgreements';
 
-/** 동의 줄 — GUI `564:4156` 글자 그대로 */
+/**
+ * PC 판매정보 패널의 환불/취소 규정 동의 글자 — GUI `1999:3036` 그대로. 모바일은 #415로 판매정보 안 "DUDOONG 구매 및 환불/취소 규정 동의" 줄
+ * (`SaleInfoAgreements`). PC가 새 판을 따를지는 Q273 답 전이라 이 글자 그대로
+ */
 const AGREE_LABEL = '주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다.';
 
 /**
  * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(티켓 아코디언) /
- * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(호스트 제공 동의 · 취소·환불 규정 — 중개자 문장 포함) / 하단 동의 + CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약 + 입금 전 확인)를 거친다.
+ * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 — 처음 닫힘, #415 2026-12-06) / 하단 CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약 + 입금 전 확인)를 거친다.
  */
 export function CheckoutForm({
   eventName,
@@ -56,10 +58,12 @@ export function CheckoutForm({
 }) {
   const c = useCheckout(props);
 
-  // 티켓 아코디언 — 처음에는 1번만 펼친다(GUI)
+  // 티켓 아코디언 — 처음에는 1번만 펼친다(GUI). "모든 티켓에 동일 옵션 적용"을 끄면 모두 편다(GUI `567:8532`)
   const [openTickets, setOpenTickets] = useState<Record<number, boolean>>({ 0: true });
   const setTicketOpen = (i: number, open: boolean) =>
     setOpenTickets((prev) => ({ ...prev, [i]: open }));
+  const openAllTickets = () =>
+    setOpenTickets(Object.fromEntries(Array.from({ length: c.quantity }, (_, i) => [i, true])));
 
   // 주문 확인 다이얼로그(두둥만). 뒤로가기가 닫는다(patterns §6) — 요청 중에는 잡아 둔다
   const [confirming, setConfirming] = useState(false);
@@ -106,7 +110,7 @@ export function CheckoutForm({
     <>
       {summary}
       <SubmitBanners c={c} />
-      {c.options.canChooseMode && <OptionModeSection c={c} />}
+      {c.options.canChooseMode && <OptionModeSection c={c} onIndividual={openAllTickets} />}
       <TicketsSection c={c} openTickets={openTickets} setTicketOpen={setTicketOpen} />
 
       {isTransfer && (
@@ -145,7 +149,7 @@ export function CheckoutForm({
               eventId={props.eventId}
               eventName={eventName}
               eventStartAt={eventStartAt}
-              agreeField={<AgreeRefundPolicyField c={c} placement="panel" />}
+              agreeField={<AgreeRefundPolicyField c={c} />}
               open={saleOpen}
               onOpenChange={setSaleOpen}
             />
@@ -161,9 +165,9 @@ export function CheckoutForm({
             eventStartAt={eventStartAt}
           />
 
+          {/* 하단 바는 CTA만 — 환불/취소 규정 동의는 판매정보 안으로 옮겼다(#415 "결제하기 버튼 위 동의 방식 수정") */}
           <div className={s.bottomBarSpace} aria-hidden />
           <div className={s.bottomBar}>
-            <AgreeRefundPolicyField c={c} placement="bar" />
             <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
               {c.ctaLabel}
             </Button>
@@ -228,9 +232,12 @@ function SubmitBanners({ c }: { c: CheckoutState }) {
 }
 
 /** 옵션적용 — "모든 티켓에 동일 옵션 적용"(수량 2 이상 + 옵션이 있을 때) */
-function OptionModeSection({ c }: { c: CheckoutState }) {
+function OptionModeSection({ c, onIndividual }: { c: CheckoutState; onIndividual: () => void }) {
   const onToggleSame = async (same: boolean) => {
-    if (!same) return void c.options.setMode('individual');
+    if (!same) {
+      c.options.setMode('individual');
+      return onIndividual();
+    }
     if (c.options.setMode('same') === 'ok') return;
     // 티켓별 답이 서로 다르면 어느 답으로 맞출지 — 1번 티켓 답으로(잠정, 디자인 없음)
     const ok = await openConfirm({
@@ -313,8 +320,8 @@ function TicketsSection({
 }
 
 /**
- * 판매정보(GUI `567:9159` "판매정보" — Design Sync #349): 머리 줄 + 호스트 제공 동의 + 취소·환불 규정.
- * 둘 다 없으면(v2에 없는 결제 방식) 그리지 않는다
+ * 판매정보(GUI `564:4156` "판매정보" — Design Sync #415): 머리 줄 + 동의 세 줄(전체 · 호스트 제공 · 환불/취소 규정, 처음 닫힘).
+ * 환불/취소 규정 동의는 모든 주문에 필수라 늘 그린다
  */
 function SaleInfoSection({
   c,
@@ -327,38 +334,30 @@ function SaleInfoSection({
   eventName: string;
   eventStartAt: string | null;
 }) {
-  const hasRefundPolicy = refundPolicyItems(c.ticket.payType) !== null;
-  if (!c.agreementFields.hostProvision && !hasRefundPolicy) return null;
   return (
     <>
       <Divider variant="section" />
       <section aria-labelledby="checkout-sale-info">
         <InfoRow hierarchy="first" label={<span id="checkout-sale-info">판매정보</span>} />
-        {c.agreementFields.hostProvision && <HostProvisionField c={c} eventName={eventName} />}
-        <RefundPolicy c={c} eventId={eventId} startAt={eventStartAt} />
+        <SaleInfoAgreements
+          c={c}
+          eventId={eventId}
+          eventName={eventName}
+          eventStartAt={eventStartAt}
+        />
       </section>
     </>
   );
 }
 
-/**
- * 환불/취소 규정 동의 줄 — 모바일은 하단 고정 바 가운데(`bar`, `Label/sm` 진한 글자), PC는 판매정보 패널 안 왼쪽(`panel` — GUI `1999:3036`
- * `Body/sm` 회색 + 빨간 `*` 장식). 문구는 같다
- */
-function AgreeRefundPolicyField({
-  c,
-  placement,
-}: {
-  c: CheckoutState;
-  placement: 'bar' | 'panel';
-}) {
-  const panel = placement === 'panel';
+/** PC 판매정보 패널 안 환불/취소 규정 동의(GUI `1999:3036` — `Body/sm` 회색 + 빨간 `*` 장식). 모바일은 `SaleInfoAgreements` */
+function AgreeRefundPolicyField({ c }: { c: CheckoutState }) {
   return (
     <Controller
       control={c.form.control}
       name="agreeRefundPolicy"
       render={({ field, fieldState }) => (
-        <Flex direction="column" align={panel ? 'flex-start' : 'center'} gap={1}>
+        <Flex direction="column" align="flex-start" gap={1}>
           <Checkbox
             ref={field.ref}
             checked={field.value}
@@ -366,18 +365,12 @@ function AgreeRefundPolicyField({
             onBlur={field.onBlur}
             aria-invalid={fieldState.error ? true : undefined}
             label={
-              panel ? (
-                <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                  <span aria-hidden className={s.requiredMark}>
-                    *
-                  </span>
-                  {AGREE_LABEL}
-                </Txt>
-              ) : (
-                <Txt typography="labelSm" color={colors.textPrimaryLabel}>
-                  {AGREE_LABEL}
-                </Txt>
-              )
+              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                <span aria-hidden className={s.requiredMark}>
+                  *
+                </span>
+                {AGREE_LABEL}
+              </Txt>
             }
           />
           {fieldState.error && (

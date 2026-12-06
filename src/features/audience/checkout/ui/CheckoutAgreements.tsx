@@ -4,14 +4,12 @@ import { useId } from 'react';
 import { Controller } from 'react-hook-form';
 
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
-import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Flex } from '@/ui/primitives/Flex';
-import { Spacing } from '@/ui/primitives/Spacing';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import type { CheckoutState } from '../model/useCheckout';
-import { agreementList, bodyList, collapseTopLine, grayBox } from './checkout.css';
+import { agreementList, bodyList } from './checkout.css';
 import * as s from './CheckoutAgreements.css';
 
 // ─── 주문 동의(#840 — 백엔드 #905 1-1 출시 전 필수. 위치는 2026-11-22 GUI 판매정보 — Design Sync #349) ─────────
@@ -41,68 +39,8 @@ const DUDOONG_NOTICE_ITEMS = [
   '호스트가 공연 상세에 별도 환불 기준(예: 공연 당일 환불 불가)을 안내했다면, 직접 취소할 때의 환불은 그 기준이 우선합니다.',
 ] as const;
 const DUDOONG_NOTICE_LABEL = '(필수) 위 내용을 확인했으며 이에 동의합니다';
-const HOST_PROVISION_LABEL = '(필수) 호스트에게 개인정보 제공 동의';
-
-/**
- * 판매정보 안 ② 호스트 제공 동의(GUI `1952:49359` list second-radio + `1952:49360` 회색 상자 — Design Sync #349 · 2026-11-22).
- * 줄 왼쪽 글자 · 오른쪽 체크(DS `Box` round), 아래 회색 상자에 항목을 늘 펼쳐 둔다(옛 [자세히] 접힘 대신 — 더 잘 보이게 바뀜).
- * 글자 앞 빨간 `*`는 필수 표시 장식이라 읽지 않는다(`aria-hidden`) — 동의 문구(`HOST_PROVISION_LABEL`)는 그대로
- */
-export function HostProvisionField({ c, eventName }: { c: CheckoutState; eventName: string }) {
-  const errorId = useId();
-  const inputId = useId();
-  return (
-    <div className={s.agreement}>
-      <Controller
-        control={c.form.control}
-        name="hostProvisionAgreed"
-        render={({ field, fieldState }) => (
-          <>
-            <InfoRow
-              hierarchy="second"
-              className={collapseTopLine}
-              label={
-                <label htmlFor={inputId} className={s.requiredLabel}>
-                  <span aria-hidden className={s.requiredMark}>
-                    *
-                  </span>
-                  {HOST_PROVISION_LABEL}
-                </label>
-              }
-              value={
-                <Checkbox
-                  id={inputId}
-                  ref={field.ref}
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  onBlur={field.onBlur}
-                  aria-invalid={fieldState.error ? true : undefined}
-                  aria-describedby={fieldState.error ? errorId : undefined}
-                />
-              }
-            />
-            {fieldState.error && (
-              <div className={s.errorRow}>
-                <Txt typography="labelSm" color={colors.textDangerLabel}>
-                  <span role="alert" id={errorId}>
-                    {fieldState.error.message}
-                  </span>
-                </Txt>
-              </div>
-            )}
-          </>
-        )}
-      />
-      <div className={grayBox}>
-        <ol className={bodyList}>
-          {hostProvisionItems(eventName, c.ticket.payType === 'DUDOONG').map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  );
-}
+/** 동의 문구 — "(필수)"는 Backend #939 승인 문구라 B76-2(Backend #969) 답 전에는 그대로(GUI 글자에는 없음) */
+export const HOST_PROVISION_LABEL = '(필수) 호스트에게 개인정보 제공 동의';
 
 /**
  * PC 판매정보 카드 안 ② 호스트 제공 동의(GUI `1989:32209` 동의 행 + `1989:32213` 항목 — Design Sync #363): 체크 왼쪽 + `Body/sm` 글자,
@@ -152,11 +90,13 @@ export function HostProvisionCheck({ c, eventName }: { c: CheckoutState; eventNa
   );
 }
 
-/** ③ 두둥 입금 전 확인 — 주문 확인 다이얼로그의 결제 요약 아래 */
+/**
+ * ③ 두둥 입금 전 확인 — 주문 확인 다이얼로그의 결제 요약 아래. 카드와의 사이는 부르는 쪽 묶음 간격 16 하나(예전 + 16 겹침을 없앰 —
+ * 390×844에서 안내가 버튼 뒤로 잘려 보이던 것, Ready 전수조사 2026-12-06 `567:9468`)
+ */
 export function DudoongNoticeField({ c }: { c: CheckoutState }) {
   return (
     <>
-      <Spacing size={4} />
       <Flex direction="column" gap={3}>
         <ol className={`${agreementList} ${s.noticeList}`}>
           {DUDOONG_NOTICE_ITEMS.map((item) => (

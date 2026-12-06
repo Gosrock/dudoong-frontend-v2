@@ -280,6 +280,7 @@ test('등록 후 대시보드: 승인 대기 수(= 사이드바 배지 수), 카
 test('크리티컬 패스: 체크아웃 → 주문 → 호스트 승인 → 티켓탭에 발급', async ({ page }) => {
   await setMockSession(page, 'loggedIn');
   await page.goto(checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }));
+  await page.getByRole('radio', { name: '계좌이체' }).click();
   await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
   await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
   await page.getByRole('button', { name: '결제하기' }).click();

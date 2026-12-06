@@ -160,7 +160,9 @@ test.describe('약관 표시 의무(제3조③ · 제4조① · 제19조③ · �
     await expect(region).not.toContainText('내 예매내역');
   });
 
-  test('체크아웃 하단 바 — 중개자 문장(A-5)이 동의 줄 위에', async ({ page }) => {
+  test('체크아웃 판매정보 — 중개자 문장(A-5)이 규정을 접어도 보인다(#415 처음 닫힘)', async ({
+    page,
+  }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/events/101/checkout?ticketItemId=501&quantity=1');
     await expect(

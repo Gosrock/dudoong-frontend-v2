@@ -32,6 +32,8 @@ test.describe('체크아웃 → 주문 완료', () => {
       .getByRole('radio', { name: '예' })
       .click();
     await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('보컬');
+    // 결제방식은 처음에 아무것도 고르지 않는다(GUI 564:4156 — 2026-12-06)
+    await page.getByRole('radio', { name: '계좌이체' }).click();
     await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
     await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
     // (15,000 + 10,000) × 2
@@ -172,6 +174,8 @@ test.describe('체크아웃 → 주문 완료', () => {
     const notice = dialog.getByRole('checkbox', {
       name: '(필수) 위 내용을 확인했으며 이에 동의합니다',
     });
+    // 결제방식은 처음에 아무것도 고르지 않는다(GUI 564:4156 — 2026-12-06)
+    await page.getByRole('radio', { name: '계좌이체' }).click();
     await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
     await host.click();
     await page.getByRole('button', { name: '결제하기' }).click();
@@ -216,6 +220,8 @@ test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
       .getByRole('radio', { name: '예' })
       .click();
     await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('보컬');
+    // 결제방식은 처음에 아무것도 고르지 않는다(GUI 564:4156 — 2026-12-06)
+    await page.getByRole('radio', { name: '계좌이체' }).click();
     await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
     await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
     await page.getByRole('button', { name: '결제하기' }).click();

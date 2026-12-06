@@ -4362,3 +4362,29 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **Figma 코멘트(2026-11-29)**: `2026859733` `2168:5596` — `[개발 · 디자인 없음] 목록 위 고른 태그 줄 — 비어 있는 상태들` · `2026859737` `2168:5701` — `[개발 · 디자인 확인] 태그 창 위쪽 고른 태그 칩`.
 
 **테스트**: 단위 `event-list-filter.test`(고른 태그 패널 순서) · `useEventList.test`(`removeTag`). 스토리 `Chip` `Removable`(22h · 누르면 `onRemove`). QA `events` EVL-2(#394 [초기화] 없음 · #395 패널 위 칩 · ✕ · [초기화] 뒤 사라짐) · 새 EVL-2b(#396 줄 없음 → 8개 · 모바일 가로 넘침 → ✕ → [초기화]로 태그만). e2e `event-list`(태그 버튼 선택자 `/^태그(\s*,|$)/` — [태그 선택 초기화]와 겹쳐서) · `a11y` · `font-preload` · `home` · `shell-activity` · `response-headers` · `shell`.
+
+## Ready 고치기 2 — 체크아웃 판매정보 동의 · 결제방식 처음 상태 · 개별 옵션 펼침(2026-12-06, `ready-fix-checkout-agree` — Design Sync #415, RA-A1)
+
+근거: GUI `564:4156` · `567:9316` · `567:9159` · `567:8532` · `567:9468` · PC `1999:2832`(판 `2429848633220510407`, 작업 시작 때 다시 받아 보고서와 같음을 확인). 보고서 [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 목록 #1.
+
+**고친 것**
+- 모바일 판매정보 = ○ 전체 동의* · ○ (필수) 호스트에게 개인정보 제공 동의* · ○ DUDOONG 구매 및 환불/취소 규정 동의* — 체크 왼쪽 · 오른쪽 ⌄로 내용을 편다(처음 닫힘). 새 `ui/SaleInfoAgreements.tsx`(DS list `second-radio` `drop down/up` 조합이 `InfoRow`·`Accordion`에 없어 화면 css — `FIGMA-CUSTOM`). 옛 `HostProvisionField` · `RefundPolicy`(아코디언) 지움.
+- 하단 고정 바의 "주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다." 줄을 없앴다 — 같은 칸(`agreeRefundPolicy`)이 판매정보 셋째 줄로. 바는 [결제하기]만(바 높이 · 비움 칸 다시 셈).
+- `AGREEMENT_VERSION` `'2026-11'` → `'2026-12'`(동의 칸 문구가 바뀜 — legal-copy "체크아웃 판매정보 동의 새 판").
+- 결제방식은 처음에 아무것도 고르지 않는다(`paymentChannel: null`) — 안 고르고 내면 "결제방식을 선택해 주세요"(잠정 문구).
+- "모든 티켓에 동일 옵션 적용"을 끄면 티켓 아코디언을 모두 편다(`567:8532`).
+- 입금 확인 창: 카드 ↔ 두둥 안내 사이 겹친 간격(16 + 16)을 16 하나로 — 390×844에서 덜 잘린다. 여전히 본문이 ~40px 스크롤(안내 3줄 + 체크는 legal-copy A-6 — 의도).
+
+**남긴 것**
+- 취소기한 한 줄 "{일시} 이전"(B76-1 · Backend #969 답 전 — 지금 두 줄), 호스트 동의 "(필수)" 글자(B76-2).
+- PC 판매정보 패널(Q273 답 전 — 지금 판). PC "취소 기한 · 공연 시작" 두 줄도 B76 대기.
+- 확인 창 판 색(흰 판) — RA-A12(`ready-fix-audience-polish`) 몫.
+
+**결정**
+- 🤖 Claude 판단 — 전체 동의의 ⌄는 두 내용을 같이 펴고 접는다. 근거: Figma에 ⌃만 있고 동작이 없음. 되돌리려면: `SaleInfoAgreements`에서 전체 동의 줄의 `open`을 `undefined`로(⌄ 없앰).
+- 🤖 Claude 판단 — 중개자 문장(A-5) · 링크는 처음 닫힘이어도 셋째 줄 아래 회색 상자에 늘 보인다(Figma는 규정 상자 끝). 근거: 약관 제24조① 결제 화면 표시. 되돌리려면: 상자를 `open.refund` 조건 안으로.
+- 🤖 Claude 판단 — 환불/취소 규정 동의 글자는 Figma 그대로("(필수)" 없이 `*`만), 호스트 동의는 승인 문구 "(필수) …" 그대로라 두 줄 표기가 다르다. 되돌리려면: `REFUND_AGREE_LABEL`.
+- 🤖 Claude 판단 — `AGREEMENT_VERSION`을 `'2026-12'`로 올림(CLAUDE.md "동의 문구가 바뀌면 올린다"). 서버 필드 키 · 개수는 그대로. 되돌리려면: 상수와 테스트 값 `'2026-11'`.
+- 결제방식 미선택 오류 문구 "결제방식을 선택해 주세요" — 디자인 없음(잠정).
+
+**검사**: typecheck · eslint(바꾼 파일) · vitest(체크아웃 · 동의 · 인증 · 호스트 크리티컬 패스 644) · `pnpm qa checkout` 34/0(새 CHK-22) · `pnpm qa integration` 8/0 · `pnpm qa hosting-guests` 41/0 · e2e checkout · a11y · a11y-keyboard · legal · hosting-guests · response-headers 186/0.
