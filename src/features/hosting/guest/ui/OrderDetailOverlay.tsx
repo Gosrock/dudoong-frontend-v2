@@ -15,7 +15,7 @@ import { colors } from '@/ui/theme/colors';
 import { refundRowStateOf } from '../model/guest-rules';
 import type { OrderDetailState } from '../model/useOrderDetail';
 import { orderStatusChipOf, REFUND_STATE_CHIP, text } from './guest-labels';
-import { OrderDetailFooter, type OrderDetailStep } from './OrderDetailFooter';
+import { hasOrderDetailFooter, OrderDetailFooter, type OrderDetailStep } from './OrderDetailFooter';
 import * as s from './OrderDetailOverlay.css';
 import { OrderInfo } from './OrderInfo';
 import { CancelStep, RefuseStep } from './OrderReasonSteps';
@@ -70,7 +70,7 @@ export function OrderDetailOverlay({
       sheetVariant="flat"
       closeOnBack={false}
       footer={
-        detail ? (
+        detail && hasOrderDetailFooter(state, step) ? (
           <OrderDetailFooter
             state={state}
             step={step}

@@ -14,6 +14,17 @@ export type OrderDetailStep = 'detail' | 'refuse' | 'cancel';
 
 type After = (ok: boolean, message: string) => void;
 
+const FOOTER_ACTIONS = ['approve', 'refuse', 'cancel', 'completeRefund'] as const;
+
+/**
+ * 하단에 그릴 것이 있는지 — 사유 단계는 늘, 상세 단계는 처리 버튼이 하나라도 있을 때. 없으면 footer 칸을 두지 않는다
+ * (빈 칸이 묶음 간격 24를 한 번 더 만들어 아래 여백이 48이 됐다 — GUI `1029:8322` · `1029:8733` 24, Ready 전수조사 2026-12-06 ③)
+ */
+export function hasOrderDetailFooter(state: OrderDetailState, step: OrderDetailStep) {
+  if (step !== 'detail') return true;
+  return state.actions.some((a) => (FOOTER_ACTIONS as readonly string[]).includes(a.key));
+}
+
 /** 오버레이 하단 — 사유 단계는 [돌아가기] + 보내기, 상세 단계는 처리 버튼(승인 · 거절 · 주문 취소 · 환불 완료) */
 export function OrderDetailFooter({
   state,
@@ -92,12 +103,13 @@ function ActionFooter({
   after: After;
 }) {
   const busy = state.pending !== null;
-  const has = (key: string) => state.actions.find((a) => a.key === key);
+  const has = (key: (typeof FOOTER_ACTIONS)[number]) => state.actions.find((a) => a.key === key);
   const approve = has('approve');
   const refuse = has('refuse');
   const cancel = has('cancel');
   const refund = has('completeRefund');
-  if (!approve && !refuse && !cancel && !refund) return null;
+  // 그릴 버튼이 있는지는 `hasOrderDetailFooter` 한 곳에서 정한다(오버레이가 footer 칸을 둘지도 같은 판정)
+  if (!hasOrderDetailFooter(state, 'detail')) return null;
   // 계좌 없음은 "환불 정보" 칸이 이미 말한다(GUI `1029:8117`) — 버튼 위 안내는 그 밖의 이유만
   const blockedBy = state.actions.find(
     (a) => a.blockedBy && a.blockedBy !== 'noAccount',

@@ -72,20 +72,28 @@ export function OrdersTab({
   };
   const approve = async (uuids: readonly string[]) => report(await bulk.approveMany(uuids));
 
+  const failed = list.status === 'error';
+
+  // 모바일 칸 폭(GUI `980:24474` "주문 표 머리글_모바일" — 선택 20 · 주문자 남은 폭 · 티켓 수 44 · 상태 124 · 상세 20, 칸 사이 8 · 왼쪽 12 · 오른쪽 8.
+  // `mobileWidth`는 그 여백을 더한 값 — Ready 전수조사 2026-12-06 ⑦)
   const columns = nowrapColumns<HostOrderElement>([
     {
       id: 'select',
       width: 20,
+      mobileWidth: 36,
+      // 모바일 실패 때는 머리 체크박스를 숨긴다(칸 자리는 둔다 — GUI `987:790` Box 숨김 · PC `1029:5135`는 보임, ⑥)
       header: (
-        <Checkbox
-          shape="square"
-          aria-label="승인 대기 주문 모두 선택"
-          checked={allPicked}
-          disabled={selectable.length === 0}
-          onCheckedChange={(on) =>
-            setPicked(on ? new Set(selectable.map((o) => o.orderUuid)) : new Set())
-          }
-        />
+        <span className={failed ? s.desktopOnly : s.inlineFlex}>
+          <Checkbox
+            shape="square"
+            aria-label="승인 대기 주문 모두 선택"
+            checked={allPicked}
+            disabled={selectable.length === 0}
+            onCheckedChange={(on) =>
+              setPicked(on ? new Set(selectable.map((o) => o.orderUuid)) : new Set())
+            }
+          />
+        </span>
       ),
       cell: (o) =>
         bulk.isSelectable(o) ? (
@@ -113,6 +121,7 @@ export function OrdersTab({
       align: 'center',
       // GUI `1026:4550` 64 + 칸 간격 16(다른 칸과 같은 셈 — Figma 전수조사 2026-11-07)
       width: 80,
+      mobileWidth: 52,
       cell: (o) => o.quantity,
     },
     {
@@ -134,6 +143,7 @@ export function OrdersTab({
       id: 'status',
       header: '상태',
       width: 152,
+      mobileWidth: 132,
       cell: (o) => {
         if (bulk.isSelectable(o)) {
           return (
@@ -168,11 +178,11 @@ export function OrdersTab({
       id: 'detail',
       header: <span className={s.srOnly}>상세</span>,
       width: 40,
+      mobileWidth: 32,
       cell: () => <DetailCell />,
     },
   ]);
 
-  const failed = list.status === 'error';
   const empty = list.status === 'success' && list.rows.length === 0;
   const refusingDudoong = (refusing ?? []).some((uuid) => {
     const row = list.rows.find((o) => o.orderUuid === uuid);
