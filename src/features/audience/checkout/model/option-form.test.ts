@@ -45,9 +45,10 @@ const values = (
   t = withOptions,
 ): CheckoutFormValues => {
   const init = initialCheckoutValues(t);
-  // 필수 동의를 모두 체크한 값(동의 칸 2026-11-01 붙임) — 동의를 빼 보는 테스트는 `unagreed`
+  // 필수 동의를 모두 체크한 값(동의 칸 2026-11-01 붙임) — 동의를 빼 보는 테스트는 `unagreed`. 두둥은 결제 방식도 고른 값
   return {
     ...init,
+    paymentChannel: init.paymentChannel ?? 'BANK_TRANSFER',
     options: { ...init.options, ...patch },
     agreeRefundPolicy: true,
     hostProvisionAgreed: true,
@@ -68,10 +69,10 @@ const ctx = (t: PublicTicketItem, quantity: number) => ({
 });
 
 describe('초기값 · 모드', () => {
-  it('옵션 순서대로 미응답(undefined) 묶음, 결제 방식은 두둥 = 직접 계좌이체 / 무료 = FREE, 미동의', () => {
+  it('옵션 순서대로 미응답(undefined) 묶음, 결제 방식은 두둥 = 아무것도 안 고름(null — GUI 564:4156) / 무료 = FREE, 미동의', () => {
     expect(initialCheckoutValues(withOptions)).toEqual({
       options: { mode: 'same', same: a(undefined, undefined), tickets: [] },
-      paymentChannel: 'BANK_TRANSFER',
+      paymentChannel: null,
       agreeRefundPolicy: false,
       hostProvisionAgreed: false,
       dudoongTicketNoticeConfirmed: false,
@@ -173,6 +174,11 @@ describe('검증 — 옵션 전부 필수', () => {
       paymentChannel: 'BANK_TRANSFER' as const,
     };
     expect(issues(freeV, 1, free).map(([p]) => p)).toEqual(['paymentChannel']);
+  });
+
+  it('두둥 결제 방식을 고르지 않음(null — 처음 상태)', () => {
+    const v = { ...values({ same: a('YES', '1') }), paymentChannel: null };
+    expect(issues(v, 1)).toEqual([['paymentChannel', OPTION_ERROR.paymentChannel]]);
   });
 });
 

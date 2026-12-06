@@ -204,7 +204,8 @@ scenario(
     await step(
       '[관객] 동의 → [결제하기] → 입금 확인 금액도 50,000 원 → [입금완료] → 주문 완료',
       async () => {
-        await page.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }).click();
+        await page.getByRole('radio', { name: '계좌이체' }).click();
+        await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
         await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
         await page.getByRole('button', { name: '결제하기' }).click();
         const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });

@@ -28,7 +28,8 @@ export type OptionMode = 'same' | 'individual';
 
 export type CheckoutFormValues = {
   options: { mode: OptionMode; same: AnswerValue[]; tickets: AnswerValue[][] };
-  paymentChannel: PaymentChannel;
+  /** 두둥은 처음에 아무것도 고르지 않는다(`null` — GUI `564:4156`, Ready 전수조사 2026-12-06). 제출 전 검증이 고르게 한다 */
+  paymentChannel: PaymentChannel | null;
   agreeRefundPolicy: boolean;
   /** [필수] 호스트에게 개인정보 제공 동의(모든 주문 — 약관 제36조②, v1-additions B-2). 칸은 `HOST_PROVISION_FIELD` */
   hostProvisionAgreed: boolean;
@@ -41,6 +42,8 @@ export const OPTION_ERROR = {
   required: '답변을 입력해 주세요',
   tooLong: `${SUBJECTIVE_ANSWER_MAX}자 이하로 입력해 주세요`,
   agree: '환불 규정에 동의해 주세요',
+  // 잠정 문구(디자인 없음 — 결제방식 처음 미선택, 2026-12-06)
+  paymentChannel: '결제방식을 선택해 주세요',
   // 잠정 문구(디자인 전)
   hostProvision: '개인정보 제공에 동의해 주세요',
   dudoongNotice: '입금 전 안내를 확인해 주세요',
@@ -85,9 +88,12 @@ export const hasOptions = (ticket: PublicTicketItem) => ticket.options.length > 
 export const blankAnswers = (ticket: PublicTicketItem): AnswerValue[] =>
   ticket.options.map((o) => ({ optionId: o.optionId, answer: undefined }));
 
-/** 결제 방식 기본값. 두둥은 직접 계좌이체, 무료는 FREE(고를 수 없다) */
-export const defaultPaymentChannel = (ticket: PublicTicketItem): PaymentChannel =>
-  ticket.payType === 'FREE' ? 'FREE' : 'BANK_TRANSFER';
+/**
+ * 결제 방식 기본값. 두둥은 아무것도 고르지 않은 상태(`null` — GUI `564:4156` 결제방식 두 버튼 모두 꺼짐, Ready 전수조사 2026-12-06.
+ * 예전에는 직접 계좌이체를 미리 골라 두었다), 무료는 FREE(고를 수 없다)
+ */
+export const defaultPaymentChannel = (ticket: PublicTicketItem): PaymentChannel | null =>
+  ticket.payType === 'FREE' ? 'FREE' : null;
 
 export function initialCheckoutValues(ticket: PublicTicketItem): CheckoutFormValues {
   return {
@@ -202,7 +208,9 @@ export function checkoutFormSchema(
           );
         });
       }),
-    paymentChannel: transfer ? z.enum(['BANK_TRANSFER', 'TOSS_TRANSFER']) : z.literal('FREE'),
+    paymentChannel: transfer
+      ? z.enum(['BANK_TRANSFER', 'TOSS_TRANSFER'], { error: OPTION_ERROR.paymentChannel })
+      : z.literal('FREE'),
     agreeRefundPolicy: z.literal(true, { error: OPTION_ERROR.agree }),
     hostProvisionAgreed: agreement(shown.hostProvision, OPTION_ERROR.hostProvision),
     dudoongTicketNoticeConfirmed: agreement(shown.dudoongNotice, OPTION_ERROR.dudoongNotice),
@@ -258,13 +266,15 @@ export function toOrderBody(
           options: { applyToAll: false, answers: [] },
           perTicketOptions: values.options.tickets.slice(0, quantity).map(toAnswers),
         };
-  const transfer = values.paymentChannel !== 'FREE';
+  // 검증을 통과한 값만 들어온다 — 두둥이면 고른 방식, 무료면 FREE
+  const paymentChannel = values.paymentChannel ?? 'BANK_TRANSFER';
+  const transfer = paymentChannel !== 'FREE';
   return {
     eventId: ctx.eventId,
     ticketItemId: ticket.ticketItemId,
     quantity,
     ...optionsPart,
-    paymentChannel: values.paymentChannel,
+    paymentChannel,
     ...(transfer ? { depositorName: ctx.depositorName ?? '' } : {}),
     agreeRefundPolicy: true,
     ...agreementFields({
