@@ -4530,7 +4530,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 40/0 · `pnpm qa home` 13/0 · `events` 26/0 · `checkout` 36/0 · `event-detail` 21/0(EVT-1 달력 월 기대값이 "2026년 11월" 고정이라 12월에 실패하던 것을 mock 공연 101 `startAt`에서 `eventWeek`로 계산하게 고침 — 관제탑 검토) · e2e home · event-list · event-detail · checkout · shell · a11y 200/0. ego-browser 1440 · 1024 · 390 — 히어로 1440×752 / 1024×566 / 390×390 · 두둥 소개 24px · 카드 1280×720 / 864×486 / 342×258 · 리스트 카드 x80 · 193 / x40 · 218 · 검색칸 845 · 상세 제목 main + 40 · 주문 완료 묶음 중심 = main 중심 · 그림 200 · 버튼 180 사이 24.
 
-## Ready 고치기 9 — 공연 제목 ▾ 메뉴 이탈 확인 · 대시보드 PC · 모바일(2026-12-07, `ready-fix-dashboard` #PRN — Ready 전수조사 A #7 · #10 · #15, RA-A7 · RA-A10 · RA-A15)
+## Ready 고치기 9 — 공연 제목 ▾ 메뉴 이탈 확인 · 대시보드 PC · 모바일(2026-12-07, `ready-fix-dashboard` #433 — Ready 전수조사 A #7 · #10 · #15, RA-A7 · RA-A10 · RA-A15)
 
 근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #7 · #10 · #15 + 대시보드 표 "작음" · `1336:1168`. 근거 노드를 작업 시작 때 `figma_nodes.py shot` · REST로 다시 받음 — 보고서 판과 같음. 수치는 REST 노드에서(`dropdown open` 62 · 58, `티켓 판매 정보` 판매 전 인스턴스 159 = 위 24 · 간격 4 · 문구 칸 40/48 · 아래 4, 체크리스트 `ic` 20 #8E8D89).
 
