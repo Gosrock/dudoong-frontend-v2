@@ -44,7 +44,8 @@ const raisedSurface = {
 /**
  * - default — 옛 GUI `331:5853`·`324:4503`(지금은 파일에서 지워짐): 위 테두리 + 위로 그림자, 모서리 0
  * - flat — 호스팅 시트(`994:1154` · `931:1314` · `1023:4560` 등): 위 두 모서리 16(`Radius/5`), 테두리 · 그림자 없음
- * - raised — 선물 확인 시트(`908:12096` 등): 위 테두리 1 `#dddcda` + 그림자 y −4 · blur 6 · 15%, 모서리 0
+ * - raised — DS `surface=raised`(`835:2779` 등, 2026-11-28 판): 위 두 모서리 16, 테두리 · 그림자 없음(옛 판은 위 테두리 1 + 그림자 ·
+ *   모서리 0). 쓰는 곳은 선물 확인 시트(GUI `908:12096` — Ready 프레임 밖이라 DS가 근거)
  */
 export const contentVariant = styleVariants({
   default: raisedSurface,
@@ -52,7 +53,10 @@ export const contentVariant = styleVariants({
     borderTopLeftRadius: vars.radius[5],
     borderTopRightRadius: vars.radius[5],
   },
-  raised: raisedSurface,
+  raised: {
+    borderTopLeftRadius: vars.radius[5],
+    borderTopRightRadius: vars.radius[5],
+  },
   // FIGMA-CUSTOM: 공연 상세 시트(gui 1948:39697 "Bottom sheet" · 1383:40495 "Bottom sheet") — raised(위 테두리 + 위로 그림자)에 위 모서리 16. 개발 공용 시트 변형(2단계 후보)
   rounded: {
     ...raisedSurface,
@@ -61,11 +65,11 @@ export const contentVariant = styleVariants({
   },
 });
 
-/** 막대 손잡이 줄 — flat 위 12(`994:1154` 안쪽 위 12), raised 위 16(`908:21340` 안쪽 4 + 묶음 12) */
+/** 막대 손잡이 줄 — flat · raised 위 12(DS `835:2755` · `835:2779` 안쪽 위 12 — raised는 2026-11-28 판에 묶음 안쪽이 없어져 16 → 12) */
 export const barRow = styleVariants({
   default: {},
   flat: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[3] },
-  raised: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[4] },
+  raised: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[3] },
   rounded: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[4] },
 });
 
@@ -191,8 +195,8 @@ export const footer = style({
 globalStyle(`${footer} > *`, { flex: 1 });
 
 /**
- * 막대 손잡이 시트의 버튼 줄 — 위 구분선 없음(`994:1154` · `908:12096`), 아래 16 + 안전 영역(시트 아래 32/34는 확인 필요 O12).
- * flat은 본문과 24, raised는 글자와 20(묶음 안 12 + 간격 8 — `908:21340`) · 버튼 사이 12(`939:26914`)
+ * 막대 손잡이 시트의 버튼 줄 — 위 구분선 없음(`994:1154` · DS `835:2811`), 아래 16 + 안전 영역(시트 아래 32/34는 확인 필요 O12).
+ * flat · raised 모두 위 묶음과 24 · 버튼 사이 8(DS 2026-11-28 판 — raised 옛 값 20 · 12)
  */
 export const footerVariant = styleVariants({
   default: {},
@@ -202,10 +206,9 @@ export const footerVariant = styleVariants({
     borderTop: 'none',
   },
   raised: {
-    marginTop: `calc(${vars.space[3]} + ${vars.space[2]})`,
+    marginTop: vars.space[5],
     paddingTop: 0,
     borderTop: 'none',
-    gap: vars.space[3],
   },
   /** 공연 상세 시트(`1948:39697`) — 목록 묶음 아래 12 + 간격 8 = 20, 버튼 줄 [문의 56][티켓 구매하기]는 화면 하단 바와 같은 모양 */
   rounded: {

@@ -3,8 +3,9 @@ import { style, styleVariants } from '@vanilla-extract/css';
 import { vars } from '../../theme/tokens.css';
 
 /**
- * Figma Button `Color=Primary, type=round`(`274:1244`) — 56 원형, 배경 `text/primary`(검정), 아이콘 24.
- * 2026-10-25: Hover #232220(`650:1260`)·Pressed #0A0A09(`650:1262`)·Disabled `interaction/disabled-bg`(`650:1264`).
+ * Figma Button `Color=Primary, size=round`(`274:1244`) — 56 원형, 아이콘 24.
+ * 2026-12-06 판(`2429839032906034019`): 채움이 검정 `text/primary` → **보라 `brand/Primary`**(#633ee7 `33:103`) · Hover #4b36c4(`33:104`) ·
+ * Pressed #301891(`36:145`). Button Primary 상태 색과 같은 값이라 같은 토큰을 쓴다. Disabled `interaction/disabled-bg`(`650:1264`).
  * 흰 판 `Color=Secondary`(`651:321`)는 쓰는 화면이 생기면 변형으로 더한다(V).
  */
 export const fab = style({
@@ -17,13 +18,13 @@ export const fab = style({
   padding: 0,
   border: 'none',
   borderRadius: vars.radius.full,
-  background: vars.color.text.primary,
-  color: vars.color.text.inverse,
+  background: vars.color.brand.primary,
+  color: vars.color.text.onBrand,
   cursor: 'pointer',
   transition: 'background-color 120ms ease',
   selectors: {
-    '&:hover:not(:disabled)': { background: vars.color.surface.inverseHover },
-    '&:active:not(:disabled)': { background: vars.color.surface.inversePressed },
+    '&:hover:not(:disabled)': { background: vars.color.brand.primaryHover },
+    '&:active:not(:disabled)': { background: vars.color.brand.primaryPressed },
     '&:focus-visible': {
       outline: `2px solid ${vars.color.brand.primary}`,
       outlineOffset: 2,
@@ -37,19 +38,19 @@ export const fab = style({
 });
 
 /**
- * 색 변형. `dark`는 위 기본(검정).
- * FIGMA-CUSTOM: `brand` — 티켓 목록 FAB(gui `793:2469`)가 DS round Primary 채움을 `brand/Primary`(#633ee7, 변수)로
- * 덮어쓴 것을 Figma대로(R1b, 사용자 결정 2026-11-07 "화면대로"). DS 세트에는 아직 없다 — 2단계 후보(figma-deviations §5).
- * Hover · Pressed는 Figma에 없어 DS Button Primary 상태 색을 쓴다.
+ * 색 변형. `brand`는 위 기본(DS round Primary — 보라).
+ * FIGMA-CUSTOM: `dark` — 호스트 홈 · 호스트 공연 리스트 · 멤버 [+](gui `1452:40792` · `1423:2693` · `1418:39654` · `1418:39658`)가
+ * DS round Primary 채움을 검정(#0a0a09 변수)으로 덮어쓴 것을 Figma대로(R1, 2026-12-06 DS가 보라로 바뀐 뒤에도 검정 그대로).
+ * 값은 DS 12-06 전 round Primary(`text/primary` #141413 · Hover `surface/inverse-hover` · Pressed `surface/inverse-pressed`).
  */
 export const tone = styleVariants({
-  dark: {},
-  brand: {
-    background: vars.color.brand.primary,
-    color: vars.color.text.onBrand,
+  brand: {},
+  dark: {
+    background: vars.color.text.primary,
+    color: vars.color.text.inverse,
     selectors: {
-      '&:hover:not(:disabled)': { background: vars.color.brand.primaryHover },
-      '&:active:not(:disabled)': { background: vars.color.brand.primaryPressed },
+      '&:hover:not(:disabled)': { background: vars.color.surface.inverseHover },
+      '&:active:not(:disabled)': { background: vars.color.surface.inversePressed },
     },
   },
 });

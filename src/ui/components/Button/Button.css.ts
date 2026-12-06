@@ -17,7 +17,9 @@ const KAKAO_LABEL = typographySpecs.labelMdEmphasized;
  * medium 글자만은 모든 색이 45h(옛 판은 primary 2만 45, 아이콘 있는 판은 46 그대로).
  * medium 아이콘 + 글자 간격은 5(`36:68` — 글자만 `36:47`의 6은 자식이 하나라 화면에 안 보인다).
  * 아이콘 자리는 Figma에서 인스턴스 스왑(`ic_blank`)으로 바뀌었다 — 코드는 원래 `icon` prop이라 바뀌는 것 없음.
- * Secondary 글자색은 크기마다 달랐는데 `text.secondaryLabel` 하나로 통일했다(design-system §5 정리 요청).
+ * Secondary 글자색은 크기마다 다르다 — small `text/primary`(#141413), medium · Large `text/secondary-label`(#5F5E5A).
+ * 옛 코드는 `text.secondaryLabel` 하나로 통일했는데 Ready 화면(티켓 옵션 추가 · 예매자 엑셀 · 입장 처리 · QR 입장 취소)이 모두
+ * small #141413이라 DS대로 되돌렸다(아래 compound, Ready 전수조사 B 2026-12-06).
  */
 export const button = recipe({
   base: {
@@ -167,6 +169,8 @@ export const button = recipe({
     },
   },
   compoundVariants: [
+    // Secondary small 글자 `text/primary`(DS `36:24` small 전 변형 — Ready `767:50048` · `980:24267` · `1372:18814` 등)
+    { variants: { variant: 'secondary', size: 'sm' }, style: { color: vars.color.text.primary } },
     { variants: { size: 'sm', iconOnly: true }, style: { width: 32 } },
     { variants: { size: 'md', iconOnly: true }, style: { width: 46, height: 46 } },
     { variants: { size: 'lg', iconOnly: true }, style: { width: 56 } },
