@@ -55,6 +55,25 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 
 | # | 워크트리 | Phase | V 선행 | 상태 | 그룹 |
 |---|---|---|---|---|---|
+| RA-A | `ready-audit-a` | Ready for dev 전수조사 A(관객 · 호스트 홈 · 기본/상세 정보 · 대시보드 Ready 210장) — 판정 표 · 작업 목록 18줄 · Q271~Q280 · B77 · B78([보고서](./ready-audit-2026-12-06-a.md)). 코드 안 고침 | — | 끝(#417) | J Ready 전수조사 2026-12-06 |
+| RA-A1 | `ready-fix-checkout-agree` | 체크아웃 판매정보 동의 방식 · 취소기한 · 개별 옵션 펼침(#415 — legal-copy · `AGREEMENT_VERSION`) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #1 | B76 답 · Q273 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A2 | `ready-fix-audience-pc-shell` | 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 간격(+ 공개 호스트 홈 · 초대 수락 PC) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | Q272(🔍) | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A3 | `ready-fix-home-pc` | 공연홈 PC 히어로 판 · 두둥 소개 제목 24 · 카드 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | Q271 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A4 | `ready-fix-ds-1206` | DS 11-29 → 12-06 반영(Fab round Primary 보라 · list state · My List · Bottom sheet 11-28 대기분) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A5 | `ready-fix-confirm-dialog` | 공용 확인 창 모바일 342 · PC 342 + ✕(앱 전체) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 | Q275 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A6 | `ready-fix-host-members-header` | 호스트 멤버 모바일 셸 헤더 빼기 · PC 행 호버 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #6 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A7 | `ready-fix-leave-guard-menu` | 공연 스코프 모바일 제목 ▾ 메뉴 이동 때 이탈 확인 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #7 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A8 | `ready-fix-audience-pc-space` | 관객 PC 간격(space 7~10 Desktop 값) · 주문 완료 가운데 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #8 | RA-A2 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A9 | `ready-fix-host-settings` | 호스트 설정 모바일 · PC 간격 · 소개 칸 · 버튼 · 업로드 중 · 자르기 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #9 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A10 | `ready-fix-dashboard-pc` | 대시보드 PC 사이드바 이름 16 · 1133 포스터 · 등록 전 체크리스트 폭 · 판매 0 카드 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #0 | RA-A7 · RA-A5 · Q279 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A11 | `ready-fix-cancel-sheet` | 공연 취소 확인 글자 수 · 라벨 · 모바일 시트 손잡이 ✕ — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #1 | RA-A4 · Q280 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A12 | `ready-fix-audience-polish` | 관객 작은 차이 묶음(상세 칩 · 선 · 태그 패널 폭 · 드로어 · 관심호스트 · 체크아웃 확인 창 판) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | RA-A4 · RA-A5 · Q274 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A13 | `ready-fix-host-invitation` | 초대 수락 아바타 · PC 버튼 · 셸 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | RA-A2 · Q272 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A14 | `ready-fix-toast-width` | Toast 모바일 342 · PC 위치 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | Q279 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A15 | `ready-fix-dashboard-mobile` | 대시보드 모바일 입장 숫자 · ▾ 메뉴 자리 · 로딩 › — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 | RA-A7 · Q278 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A16 | `ready-fix-info-pc` | 기본 정보 PC 포스터 왼쪽 · 설명 · 문의처 ✕ — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #6 | — | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A17 | `ready-fix-detail-polish` | 상세 정보 모바일 시트 · 창 포커스 · 간격 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #7 | RA-A4 · RA-A5 | 대기 | J Ready 전수조사 2026-12-06 |
+| RA-A18 | `ready-fix-host-home-small` | 공개 호스트 홈 소개 3줄 말줄임 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #8 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | DS-394 | `design-394-396` | Design Sync #394 · #395 · #396 — 공연 리스트(GUI 구현됨) 태그 선택 새 프레임: 태그 패널 열림 `2170:3574`(Ready) · 선택 칩 `2168:5298` · 태그 선택된 상태 `2168:5503`(목록 위 태그 줄 · 가로 스크롤 · [초기화] · 칩 ✕). `Design: 신규 화면`·`Ready for dev` → 계획만(사용자 지시 2026-11-01). `Closes #394 #395 #396` | — | 끝(#413) — #395 · #396 Ready 아님, 사용자 결정 2026-11-29로 구현 | 관객 |
 | DS-408 | `design-408-410` | Design Sync #408 · #409 · #410 — 대시보드(GUI 구현됨) PC 23장 글자 한 단계 작게(머리 호스트 · 일자 등 14, 통계 숫자 18 · 아이콘 28 · 패딩 16, 판매 · 입장 제목 16 · 숫자 18 · QR 링크 14 — 모바일 그대로, 통계 아이콘만 32) + DS `사이드바 메뉴` 16 / DS Button primary 2 바탕 Violet 50 · 100 · 200(`tonal`, 대비 5.47 — Q270 닫음) / 기본 정보 [+ 문의처 추가] 색. `Closes #408 #409 #410` | — | 끝(#411) | Design Sync 2026-11-29 |
 | DS-398 | `design-398-405` | Design Sync #398~#405 — 기본 정보(GUI 구현됨) [미리보기] Secondary(`EditorBottomBar` `previewVariant`, 상세 정보는 그대로) · [+ 문의처 추가] primary 2 small(대비 4.03 — Q270) / 대시보드 등록 전 체크리스트 DS `Box` 새 `type=no fill`(`Checkbox` `shape="none"` · `CheckboxMark`, PC도) · 등록 후 판매 카드 패딩 24/16 · 입장 현황 24/8 · 공연 취소 제목 ↔ 설명 4 / DS 타이포 `title24` · `titleNumber24`(쓰는 Ready 없음 — 토큰만). `Closes #398 #399 #400 #401 #402 #403 #404 #405` | — | 끝(#406) | Design Sync 2026-11-29 |
