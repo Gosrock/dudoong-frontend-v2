@@ -59,7 +59,7 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 | RA-A1 | `ready-fix-checkout-agree` | 체크아웃 판매정보 동의 방식 · 취소기한 · 개별 옵션 펼침(#415 — legal-copy · `AGREEMENT_VERSION`) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #1 | B76 답 · Q273 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A2 | `ready-fix-audience-pc-shell` | 관객 PC 상단 바 🔔 · 메뉴 색 · 아바타 메뉴 간격(+ 공개 호스트 홈 · 초대 수락 PC) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | Q272(🔍) | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A3 | `ready-fix-home-pc` | 공연홈 PC 히어로 판 · 두둥 소개 제목 24 · 카드 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | Q271 | 대기 | J Ready 전수조사 2026-12-06 |
-| RA-A4 | `ready-fix-ds-1206` | DS 11-29 → 12-06 반영(Fab round Primary 보라 · list state · My List · Bottom sheet 11-28 대기분) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | — | 끝(#PR) | J Ready 전수조사 2026-12-06 |
+| RA-A4 | `ready-fix-ds-1206` | DS 11-29 → 12-06 반영(Fab round Primary 보라 · list state · My List · Bottom sheet 11-28 대기분) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | — | 끝(#423) | J Ready 전수조사 2026-12-06 |
 | RA-A5 | `ready-fix-confirm-dialog` | 공용 확인 창 모바일 342 · PC 342 + ✕(앱 전체) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 | Q275 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A6 | `ready-fix-host-members-header` | 호스트 멤버 모바일 셸 헤더 빼기 · PC 행 호버 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #6 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A7 | `ready-fix-leave-guard-menu` | 공연 스코프 모바일 제목 ▾ 메뉴 이동 때 이탈 확인 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #7 | — | 대기 | J Ready 전수조사 2026-12-06 |
@@ -69,13 +69,13 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 | RA-A11 | `ready-fix-cancel-sheet` | 공연 취소 확인 글자 수 · 라벨 · 모바일 시트 손잡이 ✕ — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #1 | RA-A4 · Q280 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A12 | `ready-fix-audience-polish` | 관객 작은 차이 묶음(상세 칩 · 선 · 태그 패널 폭 · 드로어 · 관심호스트 · 체크아웃 확인 창 판) — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #2 | RA-A4 · RA-A5 · Q274 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A13 | `ready-fix-host-invitation` | 초대 수락 아바타 · PC 버튼 · 셸 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #3 | RA-A2 · Q272 | 대기 | J Ready 전수조사 2026-12-06 |
-| RA-A14 | `ready-fix-toast-width` | Toast 모바일 342 · PC 위치 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | Q279 | 끝(#PR) | J Ready 전수조사 2026-12-06 |
+| RA-A14 | `ready-fix-toast-width` | Toast 모바일 342 · PC 위치 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #4 | Q279 | 끝(#423) | J Ready 전수조사 2026-12-06 |
 | RA-A15 | `ready-fix-dashboard-mobile` | 대시보드 모바일 입장 숫자 · ▾ 메뉴 자리 · 로딩 › — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #5 | RA-A7 · Q278 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A16 | `ready-fix-info-pc` | 기본 정보 PC 포스터 왼쪽 · 설명 · 문의처 ✕ — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #6 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A17 | `ready-fix-detail-polish` | 상세 정보 모바일 시트 · 창 포커스 · 간격 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #7 | RA-A4 · RA-A5 | 대기 | J Ready 전수조사 2026-12-06 |
 | RA-A18 | `ready-fix-host-home-small` | 공개 호스트 홈 소개 3줄 말줄임 — [보고서](./ready-audit-2026-12-06-a.md) 작업 목록 #8 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | J-B | `ready-audit-b` | Ready for dev 전수조사 B — 티켓관리 · 예매자관리 · QR체크인 211 프레임 대조 · 작업 목록 · Q281~Q290([보고서](./ready-audit-2026-12-06-b.md)). docs만 | — | 끝(#420) | J Ready 전수조사 2026-12-06 |
-| J-B1 | `ready-fix-ui-secondary-small` | 공용 Button Secondary small 글자색 `text.secondaryLabel` → `text.primary`(DS small, 🤖) — 티켓 옵션 추가 · 예매자 엑셀/다시 시도/입장 처리/복사 · QR 입장 취소. S · `src/ui` Button(다른 Button 작업과 병렬 금지) | RA-A4(같은 `Button.css.ts` — round Primary 색) 뒤 | 끝(#PR) | J Ready 전수조사 2026-12-06 |
+| J-B1 | `ready-fix-ui-secondary-small` | 공용 Button Secondary small 글자색 `text.secondaryLabel` → `text.primary`(DS small, 🤖) — 티켓 옵션 추가 · 예매자 엑셀/다시 시도/입장 처리/복사 · QR 입장 취소. S · `src/ui` Button(다른 Button 작업과 병렬 금지) | RA-A4(같은 `Button.css.ts` — round Primary 색) 뒤 | 끝(#423) | J Ready 전수조사 2026-12-06 |
 | J-B2 | `ready-fix-qr` | QR 체크인 — 스캔 가이드 위치 · 결과 카드 제목↔설명 4 · 전체화면 결과 배치 · 번호 오류 문구 14 · 카메라 스피너 48 · 관객 탭 배치 (Q287~Q290 답 뒤 조건부 줄). M · `src/ui` Spinner 48 | — | 대기 | J Ready 전수조사 2026-12-06 |
 | J-B3 | `ready-fix-guests` | 예매자 관리 — 사유 글자 수 · 라디오 들여쓰기 · 모달 아래 여백 · 칩 줄 정렬 · 실패 때 칩 숫자 · 모바일 빈 칸 · 표 칸 폭 (Q284~Q286 답 뒤 조건부 줄). M | — | 대기 | J Ready 전수조사 2026-12-06 |
 | J-B4 | `ready-fix-ticket-list` | 티켓 관리 목록 — PC 카드 두 열 따로 쌓기 · 재고 칩 "매" 빼기 (Q281 답 뒤 카드 순서). S | — | 대기 | J Ready 전수조사 2026-12-06 |
