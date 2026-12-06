@@ -84,6 +84,7 @@ describe('크리티컬 패스: 상세 → 선택 → 체크아웃 → 주문 →
         { optionId: 701, answer: 'NO' },
         { optionId: 702, answer: '보컬' },
       ]);
+      co.result.current.form.setValue('paymentChannel', 'BANK_TRANSFER');
       co.result.current.form.setValue('agreeRefundPolicy', true);
       co.result.current.form.setValue('hostProvisionAgreed', true);
       co.result.current.form.setValue('dudoongTicketNoticeConfirmed', true);
@@ -147,6 +148,7 @@ describe('크리티컬 패스: 상세 → 선택 → 체크아웃 → 주문 →
       { wrapper: audience.wrapper },
     );
     act(() => {
+      co.result.current.form.setValue('paymentChannel', 'BANK_TRANSFER');
       co.result.current.form.setValue('agreeRefundPolicy', true);
       co.result.current.form.setValue('hostProvisionAgreed', true);
       co.result.current.form.setValue('dudoongTicketNoticeConfirmed', true);

@@ -99,6 +99,8 @@ function fill(
   act(() => {
     const { form } = result.current;
     if (patch.same) form.setValue('options.same', patch.same);
+    // 두둥은 결제 방식을 처음에 고르지 않는다(2026-12-06) — 고른 사용자로
+    if (form.getValues('paymentChannel') === null) form.setValue('paymentChannel', 'BANK_TRANSFER');
     form.setValue('agreeRefundPolicy', patch.agree ?? true);
     // 동의 칸이 붙어(2026-11-01) 기본은 필수 동의를 모두 체크한 사용자 — 빼 보는 테스트만 false로
     form.setValue('hostProvisionAgreed', patch.hostProvision ?? true);
@@ -320,6 +322,8 @@ describe('계약 — 클라이언트 총액 == 주문 응답 totalAmount(mock은
         form.setValue('options.mode', 'individual');
         form.setValue('options.tickets', sets);
       }
+      if (form.getValues('paymentChannel') === null)
+        form.setValue('paymentChannel', 'BANK_TRANSFER');
       form.setValue('agreeRefundPolicy', true);
       form.setValue('hostProvisionAgreed', true);
       form.setValue('dudoongTicketNoticeConfirmed', true);

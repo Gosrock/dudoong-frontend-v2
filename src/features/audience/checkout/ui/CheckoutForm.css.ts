@@ -63,7 +63,7 @@ export const errorBanner = style({
 });
 
 /**
- * 하단 동의 + CTA(GUI `1952:48455` — 위아래 16 · 좌우 24 · 사이 12). 화면 아래에 못박는다(fixed) — 디자이너 답 "고정형으로 적용"
+ * 하단 CTA(GUI `1952:48455` — 위아래 16 · 좌우 24). 동의 줄은 #415(2026-12-06)로 판매정보 안으로 옮겼다. 화면 아래에 못박는다(fixed) — 디자이너 답 "고정형으로 적용"
  * (2026-11-22, Figma 코멘트 `564:4156` · design-requests Q62). 모바일만 — PC는 오른쪽 열 패널에 CTA가 있다(#363).
  */
 export const bottomBar = style({
@@ -73,17 +73,13 @@ export const bottomBar = style({
   zIndex: 1,
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[3],
   padding: `${vars.space[4]} ${vars.space[5]}`,
   paddingBottom: `calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
   background: vars.color.background.normal,
 });
 
-/**
- * 고정 바에 가리지 않게 폼 끝에 바 높이만큼 비운다 — 동의 줄 20 + 사이 12 + 버튼 56 + 위아래 16 · 16(+ 홈 인디케이터).
- * 동의 오류 줄이 붙으면 그만큼 더 길어지지만 그때는 오류 칸으로 스크롤한다
- */
+/** 고정 바에 가리지 않게 폼 끝에 바 높이만큼 비운다 — 버튼 56 + 위아래 16 · 16(+ 홈 인디케이터) */
 export const bottomBarSpace = style({
   flexShrink: 0,
-  height: `calc(${vars.space[4]} * 2 + ${vars.space[3]} + 76px + env(safe-area-inset-bottom))`,
+  height: `calc(${vars.space[4]} * 2 + 56px + env(safe-area-inset-bottom))`,
 });

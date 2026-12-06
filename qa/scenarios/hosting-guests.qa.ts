@@ -900,6 +900,7 @@ scenario(
       await page.goto(
         checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }),
       );
+      await page.getByRole('radio', { name: '계좌이체' }).click();
       await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
       await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
       await page.getByRole('button', { name: '결제하기' }).click();

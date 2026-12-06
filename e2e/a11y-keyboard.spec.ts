@@ -108,7 +108,12 @@ test('상세 → 티켓 선택 → 체크아웃 → 주문 완료를 키보드�
   const memo = page.getByRole('textbox', { name: '응원하는 멤버' });
   await tabTo(page, memo);
   await page.keyboard.type('보컬');
-  // 하단 바 위 호스트 제공 동의(#840) → 바 안 환불 규정 동의 순서(DOM 순서)
+  // 결제방식(처음엔 아무것도 안 고름 — 2026-12-06): 묶음에 Tab으로 들어가 Space로 첫 칸을 고른다
+  const channel = page.getByRole('radiogroup', { name: '결제방식' }).getByRole('radio').first();
+  await tabTo(page, channel);
+  await page.keyboard.press('Space');
+  await expect(channel).toBeChecked();
+  // 판매정보 안 호스트 제공 동의(#840) → 환불/취소 규정 동의 순서(DOM 순서 — #415로 둘 다 판매정보 줄)
   const host = page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' });
   await tabTo(page, host);
   await page.keyboard.press('Space');

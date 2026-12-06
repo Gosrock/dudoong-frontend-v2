@@ -75,6 +75,7 @@ export function AmountInfo({ c, divider = true }: { c: CheckoutState; divider?: 
 
 export function PaymentChannelField({ c }: { c: CheckoutState }) {
   const titleId = useId();
+  const errorId = useId();
   // 토스 송금은 링크를 만들 수 있고 은행 코드가 있을 때만(plan P7 L — `bankCode`가 null이면 토스 버튼을 숨긴다, B3).
   // 토스 앱 열기 버튼은 주문을 만든 뒤 완료 화면에 있다(B23)
   const tossAvailable =
@@ -86,18 +87,36 @@ export function PaymentChannelField({ c }: { c: CheckoutState }) {
     <section aria-labelledby={titleId}>
       <InfoRow hierarchy="first" label={<span id={titleId}>결제방식</span>} />
       <Flex direction="column" className={s.channelRow}>
+        {/* 처음에는 아무것도 고르지 않는다(GUI `564:4156` — 2026-12-06). 고르지 않고 내면 아래 오류 */}
         <Controller
           control={c.form.control}
           name="paymentChannel"
-          render={({ field }) => (
-            <SelectButton
-              ref={field.ref}
-              aria-labelledby={titleId}
-              value={field.value}
-              onValueChange={(v) => field.onChange(v as PaymentChannel)}
-              onBlur={field.onBlur}
-              options={channels.map((ch) => ({ value: ch, label: CHANNEL_LABEL[ch] }))}
-            />
+          render={({ field, fieldState }) => (
+            <Flex direction="column" gap={2}>
+              <SelectButton
+                // 고르지 않고 내면 RHF가 이 칸으로 포커스한다 — 묶음(div)은 포커스를 못 받아 첫 버튼으로 보낸다(스크롤도 따라온다)
+                ref={(el) =>
+                  field.ref(
+                    el && {
+                      focus: () => el.querySelector<HTMLButtonElement>('[role="radio"]')?.focus(),
+                    },
+                  )
+                }
+                aria-labelledby={titleId}
+                aria-describedby={fieldState.error ? errorId : undefined}
+                value={field.value ?? ''}
+                onValueChange={(v) => field.onChange(v as PaymentChannel)}
+                onBlur={field.onBlur}
+                options={channels.map((ch) => ({ value: ch, label: CHANNEL_LABEL[ch] }))}
+              />
+              {fieldState.error && (
+                <Txt typography="labelSm" color={colors.textDangerLabel}>
+                  <span role="alert" id={errorId}>
+                    {fieldState.error.message}
+                  </span>
+                </Txt>
+              )}
+            </Flex>
           )}
         />
       </Flex>
