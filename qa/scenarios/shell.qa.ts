@@ -677,6 +677,10 @@ scenario(
         await expect(bar().getByRole('link', { name: /^알림/ })).toBeVisible();
         expect(await navColor('공연 둘러보기')).toBe(BLACK);
         expect(await navColor('공연 준비하기')).toBe(GRAY);
+        // 검정은 색만 — 지금 페이지가 아니므로 "현재 페이지"로 읽히지 않는다(tap-review #430)
+        await expect(
+          desktopTopBar(page).getByRole('link', { name: '공연 둘러보기' }),
+        ).not.toHaveAttribute('aria-current');
       });
     }
     await step('1024폭 공연홈 — 같은 구성', async () => {

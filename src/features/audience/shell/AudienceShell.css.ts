@@ -73,11 +73,17 @@ globalStyle(
 );
 
 /**
+ * PC 상단 바 "공연 둘러보기" — 관객 화면의 지금 섹션이라 검정(Ready `1970:1939` · `1989:28064`). `aria-current`는 주지 않고 색만(`AudienceShell` NAV 설명).
+ * PC 바(`desktopOnly`) 안 메뉴로만 좁힌다
+ */
+globalStyle(`${desktopOnly} nav a[href="/events"]`, { color: vars.color.text.primaryLabel });
+
+/**
  * 페이지가 두는 "상단 바 메뉴 둘 다 검정" 표시 — 공연홈 PC(Ready `1960:2475` · `1974:63985`)는 "공연 둘러보기" · "공연 준비하기"가 모두 검정이다.
- * 다른 관객 화면은 "공연 둘러보기"만 검정(`TopBar` `active`). 위 표시들과 같은 방식(`useActivityMarker` ref 포함)
+ * 위 표시들과 같은 방식(`useActivityMarker` ref 포함). PC 바(`desktopOnly`) 안 메뉴로만 좁힌다
  */
 export const PLAIN_NAV_ATTR = 'data-shell-plain-nav';
 
-globalStyle(`${root}:has(${activeMarker(PLAIN_NAV_ATTR)}) header nav a`, {
+globalStyle(`${root}:has(${activeMarker(PLAIN_NAV_ATTR)}) ${desktopOnly} nav a`, {
   color: vars.color.text.primaryLabel,
 });

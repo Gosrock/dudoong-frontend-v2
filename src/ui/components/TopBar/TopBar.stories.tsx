@@ -74,7 +74,7 @@ export const AudienceAnonymous: Story = {
   },
 };
 
-/** 관객 로그인 후(공연홈 밖) — GUI Ready `1970:1939` · `1989:28064`: "공연 둘러보기"만 검정, 검색(Q272 🤖) + 🔔(빨간 점) + 아바타 ▾ */
+/** 관객 로그인 후(공연홈 밖) — GUI Ready `1970:1939` · `1989:28064`: "공연 둘러보기"만 검정, 검색(Q272 🤖) + 🔔(빨간 점) + 아바타 ▾. 앱은 `aria-current` 없이 셸 CSS로 검정을 칠한다(`/events`가 아닌 화면에서 "현재 페이지"로 읽히지 않게) */
 export const AudienceSession: Story = {
   args: {
     nav: [
