@@ -2,6 +2,7 @@ import { setMockSession } from '../../e2e/support/auth';
 import { eventDetailHandlers } from '../../src/api/__mocks__/event-detail.handlers';
 import { saveStoredEvent, storedEvent } from '../../src/api/__mocks__/event-store';
 import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
+import { eventWeek } from '../../src/features/audience/event/model/week-calendar';
 import { envelope, expect, scenario } from '../scenario';
 
 /**
@@ -56,7 +57,11 @@ scenario(
         'PC는 오른쪽 예매 패널(411)에 주간 달력(공연일 강조) · [문의] · (고르기 전 잠긴) [티켓 구매하기]가 있고 하단 바는 없다',
         async () => {
           const aside = page.getByRole('complementary', { name: '예매' });
-          await expect(aside.getByText('2026년 11월')).toBeVisible();
+          // 달력 머리 = mock 공연 101 시작 일시의 연 · 월(mock 날짜는 실제 시각 기준이라 달마다 바뀐다 — 고정 문자열 대신 계산)
+          const week = eventWeek(storedEvent(101)!.startAt)!;
+          await expect(
+            aside.getByText(`${week.year}년 ${week.month}월`, { exact: true }),
+          ).toBeVisible();
           // 12열 중 4열 — 1440에서 본문 1280 → 411(GUI `1989:28118`), 공유 버튼은 PC GUI에 없다
           expect(Math.round((await aside.boundingBox())!.width)).toBe(411);
           await expect(aside.getByRole('button', { name: '문의하기' })).toBeVisible();

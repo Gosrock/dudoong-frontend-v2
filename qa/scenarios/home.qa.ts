@@ -266,3 +266,46 @@ scenario(
     });
   },
 );
+
+scenario(
+  'HOME-8',
+  'PC 히어로는 폭 가득 판, "두둥 소개"는 제목 24 + 16:9 카드',
+  {
+    kind: '반응형',
+    summary:
+      'Ready `1974:63985` · `1960:2475`(1440 — 판 1440×752 · 카드 1280×720) · `1989:33304`(1024 — 판 1024×566 · 카드 864 폭). 판 안은 지금 히어로 그림(🤖 Q271 기본안), "두둥 소개" 제목은 PC 24(`Heading/lg - emphasized`).',
+    basis: [
+      'GUI 1974:63985 · 1960:2475 · 1989:33304',
+      'ready-audit-2026-12-06-a 작업 #3',
+      'design-requests Q271',
+    ],
+    viewports: ['desktop'],
+  },
+  async ({ page, step }) => {
+    for (const [width, heroHeight, cardWidth] of [
+      [1440, 752, 1280],
+      [1024, 566, 864],
+    ] as const) {
+      await step(
+        `${width} 폭 — 히어로 ${width}×${heroHeight}, 두둥 소개 카드 ${cardWidth} 폭 16:9`,
+        async () => {
+          await page.setViewportSize({ width, height: 1024 });
+          await page.goto('/');
+          const hero = page.locator('main > div').first();
+          await expect(hero).toBeVisible();
+          const heroBox = (await hero.boundingBox())!;
+          expect(Math.round(heroBox.width)).toBe(width);
+          expect(Math.round(heroBox.height)).toBe(heroHeight);
+          const intro = page.getByRole('region', { name: '두둥 소개' });
+          await intro.scrollIntoViewIfNeeded();
+          const title = intro.getByRole('heading', { name: '두둥 소개' });
+          expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe('24px');
+          const card = (await intro.locator('[aria-hidden]').last().boundingBox())!;
+          expect(Math.round(card.width)).toBe(cardWidth);
+          expect(Math.round(card.height)).toBe(Math.round((cardWidth * 9) / 16));
+        },
+        { fullPage: false },
+      );
+    }
+  },
+);

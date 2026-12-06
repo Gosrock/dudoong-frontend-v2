@@ -917,3 +917,37 @@ scenario(
     });
   },
 );
+
+scenario(
+  'CHK-DONE-LAYOUT',
+  '주문 완료 묶음은 머리 아래 세로 가운데, PC 그림 200 · 버튼 180 두 개 사이 24',
+  {
+    kind: '반응형',
+    summary:
+      'Ready `939:27829`(390) · `1989:32727`(1440) — 그림 · 문구 · 버튼 묶음이 화면 세로 가운데. PC는 그림 200(`img_예매완료`), 버튼 180 × 2 · 사이 24, 모바일은 사이 12(작업 #8).',
+    basis: ['GUI 939:27829 · 1989:32727', 'ready-audit-2026-12-06-a 작업 #8'],
+  },
+  async ({ page, step, testInfo }) => {
+    const desktop = testInfo.project.name === 'desktop';
+    if (desktop) await page.setViewportSize({ width: 1440, height: 1024 });
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/orders/mock-order-tickets-a?created=1');
+    await step('묶음이 본문 세로 가운데에 있다', async () => {
+      const main = page.getByRole('main');
+      const list = page.getByRole('link', { name: '주문내역' });
+      await expect(list).toBeVisible();
+      const m = (await main.boundingBox())!;
+      const img = (await main.locator('img').first().boundingBox())!;
+      const btn = (await list.boundingBox())!;
+      const groupCenter = (img.y + btn.y + btn.height) / 2;
+      expect(Math.abs(groupCenter - (m.y + m.height / 2))).toBeLessThanOrEqual(2);
+      if (desktop) expect(Math.round(img.width)).toBe(200);
+    });
+    await step('두 버튼 사이 간격', async () => {
+      const a = (await page.getByRole('link', { name: '주문내역' }).boundingBox())!;
+      const b = (await page.getByRole('link', { name: '티켓 페이지로' }).boundingBox())!;
+      expect(Math.round(b.x - (a.x + a.width))).toBe(desktop ? 24 : 12);
+      if (desktop) expect(Math.round(a.width)).toBe(180);
+    });
+  },
+);
