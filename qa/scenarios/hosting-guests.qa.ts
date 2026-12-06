@@ -590,8 +590,12 @@ scenario(
   {
     kind: '에러',
     summary:
-      '검색 결과가 없으면 표 안에 "검색 결과가 없어요"(GUI 1029:4849), 목록 실패는 표 안 "주문을 불러오지 못했어요." + [다시 시도](1029:5135) — 엑셀 비활성. 없는 ?order=는 닫고 안내(공용 404 아님).',
-    basis: ['patterns §24 P13a(Order_404_1)', 'plan P13a L', 'GUI 1029:4849 · 1029:5135'],
+      '검색 결과가 없으면 표 안에 "검색 결과가 없어요"(GUI 1029:4849), 목록 실패는 표 안 "주문을 불러오지 못했어요." + [다시 시도](1029:5135) — 엑셀 비활성. 실패해도 칩 숫자는 직전 값 그대로, 모바일은 빈 칸 240 · 머리 체크박스 숨김(987:790, Ready 전수조사 2026-12-06 ⑤⑥). 없는 ?order=는 닫고 안내(공용 404 아님).',
+    basis: [
+      'patterns §24 P13a(Order_404_1)',
+      'plan P13a L',
+      'GUI 1029:4849 · 1029:5135 · 987:790 · 987:596',
+    ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -607,14 +611,23 @@ scenario(
       await expect(page.getByText('주문을 찾을 수 없어요. 목록을 다시 불러왔어요')).toBeVisible();
       await expect(page).toHaveURL(GUESTS);
     });
-    await step('주문 목록 조회가 실패하면 [다시 시도]가 보인다', async () => {
-      await page.route(/\/api\/v2\/events\/101\/orders(\?|$)/, (r) =>
-        r.fulfill({ status: 500, json: envelope.error(500, 'GLOBAL_500_1') }),
-      );
-      await page.goto(`${GUESTS}?tab=orders`);
-      await expect(page.getByText('주문을 불러오지 못했어요.')).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
-    });
+    await step(
+      '주문 목록 조회가 실패하면 [다시 시도]가 보이고 칩 숫자는 그대로다(모바일은 머리 체크박스 숨김)',
+      async () => {
+        await page.goto(`${GUESTS}?tab=orders`);
+        await expect(page.getByTestId('status-ALL')).toHaveText('전체 10');
+        await page.route(/\/api\/v2\/events\/101\/orders(\?|$)/, (r) =>
+          r.fulfill({ status: 500, json: envelope.error(500, 'GLOBAL_500_1') }),
+        );
+        await page.getByTestId('status-PENDING_APPROVE').click();
+        await expect(page.getByText('주문을 불러오지 못했어요.')).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
+        await expect(page.getByTestId('status-ALL')).toHaveText('전체 10');
+        const selectAll = page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' });
+        if (isDesktop(testInfo)) await expect(selectAll).toBeVisible();
+        else await expect(selectAll).toBeHidden();
+      },
+    );
   },
 );
 
