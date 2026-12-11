@@ -81,7 +81,6 @@ export function SaleInfoAgreements({
           render={({ field, fieldState }) => (
             <AgreementRow
               label={HOST_PROVISION_LABEL}
-              toggleLabel="호스트에게 개인정보 제공 동의 내용"
               checkbox={(label, errorId) => (
                 <Checkbox
                   ref={field.ref}
@@ -94,9 +93,12 @@ export function SaleInfoAgreements({
                 />
               )}
               error={fieldState.error?.message}
-              open={open.host}
-              controls={hostBoxId}
-              onOpenChange={(next) => setOpen((o) => ({ ...o, host: next }))}
+              expand={{
+                label: '호스트에게 개인정보 제공 동의 내용',
+                open: open.host,
+                controls: hostBoxId,
+                onOpenChange: (next) => setOpen((o) => ({ ...o, host: next })),
+              }}
             />
           )}
         />
@@ -118,7 +120,6 @@ export function SaleInfoAgreements({
         render={({ field, fieldState }) => (
           <AgreementRow
             label={REFUND_AGREE_LABEL}
-            toggleLabel="DUDOONG 구매 및 환불/취소 규정 내용"
             checkbox={(label, errorId) => (
               <Checkbox
                 ref={field.ref}
@@ -131,9 +132,16 @@ export function SaleInfoAgreements({
               />
             )}
             error={fieldState.error?.message}
-            open={refundItems ? open.refund : undefined}
-            controls={refundBoxId}
-            onOpenChange={(next) => setOpen((o) => ({ ...o, refund: next }))}
+            expand={
+              refundItems
+                ? {
+                    label: 'DUDOONG 구매 및 환불/취소 규정 내용',
+                    open: open.refund,
+                    controls: refundBoxId,
+                    onOpenChange: (next) => setOpen((o) => ({ ...o, refund: next })),
+                  }
+                : undefined
+            }
           />
         )}
       />
@@ -157,22 +165,21 @@ export function SaleInfoAgreements({
  */
 function AgreementRow({
   label,
-  toggleLabel,
   checkbox,
   error,
-  open,
-  controls,
-  onOpenChange,
+  expand,
 }: {
   label: string;
-  /** ⌄ 단추 이름 — 동의 문구와 따로(GUI 줄 이름). 동의 문구는 확정 문구라 길다 */
-  toggleLabel?: string;
   checkbox: (label: ReactNode, errorId: string) => ReactNode;
   error?: string;
-  /** `undefined`면 펼칠 내용이 없다(⌄ 없음) */
-  open?: boolean;
-  controls?: string;
-  onOpenChange?: (open: boolean) => void;
+  /** ⌄ 펼침 — 넷이 한 묶음. 없으면 펼칠 내용이 없다(⌄ 없음 — 전체 동의 줄) */
+  expand?: {
+    /** ⌄ 단추 이름 — 동의 문구와 따로(GUI 줄 이름). 동의 문구는 확정 문구라 길다 */
+    label: string;
+    open: boolean;
+    controls: string;
+    onOpenChange: (open: boolean) => void;
+  };
 }) {
   const errorId = useId();
   return (
@@ -187,16 +194,16 @@ function AgreementRow({
           </span>,
           errorId,
         )}
-        {open !== undefined && (
+        {expand && (
           <button
             type="button"
             className={s.toggle}
-            aria-expanded={open}
+            aria-expanded={expand.open}
             // 닫히면 내용을 그리지 않으므로 열려 있을 때만 잇는다
-            aria-controls={open ? controls : undefined}
-            aria-label={toggleLabel}
-            onClick={() => onOpenChange?.(!open)}
-            data-state={open ? 'open' : 'closed'}
+            aria-controls={expand.open ? expand.controls : undefined}
+            aria-label={expand.label}
+            onClick={() => expand.onOpenChange(!expand.open)}
+            data-state={expand.open ? 'open' : 'closed'}
           >
             <Icon name="chevron-down" />
           </button>
