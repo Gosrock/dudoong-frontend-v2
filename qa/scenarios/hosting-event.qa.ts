@@ -784,6 +784,25 @@ scenario(
       },
     );
     await step(
+      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, 모바일 시트는 ✕(Ready 전수조사 2026-12-06 · 1912:3581 · 1912:4413)',
+      async () => {
+        // 분홍 상자 = 안내 글자의 바깥 칸. 모바일 시트는 올라오는 중일 수 있어 한 번에 잰다
+        const gap = () =>
+          dialog.evaluate((el) => {
+            const title = el.querySelector('h2')!.getBoundingClientRect();
+            const text = [...el.querySelectorAll('span')].find(
+              (n) => n.children.length === 0 && /^남은 주문 \d+건이/.test(n.textContent ?? ''),
+            )!;
+            return Math.round(text.parentElement!.getBoundingClientRect().top - title.bottom);
+          });
+        await expect.poll(gap).toBe(isDesktop(testInfo) ? 4 : 16);
+        // 글자 수 "0/100"은 입력칸 상자 안(같은 부모)
+        const reason = dialog.getByRole('textbox', { name: '취소 사유' });
+        await expect(reason.locator('..')).toContainText('0/100');
+        await expect(dialog.getByRole('button', { name: '닫기' }).first()).toBeVisible();
+      },
+    );
+    await step(
       '사유 · 확인 체크를 하면 [취소하기]가 켜진다(GUI 1913:37541 · 1913:37303)',
       async () => {
         await dialog

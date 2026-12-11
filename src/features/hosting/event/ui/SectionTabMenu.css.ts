@@ -73,3 +73,8 @@ export const fieldCount = style([
   typography.labelSm,
   { flexShrink: 0, color: vars.color.text.secondary },
 ]);
+
+/** 모바일 탭 이름 바꾸기 창(GUI `1336:1015`) — 입력칸 → 글자 수 8, 글자 수는 오른쪽. 제목 → 입력칸 8은 `Popup tightBody` */
+export const renameForm = style({ display: 'flex', flexDirection: 'column', gap: vars.space[2] });
+
+export const renameCount = style({ display: 'flex', justifyContent: 'flex-end' });
