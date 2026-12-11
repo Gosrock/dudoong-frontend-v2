@@ -4568,7 +4568,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest `hosting/host` · `host-invitation` · `host-home` 189/0 · e2e host-invitation · hosting-host · host-home · hosting · a11y 252/0(마스터 양도 1건은 맥이 잠든 동안 타임아웃 — 다시 돌려 2/0) · `pnpm qa host-settings` 45/0 · `host-invitation` 17/0(HI-6 PC 버튼 기대값을 Ready대로) · `host-home` 28/0. ego-browser 390 · 1440.
 
-## Ready 고치기 12 — 기본 정보 PC + 티켓 있음/없음 글자 14(2026-12-11, `ready-fix-info` #PRNUM — Ready 전수조사 A #16, RA-A16 · Design Sync #418 · #419)
+## Ready 고치기 12 — 기본 정보 PC + 티켓 있음/없음 글자 14(2026-12-11, `ready-fix-info` #435 — Ready 전수조사 A #16, RA-A16 · Design Sync #418 · #419)
 
 근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #16 + §6 ↳기본정보 표(`748:34006` · `1277:29907` · `1588:53014` "작음", `748:33351` 버튼 안 배치) + #418 · #419("티켓 있음 / 티켓 없음" 16 → 14). 작업 시작 때 `figma_nodes.py shot` · 노드 JSON으로 다시 읽음 — 보고서와 같고, "티켓 여부" 설명은 모바일 `748:33397`도 이제 "…선택해야 합니다."(11-07 전수조사 때는 모바일 "해요" · PC "합니다"로 갈려 있었음).
 
