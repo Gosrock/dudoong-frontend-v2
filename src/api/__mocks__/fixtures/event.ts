@@ -310,15 +310,16 @@ export const events: MockEvent[] = [
     displayStatus: 'ONGOING',
     dDay: null,
   },
+  // 지금 + 22~31일(vitest TEST_NOW 기준 2026.12.10~19 — 예전 절대값과 같다). 절대 날짜였을 때는 12-10이 지나며 하나씩 지난 공연으로 빠져
+  // 목록(101 + 이 10개 = 11장)이 한 페이지(10)로 줄었다 — QA events EVL-4 · EVL-6(두 번째 페이지)이 깨짐(관제탑 #436 검토)
   ...Array.from({ length: 10 }, (_, i): MockEvent => {
-    const day = 10 + i;
     return {
       ...base,
       eventId: 120 + i,
       name: `소음공작소 연말 공연 ${i + 1}회차`,
       posterImageUrl: poster(120 + i),
-      startAt: `2026.12.${day} 19:30`,
-      endAt: `2026.12.${day} 21:30`,
+      startAt: kstDaysFromNow(22 + i, '19:30'),
+      endAt: kstDaysFromNow(22 + i, '21:30'),
       place: {
         name: '롤링홀',
         address: '서울 마포구 어울마당로 35',

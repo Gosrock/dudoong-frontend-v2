@@ -4606,4 +4606,6 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 확인 창 판은 화면 css로만(공용 `Modal` summary 판은 2단계), 설명 글자(Figma 12 회색 ↔ 앱 14 진한색)는 남김 / 근거: 세션 지시 "공용 src/ui 고치지 않음" / 되돌리려면 `CheckoutForm.css.ts` `depositDialog` globalStyle 삭제. Figma 코멘트 `2251:13526`(2043426697).
 - 확인 창 안 두둥 입금 전 안내 3줄 + 필수 체크로 390×844에서 창 안이 스크롤되는 것("버튼 뒤로 잘림")은 의도(#101 · legal-copy A-6) — 그대로.
 
-**검사**: typecheck · eslint · vitest related 28/0 · ego-browser 390 · 1200(상세 칩 · 탭 선 · PC 버튼 토스트 · 달력 선 · 태그 패널 306 · 관심호스트 · 드로어 · 확인 창) · e2e 9 spec 241/0 · QA `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0 · `shell` 19/0 · `mypage` 39/0 · `events` 24/4(EVL-4 · EVL-6 — 가짜 GP-2가 날짜로 지난 공연을 빼 12-11 기준 10장뿐이라 두 번째 페이지 없음, 이 변경과 무관 — PR 본문 "남긴 것")
+**검사**: typecheck · eslint · vitest related 28/0 · ego-browser 390 · 1200(상세 칩 · 탭 선 · PC 버튼 토스트 · 달력 선 · 태그 패널 306 · 관심호스트 · 드로어 · 확인 창) · e2e 9 spec 241/0 · QA `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0 · `shell` 19/0 · `mypage` 39/0 · `events` 26/0
+
+**관제탑 검토 보완(#436)**: QA `events` EVL-4 · EVL-6이 main에서도 깨지던 것 — 공연 목록 mock 120~129회차가 `2026.12.10~19` 고정이라 날이 지나며 지난 공연으로 빠져 목록이 10장(한 페이지)이 됐다. 101처럼 `kstDaysFromNow(22 + i)`(지금 + 22~31일, vitest TEST_NOW 기준 예전 값과 같음)로 바꿔 언제 돌려도 11장 · 두 페이지. 기대값 · 테스트는 그대로. 검사: vitest 263/0 · e2e `event-list` · `home` · `event-detail` · `checkout` 77/0 · QA `events` 26/0 · `home` 13/0 · `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0.
