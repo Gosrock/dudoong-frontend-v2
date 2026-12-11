@@ -146,11 +146,9 @@ test('호스팅 간편 공연 만들기 → 대시보드를 키보드로만', as
   await page.goto('/hosting/new/events');
   await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
 
-  const host = page.getByRole('radio', { name: /고스락/ });
+  // 호스트 줄은 버튼 — Enter로 고르면 바로 Step2(GUI 41:1996, [다음] 없음)
+  const host = page.getByRole('button', { name: /고스락/ });
   await tabTo(page, host);
-  await page.keyboard.press('Space');
-  await expect(host).toHaveAttribute('aria-checked', 'true');
-  await tabTo(page, page.getByRole('button', { name: '다음' }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
 
@@ -175,7 +173,7 @@ test('호스팅 간편 공연 만들기 → 대시보드를 키보드로만', as
   await tabTo(page, first);
   await page.keyboard.press('ArrowDown');
   await expect(noTicket).toBeFocused();
-  // Radix: 아무것도 안 고른 묶음에서 첫 방향키는 포커스만 옮긴다(다음 방향키부터 고름) — Space로 고른다(implementation-log 남김)
+  // 처음에 "티켓 있음"이 골라져 있다(GUI 55:3164). Space로 확실히 고른다(Radix 방향키 고름 동작에 기대지 않게 — implementation-log 남김)
   await page.keyboard.press('Space');
   await expect(noTicket).toBeChecked();
   await tabTo(page, page.getByRole('button', { name: '완료' }));

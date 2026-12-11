@@ -1,13 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useId } from 'react';
 
 import { EVENT_NAME_MAX } from '@/api/event/schema';
-import { HOST_INTRODUCE_MAX, HOST_NAME_MAX } from '@/api/host/schema';
 import { roleChipOf, UNNAMED_HOST } from '@/features/hosting/shared/model/home-cards';
-import { hostContactMaxLength } from '@/features/hosting/shared/model/host-fields';
-import { ContactRows } from '@/features/hosting/shared/ui/ContactRows';
-import { FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
+import { CreateHostForm } from '@/features/hosting/shared/ui/CreateHostForm';
+import { EditorBottomBar, FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
+import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -17,29 +17,24 @@ import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
-import { TextArea } from '@/ui/components/TextArea/TextArea';
 import { TimePicker } from '@/ui/components/TimePicker/TimePicker';
+import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
-import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
+import { isCreateEventFilled } from './model/create-event-form';
 import { useNewEventWizard } from './model/useNewEventWizard';
 import * as s from './NewEventView.css';
 
 type Wizard = ReturnType<typeof useNewEventWizard>;
 
-const CONTACT_CLASSES = {
-  row: s.contactRow,
-  type: s.contactType,
-  value: s.contactValue,
-  remove: s.removeButton,
-};
-
 /**
- * `/hosting/new/events?step=1|2` 간편 공연 만들기 — **와이어 근거**(GUI `41:1996`·`55:3164` 등 Ready 아님).
- * 와이어 `108:2136`(호스트 선택) · `108:2158`(호스트 없음) · `108:2168`(Step1 안 새 호스트 만들기) · `108:2200`(공연 만들기):
- * 가운데 제목 "간편 공연만들기" → 2단 진행 막대 → 단계 제목 → 내용 → 아래 버튼. DS 토큰·컴포넌트만(design-workflow §3).
+ * `/hosting/new/events?step=1|2` 간편 공연 만들기 — 모바일 **GUI 근거**(Design Sync #428, Ready 2026-12-07):
+ * `41:1996` 호스트 선택 · `41:2343` · `2252:36353` 새 호스트 만들기(빈 폼 / 입력) · `55:3164` · `82:2978` 공연 정보(빈 폼 / 입력) ·
+ * `298:2617` 완료(토스트 — 대시보드에서, design-requests Q7).
+ * 셸 로고 헤더 없이 DS Top app bar `no title`(←) → 짧은 진행 막대 72×7 → 단계 제목 20/700 → 내용 → 아래 고정 Primary Large.
+ * PC는 Ready가 없다 — 같은 DOM(셸 상단 바 아래 ← + 폼 600).
  */
 export function NewEventView() {
   const wizard = useNewEventWizard();
@@ -53,8 +48,9 @@ export function NewEventView() {
   };
   return (
     <main className={s.page}>
-      <Header title="간편 공연만들기" align="center" onBack={back} />
+      <WizardHeader onBack={back} />
       <div className={s.body}>
+        {/* 진행 막대(gui `2252:36173` — 회색 72 위에 진한 35). 2단계는 끝까지 채운다(Figma `55:3164`는 1단계와 같은 그림 🤖 — Figma 코멘트 2026-12-11) */}
         <div
           className={s.progress}
           role="progressbar"
@@ -69,187 +65,144 @@ export function NewEventView() {
           <span className={s.progressFill} data-step={wizard.step} />
         </div>
         {step === 'pick' && <PickHostStep w={wizard} />}
-        {step === 'createHost' && <CreateHostStep w={wizard} />}
+        {step === 'createHost' && (
+          <div className={s.createHost}>
+            <CreateHostForm host={wizard.createHost} submitLabel="다음" />
+          </div>
+        )}
         {step === 'event' && <EventStep w={wizard} />}
       </div>
     </main>
   );
 }
 
-/** Step1 — 호스트 줄(아바타 · 이름 · "등록된 공연 N" · 역할 칩)을 골라 [다음]. 일반 멤버인 호스트는 고를 수 없다 */
+/**
+ * 맨 위 ←(DS Top app bar `no title` — `523:3080` · `2257:45384`). 화면 이름 줄은 없다(`82:2978`만 "간편 공연 만들기" 제목형 —
+ * 나머지 다섯 장을 따른다 🤖). 셸 로고 헤더는 숨긴다(`SHELL_IMMERSIVE_ATTR` — 호스트 만들기와 같다)
+ */
+function WizardHeader({ onBack }: { onBack: () => void }) {
+  const ref = useActivityMarker<HTMLDivElement>();
+  return (
+    <div ref={ref} className={s.headerRow} {...{ [SHELL_IMMERSIVE_ATTR]: '' }}>
+      <Header onBack={onBack} backLabel="뒤로" />
+    </div>
+  );
+}
+
+/**
+ * Step1(GUI `41:1996`) — DS `List`(호스트 행: 아바타 60 · 이름 16/700 · "등록된 공연 N" 13 · 역할 칩) 사이 12, 끝에 `Type=new host`
+ * "새 호스트 추가"(점선 원 + ＋). 줄을 누르면 바로 Step2([다음] 없음). 일반 멤버인 호스트는 고를 수 없다(흐리게 + 안내 — 🤖 GUI에 없음)
+ */
 function PickHostStep({ w }: { w: Wizard }) {
   const h = w.hosts;
+  const titleId = useId();
   return (
-    <section aria-labelledby="step1-title" className={s.step}>
-      <Txt as="h2" typography="headingLgEmphasized">
-        <span id="step1-title">호스트를 선택해주세요</span>
+    <section aria-labelledby={titleId} className={s.step}>
+      <Txt as="h1" typography="headingMdEmphasized" color={colors.textPrimary}>
+        <span id={titleId}>호스트를 선택해 주세요.</span>
       </Txt>
-      {h.status === 'pending' && (
-        <Flex direction="column" gap={3} fullWidth>
-          <Skeleton height={80} />
-          <Skeleton height={80} />
-        </Flex>
-      )}
-      {h.status === 'error' && (
-        <InlineError layout="row" message="호스트 목록을 불러오지 못했어요." onRetry={h.retry} />
-      )}
-      {h.status === 'empty' && (
-        <p data-testid="no-hosts" className={s.plain}>
-          <Txt typography="bodyMd" color={colors.textSecondaryLabel}>
-            등록한 호스트가 없어요. 새 호스트를 만들어 시작하세요.
-          </Txt>
-        </p>
-      )}
-      <div role="radiogroup" aria-label="호스트" className={s.hostList}>
-        {h.items.map((host) => {
-          const chip = roleChipOf(host.myRole);
-          const selected = w.selectedHost?.hostId === host.hostId;
-          return (
-            <button
-              key={host.hostId}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-disabled={!host.selectable || undefined}
-              className={s.hostRow}
-              onClick={() => host.selectable && w.selectHost(host.hostId)}
-            >
-              <Avatar size={48} src={host.profileImageUrl} alt="" />
-              <Flex direction="column" gap={1} style={{ flex: '1 1 auto', minWidth: 0 }}>
-                <Txt typography="labelLgEmphasized" lines={1}>
-                  {host.name ?? UNNAMED_HOST}
-                </Txt>
-                <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                  {host.selectable
-                    ? `등록된 공연 ${host.eventCount}`
-                    : '일반 멤버라 고를 수 없어요'}
-                </Txt>
-              </Flex>
-              {chip && (
-                <Chip size="lg" color={chip.color} theme={chip.theme}>
-                  {chip.label}
-                </Chip>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {h.hasNextPage && (
-        <Button variant="secondary" size="sm" onClick={h.loadMore}>
-          더 보기
-        </Button>
-      )}
-      <button type="button" className={s.hostRow} onClick={w.startCreateHost}>
-        <Icon name="add" />
-        <Txt typography="labelLgEmphasized">새 호스트 만들기</Txt>
-      </button>
-      <div className={s.footer}>
-        <Button size="lg" fullWidth disabled={!w.canGoToStep2} onClick={w.goToStep2}>
-          다음
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-/** Step1 안의 새 호스트 만들기(와이어 `108:2168`) — 만들면 그 호스트가 골라진 채 Step2로(L) */
-function CreateHostStep({ w }: { w: Wizard }) {
-  const f = w.createHost;
-  const { contacts } = f;
-  const show = (error: string | null) => (f.attempted && error ? error : undefined);
-  return (
-    <section aria-labelledby="create-host-title" className={s.step}>
-      <Flex direction="column" gap={2}>
-        <Txt as="h2" typography="headingLgEmphasized">
-          <span id="create-host-title">새 호스트 만들기</span>
-        </Txt>
-        <Txt as="p" typography="bodyMd">
-          지금 입력한 정보는 나중에 언제든 수정할 수 있어요.
-        </Txt>
-      </Flex>
-      <form
-        noValidate
-        className={s.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void f.submit();
-        }}
-      >
-        <Input
-          label="호스트 이름"
-          required
-          placeholder={`최대 ${HOST_NAME_MAX}자까지 쓸 수 있어요.`}
-          maxLength={HOST_NAME_MAX}
-          error={show(f.errors.name)}
-          {...f.form.register('name')}
-        />
-        <TextArea
-          label="소개글"
-          placeholder={`최대 ${HOST_INTRODUCE_MAX}자까지 쓸 수 있어요.`}
-          maxLength={HOST_INTRODUCE_MAX}
-          error={show(f.errors.introduce)}
-          {...f.form.register('introduce')}
-        />
-        <FormSection title="호스트 대표 연락처" required description="호스트 홈에 보이는 정보예요.">
-          <ContactRows
-            noun="연락처"
-            rows={contacts.rows}
-            values={f.values.contacts}
-            register={(i) => f.form.register(`contacts.${i}.value`)}
-            setType={contacts.setType}
-            errorOf={(i) => show(f.errors.contacts[i] ?? null)}
-            maxLengthOf={hostContactMaxLength}
-            canRemove={contacts.canRemove}
-            onRemove={contacts.remove}
-            classes={CONTACT_CLASSES}
-          />
-          <FieldError>{contacts.serverError}</FieldError>
-          {contacts.canAdd && (
-            <div>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Icon name="add" />}
-                onClick={contacts.add}
-              >
-                연락처 추가
-              </Button>
-            </div>
-          )}
-        </FormSection>
-        <div className={s.footer}>
-          <Button type="submit" size="lg" fullWidth loading={f.submitting}>
-            다음
+      <div className={s.hostList}>
+        {h.status === 'pending' && (
+          <>
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+          </>
+        )}
+        {h.status === 'error' && (
+          <InlineError layout="row" message="호스트 목록을 불러오지 못했어요." onRetry={h.retry} />
+        )}
+        {h.status === 'empty' && (
+          <p data-testid="no-hosts" className={s.plain}>
+            <Txt typography="bodyMd" color={colors.textSecondaryLabel}>
+              등록한 호스트가 없어요. 새 호스트를 만들어 시작하세요.
+            </Txt>
+          </p>
+        )}
+        {h.items.length > 0 && (
+          <ul aria-label="호스트" className={s.list}>
+            {h.items.map((host) => {
+              const chip = roleChipOf(host.myRole);
+              return (
+                <li key={host.hostId}>
+                  <button
+                    type="button"
+                    aria-disabled={!host.selectable || undefined}
+                    // 고른 호스트(호스트 홈 `?hostId=` · Step2에서 뒤로) — GUI에 고른 모양이 없어 표시만 하고 모양은 같다(🤖)
+                    aria-current={w.selectedHost?.hostId === host.hostId || undefined}
+                    className={s.hostRow}
+                    onClick={() => w.pickHost(host.hostId)}
+                  >
+                    <Avatar size={60} src={host.profileImageUrl} alt="" />
+                    <span className={s.hostText}>
+                      <Txt typography="labelLgEmphasized" color={colors.textPrimary} lines={1}>
+                        {host.name ?? UNNAMED_HOST}
+                      </Txt>
+                      <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                        {host.selectable
+                          ? `등록된 공연 ${host.eventCount}`
+                          : '일반 멤버라 고를 수 없어요'}
+                      </Txt>
+                    </span>
+                    {chip && (
+                      <Chip size="lg" color={chip.color} theme={chip.theme}>
+                        {chip.label}
+                      </Chip>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {h.hasNextPage && (
+          <Button variant="secondary" size="sm" onClick={h.loadMore}>
+            더 보기
           </Button>
-        </div>
-      </form>
+        )}
+        <button type="button" className={s.hostRow} onClick={w.startCreateHost}>
+          <span className={s.addCircle} aria-hidden>
+            <Icon name="add" />
+          </span>
+          <Txt typography="labelLgEmphasized" color={colors.textSecondaryLabel}>
+            새 호스트 추가
+          </Txt>
+        </button>
+      </div>
     </section>
   );
 }
 
-/** Step2 — 공연 이름 · 일정(날짜 + 시작 ~ 종료) · 티켓 여부 → [완료](와이어 `108:2200`) */
+/**
+ * Step2(GUI `55:3164` 빈 폼 · `82:2978` 입력됨) — 제목 "<호스트>의\n공연을 새로 만들어볼까요?" + 안내 → 묶음(위아래 16) 셋: 공연 이름 ·
+ * 공연 일정(날짜 + 시작 ~ 종료, 사이 10) · 티켓 여부(안내 + 라디오, 처음 "티켓 있음"). 아래 고정 [완료]는 칸이 비면 Disabled
+ */
 function EventStep({ w }: { w: Wizard }) {
+  const formId = useId();
+  const titleId = useId();
   const show = (error: string | null) => (w.attempted && error ? error : undefined);
   return (
-    <section aria-labelledby="step2-title" className={s.step}>
-      <Flex direction="column" gap={2}>
-        <Txt as="h2" typography="headingLgEmphasized">
-          <span id="step2-title">공연을 새로 만들어볼까요?</span>
+    <section aria-labelledby={titleId} className={s.eventStep}>
+      <div className={s.intro}>
+        <Txt as="h1" typography="headingMdEmphasized" color={colors.textPrimary}>
+          <span id={titleId} className={s.preLine}>
+            {w.selectedHost && (
+              <>
+                <span data-testid="selected-host">{w.selectedHost.name ?? UNNAMED_HOST}</span>의
+                {'\n'}
+              </>
+            )}
+            공연을 새로 만들어볼까요?
+          </span>
         </Txt>
-        <Txt as="p" typography="bodyMd" className={s.preLine}>
+        {/* 안내 문구는 `82:2978`(입력됨) 판 — `55:3164`는 "수정할 수 있어요. / 추후 상세정보를…"로 조금 다르다(🤖 Figma 코멘트 2026-12-11) */}
+        <Txt as="p" typography="bodyMd" color={colors.textPrimary} className={s.preLine}>
           {
             '공연이 확정되기 전까지 언제든 수정할 수 있어요.\n자세한 정보는 나중에 더 추가할 수 있어요.'
           }
         </Txt>
-        {w.selectedHost && (
-          <p data-testid="selected-host" className={s.plain}>
-            <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-              호스트: {w.selectedHost.name ?? UNNAMED_HOST}
-            </Txt>
-          </p>
-        )}
-      </Flex>
+      </div>
       <form
+        id={formId}
         noValidate
         className={s.form}
         onSubmit={(e) => {
@@ -257,15 +210,18 @@ function EventStep({ w }: { w: Wizard }) {
           void w.submit();
         }}
       >
-        <Input
-          label="공연 이름"
-          required
-          placeholder={`최대 ${EVENT_NAME_MAX}자까지 쓸 수 있어요.`}
-          maxLength={EVENT_NAME_MAX}
-          value={w.values.name}
-          onChange={(e) => w.setName(e.target.value)}
-          error={show(w.errors.name)}
-        />
+        <div className={s.field}>
+          <Input
+            label="공연 이름"
+            required
+            placeholder={`최대 ${EVENT_NAME_MAX}자까지 쓸 수 있어요.`}
+            maxLength={EVENT_NAME_MAX}
+            showCount={false}
+            value={w.values.name}
+            onChange={(e) => w.setName(e.target.value)}
+            error={show(w.errors.name)}
+          />
+        </div>
         <FormSection title="공연 일정" required>
           <DatePicker
             aria-label="날짜"
@@ -281,7 +237,7 @@ function EventStep({ w }: { w: Wizard }) {
               value={w.values.schedule.startTime}
               onChange={(e) => w.setSchedule({ startTime: e.target.value })}
             />
-            <Txt typography="bodyLg" aria-hidden>
+            <Txt typography="headingSm" color={colors.textPrimary} aria-hidden>
               ~
             </Txt>
             <TimePicker
@@ -304,8 +260,9 @@ function EventStep({ w }: { w: Wizard }) {
         <FormSection
           title="티켓 여부"
           required
+          loose
           description={
-            '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.\n무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 합니다.'
+            '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.\n무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 해요.'
           }
         >
           <RadioGroup
@@ -319,12 +276,16 @@ function EventStep({ w }: { w: Wizard }) {
           </RadioGroup>
           <FieldError>{show(w.errors.hasTicket)}</FieldError>
         </FormSection>
-        <div className={s.footer}>
-          <Button type="submit" size="lg" fullWidth loading={w.submitting}>
-            완료
-          </Button>
-        </div>
       </form>
+      <div className={s.bottom}>
+        <EditorBottomBar
+          formId={formId}
+          saveLabel="완료"
+          large
+          canSave={isCreateEventFilled(w.values) && !w.submitting}
+          saving={w.submitting}
+        />
+      </div>
     </section>
   );
 }

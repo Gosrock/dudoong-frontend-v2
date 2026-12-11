@@ -606,34 +606,58 @@ scenario(
 
 scenario(
   'HE-8',
-  '간편 공연 만들기 — 호스트 고르기 → 공연 만들기 → 대시보드 + 토스트',
+  '간편 공연 만들기 — 호스트 줄 누르기 → 공연 만들기 → 대시보드 + 토스트',
   {
     kind: '정상',
     summary:
-      '진행 막대 2단. 호스트 줄을 고르면 [다음], Step2에서 이름 · 날짜 · 시각 · 티켓 여부를 넣고 [완료] → 대시보드 + "새로운 공연이 추가되었습니다!".',
-    basis: ['plan P11 V 간편 만들기', '와이어 108:2136 · 108:2200', 'design-requests Q7'],
+      '← 만 있는 머리 + 진행 막대 72(1단계 35). 호스트 줄(아바타 60 · 역할 칩)을 누르면 [다음] 없이 바로 Step2. Step2 제목에 호스트 이름, 처음 "티켓 있음", 칸이 비면 [완료] Disabled → 채우면 [완료] → 대시보드 + "새로운 공연이 추가되었습니다!".',
+    basis: [
+      'GUI 41:1996 · 41:2343 · 2252:36353 · 55:3164 · 82:2978 · 298:2617(Design Sync #428)',
+      'design-requests Q7',
+    ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
-    await step('Step1 — 진행 막대 절반, 호스트 줄과 "새 호스트 만들기"', async () => {
+    await step('Step1 — 진행 막대 1단계, 호스트 줄과 "새 호스트 추가", [다음] 없음', async () => {
       await page.goto('/hosting/new/events');
       await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
-      await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-      await expect(page.getByRole('button', { name: '새 호스트 만들기' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: '호스트를 선택해 주세요.' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /고스락/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: '새 호스트 추가' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '다음' })).toHaveCount(0);
     });
-    await step('호스트를 고르고 [다음]을 누르면 Step2', async () => {
-      await page.getByRole('radio', { name: /고스락/ }).click();
-      await page.getByRole('button', { name: '다음' }).click();
-      await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
-      await expect(page.getByRole('heading', { name: '공연을 새로 만들어볼까요?' })).toBeVisible();
-    });
-    await step('종료가 시작보다 빠르면 다음 날 안내가 보인다', async () => {
+    await step(
+      '"새 호스트 추가" — 같은 진행 막대 아래 새 호스트 폼, 빈 폼이면 [다음] Disabled',
+      async () => {
+        await page.getByRole('button', { name: '새 호스트 추가' }).click();
+        await expect(page.getByRole('heading', { name: '새 호스트 만들기' })).toBeVisible();
+        await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
+        await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
+        await page.getByRole('button', { name: '뒤로' }).click();
+        await expect(page.getByRole('heading', { name: '호스트를 선택해 주세요.' })).toBeVisible();
+      },
+    );
+    await step(
+      '호스트 줄을 누르면 바로 Step2 — 제목에 호스트 이름, 티켓 있음이 골라져 있고 [완료]는 Disabled',
+      async () => {
+        await page.getByRole('button', { name: /고스락/ }).click();
+        await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
+        await expect(
+          page.getByRole('heading', { name: /공연을 새로 만들어볼까요\?/ }),
+        ).toBeVisible();
+        await expect(page.getByTestId('selected-host')).toHaveText('고스락');
+        await expect(page.getByRole('radio', { name: '티켓 있음' })).toBeChecked();
+        await expect(page.getByRole('button', { name: '완료' })).toBeDisabled();
+      },
+    );
+    await step('칸을 채우면 [완료]가 켜진다 · 종료가 시작보다 빠르면 다음 날 안내', async () => {
       await page.getByLabel('공연 이름').fill('여름 버스킹');
       await page.getByLabel('날짜').fill('2030-05-01');
       await page.getByLabel('시작 시각').fill('23:00');
       await page.getByLabel('종료 시각').fill('01:00');
       await page.getByRole('radio', { name: '티켓 없음' }).click();
       await expect(page.getByTestId('overnight')).toBeVisible();
+      await expect(page.getByRole('button', { name: '완료' })).toBeEnabled();
     });
     await step('[완료]를 누르면 대시보드로 가고 토스트가 뜬다', async () => {
       await page.getByRole('button', { name: '완료' }).click();

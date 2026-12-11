@@ -4647,3 +4647,27 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — [+ 연락처 추가] · ✕ 유지(primary 2 small — 호스트 설정과 같게), 처음 유형 미선택, CTA "만들기"(Q19 기본안), 소개글 255 / 근거: GUI 한 줄뿐 · 모델(`initialCreateHostValues`) · 서버 계약 그대로 / 되돌리려면 `CreateHostForm` 추가 버튼 · `create-host-form.ts` 처음 값. Figma 코멘트 `467:3323`(2043454676).
 - 🤖 Claude 판단 — D-day 칩은 DS 빨강 그대로(Ready 견본 보라) · 기본 프로필 이미지 회색 그대로(Ready 검정 — `src/ui` 에셋이라 범위 밖) / Figma 코멘트 `2257:51624`(2043454682) · `2245:32972`(2043454672).
 - 🤖 Claude 판단 — 모바일 [+] 오른쪽 24(Figma 21) / 근거: 다른 호스팅 화면 [+]와 같은 `fabBottom` · 24 / 되돌리려면 `HostingHomeView.css.ts` `fab.right`.
+
+## Ready 고치기 15 — 간편 공연 만들기 GUI(2026-12-11, `ready-gui-new-event` #439 — Design Sync #428, RA-N2)
+
+근거: GUI `41:1996` 호스트 선택 · `41:2343` 새 호스트 만들기 · `2252:36353` _입력 · `55:3164` 공연정보입력 · `82:2978` 공연정보입력완료 · `298:2617` 완료(모두 모바일, 2026-12-07 Ready). PC Ready 없음. 전수조사 보고서에는 이 화면 줄이 없다(조사 때 Ready 아님).
+
+**고친 것**
+- 머리: 가운데 제목 "간편 공연만들기" → 셸 로고 헤더 없이 ←만(DS Top app bar `no title`, `SHELL_IMMERSIVE_ATTR` — 호스트 만들기와 같음).
+- 진행 막대: 폭 가득 8 → 72×7(바탕 neutral 200 · 채움 neutral 500 35).
+- Step1: 회색 상자 줄 + [다음] → DS `List` 호스트 행(아바타 60 · 16/700 · "등록된 공연 n" 13 · 역할 칩, 사이 12) + "새 호스트 추가"(점선 원 60 + ＋, 회색 글자). **줄을 누르면 바로 Step2**(새 훅 함수 `pickHost` — 고를 수 없는 호스트면 아무 일 없음). 고른 줄은 `aria-current`(모양 없음).
+- Step1 안 새 호스트: 화면 안 폼 → `shared/ui/CreateHostForm`(#438, "다음").
+- Step2: 제목 "<호스트>의\n공연을 새로 만들어볼까요?"(옛 "호스트: …" 줄 뺌), 묶음 위아래 16 · 라벨 18, 시작 ~ 종료 사이 10, 라디오 사이 34, 안내 "…선택해야 해요." 아래 고정 Primary Large [완료] — 이름 · 날짜 · 시작 · 종료가 비면 Disabled(`isCreateEventFilled`), 형식 오류는 누른 뒤.
+- 티켓 여부 처음 값 `null` → `true`("티켓 있음" — `55:3164` 빈 폼에 골라져 있음). 그래서 "티켓 여부를 골라 주세요" 오류는 정상 흐름에서 나지 않는다(검증은 그대로).
+- e2e `hosting-event` · `a11y-keyboard` · `hosting-ticket`, QA `integration` · `hosting-event` HE-8: 호스트 radio + [다음] → 호스트 버튼 클릭, "호스트: X" → 제목 안 호스트 이름, `aria-checked` → `aria-current`. 고를 수 없는 줄을 눌러도 Step1에 남는지 확인을 더함.
+
+**결정**
+- 🤖 Claude 판단 — 머리는 모든 단계 ←만 / 근거: Ready 6장 중 5장이 `no title`, `82:2978`만 제목 + 프로필 / 되돌리려면 `NewEventView` `WizardHeader`에 `title`. Figma 코멘트 `523:3144`(2043477437).
+- 🤖 Claude 판단 — Step2 안내 문구는 `82:2978` 판("언제든 수정할 수 있어요. / 자세한 정보는 나중에…") / 근거: 원래 코드 문구와 같음, `55:3164`와 두 판이 다름 / 되돌리려면 `EventStep` 안내 문자열. 같은 코멘트.
+- 🤖 Claude 판단 — 2단계 진행 막대는 끝까지 / 근거: `55:3164` · `82:2978`이 1단계와 같은 그림(복사로 보임), 2단 흐름 / 되돌리려면 `NewEventView.css.ts` `progressFill` `data-step="2"`. Figma 코멘트 `2257:46267`(2043477427).
+- 🤖 Claude 판단 — 일반 멤버 호스트 줄은 흐리게 50% + "일반 멤버라 고를 수 없어요" + 회색 "일반" 칩, 누른 모양 없음(focus 테두리만) / 근거: GUI에 상태 없음, patterns §22 / 되돌리려면 `NewEventView.css.ts` `hostRow`. Figma 코멘트 `2245:33251`(2043477447).
+- 🤖 Claude 판단 — 호스트 홈 `?hostId=` 미리 고름은 그대로 두되 [다음]이 없어 줄을 한 번 더 눌러야 함(고른 줄 `aria-current`) / 근거: 훅 동작(L) 유지, 자동으로 Step2로 건너뛰는 것은 흐름 변경 / 되돌리려면 `useNewEventWizard`에서 `preselected`면 `?step=2`로 `replace`.
+- [완료] 뒤 대시보드 + 토스트 그대로(Q7 기본안 — GUI `298:2617`은 공연준비 홈 + 같은 토스트 문구).
+
+**검사**: typecheck · eslint · vitest related(이 화면 · 훅 · 규칙). ego-browser 390(Step1 · 새 호스트 · Step2 빈 폼/입력 · 완료 → 대시보드 토스트) · 1440(Step2).
+
