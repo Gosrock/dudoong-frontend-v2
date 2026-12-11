@@ -13,7 +13,9 @@ import {
 import { NEW_EVENT_PATH } from '@/features/hosting/shared/routes';
 import { button } from '@/ui/components/Button/Button.css';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
-import { EmptyState, EmptyStateAction } from '@/ui/components/EmptyState/EmptyState';
+import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
+import { fab } from '@/ui/components/Fab/Fab.css';
+import { FAB_ATTR } from '@/ui/components/Fab/fab-attrs';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import {
   LoadMoreSentinel,
@@ -22,6 +24,7 @@ import {
 import { SearchField } from '@/ui/components/SearchField/SearchField';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
+import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Flex } from '@/ui/primitives/Flex';
@@ -51,10 +54,12 @@ const CREATE = {
 } as const;
 
 /**
- * `/hosting` 공연준비 홈(plan P10a V) — **와이어 근거**(`424:11664` 공연 탭 · `424:9715` 호스트 탭 · `487:15070`·`487:15360` 빈 상태 ·
- * `529:35358`~`531:12470` 검색). GUI 모바일·PC 프레임은 Ready for dev가 아니라 모양을 가져오지 않는다(design-workflow §3).
- * - 모바일: 셸 로고 헤더 아래 탭 [공연][호스트] + 검색 + 오른쪽 아래 고정 [+ 새 … 만들기]
- * - PC(1024~): 제목 "{닉네임}님의 공연 준비 홈" + 같은 탭 줄 오른쪽에 같은 [+ 새 … 만들기](같은 DOM, CSS로 자리만 바꾼다)
+ * `/hosting` 공연준비 홈(plan P10a V).
+ * - 모바일 **GUI 근거**(Design Sync #426, 2026-12-07 Ready): `2257:51614` 공연있음 · `39:1503` 호스트있음 · `2260:55771` 공연없음 ·
+ *   `37:758` 호스트없음. 셸 로고 헤더(`host title`) 아래 DS `tab`(342 · 아래 선) → 16 → 목록(DS `Card list` · `List`) · 오른쪽 아래 DS Button
+ *   round Primary [+](보라 — 지금 탭의 새 … 만들기). 빈 상태는 `img_검색 결과 없음` + "… 없어요" + DS Button Primary [+ 새 … 만들기].
+ * - 검색(🔍 — 탭 줄 오른쪽)은 GUI에 없다. 와이어(`529:35358`~`531:12470`) 동작을 그대로 둔다(🤖 Figma 코멘트로 물음).
+ * - PC(1024~)는 Ready가 없어 **와이어 근거** 그대로: 제목 "{닉네임}님의 공연 준비 홈" + 탭 줄 오른쪽 [+ 새 … 만들기](검정 md). 카드 모양은 모바일과 같은 DOM.
  */
 export function HostingHomeView() {
   const home = useHostingHome();
@@ -117,7 +122,7 @@ export function HostingHomeView() {
       )}
 
       <Tabs value={home.tab} onValueChange={(v) => home.setTab(v as HostingHomeTab)}>
-        <Flex align="center" gap={2}>
+        <Flex align="center" gap={2} className={s.tabRow}>
           <TabList aria-label="공연준비 홈 탭" className={s.tabList}>
             {home.tabs.map((t) => (
               <Tab key={t.key} value={t.key}>
@@ -145,6 +150,7 @@ export function HostingHomeView() {
             </Link>
           )}
         </Flex>
+        {list.emptyKind !== 'none' && <CreateFab href={create.href} label={create.label} />}
 
         <TabPanel value="events" className={s.panel}>
           <ListArea
@@ -249,6 +255,30 @@ function ListArea({
   );
 }
 
+/**
+ * 모바일 오른쪽 아래 [+](GUI `2257:51616` · `39:1582` — DS Button round Primary 56, 보라 그대로). 지금 탭의 새 … 만들기 링크.
+ * PC는 탭 줄의 [+ 새 … 만들기]가 대신한다(CSS로 감춤)
+ */
+function CreateFab({ href, label }: { href: string; label: string }) {
+  const ref = useActivityMarker<HTMLAnchorElement>();
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      aria-label={label}
+      className={`${fab} ${s.fab}`}
+      {...{ [FAB_ATTR]: '' }}
+    >
+      <Icon name="add" />
+    </Link>
+  );
+}
+
+/**
+ * 빈 상태(GUI `37:758` · `2260:55771` — 그림 170 + 4 + 문구 16 `interaction/inactive` + 18 + 버튼).
+ * 버튼은 DS Button Primary Large 아이콘 + 글자(`2257:51569`) — 높이 48 · 좌우 20 · 아이콘 20은 화면이 덮어쓴 값(`s.emptyAction`).
+ * 검색 결과 없음은 버튼 없이 문구만(와이어 `531:12470`)
+ */
 function Empty({
   description,
   action,
@@ -258,13 +288,24 @@ function Empty({
 }) {
   return (
     <EmptyState
-      illustration={<Illustration name="no-search-result" />}
-      description={description}
+      // FIGMA-CUSTOM: 그림 색(gui 2257:51566 "img_검색 결과 없음" 채움 · 선 #DDDCDA로 덮어씀) → 커스텀 HostingHomeView.css.ts emptyIllustration
+      illustration={<Illustration name="no-search-result" className={s.emptyIllustration} />}
+      description={
+        <Txt as="span" typography="bodyLg" color={colors.interactionInactive}>
+          {description}
+        </Txt>
+      }
+      actionGap="sm"
       action={
         action && (
-          <EmptyStateAction href={action.href} icon={<Icon name="add" />}>
+          // FIGMA-CUSTOM: 빈 상태 버튼(gui 2257:51569 "Button" Primary Large) 높이 48 · 좌우 20 덮어씀 → 커스텀 HostingHomeView.css.ts emptyAction
+          <Link
+            href={action.href}
+            className={`${button({ variant: 'primary', size: 'lg', iconText: true })} ${s.emptyAction}`}
+          >
+            <Icon name="add" className={s.emptyActionIcon} />
             {action.label}
-          </EmptyStateAction>
+          </Link>
         )
       }
     />

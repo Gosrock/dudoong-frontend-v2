@@ -4629,3 +4629,21 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 남긴 것: 탭 삭제 확인 PC는 Figma `1325:14881`이 DS 420 판 — Q275 기본안(앱 전체 342 + ✕)대로 둠. 시트 아래 여백 32/34(앱 16 + 안전 영역 — O12).
 
 **검사**: typecheck · eslint · vitest related 134/0 + 훅 2/0 · 스토리 TextArea · BottomSheet · Modal · Popup · EasyOverlay 35/0 · e2e hosting-event · a11y-keyboard · a11y · hosting · hosting-guests · hosting-ticket 253/0 · `pnpm qa hosting-event` 32/0. ego-browser 390 · 1440(101).
+
+## Ready 고치기 14 — 공연준비 홈 + 호스트 만들기 GUI(2026-12-11, `ready-gui-hosting-home` #438 — Design Sync #426 · #427, RA-N1)
+
+근거: GUI `2257:51614` 공연있음 · `39:1503` 호스트있음 · `2260:55771` 공연없음 · `37:758` 호스트없음 · `61:3484` 새 호스트 만들기(모두 모바일, 2026-12-07 Ready). PC Ready 없음 → 와이어 그대로. 전수조사 보고서에는 이 페이지(`14:3`) 줄이 없다(조사 때 Ready 0).
+
+**고친 것**
+- 공연 카드 → DS `Card list`(바탕 없음 · 위아래 8 · 포스터 r4 · 칩 위/제목 묶음 아래 · 정보 13 · 칩 sm). 호스트 카드 → DS `List` 호스트 행(아바타 60 · `fallback="host"` · "등록된 공연 n" 13 · 역할 칩 sm 네모).
+- 탭 줄 아래 선 `surface/default-border`. 모바일 [+ 새 … 만들기] 검정 알약 → 보라 DS round Primary [+](링크, `data-fab`). PC 탭 줄 검정 버튼은 그대로.
+- 빈 상태 "두둥! 등록한 호스트가 없어요." → "호스트가 없어요"(회색 `interaction/inactive` 16) + 보라 Primary [+ 새 … 만들기] 48(FIGMA-CUSTOM 높이). 탭 선 → 그림 128.
+- 호스트 만들기: 셸 로고 헤더 없이 ←만(`SHELL_IMMERSIVE_ATTR`), 제목 묶음 20 + 14, 소개글 한 줄 Input, 글자 수 표시 끔, 연락처 유형 116, 아래 고정 Large [만들기] — 이름이나 연락처 값(하나 이상)이 비면 Disabled(`isCreateHostFilled` — 늘린 빈 줄은 막지 않고 누른 뒤 칸 오류, tap-review 반영). 폼을 `features/hosting/shared/ui/CreateHostForm`으로 빼 간편 공연 만들기가 같이 쓰게 함(`submitLabel` "다음").
+- e2e `hosting.spec` 빈 상태 문구 · "칸이 비면" 테스트를 Disabled + 유형 오류로(요청 없음 확인 유지). QA `hosting-home` 근거 · 문구 · HH-8 같은 방식.
+
+**결정**
+- 🤖 Claude 판단 — 공연 탭 빈 상태 "공연이 없어요" + [+ 새 공연 만들기] / 근거: Ready `2260:55771`의 글자가 호스트 탭 것 그대로(복사로 보임), 호스트가 있어도 공연이 없을 수 있음 / 되돌리려면 `home-cards.ts` `EVENTS_EMPTY_TITLE` · `HostingHomeView` 공연 탭 `Empty` action. Figma 코멘트 `2260:55771`(2043454657).
+- 🤖 Claude 판단 — 검색 🔍 유지(탭 줄 오른쪽) / 근거: GUI에 없지만 와이어 검색 동작이 있고 세션 지시 "검색 유지" / 되돌리려면 `HostingHomeView` 검색 열기 버튼 · `searchOpen` 삭제. Figma 코멘트 `298:2540`(2043454663).
+- 🤖 Claude 판단 — [+ 연락처 추가] · ✕ 유지(primary 2 small — 호스트 설정과 같게), 처음 유형 미선택, CTA "만들기"(Q19 기본안), 소개글 255 / 근거: GUI 한 줄뿐 · 모델(`initialCreateHostValues`) · 서버 계약 그대로 / 되돌리려면 `CreateHostForm` 추가 버튼 · `create-host-form.ts` 처음 값. Figma 코멘트 `467:3323`(2043454676).
+- 🤖 Claude 판단 — D-day 칩은 DS 빨강 그대로(Ready 견본 보라) · 기본 프로필 이미지 회색 그대로(Ready 검정 — `src/ui` 에셋이라 범위 밖) / Figma 코멘트 `2257:51624`(2043454682) · `2245:32972`(2043454672).
+- 🤖 Claude 판단 — 모바일 [+] 오른쪽 24(Figma 21) / 근거: 다른 호스팅 화면 [+]와 같은 `fabBottom` · 24 / 되돌리려면 `HostingHomeView.css.ts` `fab.right`.

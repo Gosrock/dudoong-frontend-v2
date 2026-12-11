@@ -4,13 +4,14 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 공연준비 홈 `/hosting` · 호스트 만들기 `/hosting/new/hosts` · 비멤버 403(plan P10a 완료 기준 V).
- * 근거는 **와이어**(GUI Ready for dev 없음) — 공연 탭 `424:11664`·`529:35358`, 호스트 탭 `424:9715`, 빈 상태 `487:15070`·`487:15360`,
- * 검색 `529:35512`·`531:12320`·`531:12470`, 호스트 만들기 `495:14815`, 만든 뒤 `495:14931`. 캡처는 이 와이어와 구조·문구·동작만 비교한다.
+ * 근거: 모바일은 **GUI**(2026-12-07 Ready — Design Sync #426 · #427) — 공연있음 `2257:51614` · 호스트있음 `39:1503` · 공연없음 `2260:55771` ·
+ * 호스트없음 `37:758` · 새 호스트 만들기 `61:3484`. PC · 검색 · 만든 뒤 토스트는 Ready가 없어 **와이어** — 공연 탭 `424:11664`·`529:35358`,
+ * 검색 `529:35512`·`531:12320`·`531:12470`, 만든 뒤 `495:14931`.
  *
  * 범주 검토
  * - 크롤러: 해당 없음 — 보호 화면(로그인 게이트 안, 서버 조회 없음)
  * - 권한: 비로그인 → 로그인은 e2e `hosting.spec.ts`(P10a-L). 여기서는 역할별 배지·⋮(일반 멤버에게 없음)·비멤버 403
- * - 반응형: 모든 시나리오가 mobile · desktop — [+ 새 … 만들기]가 모바일 오른쪽 아래 고정 ↔ PC 탭 줄 오른쪽(같은 DOM)
+ * - 반응형: 모든 시나리오가 mobile · desktop — 모바일은 오른쪽 아래 보라 [+](DS round Primary) ↔ PC는 탭 줄 오른쪽 [+ 새 … 만들기](CSS로 하나만 보인다)
  */
 
 scenario(
@@ -19,11 +20,11 @@ scenario(
   {
     kind: '정상',
     summary:
-      '기본 탭은 공연. 카드는 포스터 + 상태 칩 + 공연명 + 호스트 · 날짜 · 시각 · 장소(접두어 없음). ⋮는 준비중 + 매니저 이상만. [+ 새 공연 만들기]는 모바일 오른쪽 아래, PC는 탭 줄 오른쪽.',
+      '기본 탭은 공연. 카드(DS Card list — 바탕 없음)는 포스터 + 상태 칩 + 공연명 + 호스트 · 날짜 · 시각 · 장소(접두어 없음). ⋮는 준비중 + 매니저 이상만. 새 공연 만들기는 모바일 오른쪽 아래 [+], PC는 탭 줄 오른쪽.',
     basis: [
       'plan P10a V 범위 · GUI 카드 문구',
       'gui-screens §2 공연준비 홈',
-      '와이어 424:11664',
+      'GUI 2257:51614(모바일) · 와이어 424:11664(PC)',
       'api-contract GE-1 sort=SCHEDULE(B32 · 백엔드 #930, 2.5.7)',
     ],
   },
@@ -51,6 +52,7 @@ scenario(
       await expect(past.getByRole('button', { name: '공연 메뉴' })).toHaveCount(0);
     });
     await step('[+ 새 공연 만들기]는 간편 공연 만들기로 간다', async () => {
+      // 모바일 [+] · PC 탭 줄 버튼 — 폭마다 하나만 보인다
       await expect(page.getByRole('link', { name: '새 공연 만들기' })).toHaveAttribute(
         'href',
         '/hosting/new/events',
@@ -94,7 +96,7 @@ scenario(
   {
     kind: '빈 상태',
     summary:
-      '호스트 탭 "두둥! 등록한 호스트가 없어요." + [새 호스트 만들기](와이어 487:15360), 공연 탭 "두둥! 등록한 공연이 없어요" + [새 공연 만들기](487:15070). 빈 상태에서는 고정 버튼을 감춘다.',
+      '호스트 탭 "호스트가 없어요" + 보라 [+ 새 호스트 만들기](GUI 37:758), 공연 탭 "공연이 없어요" + [+ 새 공연 만들기](GUI 2260:55771 — 문구는 🤖 공연으로). 빈 상태에서는 [+]를 감춘다.',
     basis: ['와이어 487:15360 · 487:15070', 'design-requests Q50'],
     mocks: [...hostingSets.noMembership],
   },
@@ -104,12 +106,12 @@ scenario(
     await step('호스트 탭이 빈 상태와 [새 호스트 만들기] 하나만 보인다', async () => {
       await page.goto('/hosting?tab=hosts');
       const empty = page.getByTestId('hosting-empty');
-      await expect(empty).toContainText('두둥! 등록한 호스트가 없어요.');
+      await expect(empty).toContainText('호스트가 없어요');
       await expect(page.getByRole('link', { name: '새 호스트 만들기' })).toHaveCount(1);
     });
     await step('공연 탭도 빈 상태와 [새 공연 만들기] 하나만 보인다', async () => {
       await page.getByRole('tab', { name: '공연' }).click();
-      await expect(page.getByTestId('hosting-empty')).toContainText('두둥! 등록한 공연이 없어요');
+      await expect(page.getByTestId('hosting-empty')).toContainText('공연이 없어요');
       await expect(page.getByRole('link', { name: '새 공연 만들기' })).toHaveCount(1);
     });
   },
@@ -279,11 +281,11 @@ scenario(
 
 scenario(
   'HH-8',
-  '호스트 만들기 — 빈 칸은 요청 없이 칸 아래 오류, 연락처 형식 오류(HOST_400_16)는 연락처 영역',
+  '호스트 만들기 — 필수 칸이 비면 [만들기] Disabled, 틀린 칸은 요청 없이 칸 아래 오류, 연락처 형식 오류(HOST_400_16)는 연락처 영역',
   {
     kind: '에러',
     summary:
-      '[만들기]를 누른 뒤부터 칸 오류를 보인다. 서버 HOST_400_16은 어느 줄인지 몰라 연락처 영역 전체 오류, 이동·토스트 없음.',
+      '이름 · 연락처 값이 비면 [만들기] Disabled(GUI 61:3484). 누른 뒤부터 칸 오류를 보인다. 서버 HOST_400_16은 어느 줄인지 몰라 연락처 영역 전체 오류, 이동·토스트 없음.',
     basis: ['patterns §24 P10a', 'error-codes HOST_400_16', 'plan P10a L'],
     mocks: [
       http.post('*/api/v2/hosts', () =>
@@ -297,12 +299,19 @@ scenario(
     resetHostingStore();
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/hosts');
-    await step('빈 채로 [만들기]를 누르면 요청 없이 이름 · 연락처 오류가 보인다', async () => {
-      await page.getByRole('button', { name: '만들기', exact: true }).click();
-      await expect(page.getByText('호스트 이름을 입력해 주세요')).toBeVisible();
-      await expect(page.getByText('연락처 유형을 골라 주세요')).toBeVisible();
-      expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+    await step('빈 폼은 [만들기]가 Disabled다', async () => {
+      await expect(page.getByRole('button', { name: '만들기', exact: true })).toBeDisabled();
     });
+    await step(
+      '이름 · 연락처 값만 채우고(유형 없음) 누르면 요청 없이 유형 오류가 보인다',
+      async () => {
+        await page.getByLabel('호스트 이름').fill('새 밴드');
+        await page.getByLabel('연락처 1', { exact: true }).fill('010');
+        await page.getByRole('button', { name: '만들기', exact: true }).click();
+        await expect(page.getByText('연락처 유형을 골라 주세요')).toBeVisible();
+        expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+      },
+    );
     await step(
       '채워서 보냈는데 서버가 HOST_400_16이면 연락처 영역 오류가 보이고 머문다',
       async () => {

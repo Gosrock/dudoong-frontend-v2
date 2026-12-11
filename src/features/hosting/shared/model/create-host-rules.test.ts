@@ -7,6 +7,7 @@ import {
   type CreateHostValues,
   hasCreateHostErrors,
   initialCreateHostValues,
+  isCreateHostFilled,
   toCreateHostBody,
   validateCreateHost,
 } from './create-host-form';
@@ -114,5 +115,34 @@ describe('보내는 본문(PH-2)', () => {
       ],
     });
     expect(CreateHostRequestSchema.safeParse(body).success).toBe(true);
+  });
+});
+
+describe('[만들기] 누를 수 있음 — 필수 칸이 다 찼는지(GUI 61:3484 빈 폼 Disabled)', () => {
+  const filled: CreateHostValues = {
+    name: '고스락',
+    introduce: '',
+    contacts: [{ type: 'EMAIL', value: 'a@b.c' }],
+  };
+  it('처음 값은 못 누른다', () => {
+    expect(isCreateHostFilled(initialCreateHostValues())).toBe(false);
+  });
+  it('이름 · 연락처 값이 있으면 누른다(소개는 선택, 형식은 누른 뒤 본다)', () => {
+    expect(isCreateHostFilled(filled)).toBe(true);
+    expect(isCreateHostFilled({ ...filled, contacts: [{ type: null, value: 'x' }] })).toBe(true);
+  });
+  it('이름이 공백뿐이거나 연락처 값이 하나도 없으면 못 누른다', () => {
+    expect(isCreateHostFilled({ ...filled, name: '  ' })).toBe(false);
+    expect(isCreateHostFilled({ ...filled, contacts: [{ type: 'PHONE', value: ' ' }] })).toBe(
+      false,
+    );
+  });
+  it('늘린 빈 줄은 막지 않는다 — 누르면 그 줄 오류가 보인다', () => {
+    expect(
+      isCreateHostFilled({
+        ...filled,
+        contacts: [...filled.contacts, { type: 'PHONE', value: '' }],
+      }),
+    ).toBe(true);
   });
 });

@@ -68,3 +68,11 @@ export const CREATE_HOST_ERROR_MESSAGE = {
 
 /** 만든 뒤 공연준비 홈 호스트 탭에서 보이는 토스트(와이어 `495:14931`) */
 export const CREATE_HOST_DONE_TOAST = '새 호스트를 만들었습니다!';
+
+/**
+ * 필수 칸(이름 · 연락처 하나 이상)이 찼는지 — [만들기] · [다음]을 누를 수 있는 기준(GUI `61:3484` 빈 폼에서 Disabled).
+ * [+ 연락처 추가]로 늘린 빈 줄이나 형식 오류(전화번호 형식 등)는 막지 않고, 누른 뒤 칸 아래에 보인다(`validateCreateHost`) —
+ * 버튼만 회색이고 이유가 안 보이는 상태를 만들지 않으려고
+ */
+export const isCreateHostFilled = (values: CreateHostValues) =>
+  values.name.trim() !== '' && values.contacts.some((c) => c.value.trim() !== '');

@@ -4,12 +4,20 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 호스트 만들기(와이어 `495:14815`) — 와이어는 모바일 한 장뿐이다. PC는 폼이 1280까지 늘어나지 않게 600에서 멈춘다
- * (🤖 판단 — 디자인 시스템 바텀시트 PC 최대 폭과 같은 값).
+ * 호스트 만들기 화면 틀(GUI `61:3484`). 폼 모양은 `shared/ui/CreateHostForm.css.ts`.
+ * 아래 `contact*` · `removeButton` · `contacts` · `legend` · `addButton`은 호스트 설정(`HostSettingsView`)이 쓰는 연락처 줄 모양이라 그대로 둔다.
  */
 /** 화면 본문 랜드마크(`main`). 셸 본문의 세로 흐름을 그대로 잇는다(P14 접근성) */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
+/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(← 가 화면 끝에서 16 · DS Top app bar 그대로). PC는 셸 상단 바 아래 20 */
+export const headerRow = style({
+  marginLeft: -24,
+  marginRight: -24,
+  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0, marginTop: 20 } },
+});
+
+/** 호스트 설정이 쓰는 폼 틀(설정 css가 덮는다) */
 export const form = style({
   display: 'flex',
   flexDirection: 'column',

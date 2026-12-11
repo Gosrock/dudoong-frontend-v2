@@ -166,7 +166,7 @@ describe('공연준비 홈 — 빈 상태 · 무한 스크롤 · 실패', () => 
     const { result } = open('?tab=hosts');
     await waitFor(() => expect(result.current.hosts.status).toBe('empty'));
     expect(result.current.hosts.emptyKind).toBe('none');
-    expect(HOSTS_EMPTY_TITLE).toBe('두둥! 등록한 호스트가 없어요.');
+    expect(HOSTS_EMPTY_TITLE).toBe('호스트가 없어요');
   });
 
   it('공연이 없으면 공연 탭 빈 상태', async () => {
