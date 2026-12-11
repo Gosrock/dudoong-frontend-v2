@@ -606,11 +606,14 @@ scenario(
       await expect(page.getByTestId('following-host').first()).toBeVisible();
       await expect(page.getByRole('combobox', { name: '관심 호스트 필터' })).toHaveCount(0);
     });
-    await step('머리 제목은 붙여 쓴 "관심호스트"(Ready 1175:20346)', async () => {
-      await expect(
-        page.getByText('관심호스트', { exact: true }).locator('visible=true'),
-      ).toBeVisible();
-    });
+    // 하위 화면 머리(← 제목)는 모바일에만 있다 — PC는 상단 바
+    if (page.viewportSize()!.width < 1024) {
+      await step('머리 제목은 붙여 쓴 "관심호스트"(Ready 1175:20346)', async () => {
+        await expect(
+          page.getByText('관심호스트', { exact: true }).locator('visible=true'),
+        ).toBeVisible();
+      });
+    }
     await step(
       '예정 공연은 D-n, 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264)',
       async () => {

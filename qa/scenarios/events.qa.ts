@@ -122,7 +122,8 @@ scenario(
         await expect(tagPanel(page).getByRole('list', { name: '고른 태그' })).toHaveCount(0);
         // 판 폭은 GUI 306(안 274) — 긴 태그("어쿠스틱·포크")가 있는 분류만 그만큼(+1) 넓어지고 Popover 최대 320까지 늘지 않는다
         // (Ready 전수조사 2026-12-06 — 옛 319)
-        const width = (await tagPanel(page).boundingBox())!.width;
+        // 열림 애니메이션(확대) 중에도 같은 값이 나오게 변형이 없는 offsetWidth로 잰다
+        const width = await tagPanel(page).evaluate((el) => (el as HTMLElement).offsetWidth);
         expect(width).toBeGreaterThanOrEqual(306);
         expect(width).toBeLessThanOrEqual(308);
       },
