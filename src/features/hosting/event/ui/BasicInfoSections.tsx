@@ -36,6 +36,7 @@ type Show = (error: string | null | undefined) => string | undefined;
 
 /**
  * 포스터 — 제목 + 안내 + 포스터(모바일 180×255 · PC 270×381, 모서리 8) + [이미지 업로드]/[이미지 수정](Secondary medium, `image-add`).
+ * 포스터 · 버튼은 왼쪽 정렬(모바일 · PC 모두 — GUI `748:34424`). 모바일 버튼은 180 폭에 아이콘 왼쪽 · 글자 가운데(`748:33369`).
  * 업로드는 PE-10 발급 → S3 → key(L). 형식 검사는 서버 발급 단계(`UPLOAD_INVALID_EXTENSION`)
  */
 export function PosterSection({
@@ -84,7 +85,9 @@ export function PosterSection({
                 loading={poster.uploading}
                 onClick={() => input.current?.click()}
               >
-                {poster.url ? '이미지 수정' : '이미지 업로드'}
+                <span className={s.posterButtonText}>
+                  {poster.url ? '이미지 수정' : '이미지 업로드'}
+                </span>
               </Button>
             </>
           )}
@@ -265,7 +268,8 @@ export function HasTicketSection({
       title="티켓 여부"
       required
       description={
-        '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.\n무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 해요.'
+        // 한 문단 — 칸 폭대로 줄바꿈(GUI `748:34544` 600 · `748:33397` 339, 문구는 두 판 모두 "합니다" 2026-12-11)
+        '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요. 무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 합니다.'
       }
     >
       <RadioGroup
@@ -275,8 +279,9 @@ export function HasTicketSection({
         disabled={readOnly || hasTicket.locked}
         onValueChange={(v) => hasTicket.set(v === 'yes')}
       >
-        <Radio value="yes" label="티켓 있음" />
-        <Radio value="no" label="티켓 없음" />
+        {/* 글자 14(Body/md) — Design Sync #418 · #419(16 → 14) */}
+        <Radio value="yes" size="sm" label="티켓 있음" />
+        <Radio value="no" size="sm" label="티켓 없음" />
       </RadioGroup>
       {hasTicket.locked && (
         <p data-testid="has-ticket-locked" className={s.note}>
