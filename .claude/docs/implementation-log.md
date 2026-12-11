@@ -4610,7 +4610,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **관제탑 검토 보완(#436)**: QA `events` EVL-4 · EVL-6이 main에서도 깨지던 것 — 공연 목록 mock 120~129회차가 `2026.12.10~19` 고정이라 날이 지나며 지난 공연으로 빠져 목록이 10장(한 페이지)이 됐다. 101처럼 `kstDaysFromNow(22 + i)`(지금 + 22~31일, vitest TEST_NOW 기준 예전 값과 같음)로 바꿔 언제 돌려도 11장 · 두 페이지. 기대값 · 테스트는 그대로. 검사: vitest 263/0 · e2e `event-list` · `home` · `event-detail` · `checkout` 77/0 · QA `events` 26/0 · `home` 13/0 · `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0.
 
-## Ready 고치기 14 — 공연준비 홈 + 호스트 만들기 GUI(2026-12-11, `ready-gui-hosting-home` — Design Sync #426 · #427, RA-N1)
+## Ready 고치기 14 — 공연준비 홈 + 호스트 만들기 GUI(2026-12-11, `ready-gui-hosting-home` #438 — Design Sync #426 · #427, RA-N1)
 
 근거: GUI `2257:51614` 공연있음 · `39:1503` 호스트있음 · `2260:55771` 공연없음 · `37:758` 호스트없음 · `61:3484` 새 호스트 만들기(모두 모바일, 2026-12-07 Ready). PC Ready 없음 → 와이어 그대로. 전수조사 보고서에는 이 페이지(`14:3`) 줄이 없다(조사 때 Ready 0).
 
