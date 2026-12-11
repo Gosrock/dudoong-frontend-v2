@@ -55,6 +55,11 @@ export type PopupProps = {
    * 설명 `Label/md` 진한색 · 버튼은 확인 하나를 꽉 차게(Large). 본문(children)에 흰 카드를 넣는다. `cancelLabel`은 쓰지 않는다(✕가 취소)
    */
   variant?: 'dialog' | 'summary';
+  /**
+   * 본문(children)이 입력칸 하나일 때 — 제목 묶음 → 본문 8(기본 24). GUI 탭 이름 바꾸기 `1336:1015`
+   * (`텍스트` 묶음 간격 8 안에 제목 · 입력칸 — Ready 전수조사 2026-12-06)
+   */
+  tightBody?: boolean;
 };
 
 /** `variant` → Modal 판 */
@@ -91,6 +96,7 @@ export function Popup({
   intent = 'default',
   variant = 'dialog',
   hideCancelOnDesktop,
+  tightBody,
 }: PopupProps) {
   const summary = variant === 'summary';
   return (
@@ -106,6 +112,7 @@ export function Popup({
       onExited={onExited}
       role="alertdialog"
       layout={POPUP_LAYOUT[variant]}
+      tightBody={tightBody}
       footer={
         <>
           {!summary && cancelLabel !== null && (

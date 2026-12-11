@@ -177,6 +177,17 @@ export function EventCancelSection({
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : close())}
         title="공연을 취소할까요?"
+        // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat) · 분홍 안내는 제목 묶음(설명 자리)
+        titleSize="md2"
+        sheetVariant="flat"
+        descriptionStyle="body"
+        description={
+          <span className={s.warnBox}>
+            <Txt typography="bodyMd" color={colors.textDangerLabel}>
+              {cancelConfirmNotice(orders)}
+            </Txt>
+          </span>
+        }
         footer={
           <Flex gap={2} fullWidth>
             <Button variant="secondary" size="lg" fullWidth onClick={close}>
@@ -196,12 +207,8 @@ export function EventCancelSection({
         }
       >
         <Flex direction="column" gap={5} data-testid="event-cancel-overlay">
-          <p className={s.warnBox}>
-            <Txt typography="bodyMd" color={colors.textDangerLabel}>
-              {cancelConfirmNotice(orders)}
-            </Txt>
-          </p>
           <TextArea
+            className={s.reasonField}
             label="취소 사유"
             required
             placeholder={CANCEL_REASON_PLACEHOLDER}
@@ -209,6 +216,7 @@ export function EventCancelSection({
             onChange={(e) => cancel.setReason(e.target.value)}
             maxLength={EVENT_CANCEL_REASON_MAX}
             showCount
+            countPlacement="inside"
             rows={2}
             error={cancel.reasonError ?? undefined}
           />
