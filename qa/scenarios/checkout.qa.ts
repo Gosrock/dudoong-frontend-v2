@@ -869,10 +869,11 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ 환불/취소 규정 동의*(글자는 확정 문구 "주문내용과 …" — GUI "DUDOONG 구매 및 환불/취소 규정 동의"와 의도된 차이, B76-2 대기), 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위(하단 바) 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의의 ⌄는 두 내용을 같이 편다(🤖). PC 패널은 Q273 답 전이라 지금 판.',
+      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ 환불/취소 규정 동의*(글자는 확정 문구 "주문내용과 …" — GUI "DUDOONG 구매 및 환불/취소 규정 동의"와 의도된 차이, B76-2 대기), 아래 두 줄은 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위(하단 바) 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의 줄은 체크만 — ⌄ 없음(디자이너 Figma 코멘트 2036079117). PC 패널은 Q273 답 전이라 지금 판.',
     basis: [
       'GUI 564:4156 · 567:9316 · 567:9159 · 567:8532',
       'Design Sync #415',
+      'Figma 코멘트 2036079117(전체 동의 ⌄ 없앰)',
       'design-requests Q273',
     ],
     viewports: ['mobile'],
@@ -889,8 +890,9 @@ scenario(
       async () => {
         await saleInfo.scrollIntoViewIfNeeded();
         for (const box of [all, host, refund]) await expect(box).not.toBeChecked();
+        // 전체 동의 줄은 체크만 — ⌄ 없음(디자이너 코멘트 2036079117)
+        await expect(saleInfo.getByRole('button', { name: '전체 동의 내용' })).toHaveCount(0);
         for (const name of [
-          '전체 동의 내용',
           '호스트에게 개인정보 제공 동의 내용',
           'DUDOONG 구매 및 환불/취소 규정 내용',
         ]) {
@@ -916,9 +918,11 @@ scenario(
       await host.click();
       await expect(all).toBeChecked();
     });
-    await step('전체 동의의 ⌄는 두 내용을 같이 편다', async () => {
-      await saleInfo.getByRole('button', { name: '전체 동의 내용' }).click();
+    await step('아래 두 줄의 ⌄는 각자 내용을 편다', async () => {
+      await saleInfo.getByRole('button', { name: '호스트에게 개인정보 제공 동의 내용' }).click();
       await expect(saleInfo.getByText(/^제공받는 자:/)).toBeVisible();
+      await expect(saleInfo.getByText('공연 시작 전 까지')).toHaveCount(0);
+      await saleInfo.getByRole('button', { name: 'DUDOONG 구매 및 환불/취소 규정 내용' }).click();
       await expect(saleInfo.getByText('공연 시작 전 까지')).toBeVisible();
     });
   },
