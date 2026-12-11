@@ -355,7 +355,7 @@ test.describe('티켓 있는 공연의 등록 완주(P11이 남긴 것)', () => 
     await routeEventSdks(page);
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/events?hostId=11');
-    await page.getByRole('button', { name: '다음' }).click();
+    await page.getByRole('button', { name: /고스락/ }).click();
     await page.getByLabel('공연 이름').fill('겨울 정기공연');
     await page.getByLabel('날짜').fill('2030-12-01');
     await page.getByLabel('시작 시각').fill('19:00');

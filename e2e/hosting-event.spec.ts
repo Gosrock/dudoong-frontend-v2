@@ -66,19 +66,21 @@ test.describe('간편 공연 만들기', () => {
     mockApi.use(...hostingSets.mixedRoles);
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/events');
-    await expect(page.getByRole('radio', { name: /소음공작소/ })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: /소음공작소/ })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
-    await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-    await page.getByRole('radio', { name: /고스락/ }).click();
-    await page.getByRole('button', { name: '다음' }).click();
+    // [다음] 없이 줄을 누르면 바로 Step2(GUI 41:1996) — 고를 수 없는 줄은 눌러도 그대로
+    await expect(page.getByRole('button', { name: '다음' })).toHaveCount(0);
+    await page.getByRole('button', { name: /소음공작소/ }).click({ force: true });
+    await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
+    await page.getByRole('button', { name: /고스락/ }).click();
     await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
-    await expect(page.getByTestId('selected-host')).toHaveText('호스트: 고스락');
+    await expect(page.getByTestId('selected-host')).toHaveText('고스락');
     // 새로고침해도 고른 호스트가 주소(&hostId=)로 남는다(이슈 #93 §4)
     await page.reload();
     await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '2');
-    await expect(page.getByTestId('selected-host')).toHaveText('호스트: 고스락');
+    await expect(page.getByTestId('selected-host')).toHaveText('고스락');
 
     await createNoTicketEvent(page);
     // 만든 직후 ?created=1 → 토스트를 띄우고 주소에서 지운다
@@ -95,18 +97,18 @@ test.describe('간편 공연 만들기', () => {
   test('Step1 안에서 호스트를 만들면 그 호스트가 골라진 채 ?step=2로 간다', async ({ page }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/events?step=1');
-    await page.getByRole('button', { name: '새 호스트 만들기' }).click();
+    await page.getByRole('button', { name: '새 호스트 추가' }).click();
     await page.getByLabel('호스트 이름').fill('새 밴드');
     await pick(page, '연락처 유형 1', '인스타그램');
     await page.getByLabel('연락처 1').fill('@newband');
     await page.getByRole('button', { name: '다음' }).click();
     await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
-    await expect(page.getByTestId('selected-host')).toHaveText('호스트: 새 밴드');
+    await expect(page.getByTestId('selected-host')).toHaveText('새 밴드');
     // 뒤로가기 = Step1, 만든 호스트가 골라져 있다
     await page.goBack();
     await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
-    await expect(page.getByRole('radio', { name: /새 밴드/ })).toHaveAttribute(
-      'aria-checked',
+    await expect(page.getByRole('button', { name: /새 밴드/ })).toHaveAttribute(
+      'aria-current',
       'true',
     );
   });
@@ -179,7 +181,11 @@ test.describe('만들기 → 기본 정보 → 섹션 → 등록 완주(티켓 �
     await routeExternal(page);
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/events?hostId=11');
-    await page.getByRole('button', { name: '다음' }).click();
+    await expect(page.getByRole('button', { name: /고스락/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await page.getByRole('button', { name: /고스락/ }).click();
     await createNoTicketEvent(page, '여름 버스킹');
     await expect(page).toHaveURL(/\/hosting\/events\/7001\/dashboard/);
     await expect(page.getByText('새로운 공연이 추가되었습니다!')).toBeVisible();

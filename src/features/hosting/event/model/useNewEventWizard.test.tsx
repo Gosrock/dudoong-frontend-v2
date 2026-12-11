@@ -98,6 +98,18 @@ describe('간편 공연 만들기 Step1 — 호스트 선택', () => {
     expect(nav.router.push).toHaveBeenCalledWith('/hosting/new/events?step=2&hostId=11');
   });
 
+  it('줄을 누르면(pickHost) 고른 채 바로 ?step=2로 — 일반 멤버인 호스트는 아무 일도 없다(GUI 41:1996)', async () => {
+    server.use(...hostingSets.mixedRoles);
+    const { result } = setup();
+    await hostsLoaded(result);
+    act(() => result.current.pickHost(12));
+    expect(result.current.selectedHost).toBeNull();
+    expect(nav.router.push).not.toHaveBeenCalled();
+    act(() => result.current.pickHost(11));
+    expect(result.current.selectedHost?.hostId).toBe(11);
+    expect(nav.router.push).toHaveBeenCalledWith('/hosting/new/events?step=2&hostId=11');
+  });
+
   it('호스트 홈의 ?hostId=는 고를 수 있는 호스트일 때만 미리 고른다', async () => {
     server.use(...hostingSets.mixedRoles);
     nav.search.value = 'hostId=11';
@@ -190,8 +202,9 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     expect(nav.router.replace).toHaveBeenCalledWith('/hosting/events/7001/dashboard?created=1');
   });
 
-  it('칸 오류가 있으면 요청하지 않는다(이름 · 지난 시작 · 티켓 여부 미선택)', async () => {
+  it('칸 오류가 있으면 요청하지 않는다(이름 · 지난 시작). 티켓 여부는 처음에 "티켓 있음"(GUI 55:3164)', async () => {
     const { result } = await toStep2();
+    expect(result.current.values.hasTicket).toBe(true);
     const sent = recordRequests();
     act(() =>
       result.current.setSchedule({ date: '2026-10-25', startTime: '18:00', endTime: '20:00' }),
@@ -201,7 +214,7 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     expect(result.current.errors).toEqual({
       name: '공연 이름을 입력해 주세요',
       schedule: '시작 시각은 지금 이후로 정해 주세요',
-      hasTicket: '티켓 여부를 골라 주세요',
+      hasTicket: null,
     });
     expect(await writes(sent)).toEqual([]);
   });

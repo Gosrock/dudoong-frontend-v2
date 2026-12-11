@@ -28,6 +28,8 @@ import {
 import { checklistItemsOf, checklistProgress } from './checklist';
 import {
   createdEventHref,
+  initialCreateEventValues,
+  isCreateEventFilled,
   parsePreselectedHostId,
   parseWizardStep,
   selectableHostsOf,
@@ -564,6 +566,22 @@ describe('간편 만들기', () => {
       { hostId: 13, name: 'c', profileImageUrl: null, myRole: 'MANAGER', eventCount: 0 },
     ]);
     expect(hosts.map((h) => h.selectable)).toEqual([true, false, true]);
+  });
+
+  it('처음 값은 "티켓 있음", [완료]는 이름 · 날짜 · 시작 · 종료가 모두 차야 누른다(GUI 55:3164 · 82:2978)', () => {
+    const empty = initialCreateEventValues();
+    expect(empty.hasTicket).toBe(true);
+    expect(isCreateEventFilled(empty)).toBe(false);
+    const filled = {
+      ...empty,
+      name: '고스락 30회 정기공연',
+      schedule: { date: '2027-09-15', startTime: '18:30', endTime: '21:00' },
+    };
+    expect(isCreateEventFilled(filled)).toBe(true);
+    expect(isCreateEventFilled({ ...filled, name: '  ' })).toBe(false);
+    expect(isCreateEventFilled({ ...filled, schedule: { ...filled.schedule, endTime: '' } })).toBe(
+      false,
+    );
   });
 
   it('?step= · ?hostId= 읽기', () => {

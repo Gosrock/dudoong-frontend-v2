@@ -83,7 +83,7 @@ scenario(
       '[호스팅] 간편 만들기 — 호스트 고르고 이름·일시·티켓 없음으로 만들면 대시보드',
       async () => {
         await page.goto('/hosting/new/events?hostId=11');
-        await page.getByRole('button', { name: '다음' }).click();
+        await page.getByRole('button', { name: /고스락/ }).click();
         await page.getByLabel('공연 이름').fill('여름 버스킹');
         await page.getByLabel('날짜').fill('2030-05-01');
         await page.getByLabel('시작 시각').fill('19:00');

@@ -45,15 +45,26 @@ export const selectableHostsOf = (hosts: readonly MyHost[]): SelectableHost[] =>
 export type CreateEventValues = {
   name: string;
   schedule: ScheduleInput;
-  /** 고르기 전에는 `null` — GUI Radio에 기본값이 없다(Claude 판단: 기본값을 정하면 여기만 바꾼다) */
+  /** 처음에는 "티켓 있음"(GUI `55:3164` 빈 폼에 이미 골라져 있다 — Ready 2026-12-07). `null`은 고르지 않은 상태(지금은 처음 값으로 쓰지 않는다) */
   hasTicket: boolean | null;
 };
 
 export const initialCreateEventValues = (): CreateEventValues => ({
   name: '',
   schedule: emptySchedule(),
-  hasTicket: null,
+  hasTicket: true,
 });
+
+/**
+ * [완료]를 누를 수 있는지 — 이름 · 날짜 · 시작 · 종료 칸이 모두 찼다(GUI `55:3164` 빈 폼은 Disabled, `82:2978` 입력됨은 Normal).
+ * 형식 오류(지난 시각 등)는 누른 뒤 칸 아래에 보인다(호스트 만들기 `isCreateHostFilled`와 같은 방식)
+ */
+export const isCreateEventFilled = (values: CreateEventValues) =>
+  values.name.trim() !== '' &&
+  values.schedule.date !== '' &&
+  values.schedule.startTime !== '' &&
+  values.schedule.endTime !== '' &&
+  values.hasTicket !== null;
 
 export type CreateEventErrors = {
   name: string | null;
