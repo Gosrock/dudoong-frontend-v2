@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
 
 import { contactType, contactValue, removeButton } from './CreateHostView.css';
 
@@ -16,6 +17,25 @@ export const bleed = style({
 });
 
 /**
+ * 제목 줄(DS Top app bar `1452:40548`). PC는 셸 상단 바 아래 20(`1496:12747` 위 20 → `1496:12750` y78) — 토큰 스케일(16 · 24)에 없는 Figma 값
+ */
+export const headerRow = style([
+  bleed,
+  // FIGMA-CUSTOM: PC 위 20(`1496:12747` p20) — 멤버 머리 줄(`HostMembers.css` `header`)과 같은 값
+  { '@media': { [media.desktop]: { marginTop: 20 } } },
+]);
+
+/**
+ * PC 제목 줄 안쪽 — ← 칸(40)이 960 칸 왼쪽 끝에 붙는다(`1496:12750` 왼쪽 여백 0 · ← x248 · 제목 x296). 모바일은 DS 그대로(← x24 · 제목 x72).
+ * DS 아이콘 버튼이 바깥 −8로 그려지므로 왼쪽 8을 둔다
+ */
+export const header = style({
+  '@media': {
+    [media.desktop]: { selectors: { '&&': { paddingLeft: vars.space[2], paddingRight: 0 } } },
+  },
+});
+
+/**
  * PC 본문 — 가운데 960(GUI `1496:12747` 안쪽 240 · `1496:12748` 960, Design Sync #294). 제목 줄(DS Top app bar)도 이 칸 안이다.
  * 1024~1279는 셸 여백 안에서 줄어든다
  */
@@ -25,28 +45,50 @@ export const column = style({
   },
 });
 
-/** PC 폼 — 칸이 960 가득(`1496:12758` 960). 모바일은 그대로 */
+/**
+ * 폼 — 제목 줄 → 첫 라벨 40(본문 위 24 + 묶음 위 16, GUI `1452:40549` · `1452:40551`), 마지막 묶음 → 삭제 선 40(아래 16 + 24).
+ * 묶음 사이 32(아래 16 + 위 16), PC는 사이 8을 더해 40(`1496:12752` 간격 8). PC 칸은 960 가득(`1496:12758`)
+ */
 export const form = style({
-  '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 'none' } } } },
+  selectors: {
+    '&&': {
+      paddingTop: `calc(${vars.space[5]} + ${vars.space[4]})`,
+      paddingBottom: `calc(${vars.space[5]} + ${vars.space[4]})`,
+    },
+  },
+  '@media': {
+    [media.desktop]: {
+      selectors: {
+        '&&': { maxWidth: 'none', gap: `calc(${vars.space[6]} + ${vars.space[2]})` },
+      },
+    },
+  },
 });
 
+/** 프로필 · 커버 한 묶음 — 사이 16, PC 24(GUI "호스트 이미지" `1452:40573` · `1496:12775`) */
+export const images = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[4],
+  '@media': { [media.desktop]: { gap: vars.space[5] } },
+});
+
+/** [+ 문의처 추가] 아이콘 — DS Button small 아이콘 자리 16(`1452:40572` ic 16). 코드 아이콘은 24 그림이라 줄여 그린다 */
+export const addIcon = style({ width: 16, height: 16 });
+
 /**
- * PC 연락처 — 유형 116 + 8 + 값 358 + 8 + ✕ 24 = 514(`1586:15641`, Design Sync #312). 제목 · 줄 · [문의처 추가] 사이 10(`1586:15537`).
- * ✕는 누르는 칸 44를 두고 좌우 −10으로 그림 24 자리에 맞춘다
+ * 연락처 — 유형 116 + 8 + 값 + 8 + ✕ 24(모바일 116 · 186 — `1478:9437`, PC 116 · 358 = 514 — `1586:15641`, Design Sync #312).
+ * PC 제목 · 줄 · [문의처 추가] 사이 10(`1586:15537`). ✕는 누르는 칸 44를 두고 좌우 −10으로 그림 24 자리에 맞춘다
  */
 export const contacts = style({
   '@media': { [media.desktop]: { maxWidth: 116 + 8 + 358 + 8 + 24, gap: 10 } },
 });
-globalStyle(`${contacts} ${contactType}${contactType}`, {
-  '@media': { [media.desktop]: { flexBasis: 116 } },
-});
+globalStyle(`${contacts} ${contactType}${contactType}`, { flexBasis: 116 });
 // 값 칸 358 고정 — ✕가 없는 한 줄(연락처 1개 · `1496:12771`)도 358
 globalStyle(`${contacts} ${contactValue}${contactValue}`, {
   '@media': { [media.desktop]: { flex: '0 1 358px' } },
 });
-globalStyle(`${contacts} ${removeButton}`, {
-  '@media': { [media.desktop]: { marginLeft: -10, marginRight: -10 } },
-});
+globalStyle(`${contacts} ${removeButton}`, { marginLeft: -10, marginRight: -10 });
 
 /**
  * 하단 바 자리 — 바(sticky)가 화면 아래에 붙도록 남은 높이 끝에 둔다. PC는 바 배경 · 위 테두리가 화면 폭 가득이다
@@ -74,6 +116,18 @@ globalStyle(`${bottom}${bottom} > *`, {
   '@media': { [media.desktop]: { paddingLeft: 0, paddingRight: 0 } },
 });
 
+const SAVE_LABEL = typographySpecs.labelLgEmphasized;
+/**
+ * [저장] · [저장하기] 글자 `Label/lg-emphasized` 16/700(GUI `1452:40543` · `1584:19831`) — 바 기본(Button md 14)보다 크다.
+ * 화면 css로 덮는다(`EditorBottomBar`는 기본 정보 · 상세 정보와 같이 쓴다)
+ */
+globalStyle(`${bottom} button[type='submit']`, {
+  fontSize: SAVE_LABEL.size,
+  fontWeight: SAVE_LABEL.weight,
+  lineHeight: SAVE_LABEL.lineHeight,
+  letterSpacing: SAVE_LABEL.letterSpacing,
+});
+
 /**
  * "호스트 삭제하기" 영역(`741:31204`) — 위 1px 선(모바일은 화면 폭 가득, PC는 960 칸 — `1556:15836`) 아래 빨간 글자 버튼.
  * FIGMA-CUSTOM: 화면이 직접 그린 글자 버튼(DS Button에 글자만 있는 Warning 변형이 없다) → 커스텀 HostSettingsView.css.ts
@@ -85,7 +139,8 @@ export const deleteSection = style([
     flexDirection: 'column',
     alignItems: 'flex-start',
     gap: vars.space[2],
-    padding: `${vars.space[6]} 24px`,
+    // 위아래 24(GUI `1452:40601` p24)
+    padding: `${vars.space[5]} 24px`,
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
     '@media': { [media.desktop]: { paddingLeft: 0, paddingRight: 0 } },
   },

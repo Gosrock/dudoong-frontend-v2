@@ -13,17 +13,30 @@ import { vars } from '@/ui/theme/tokens.css';
 /** PC 본문 폭(`1496:9302` `Frame 1707480466` — 1440 − 240 × 2) */
 const DESKTOP_WIDTH = 960;
 
-/** 머리 줄 — PC는 본문과 같은 960 가운데 · 위 20(`Frame 1707480466` p20 → `Top app bar` `1478:35703` 240,78 960×64) */
-export const header = style({
+/**
+ * 머리 줄 자리 — 모바일은 화면 폭 가득(셸 본문 좌우 24를 되돌림 — ← x24 · 제목 x72, GUI `1421:755`).
+ * PC는 본문과 같은 960 가운데 · 위 20(`Frame 1707480466` p20 → `Top app bar` `1478:35703` 240,78 960×64)
+ */
+export const headerRow = style({
+  marginInline: -24,
   '@media': {
     [media.desktop]: {
       width: '100%',
       maxWidth: DESKTOP_WIDTH,
       marginInline: 'auto',
-      paddingInline: 0,
       // FIGMA-CUSTOM: 위 20(`1496:9302` `Frame 1707480466` p20/240) — 토큰 스케일(16 · 24)에 없는 Figma 값 그대로
       marginTop: 20,
     },
+  },
+});
+
+/**
+ * PC 머리 줄 안쪽 — 왼쪽 0 · 오른쪽 0(`1478:35703` p 16/24/16/0, [+ 멤버 초대하기]는 960 칸 오른쪽 끝). DS 아이콘 버튼이 바깥 −8로
+ * 그려지므로 왼쪽 8을 둔다(← x248 · 제목 x296)
+ */
+export const header = style({
+  '@media': {
+    [media.desktop]: { selectors: { '&&': { paddingLeft: vars.space[2], paddingRight: 0 } } },
   },
 });
 
@@ -185,10 +198,11 @@ export const pendingRow = style({
 
 export const note = style({ margin: 0 });
 
-/** [+] FAB — 모바일 오른쪽 16 · 아래 `fabBottom`. PC는 머리 줄 버튼(`inviteButton`)이라 숨긴다 */
+/** [+] FAB — 모바일 오른쪽 21 · 아래 `fabBottom`. PC는 머리 줄 버튼(`inviteButton`)이라 숨긴다 */
 export const fab = style({
   position: 'fixed',
-  right: vars.space[4],
+  // FIGMA-CUSTOM: 오른쪽 21(GUI `1421:755` `1418:39654` x313 · 56 — 390 − 369) — 토큰 스케일(16 · 24)에 없는 Figma 값 그대로
+  right: 21,
   bottom: fabBottom,
   zIndex: 10,
   '@media': { [media.desktop]: { display: 'none' } },
@@ -231,6 +245,12 @@ export const inviteRow = style({
 
 export const inviteEmail = style({ flex: 1, minWidth: 0 });
 export const inviteRole = style({ flex: '0 0 116px' });
+
+/**
+ * 매니저가 여는 시트의 잠긴 역할 칸("일반" 하나 — GUI `1423:4341`)은 회색 칸에 글자만, ⌃⌄ 없다.
+ * FIGMA-CUSTOM: 화면이 DS dropdown Disabled에서 아이콘을 뺐다 → 이 화면 css로만
+ */
+globalStyle(`${inviteRole} button[data-disabled] > span[aria-hidden]`, { display: 'none' });
 
 /**
  * 분홍 안내(`1476:7673` "이전 링크 무효 안내" — 모든 초대 승인 방식(#348) 뒤로는 칸 아래 바로) — 꽉 찬 폭 · 안쪽 16 · 모서리 12 · `status/warning-subtle`(Coral-red 50).

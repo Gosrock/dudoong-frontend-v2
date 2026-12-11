@@ -78,7 +78,11 @@ export function HostImageField({
       <span id={titleId} className={`${field.label} ${s.title}`}>
         {label}
       </span>
-      <div className={s.preview[slot]} data-error={image.error ? '' : undefined}>
+      <div
+        className={s.preview[slot]}
+        data-error={image.error ? '' : undefined}
+        aria-busy={image.uploading || undefined}
+      >
         {photo && (
           // 미리보기(업로드 출처 · 고른 파일) — 작은 칸이라 원본 그대로
           // eslint-disable-next-line @next/next/no-img-element
@@ -92,14 +96,16 @@ export function HostImageField({
         )}
         {/* 올리는 중 — 흰 60% 덮개(`1524:13356`) */}
         {image.uploading && <span className={s.uploadingCover} aria-hidden="true" />}
-        {/* 일반 멤버(읽기 전용)는 누를 수 없게 둔다(Q53 — 모양은 같고 비활성). 올리는 중은 Disabled 버튼 위 스피너 20(`1524:13364`) */}
+        {/*
+          일반 멤버(읽기 전용)는 누를 수 없게 둔다(Q53 — 모양은 같고 비활성). 올리는 중은 DS Disabled 버튼(회색 채움 · 테두리 없음 — `1524:13308`)
+          위 보라 스피너 20(`1524:13364`). 버튼에 aria-busy를 달면 DS가 변형 색(흰 바탕 · 테두리)을 유지하므로 진행 표시는 상자에 단다
+        */}
         <Button
           variant="secondary"
           size="md"
           icon={<Icon name="image-add" className={image.uploading ? s.hiddenLabel : undefined} />}
           className={s.upload}
           disabled={disabled}
-          aria-busy={image.uploading || undefined}
           aria-label={`${label} 업로드`}
           onClick={() => input.current?.click()}
         >

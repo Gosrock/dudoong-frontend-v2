@@ -12,7 +12,8 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
  * 범주 검토
  * - 권한: 로그인 필요 — 익명은 토큰 없는 주소로 로그인에 간다(HI-4). 호스트 역할과 상관없는 화면
  * - 크롤러: 해당 없음 — 로그인 화면이고 robots Disallow · noindex
- * - 반응형: 모든 시나리오가 mobile · desktop — 한 칸짜리 화면이라 배치가 바뀌지 않는다
+ * - 반응형: 모든 시나리오가 mobile · desktop — 모바일은 `basic title`(가운데 로고만, 셸 로고 헤더 대신) + [거절하기][수락하기] 나란히,
+ *   PC(`1496:13112`)는 [수락하기] 위 · [거절하기] 아래 세로로 꽉 참(Ready 전수조사 2026-12-06)
  */
 
 const TOKEN = MOCK_INVITE_TOKEN.valid;
@@ -38,6 +39,8 @@ scenario(
       await expect(page.getByText('ne***@example.com')).toBeVisible();
       await expect(page.getByText('2099년 1월 1일')).toBeVisible();
       await expect(page.getByRole('button', { name: '거절하기' })).toBeVisible();
+      // 프로필이 없는 호스트는 호스트 기본 이미지(`1452:40909` — Ready 전수조사 2026-12-06, 사용자 캐릭터가 아님)
+      await expect(page.locator('main img[data-kind="host"]')).toHaveCount(1);
     });
     await step('[수락하기] → "‘소음공작소’의 멤버가 됐어요!" + [호스트 홈으로 가기]', async () => {
       await page.getByRole('button', { name: '수락하기' }).click();
@@ -166,7 +169,7 @@ scenario(
   {
     kind: '반응형',
     summary:
-      'GUI 1496:13112 — 초대 내용(아바타 · 문구 · 정보 상자 345)과 버튼 줄이 사이 32로 붙어 화면 가운데. 만료(1496:13198)는 모바일과 같은 Empty state 가운데. 버튼 줄은 [거절하기] [수락하기] 둘이 345를 나눈다(#348 B72 — 1427:4596).',
+      'GUI 1496:13112 — 초대 내용(아바타 · 문구 · 정보 상자 345)과 버튼 줄이 사이 32로 붙어 화면 가운데. 만료(1496:13198)는 모바일과 같은 Empty state 가운데. 버튼은 [수락하기] 위 · [거절하기] 아래 세로로 345 꽉 참, 사이 10(1496:13195 · 1496:13194 — Ready 전수조사 2026-12-06).',
     basis: ['Design Sync #299', 'patterns §1 반응형(1024부터 PC)'],
     viewports: ['desktop'],
   },
@@ -175,7 +178,7 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.setViewportSize({ width: 1440, height: 1024 });
     await step(
-      '정보 상자 345 가운데 · [거절하기] [수락하기] 줄은 상자 바로 아래(68), 같은 폭으로 345를 채운다',
+      '정보 상자 345 가운데 · [수락하기]는 상자 바로 아래(68) · [거절하기]는 그 아래 10, 둘 다 345 꽉 참',
       async () => {
         await page.goto(`/host-invitations/${TOKEN}`);
         const info = page.getByRole('definition').first().locator('xpath=ancestor::dl');
@@ -185,10 +188,11 @@ scenario(
         const accept = (await page.getByRole('button', { name: '수락하기' }).boundingBox())!;
         const reject = (await page.getByRole('button', { name: '거절하기' }).boundingBox())!;
         expect(Math.round(accept.y - (box.y + box.height))).toBe(68);
-        expect(reject.y).toBe(accept.y);
-        expect(Math.round(reject.width)).toBe(Math.round(accept.width));
-        expect(Math.round(reject.x)).toBe(Math.round(box.x));
-        expect(Math.round(accept.x + accept.width)).toBe(Math.round(box.x + box.width));
+        expect(Math.round(reject.y - (accept.y + accept.height))).toBe(10);
+        for (const b of [accept, reject]) {
+          expect(Math.round(b.width)).toBe(345);
+          expect(Math.round(b.x)).toBe(Math.round(box.x));
+        }
       },
     );
     await step('만료된 초대 — 가운데 결과 화면', async () => {
@@ -225,6 +229,11 @@ scenario(
       await confirm.getByRole('button', { name: '거절하기' }).click();
       await expect(page.getByRole('heading', { name: '초대를 거절했어요' })).toBeVisible();
       await expect(page.getByRole('link', { name: '호스트 홈으로 가기' })).toHaveAttribute(
+        'href',
+        '/hosts/12',
+      );
+      // 설명의 "호스트" 밑줄(1470:5905)도 호스트 홈으로
+      await expect(page.getByRole('link', { name: '호스트', exact: true })).toHaveAttribute(
         'href',
         '/hosts/12',
       );
