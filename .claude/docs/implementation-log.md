@@ -4546,3 +4546,24 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - `src/ui` 손댐: `EntranceCard` · `SalesCard`(대시보드만 씀) · `DropdownMenu`(선택 prop 두 개 추가, 기본 동작 그대로).
 
 **검사**: typecheck · eslint · vitest related 33/0 · `pnpm qa hosting-event` 32/0(HE-1 PC 체크리스트 736 · › 색, HE-3 ▾ 메뉴 자리 · 이탈 확인 단계 더함) · `pnpm qa hosting-guests` 41/0(HG-1 입장 숫자 왼쪽 · 사이드바 공연명 16, HG-2 판매 0 높이, HG-3 1133 포스터 120) · `pnpm qa shell` 19/0 · e2e 12 spec(a11y · a11y-keyboard · hosting* · host-home · notifications · shell · shell-activity · response-headers) 332/0. ego-browser 390 · 1133 · 1440 — ▾ 메뉴 x 62 · y 10.5(Figma 62 · 11) · 열 때 항목 안 골라짐 · 기본 정보 고친 뒤 메뉴 → 확인 창 · 1133 포스터 120 · 등록 전 카드 x 292 · 폭 736 · 판매 0 PC 158 · 모바일 불러오는 중 ›.
+
+## Ready 고치기 10 — 호스트 설정 · 멤버 헤더 · 초대 수락 · 공개 호스트 홈 소개(2026-12-11, `ready-fix-host-pages` #434 — Ready 전수조사 A #9 · #6 · #13 · #18, RA-A9 · RA-A6 · RA-A13 · RA-A18)
+
+근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #9 · #6 · #13 · #18 + §4 호스트홈 표의 [설정M] · [설정PC] · [멤버헤더M] · [셸초대M] 칸과 그 화면 "작음" 줄(FAB 21 · "(나)" · 매니저 잠긴 역할 칸 · 거절 완료 밑줄). 작업 시작 때 `figma_nodes.py shot`으로 근거 노드를 다시 받음 — **`1504:13355` 행 호버는 지금 판이 좌우 12 넘침(228~1212) + 모서리 12라 앱과 같아 고치지 않음**, 나머지는 보고서와 같음.
+
+**고친 것**
+- 호스트 설정(#9): 제목 줄 → 첫 라벨 40(모바일 · PC) · 마지막 묶음 → 삭제 선 40 · PC 묶음 사이 40(32 + 8) · 프로필 ↔ 커버 16(PC 24) · PC 제목 줄 위 20 · ← x248 · 제목 x296 · 삭제 영역 위아래 32 → 24. 소개글 TextArea → 한 줄 DS `input Field`(`Input`). [+ 문의처 추가] Secondary medium → primary 2 small(아이콘 16). [저장] · [저장하기] 14 → 16/700(화면 css — `EditorBottomBar`는 기본 정보와 같이 써서). 연락처 줄 유형 116 · ✕ 24 자리를 모바일에도. 올리는 중 — 버튼에 `aria-busy`를 달아 DS가 흰 바탕 · 테두리를 유지하던 것을 상자로 옮겨 DS Disabled(회색 채움 · 테두리 없음) + 보라 스피너. 자르기 칸 · 확대 막대 342(PC 모달 안 가운데 — 막대 270).
+- 멤버(#6): 모바일 셸 로고 헤더 없이 Top app bar "← 멤버"만(`SHELL_IMMERSIVE_ATTR` — 호스트 설정과 같은 방식, ← x24 · 제목 x72) · PC ← x248 · 제목 x296 · "두둥이(나)" 붙여 씀 · FAB 오른쪽 16 → 21 · 매니저 초대 시트 잠긴 역할 칸 ⌃⌄ 숨김(`1423:4341`).
+- 초대 수락(#13): 모바일 `basic title`(가운데 로고만 — 화면이 관객 셸 로고 헤더를 숨기고 그림) · 프로필 없는 호스트 아바타 = 호스트 기본 이미지(`Avatar fallback="host"`) · 버튼 사이 12 → 10 · PC [수락하기] 위 · [거절하기] 아래 세로로 꽉 참(`column-reverse`) · 거절 완료 설명 "호스트" 밑줄.
+- 공개 호스트 홈(#18): 소개 3줄 말줄임 — `pre-wrap`이 셋째 줄 끝 공백을 남겨 "기대해 ."처럼 보이고, 가운데 정렬에서 Chrome이 말줄임을 줄 끝 바깥에 그려 `overflow: hidden`에 반쯤 잘림. `pre-line` + 클램프 상자 좌우 0.5em 여백(같은 만큼 바깥으로 넓혀 글줄 폭은 그대로).
+- QA `HS-1`(소개글이 한 줄 칸) · `HI-1`(호스트 기본 아바타) · `HI-7`(설명 "호스트" 링크).
+
+**결정**
+- 🤖 Claude 판단 — 거절 완료 설명의 "호스트" 밑줄은 호스트 홈 링크 / 근거: 웹에서 밑줄은 링크 표시 · 같은 화면 [호스트 홈으로 가기]와 같은 곳 / 되돌리려면 `HostInvitationView` rejected 설명을 글자로, `inlineLink`를 밑줄만으로.
+- 🤖 Claude 판단 — 올리는 중 [기본 이미지로]는 비활성 그대로(Figma `1524:13269`는 보통 모양) / 근거: 올리는 중에 기본으로 되돌리면 올린 결과와 경합 / 되돌리려면 `HostImageField` [기본 이미지로] `disabled={readOnly}`.
+- 🤖 Claude 판단 — PC 초대 수락 버튼 순서는 CSS(`column-reverse`)로만 뒤집음(DOM · 탭 순서는 거절 → 수락) / 근거: 모바일(거절 왼쪽)과 같은 DOM / 되돌리려면 `HostInvitation.css.ts` `actions` desktop `flexDirection`.
+- 🤖 Claude 판단 — 소개글 한 줄 칸: 이미 줄바꿈이 있는 소개는 손대지 않으면 그대로 저장되고(바뀐 칸만 PH-4), 고치면 줄바꿈이 빠진다 / 근거: Ready가 한 줄 `input Field` / 되돌리려면 `HostSettingsView` 소개글을 `TextArea`로.
+- 초대 수락 PC 상단 바는 관객 상단 바 그대로(Q272 기본안 — #430 결과).
+- 남긴 것: 올리는 중 버튼 폭(Figma 92 — 숨긴 글자가 "텍스트" 자리표시라 줄어든 것, 앱은 글자 자리를 지킨 원래 폭) · 올리는 중 사진 미리보기(Figma는 덮개 아래 사진 — 앱은 올리기 전 사진이 없으면 빈 상자).
+
+**검사**: typecheck · eslint · vitest `hosting/host` · `host-invitation` · `host-home` 189/0 · e2e host-invitation · hosting-host · host-home · hosting · a11y 252/0(마스터 양도 1건은 맥이 잠든 동안 타임아웃 — 다시 돌려 2/0) · `pnpm qa host-settings` 45/0 · `host-invitation` 17/0(HI-6 PC 버튼 기대값을 Ready대로) · `host-home` 28/0. ego-browser 390 · 1440.

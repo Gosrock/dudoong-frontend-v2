@@ -1,16 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { formatKstKoreanDate } from '@/api/shared/date';
 import { hostHref } from '@/features/shared/routes';
+import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
 import { button } from '@/ui/components/Button/Button.css';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
+import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Skeleton, SkeletonText } from '@/ui/components/Skeleton/Skeleton';
+import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
@@ -102,7 +106,16 @@ export function HostInvitationView({ token }: { token: string | null }) {
           <Result
             illustration="invitation-decline"
             title="초대를 거절했어요"
-            description={['다시 참여하려면 호스트에게 새 초대를 요청해 주세요.']}
+            description={[
+              // "호스트" 밑줄(GUI `1470:5905`) — 밑줄은 링크라는 표시라 호스트 홈으로 잇는다(🤖 — 아래 [호스트 홈으로 가기]와 같은 곳)
+              <>
+                다시 참여하려면{' '}
+                <Link href={hostHref(state.result.hostId)} className={s.inlineLink}>
+                  호스트
+                </Link>
+                에게 새 초대를 요청해 주세요.
+              </>,
+            ]}
             href={hostHref(state.result.hostId)}
             actionLabel={HOST_HOME_LABEL}
           />
@@ -173,8 +186,8 @@ export function HostInvitationView({ token }: { token: string | null }) {
           }
         >
           <div className={s.invite}>
-            {/* 프로필 이미지 기본(#269 `1452:40909`)은 병렬 세션 몫 — 지금은 Avatar 캐릭터 · 사진 */}
-            <Avatar size={100} src={landing.hostProfileImageUrl ?? null} />
+            {/* 사진이 없으면 호스트 "프로필 이미지 기본"(`1452:40909` — 호스트 홈과 같다). 사용자 캐릭터가 아니다(Ready 전수조사 2026-12-06) */}
+            <Avatar size={100} src={landing.hostProfileImageUrl ?? null} fallback="host" />
             <Txt as="h1" typography="headingMdEmphasized">
               ‘{name}’에서 {invitedRoleLabel(landing.role)}로 초대했어요
             </Txt>
@@ -227,7 +240,8 @@ function Result({
 }: {
   illustration: 'invitation' | 'invitation-error' | 'invitation-decline';
   title: string;
-  description: string[];
+  /** 줄마다 하나(줄 사이 `<br />`) */
+  description: ReactNode[];
   href: string;
   actionLabel: string;
 }) {
@@ -241,7 +255,8 @@ function Result({
         </span>
       }
       description={description.map((line, i) => (
-        <span key={line}>
+        // 줄 목록은 고정이라 순서 키로 충분하다
+        <span key={i}>
           {i > 0 && <br />}
           {line}
         </span>
@@ -263,14 +278,28 @@ function Page({
   actions,
   busy,
 }: {
-  children: React.ReactNode;
-  actions?: React.ReactNode;
+  children: ReactNode;
+  actions?: ReactNode;
   busy?: boolean;
 }) {
   return (
     <main aria-busy={busy || undefined} className={s.page}>
+      <InvitationMobileHeader />
       <div className={s.center}>{children}</div>
       {actions && <div className={s.actions}>{actions}</div>}
     </main>
+  );
+}
+
+/**
+ * 모바일 머리 줄 — GUI `basic title`(가운데 로고만, `1427:4596` 등 `Title` `1452:58871`). 관객 셸 로고 헤더(☰ · 🔍 · 🎫)는 숨긴다
+ * (`SHELL_IMMERSIVE_ATTR` — 호스트 홈과 같은 방식). 로고는 셸처럼 "두둥 홈" 링크. PC는 셸 상단 바 그대로(이 줄 없음)
+ */
+function InvitationMobileHeader() {
+  const ref = useActivityMarker<HTMLDivElement>();
+  return (
+    <div ref={ref} className={s.mobileHeader} {...{ [SHELL_IMMERSIVE_ATTR]: '' }}>
+      <Header logo="audience" logoHref="/" linkAs={Link} titleAs="div" />
+    </div>
   );
 }

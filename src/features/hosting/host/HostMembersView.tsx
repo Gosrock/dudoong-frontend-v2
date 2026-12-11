@@ -3,7 +3,7 @@
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
 import { overlay } from 'overlay-kit';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import type { AssignableHostRole } from '@/api/host/schema';
 import type { HostRole } from '@/api/shared/common-schema';
@@ -13,6 +13,7 @@ import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { hostHref } from '@/features/shared/routes';
+import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
@@ -24,6 +25,7 @@ import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Input } from '@/ui/components/Input/Input';
 import { toast, ToastNarrowArea } from '@/ui/components/Toast/Toast';
+import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -97,12 +99,9 @@ function HostMembers({ hostId }: { hostId: string }) {
     <main className={page.page}>
       {/* FIGMA-CUSTOM: 토스트 342 · 모바일 좌우 24(gui 1422:1164 · 1496:12051 등 — DS Toast popup 358을 덮어씀) */}
       <ToastNarrowArea />
-      <Header
-        title="멤버"
-        backHref={hostHref(hostId)}
-        linkAs={Link}
-        className={s.header}
-        trailing={
+      <MembersHeader
+        hostId={hostId}
+        invite={
           members.canInvite && (
             // PC 머리 줄 버튼(`1496:9302` `멤버 초대 버튼_데스크탑` — Primary medium + `ic_add` 18). 모바일은 아래 FAB
             <Button
@@ -146,6 +145,25 @@ function HostMembers({ hostId }: { hostId: string }) {
         />
       )}
     </main>
+  );
+}
+
+/**
+ * 머리 줄 — DS Top app bar "← 멤버"(GUI `1421:755` `1418:37790` — ← x24 · 제목 x72). 모바일은 셸 로고 헤더 없이 이 바가 맨 위다
+ * (`SHELL_IMMERSIVE_ATTR` — 호스트 홈 설정과 같은 방식, Ready 전수조사 2026-12-06). PC는 셸 상단 바 아래 960 칸 머리 줄
+ */
+function MembersHeader({ hostId, invite }: { hostId: string; invite: ReactNode }) {
+  const ref = useActivityMarker<HTMLDivElement>();
+  return (
+    <div ref={ref} className={s.headerRow} {...{ [SHELL_IMMERSIVE_ATTR]: '' }}>
+      <Header
+        title="멤버"
+        backHref={hostHref(hostId)}
+        linkAs={Link}
+        className={s.header}
+        trailing={invite}
+      />
+    </div>
   );
 }
 
@@ -226,7 +244,8 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
         <div className={s.memberText}>
           <Txt typography="headingSmEmphasized" lines={1}>
             <span data-testid="member-name">{name}</span>
-            {member.isMe && ' (나)'}
+            {/* 붙여 쓴다 — "찬진이(나)"(GUI `1421:755`) */}
+            {member.isMe && '(나)'}
           </Txt>
           <span data-testid="member-role" data-role={member.role}>
             <Txt typography="bodySm" color={ROLE_COLOR[member.role]}>

@@ -53,8 +53,9 @@ export const upload = style({ position: 'relative' });
 /** 올리는 중 — 버튼 크기는 그대로 두고 글자 · 아이콘을 감춘다(`1524:13308` 글자 · 아이콘 투명) */
 export const hiddenLabel = style({ visibility: 'hidden' });
 
-/** 버튼 자리 가운데 스피너 20(`1524:13364`) */
+/** 버튼 자리 가운데 스피너 20 — `brand/primary`(`1524:13364` track · arc #633ee7) */
 export const spinner = style({
+  color: vars.color.brand.primary,
   position: 'absolute',
   inset: 0,
   display: 'flex',

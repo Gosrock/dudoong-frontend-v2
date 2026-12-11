@@ -77,6 +77,8 @@ scenario(
         await expect(page.getByRole('group', { name: '프로필 이미지' })).toBeVisible();
         await expect(page.getByRole('group', { name: '커버 이미지' })).toBeVisible();
         await expect(page.getByLabel('호스트 이름')).toHaveValue('고스락');
+        // 소개글은 한 줄 칸(DS input Field — 1452:40561, Ready 전수조사 2026-12-06)
+        expect(await page.getByLabel('소개글').evaluate((el) => el.tagName)).toBe('INPUT');
         await expect(page.getByTestId('contact-row')).toHaveCount(3);
         await expect(page.getByRole('button', { name: '문의처 추가' })).toBeVisible();
         await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
