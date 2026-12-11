@@ -52,7 +52,8 @@ export function TicketListFallback({ selection }: { selection: TicketListStatus 
 /**
  * 티켓 한 줄의 내용(GUI 로컬 "ticket options" — 공연상세 `759:13040` · 시트 `1948:26087`):
  * 위 줄 이름(`Heading/sm - emphasized`) ↔ 가격(`Label/lg-emphasized`), 아래 줄 설명(`Label/sm`) · 조건(`Label/xs`) ↔ 칩 "잔여 N매".
- * - `tone="card"`(화면 카드) — 조건 글자 보라 · 잔여 칩 보라 채움(`759:13048` · `808:36120`)
+ * - `tone="card"`(화면 카드) — 조건 글자 보라 · 잔여 칩 보라 채움 small(12 — `759:13048` · `808:36120` `tag_v2` size=small,
+ *   Ready 전수조사 2026-12-06에서 고침. 상태 칩도 같은 크기)
  * - `tone="sheet"`(시트 · PC 카드) — 조건 글자 회색 · 잔여 칩 보라 옅음(`1948:26050` · `1948:26051`)
  * 매진 · 판매 중단 · 판매 종료는 잔여 자리에 회색 칩(디자인 없음 — 와이어 P6-V 그대로). 판매 중단은 딤드(Q33): 글자를 비활성 색으로.
  */
@@ -66,6 +67,7 @@ export function TicketRowContent({
   const t = view.ticket;
   const chip = STATE_CHIP[view.state];
   const dim = view.state === 'SUSPENDED' ? colors.textDisabledLabel : undefined;
+  const chipSize = tone === 'card' ? 'sm' : 'lg';
   return (
     <Flex direction="column" gap={2} fullWidth>
       <Flex justify="space-between" align="flex-start" gap={3} fullWidth>
@@ -100,11 +102,16 @@ export function TicketRowContent({
         </Flex>
         <span className={s.side}>
           {chip ? (
-            <Chip size="lg" shape="round">
+            <Chip size={chipSize} shape="round">
               {chip}
             </Chip>
           ) : view.remaining !== null && view.state === 'PURCHASABLE' ? (
-            <Chip size="lg" shape="round" color="violet" theme={tone === 'card' ? 'fill' : 'weak'}>
+            <Chip
+              size={chipSize}
+              shape="round"
+              color="violet"
+              theme={tone === 'card' ? 'fill' : 'weak'}
+            >
               잔여 {view.remaining}매
             </Chip>
           ) : null}

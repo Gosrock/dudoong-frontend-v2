@@ -16,6 +16,9 @@ export const ONE_TICKET_KIND_WARNING = [
   '다른 티켓의 구매를 원하실 경우 티켓 선택을 취소해주세요.',
 ] as const;
 
+/** PC 예매 패널에서 티켓을 고르기 전에 [티켓 구매하기]를 누를 때 안내(디자인 없음 — 🤖 Q66 제안 문구, Ready 전수조사 2026-12-06) */
+export const PICK_TICKET_FIRST = '구매할 티켓을 먼저 골라 주세요';
+
 type Picked = { ticketItemId: number; quantity: number };
 
 /**

@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { rowInline } from '@/ui/theme/row-inset.css';
+import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
 
 /** 결제정보 첫 줄 아래 닉네임 안내(이슈 #106 §4) — InfoRow와 같은 좌우 24 */
@@ -20,8 +20,12 @@ export const summaryCards = style({
   gap: vars.space[4],
 });
 
-/** 흰 카드 — 흰 판 · 테두리 `surface/default-border` · 모서리 12 · 안쪽 없음(줄이 24 · 12를 가진다) */
+/**
+ * 흰 카드 — 흰 판 · 테두리 `surface/default-border` · 모서리 12 · 안쪽 없음(줄이 좌우 16 · 위아래 12를 가진다 — Ready `567:9468`
+ * 카드 안 `list` 좌우 16 `2251:13535` 등. 옛 판 24에서 Ready 전수조사 2026-12-06에 고침)
+ */
 export const summaryCard = style({
+  vars: { [rowInlinePadding]: vars.space[4] },
   overflow: 'hidden',
   border: `1px solid ${vars.color.surface.defaultBorder}`,
   borderRadius: vars.radius[4],

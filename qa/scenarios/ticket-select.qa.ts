@@ -188,12 +188,17 @@ scenario(
 
 scenario(
   'TKS-3',
-  'PC(1440): 오른쪽 카드에서 바로 고르고, 고르기 전 [티켓 구매하기]는 비활성, 고른 뒤 누르면 체크아웃',
+  'PC(1440): 오른쪽 카드에서 바로 고르고, 고르기 전 [티켓 구매하기]는 활성 · 누르면 안내 토스트, 고른 뒤 누르면 체크아웃',
   {
     kind: '반응형',
     summary:
       '바텀시트 없이 카드 안에서 선택 — 고른 줄 강조 → "이름 · × / − 1 + · 금액" 줄 → [공유][티켓 구매하기]. 두둥 티켓 안내(A-4)는 PC 패널에 없다(사용자 지시 2026-11-22).',
-    basis: ['plan P6 PC', '와이어 640:15617'],
+    basis: [
+      'plan P6 PC',
+      '와이어 640:15617',
+      'GUI 1989:28064(고르기 전 보라 — Ready 전수조사 2026-12-06)',
+      'design-requests Q66',
+    ],
     viewports: ['desktop'],
   },
   async ({ page, step }) => {
@@ -201,10 +206,17 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(EVENT);
     const aside = page.getByRole('complementary', { name: '예매' });
-    await step('고르기 전에는 [티켓 구매하기]가 비활성이다', async () => {
-      await expect(row(aside, /일반 예매/)).toBeVisible();
-      await expect(aside.getByRole('button', { name: '티켓 구매하기' })).toBeDisabled();
-    });
+    await step(
+      '고르기 전에도 [티켓 구매하기]는 활성이고, 누르면 "구매할 티켓을 먼저 골라 주세요" 토스트 · 주소 그대로',
+      async () => {
+        await expect(row(aside, /일반 예매/)).toBeVisible();
+        const buy = aside.getByRole('button', { name: '티켓 구매하기' });
+        await expect(buy).toBeEnabled();
+        await buy.click();
+        await expect(page.getByText('구매할 티켓을 먼저 골라 주세요')).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`${EVENT}$`));
+      },
+    );
     await step('일반 예매를 고르고 +를 한 번 누르면 2매 · 30,000원이다', async () => {
       await row(aside, /일반 예매/).click();
       await aside.getByRole('button', { name: '일반 예매 수량 늘리기' }).click();

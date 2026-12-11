@@ -606,11 +606,31 @@ scenario(
       await expect(page.getByTestId('following-host').first()).toBeVisible();
       await expect(page.getByRole('combobox', { name: '관심 호스트 필터' })).toHaveCount(0);
     });
-    await step('예정 공연은 D-n, 지난 공연은 "공연종료" 배지', async () => {
-      const rows = page.getByTestId('following-host');
-      await expect(rows.filter({ hasText: /D-\d+/ }).first()).toBeVisible();
-      await expect(rows.filter({ hasText: '공연종료' }).first()).toBeVisible();
-    });
+    // 하위 화면 머리(← 제목)는 모바일에만 있다 — PC는 상단 바
+    if (page.viewportSize()!.width < 1024) {
+      await step('머리 제목은 붙여 쓴 "관심호스트"(Ready 1175:20346)', async () => {
+        await expect(
+          page.getByText('관심호스트', { exact: true }).locator('visible=true'),
+        ).toBeVisible();
+      });
+    }
+    await step(
+      '예정 공연은 D-n, 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264)',
+      async () => {
+        const rows = page.getByTestId('following-host');
+        await expect(rows.filter({ hasText: /D-\d+/ }).first()).toBeVisible();
+        await expect(rows.filter({ hasText: '공연종료' }).first()).toBeVisible();
+        const widths = await rows.evaluateAll((els) =>
+          els.map((el) => {
+            const badge = [...el.querySelectorAll('a span')].find((s) =>
+              /^(D-\d+|D-day|공연종료|공연 중)$/.test(s.textContent ?? ''),
+            );
+            return badge ? Math.round(badge.getBoundingClientRect().width) : null;
+          }),
+        );
+        expect(widths.filter((w) => w !== null).every((w) => w === 62)).toBe(true);
+      },
+    );
     await step('sort=LATEST_EVENT로 읽고, 첫 줄은 가장 가까운 공연(D-7)', async () => {
       const call = mockApi.calls().find((c) => c.path.startsWith('/api/v2/me/following-hosts?'));
       expect(new URL(call!.path, 'http://x').searchParams.get('sort')).toBe('LATEST_EVENT');

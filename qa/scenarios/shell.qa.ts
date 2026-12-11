@@ -166,8 +166,8 @@ scenario(
       await step('햄버거를 열면 벨이 드로어 머리 줄에 있고 같은 메뉴가 보인다', async () => {
         const drawer = await openDrawer(page);
         await expect(drawer.getByRole('link', { name: /^알림/ })).toBeVisible();
-        // GUI 햄버거(1047:19428) — 섹션 이름 "공연 준비"(2026-11-22 Design Sync #369 · #370), 말풍선 없음(Q184)
-        await expect(drawer.getByRole('link', { name: /공연 준비/ })).toBeVisible();
+        // GUI 햄버거(1047:19428) — 섹션 이름 "공연 준비하기"(Ready 2026-12-06 — #369 · #370 때는 "공연 준비"), 말풍선 없음(Q184)
+        await expect(drawer.getByRole('link', { name: /^공연 준비하기/ })).toBeVisible();
         await expect(drawer.getByRole('link', { name: /호스팅 센터/ })).toHaveCount(0);
         await expect(page.getByRole('tooltip')).toHaveCount(0);
         // 로그아웃 위 "공지사항" — 호스팅 드로어는 호스팅 공지 목록(P9c-V · Q4)
@@ -237,7 +237,7 @@ scenario(
             `/login?redirect=${encodeURIComponent(to)}`,
           );
         }
-        await expect(drawer.getByRole('link', { name: /공연 준비/ })).toBeVisible();
+        await expect(drawer.getByRole('link', { name: /^공연 준비하기/ })).toBeVisible();
         // 호스트가 없으면 회색 칸 안내(1175:15425 — 마침표 없음). 말풍선은 GUI에서 빠졌다(Q184)
         await expect(
           drawer.getByText('아직 두둥에서 호스트가 없어요', { exact: true }),

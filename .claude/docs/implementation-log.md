@@ -4585,6 +4585,31 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · `pnpm qa hosting-event` 32/0(수동 1) · e2e hosting-event · hosting · a11y · a11y-keyboard 201/0. ego-browser 390 · 1440(101 · 140).
 
+## Ready 고치기 11 — 관객 작은 차이 묶음(2026-12-11, `ready-fix-audience-polish` #436 — Ready 전수조사 A #12, RA-A12)
+
+근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #12 + 페이지 표 `759:12772` · `1948:25129` · `1989:28064` · `1989:28341` · `759:22611` · `2170:3574` · `2168:5298` · `759:7895` · `1047:19428` · `1175:20346` · `567:9468`. 작업 시작 때 `figma_nodes.py shot` · REST 노드로 다시 받음 — 보고서 판과 같고, `567:9468` 확인 창은 지금 `Modal` `2251:13526`(흰 판 · 안쪽 24 · 사이 24 · 카드 안 `list` 좌우 16)로 읽었다.
+
+**고친 것**
+- 공연 상세 모바일 티켓 카드 "잔여 n매" · 상태 칩 lg 14 → sm 12(`808:36120` `tag_v2` small — 시트 · PC 카드는 large 그대로).
+- 공연 상세 모바일 탭 줄 아래 회색 선(`759:13060` 아래 1 안쪽 #dddcda — `boxShadow` inset, 고른 탭 밑줄 2가 위에 겹침). PC는 선 없음.
+- PC 달력 아래 선 `strongBorder` → `defaultBorder`(#dddcda, `1989:28146`).
+- PC [티켓 구매하기] — 고르기 전에도 활성(살 수 있는 티켓이 있으면 — 모바일 `canBuy`와 같은 조건), 고른 티켓이 없으면 토스트 "구매할 티켓을 먼저 골라 주세요".
+- 태그 패널 폭 319 → 306 — 루트 `min(274px, 100%)`가 Popover 내재 폭 계산에서 auto로 풀려 4열 격자 max-content로 커지던 것. `width: 272`(Popover 테두리 1×2 바깥) + `minWidth: min-content`(긴 태그 분류만 넓어짐 — #106 §3 줄바꿈 방지 유지).
+- 드로어 섹션 "공연 준비" → "공연 준비하기"(Ready `1047:19428`).
+- 관심호스트 머리 제목 "관심호스트"(드로어 · 아바타 메뉴 항목은 "관심 호스트" 그대로 — 각 Figma대로) · 배지 62 고정 가운데(`1175:21264` 등 — FIGMA-CUSTOM 화면 css).
+- 체크아웃 주문 완료하기 확인 창 — 흰 판 · 위아래 24 · 묶음 사이 24 · 카드 판 끝 16 · 머리/버튼 판 끝 24 · 카드 안 줄 좌우 24 → 16. 공용 `Popup` `summary` 판(이 창만 씀)은 고치지 않고 화면 css에서 `[role=alertdialog]:has(표식)`으로 덮음(FIGMA-CUSTOM). 카드를 음수 여백으로 넓히면 본문 스크롤 칸에 잘려 판 좌우 16 + 머리 · 버튼 줄 8로 맞춤.
+- QA: `EVT-1`(탭 선 · 잔여 칩 12 · PC 달력 선 · 고르기 전 활성) · `TKS-3`(고르기 전 누르면 토스트 · 주소 그대로) · `EVL-2`(패널 306~308) · 관심 호스트(제목 · 배지 62) · `CHK` 확인 창(흰 판 · 위 24) · shell 드로어 "공연 준비하기" 정확히.
+
+**결정**
+- 🤖 Claude 판단 — PC [티켓 구매하기] 고르기 전 누르면 토스트 "구매할 티켓을 먼저 골라 주세요", 스크롤 없음 / 근거: Ready `1989:28064` 보라(활성) · Q66 제안 · 디자인 없음 / 되돌리려면 `EventDetailView` 예매 패널 `BuyButtons`의 `onBuy`를 `goCheckout` · `buyDisabled={!checkoutHref}`로. Figma 코멘트 `1989:28155`(2043426689).
+- 🤖 Claude 판단 — Q274 카드 제목 18 그대로 · Q280 연락처 호스트 홈 아이콘 맨 뒤 그대로 / 근거: design-requests 기본안 / 되돌리려면 `ConcertCard` 제목 · `EventContactsOverlay` 순서. Figma 코멘트 `759:7895`(2043426839) · `759:22611`(2043426846).
+- 🤖 Claude 판단 — 확인 창 판은 화면 css로만(공용 `Modal` summary 판은 2단계), 설명 글자(Figma 12 회색 ↔ 앱 14 진한색)는 남김 / 근거: 세션 지시 "공용 src/ui 고치지 않음" / 되돌리려면 `CheckoutForm.css.ts` `depositDialog` globalStyle 삭제. Figma 코멘트 `2251:13526`(2043426697).
+- 확인 창 안 두둥 입금 전 안내 3줄 + 필수 체크로 390×844에서 창 안이 스크롤되는 것("버튼 뒤로 잘림")은 의도(#101 · legal-copy A-6) — 그대로.
+
+**검사**: typecheck · eslint · vitest related 28/0 · ego-browser 390 · 1200(상세 칩 · 탭 선 · PC 버튼 토스트 · 달력 선 · 태그 패널 306 · 관심호스트 · 드로어 · 확인 창) · e2e 9 spec 241/0 · QA `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0 · `shell` 19/0 · `mypage` 39/0 · `events` 26/0
+
+**관제탑 검토 보완(#436)**: QA `events` EVL-4 · EVL-6이 main에서도 깨지던 것 — 공연 목록 mock 120~129회차가 `2026.12.10~19` 고정이라 날이 지나며 지난 공연으로 빠져 목록이 10장(한 페이지)이 됐다. 101처럼 `kstDaysFromNow(22 + i)`(지금 + 22~31일, vitest TEST_NOW 기준 예전 값과 같음)로 바꿔 언제 돌려도 11장 · 두 페이지. 기대값 · 테스트는 그대로. 검사: vitest 263/0 · e2e `event-list` · `home` · `event-detail` · `checkout` 77/0 · QA `events` 26/0 · `home` 13/0 · `event-detail` 21/0 · `ticket-select` 14/0 · `checkout` 36/0.
+
 ## Ready 고치기 13 — 공연 취소 확인 + 상세 정보 시트 · 창(2026-12-11, `ready-fix-event-sheets` #437 — Ready 전수조사 A #11 · #17, RA-A11 · RA-A17)
 
 근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #11 · #17 + §5 대시보드 표(`1912:3581` · `1913:37541` · `1912:4413` · `1913:37303`) · §7 ↳상세정보 표(`1336:957` · `1336:1015` · `1325:14881`). 작업 시작 때 `figma_nodes.py shot`으로 다시 받음 — 보고서 이후 바뀐 것 없음. 값은 REST 노드로 잼.

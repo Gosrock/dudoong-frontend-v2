@@ -112,7 +112,13 @@ export function FollowingHostsView() {
                   )}
                 </Flex>
                 {badge && (
-                  <Chip size="sm" shape="round" color={badge.color} theme={badge.theme}>
+                  <Chip
+                    size="sm"
+                    shape="round"
+                    color={badge.color}
+                    theme={badge.theme}
+                    className={p.badge}
+                  >
                     {badge.text}
                   </Chip>
                 )}

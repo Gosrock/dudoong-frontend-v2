@@ -83,3 +83,23 @@ export const bottomBarSpace = style({
   flexShrink: 0,
   height: `calc(${vars.space[4]} * 2 + 56px + env(safe-area-inset-bottom))`,
 });
+
+/** 주문 완료하기 확인 창 본문(카드 둘 + 두둥 확인 체크) — 아래 판 덮기의 표식 */
+export const depositBody = style({});
+
+// FIGMA-CUSTOM: 입금 확인 창 판(gui 567:9468 `Modal` 2251:13526 — 흰 판 · 안쪽 24 · 묶음 사이 24, 카드만 판 끝에서 16(310))
+// 공용 Popup `summary` 판(회색 surface/container · 안쪽 16 · 간격 8 — 옛 567:9756)을 덮어씀 → 이 창만 화면대로. 카드를 음수 여백으로
+// 넓히면 본문 스크롤 칸에 잘리므로 판 좌우를 16으로 두고 머리 · 버튼 줄만 8 더 들인다. 공용 `Modal` summary 판은 이 창만 쓰므로
+// 2단계에서 판 자체를 옮긴다(Ready 전수조사 2026-12-06 #12 — 이 세션은 src/ui를 고치지 않음)
+const depositDialog = `[role="alertdialog"]:has(${depositBody})`;
+globalStyle(depositDialog, {
+  gap: vars.space[5],
+  padding: `${vars.space[5]} ${vars.space[4]}`,
+  background: vars.color.background.normal,
+});
+// 머리(제목 · 설명)와 버튼 줄은 판 끝에서 24
+globalStyle(`${depositDialog} > :first-child, ${depositDialog} > :last-child`, {
+  paddingInline: vars.space[2],
+});
+// 버튼 줄(마지막 칸)은 summary 판이 간격 8에 8을 더 띄운다 — 여기서는 묶음 사이 24 하나로
+globalStyle(`${depositDialog} > :last-child`, { marginTop: 0 });
