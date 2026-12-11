@@ -4567,3 +4567,20 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 남긴 것: 올리는 중 버튼 폭(Figma 92 — 숨긴 글자가 "텍스트" 자리표시라 줄어든 것, 앱은 글자 자리를 지킨 원래 폭) · 올리는 중 사진 미리보기(Figma는 덮개 아래 사진 — 앱은 올리기 전 사진이 없으면 빈 상자).
 
 **검사**: typecheck · eslint · vitest `hosting/host` · `host-invitation` · `host-home` 189/0 · e2e host-invitation · hosting-host · host-home · hosting · a11y 252/0(마스터 양도 1건은 맥이 잠든 동안 타임아웃 — 다시 돌려 2/0) · `pnpm qa host-settings` 45/0 · `host-invitation` 17/0(HI-6 PC 버튼 기대값을 Ready대로) · `host-home` 28/0. ego-browser 390 · 1440.
+
+## Ready 고치기 12 — 기본 정보 PC + 티켓 있음/없음 글자 14(2026-12-11, `ready-fix-info` #PRNUM — Ready 전수조사 A #16, RA-A16 · Design Sync #418 · #419)
+
+근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #16 + §6 ↳기본정보 표(`748:34006` · `1277:29907` · `1588:53014` "작음", `748:33351` 버튼 안 배치) + #418 · #419("티켓 있음 / 티켓 없음" 16 → 14). 작업 시작 때 `figma_nodes.py shot` · 노드 JSON으로 다시 읽음 — 보고서와 같고, "티켓 여부" 설명은 모바일 `748:33397`도 이제 "…선택해야 합니다."(11-07 전수조사 때는 모바일 "해요" · PC "합니다"로 갈려 있었음).
+
+**고친 것**
+- 포스터 · [이미지 업로드/수정] PC도 왼쪽 정렬(x 292 — `748:34424` 342 칸 안 x 0). 옛 판은 PC 두 열에서 가운데.
+- 모바일 [이미지 업로드] 180 폭 — 아이콘 왼쪽(안쪽 16) · 글자는 남은 칸 가운데(`748:33369`). PC는 글자 폭 그대로.
+- "티켓 여부" 설명 강제 줄바꿈 빼고 한 문단 · 문구 "해요" → "합니다"(두 판 모두 Figma 문구).
+- 티켓 있음/없음 `Radio size="sm"`(14 Body/md — #418 · #419).
+- PC 문의처 ✕를 600 칸 밖 — 줄 632 = 600 + 8 + 24(`748:35289`), 값 칸 끝이 다른 칸 끝(1284)과 맞음. ✕가 없는 읽기 전용 줄은 600 그대로(`:has`).
+- QA `HE-4`에 배치 단계(포스터 왼쪽 · 라디오 14 · ✕ 칸 밖).
+
+**결정**
+- 🤖 Claude 판단 — 1024~1279(한 열 600)에서도 ✕를 칸 밖으로 / 근거: 그 폭 Ready 프레임 없음, 1440과 같은 칸 기준(본문 좌우 24 안에 들어감) / 되돌리려면 `BasicInfoSections.css.ts` ✕ `globalStyle`의 `media.desktop`을 `media.desktopS`로.
+
+**검사**: typecheck · eslint · `pnpm qa hosting-event` 32/0(수동 1) · e2e hosting-event · hosting · a11y · a11y-keyboard 201/0. ego-browser 390 · 1440(101 · 140).

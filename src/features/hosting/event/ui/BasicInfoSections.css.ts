@@ -11,13 +11,12 @@ import { vars } from '@/ui/theme/tokens.css';
 
 export const posterColumn = style({ minWidth: 0 });
 
-/** 포스터 + 버튼 — 모바일 180 왼쪽 정렬, PC 두 열이면 270 가운데(GUI `748:34424` 270×381, 버튼 가운데, 안내 ↔ 포스터 ↔ 버튼 16) */
+/** 포스터 + 버튼 — 모바일 180 · PC 270 모두 왼쪽 정렬(GUI `748:34424` 342 칸 안 x 0, 안내 ↔ 포스터 ↔ 버튼 16 — 전수조사 2026-12-06 #16) */
 export const posterBody = style({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-start',
   gap: vars.space[4],
-  '@media': { [media.desktopS]: { alignItems: 'center' } },
 });
 
 export const poster = style({
@@ -36,14 +35,23 @@ export const poster = style({
   },
 });
 
-/** 모바일은 포스터 폭(180), PC는 글자 폭 */
+/**
+ * 모바일은 포스터 폭(180)에 아이콘 왼쪽(안쪽 16) · 글자는 남은 칸 가운데(GUI `748:33369` — 아이콘 x 40, 글자 칸 125),
+ * PC는 글자 폭(아이콘 + 글자 붙여, `748:34516` 130)
+ */
 export const posterButton = style({
   selectors: {
     '&&': {
       width: 180,
-      '@media': { [media.desktopS]: { width: 'auto' } },
+      justifyContent: 'flex-start',
+      '@media': { [media.desktopS]: { width: 'auto', justifyContent: 'center' } },
     },
   },
+});
+export const posterButtonText = style({
+  flex: '1 1 auto',
+  textAlign: 'center',
+  '@media': { [media.desktopS]: { flex: '0 0 auto' } },
 });
 
 /**
@@ -106,8 +114,15 @@ globalStyle(`${iconButton} > svg`, { width: 20, height: 20 });
 /** 티켓 있음 · 없음 — 사이 34(GUI `748:33499` — 값 그대로) */
 export const radios = style({ selectors: { '&&': { display: 'flex', gap: 34 } } });
 
-/** 문의처 줄 — 유형 116 + 값 + ✕ 24(GUI `748:33512`, 간격 8) */
-export const contactRow = style({ display: 'flex', alignItems: 'flex-start', gap: vars.space[2] });
+/**
+ * 문의처 줄 — 유형 116 + 값 + ✕ 24(GUI `748:33512`, 간격 8).
+ * PC는 ✕가 600 칸 밖 — 줄 632 = 칸 600 + 8 + 24, 값 칸 끝이 다른 칸 끝과 맞는다(GUI `748:35289`, 전수조사 2026-12-06 #16)
+ */
+export const contactRow = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: vars.space[2],
+});
 export const contactType = style({ selectors: { '&&': { flex: '0 0 116px' } } });
 export const contactValue = style({ selectors: { '&&': { flex: '1 1 auto', minWidth: 0 } } });
 export const removeButton = style({
@@ -122,6 +137,10 @@ export const removeButton = style({
   background: 'transparent',
   color: vars.color.text.primaryLabel,
   cursor: 'pointer',
+});
+// PC ✕를 칸 밖으로 — ✕가 없는 읽기 전용 줄은 칸 600 그대로
+globalStyle(`${contactRow}:has(> ${removeButton})`, {
+  '@media': { [media.desktop]: { marginRight: `calc(-1 * (${vars.space[2]} + 24px))` } },
 });
 
 /** 태그 칩 줄 — 글자 폭대로 줄바꿈, 칸 · 줄 사이 10(GUI `1589:832` · `1589:976` itemSpacing 10 — 토큰에 없는 값 그대로) */

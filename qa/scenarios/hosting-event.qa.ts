@@ -305,6 +305,28 @@ scenario(
         expect((await map.boundingBox())?.height).toBe(147);
       },
     );
+    await step(
+      '포스터 · [이미지 업로드]는 왼쪽 정렬(아이콘 왼쪽), "티켓 있음/없음" 글자 14, PC 문의처 ✕는 600 칸 밖(GUI 748:34006 · 748:33351, Ready 전수조사 #16 · #418 · #419)',
+      async () => {
+        const posterBox = page.getByTestId('poster');
+        const title = await posterBox.getByText('공연 포스터').boundingBox();
+        const upload = posterBox.getByRole('button', { name: '이미지 업로드' });
+        const b = await upload.boundingBox();
+        const icon = await upload.locator('svg').first().boundingBox();
+        expect(Math.round(b?.x ?? 0)).toBe(Math.round(title?.x ?? -1));
+        expect(Math.round((icon?.x ?? 0) - (b?.x ?? 0))).toBeLessThanOrEqual(18);
+        await expect(page.getByText('티켓 있음', { exact: true })).toHaveCSS('font-size', '14px');
+        await expect(page.getByText('티켓 없음', { exact: true })).toHaveCSS('font-size', '14px');
+        if (isDesktop(testInfo)) {
+          const name = await page.getByRole('textbox', { name: /공연 이름/ }).boundingBox();
+          const remove = await page.getByRole('button', { name: '문의처 1 삭제' }).boundingBox();
+          // ✕ 왼쪽 = 다른 칸 오른쪽 끝 + 8
+          expect(
+            Math.round((remove?.x ?? 0) - ((name?.x ?? 0) + (name?.width ?? 0))),
+          ).toBeGreaterThanOrEqual(8);
+        }
+      },
+    );
     await step('포스터를 올리면 포스터 미리보기와 [이미지 수정]', async () => {
       await page.getByLabel('포스터 올리기').setInputFiles(PNG);
       await expect(page.getByRole('img', { name: '포스터 미리보기' })).toBeVisible();
