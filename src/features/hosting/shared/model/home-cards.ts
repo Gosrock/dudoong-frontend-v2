@@ -99,8 +99,10 @@ export function eventLinesOf(
 /** 이름을 아직 안 정한 준비중 호스트(공연은 `features/shared/event-labels` `UNNAMED_EVENT`) */
 export const UNNAMED_HOST = '이름 없는 호스트';
 
-/** 공연 탭 빈 상태(와이어 `487:15070`) · 검색 결과 없음(와이어 `531:12320`·`531:12470`) */
-/** 공연 탭 빈 상태(GUI `2260:55771` — 호스트 탭 "호스트가 없어요"와 같은 꼴, 🤖 Ready 프레임의 글자는 호스트 탭 것 그대로라 공연으로 바꿈) */
+/**
+ * 공연 탭 빈 상태(GUI `2260:55771` — 호스트 탭 "호스트가 없어요"와 같은 꼴, 🤖 Ready 프레임의 글자는 호스트 탭 것 그대로라 공연으로 바꿈) ·
+ * 아래 검색 결과 없음 둘은 와이어(`531:12320`·`531:12470`)
+ */
 export const EVENTS_EMPTY_TITLE = '공연이 없어요';
 export const EVENTS_SEARCH_EMPTY_TITLE = '두둥! 해당하는 공연이 없어요.';
 export const HOSTS_SEARCH_EMPTY_TITLE = '두둥! 해당하는 호스트가 없어요.';

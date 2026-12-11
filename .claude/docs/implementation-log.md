@@ -4618,7 +4618,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 공연 카드 → DS `Card list`(바탕 없음 · 위아래 8 · 포스터 r4 · 칩 위/제목 묶음 아래 · 정보 13 · 칩 sm). 호스트 카드 → DS `List` 호스트 행(아바타 60 · `fallback="host"` · "등록된 공연 n" 13 · 역할 칩 sm 네모).
 - 탭 줄 아래 선 `surface/default-border`. 모바일 [+ 새 … 만들기] 검정 알약 → 보라 DS round Primary [+](링크, `data-fab`). PC 탭 줄 검정 버튼은 그대로.
 - 빈 상태 "두둥! 등록한 호스트가 없어요." → "호스트가 없어요"(회색 `interaction/inactive` 16) + 보라 Primary [+ 새 … 만들기] 48(FIGMA-CUSTOM 높이). 탭 선 → 그림 128.
-- 호스트 만들기: 셸 로고 헤더 없이 ←만(`SHELL_IMMERSIVE_ATTR`), 제목 묶음 20 + 14, 소개글 한 줄 Input, 글자 수 표시 끔, 연락처 유형 116, 아래 고정 Large [만들기] — 이름 · 연락처 값이 비면 Disabled(`isCreateHostFilled`). 폼을 `features/hosting/shared/ui/CreateHostForm`으로 빼 간편 공연 만들기가 같이 쓰게 함(`submitLabel` "다음").
+- 호스트 만들기: 셸 로고 헤더 없이 ←만(`SHELL_IMMERSIVE_ATTR`), 제목 묶음 20 + 14, 소개글 한 줄 Input, 글자 수 표시 끔, 연락처 유형 116, 아래 고정 Large [만들기] — 이름이나 연락처 값(하나 이상)이 비면 Disabled(`isCreateHostFilled` — 늘린 빈 줄은 막지 않고 누른 뒤 칸 오류, tap-review 반영). 폼을 `features/hosting/shared/ui/CreateHostForm`으로 빼 간편 공연 만들기가 같이 쓰게 함(`submitLabel` "다음").
 - e2e `hosting.spec` 빈 상태 문구 · "칸이 비면" 테스트를 Disabled + 유형 오류로(요청 없음 확인 유지). QA `hosting-home` 근거 · 문구 · HH-8 같은 방식.
 
 **결정**

@@ -131,13 +131,18 @@ describe('[만들기] 누를 수 있음 — 필수 칸이 다 찼는지(GUI 61:3
     expect(isCreateHostFilled(filled)).toBe(true);
     expect(isCreateHostFilled({ ...filled, contacts: [{ type: null, value: 'x' }] })).toBe(true);
   });
-  it('이름이 공백뿐이거나 빈 연락처 줄이 있으면 못 누른다', () => {
+  it('이름이 공백뿐이거나 연락처 값이 하나도 없으면 못 누른다', () => {
     expect(isCreateHostFilled({ ...filled, name: '  ' })).toBe(false);
+    expect(isCreateHostFilled({ ...filled, contacts: [{ type: 'PHONE', value: ' ' }] })).toBe(
+      false,
+    );
+  });
+  it('늘린 빈 줄은 막지 않는다 — 누르면 그 줄 오류가 보인다', () => {
     expect(
       isCreateHostFilled({
         ...filled,
         contacts: [...filled.contacts, { type: 'PHONE', value: '' }],
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
