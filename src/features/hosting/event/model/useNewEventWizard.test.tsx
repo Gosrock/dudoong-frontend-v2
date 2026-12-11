@@ -108,6 +108,9 @@ describe('간편 공연 만들기 Step1 — 호스트 선택', () => {
     act(() => result.current.pickHost(11));
     expect(result.current.selectedHost?.hostId).toBe(11);
     expect(nav.router.push).toHaveBeenCalledWith('/hosting/new/events?step=2&hostId=11');
+    // 주소가 바뀌기 전에 또 눌러도 push는 한 번(기록에 Step2가 두 번 쌓이지 않게)
+    act(() => result.current.pickHost(11));
+    expect(nav.router.push).toHaveBeenCalledTimes(1);
   });
 
   it('호스트 홈의 ?hostId=는 고를 수 있는 호스트일 때만 미리 고른다', async () => {

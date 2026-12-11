@@ -68,10 +68,18 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
     if (selectedHost) router.push(wizardStepHref(2, selectedHost.hostId));
   }, [router, selectedHost]);
 
-  /** 호스트 줄을 누르면 고르고 바로 Step2로(GUI `41:1996` — [다음] 없음, Ready 2026-12-07) */
+  /**
+   * 호스트 줄을 누르면 고르고 바로 Step2로(GUI `41:1996` — [다음] 없음, Ready 2026-12-07). 주소가 바뀌기 전에 두 번 눌러도
+   * `push`는 한 번 — 같은 Step2가 기록에 두 번 쌓여 뒤로가기를 두 번 눌러야 Step1로 가는 것을 막는다(Step1로 돌아오면 풀린다)
+   */
+  const leavingStep1 = useRef(false);
+  useEffect(() => {
+    if (step === 1) leavingStep1.current = false;
+  }, [step]);
   const pickHost = useCallback(
     (hostId: number) => {
-      if (!hosts.some((h) => h.hostId === hostId && h.selectable)) return;
+      if (leavingStep1.current || !hosts.some((h) => h.hostId === hostId && h.selectable)) return;
+      leavingStep1.current = true;
       setPickedHostId(hostId);
       router.push(wizardStepHref(2, hostId));
     },
