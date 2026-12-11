@@ -4547,7 +4547,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 33/0 · `pnpm qa hosting-event` 32/0(HE-1 PC 체크리스트 736 · › 색, HE-3 ▾ 메뉴 자리 · 이탈 확인 단계 더함) · `pnpm qa hosting-guests` 41/0(HG-1 입장 숫자 왼쪽 · 사이드바 공연명 16, HG-2 판매 0 높이, HG-3 1133 포스터 120) · `pnpm qa shell` 19/0 · e2e 12 spec(a11y · a11y-keyboard · hosting* · host-home · notifications · shell · shell-activity · response-headers) 332/0. ego-browser 390 · 1133 · 1440 — ▾ 메뉴 x 62 · y 10.5(Figma 62 · 11) · 열 때 항목 안 골라짐 · 기본 정보 고친 뒤 메뉴 → 확인 창 · 1133 포스터 120 · 등록 전 카드 x 292 · 폭 736 · 판매 0 PC 158 · 모바일 불러오는 중 ›.
 
-## Ready 고치기 11 — 관객 작은 차이 묶음(2026-12-11, `ready-fix-audience-polish` #PRNUM — Ready 전수조사 A #12, RA-A12)
+## Ready 고치기 11 — 관객 작은 차이 묶음(2026-12-11, `ready-fix-audience-polish` #436 — Ready 전수조사 A #12, RA-A12)
 
 근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #12 + 페이지 표 `759:12772` · `1948:25129` · `1989:28064` · `1989:28341` · `759:22611` · `2170:3574` · `2168:5298` · `759:7895` · `1047:19428` · `1175:20346` · `567:9468`. 작업 시작 때 `figma_nodes.py shot` · REST 노드로 다시 받음 — 보고서 판과 같고, `567:9468` 확인 창은 지금 `Modal` `2251:13526`(흰 판 · 안쪽 24 · 사이 24 · 카드 안 `list` 좌우 16)로 읽었다.
 
