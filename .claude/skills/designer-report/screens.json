@@ -1,20 +1,17 @@
 {
-  "asOf": "2026-12-06",
-  "freshSince": "2026-11-30",
+  "asOf": "2026-12-11",
+  "freshSince": "2026-12-06",
   "staging": {
     "base": "https://staging.dudoong.com",
     "note": "예시 공연 \"고스락 홍대 버스킹\"(공연 59, 호스트 고스락 17)"
   },
   "recent": [
-    "새로 받은 수정: 체크아웃 \"모든 옵션 동일\" — 옵션 표시 방식, 판매정보 동의(체크박스 왼쪽 · 상세는 기본 접힘 · 접힌 상태엔 전체동의 · 개인정보 제공 · 환불/취소 규정만), 취소기한 표기 — 반영 준비 중이에요",
-    "공연 리스트 태그 선택: 패널 위에 고른 태그 칩, 목록 위에 고른 태그 줄(가로 스크롤 · 칩 ✕ · [초기화])",
-    "대시보드 PC 글자를 한 단계 작게(판매 · 입장 제목 16, 숫자 18, QR 링크 14 · 통계 카드 숫자 18 · 아이콘 28) — 모바일은 그대로",
-    "공연 사이드바 메뉴 글자 16(디자인 시스템 사이드바 메뉴 값 — 공연 화면 전체)",
-    "primary 2 버튼 바탕을 한 단계 옅게(Violet 50 · 100 · 200) — [+ 문의처 추가] 글자 대비 문제도 풀렸어요",
-    "기본 정보: [미리보기]를 Secondary 버튼으로, [+ 문의처 추가]를 primary 2 작은 버튼으로 바꿨어요",
-    "대시보드 등록 전: 체크리스트 체크를 바운딩 없는 체크(디자인 시스템 Box no fill)로 — 모바일 · PC 모두",
-    "대시보드 등록 후: 티켓 판매 정보 · 입장 현황 위아래 패딩, 공연 취소 제목 ↔ 설명 간격 4",
-    "디자인 시스템 타이포 Title · number 24를 더했어요(아직 쓰는 화면은 없어요)"
+    "Ready for dev 화면 421장을 하나씩 실제 화면과 대조했고, 다른 곳을 15묶음으로 나눠 모두 고쳤어요(12-06~12-11)",
+    "새로 Ready가 된 공연준비 홈 · 새 호스트 만들기 · 간편 공연 만들기 모바일을 GUI대로 바꿨어요",
+    "앱 공용 확인 창을 342 폭으로(PC는 ✕ + 버튼 꽉 차게), 디자인 시스템 12-06 변경(Fab 보라 · 바텀시트 · 토스트 342)도 반영했어요",
+    "체크아웃 판매정보 동의: 체크박스 왼쪽 · 기본 접힘 · 전체 동의 · 결제 방식 처음엔 안 고른 상태 — 동의 문구 자체는 그대로 두고 답을 기다려요",
+    "관객 PC 상단 바 🔔 · 메뉴 색 · 공연홈 PC 히어로 · 간격, 대시보드 PC · 모바일, 티켓 관리 두 열, QR 체크인, 예매자 관리, 호스트 설정 · 멤버 · 초대 수락의 작은 차이들",
+    "누르거나 탭해서 연 창 · 시트는 첫 버튼에 보라 포커스 테두리가 보이지 않게 했어요(키보드로 열면 보여요)"
   ],
   "asks": [
     {
@@ -22,8 +19,8 @@
       "lead": "Ready for dev로 표시해 주시면 개발이 바로 이슈로 받아 GUI대로 바꿔요. 사용자가 많이 보는 순서로 적었어요.",
       "items": [
         "마이페이지 · 알림함 · 관람 아카이빙",
-        "공연준비 홈 · 호스트 만들기 · 간편 공연 만들기",
-        "티켓 수정 화면"
+        "티켓 수정 화면",
+        "공연준비 홈 · 호스트 만들기 · 간편 공연 만들기 PC"
       ]
     },
     {
@@ -60,7 +57,7 @@
       "ask": "끝난 공연 흐림 정도 · 6개 고르는 기준 확인(Figma 코멘트)",
       "path": "/",
       "hint": "",
-      "updated": "2026-11-22"
+      "updated": "2026-12-07"
     },
     {
       "group": "audience",
@@ -72,7 +69,7 @@
       "ask": "검색 결과 없음 화면의 토글은 아직 큰 크기예요 — 모바일 전부 작은 크기로 맞췄으니 맞는지 확인 부탁드려요(Figma 코멘트) / 고른 태그 칩 순서(고른 순서가 필요한지)와 태그가 없거나 결과가 0건일 때 모습 — Figma 코멘트로 여쭤 봤어요",
       "path": "/events",
       "hint": "",
-      "updated": "2026-11-29"
+      "updated": "2026-12-11"
     },
     {
       "group": "audience",
@@ -84,7 +81,7 @@
       "ask": "",
       "path": "/events/59",
       "hint": "",
-      "updated": "2026-11-22"
+      "updated": "2026-12-11"
     },
     {
       "group": "audience",
@@ -108,7 +105,7 @@
       "ask": "약관 문구 3가지(취소 기한 표기 · \"(필수)\" · 동의 항목 글자)는 운영 확인 뒤 알려 드려요. 12-06에 주신 동의 방식 · 취소기한 표기 수정은 반영 준비 중이에요",
       "path": "/events/59",
       "hint": "[예매하기] → 티켓 고르고 다음으로",
-      "updated": "2026-12-06"
+      "updated": "2026-12-07"
     },
     {
       "group": "audience",
@@ -120,7 +117,7 @@
       "ask": "",
       "path": "/events/59",
       "hint": "예매를 끝내면 나와요",
-      "updated": "2026-11-23"
+      "updated": "2026-12-07"
     },
     {
       "group": "audience",
@@ -132,7 +129,7 @@
       "ask": "PC 티켓탭",
       "path": "/tickets",
       "hint": "로그인 필요",
-      "updated": null
+      "updated": "2026-12-07"
     },
     {
       "group": "audience",
@@ -192,7 +189,7 @@
       "ask": "",
       "path": "/",
       "hint": "왼쪽 위 ☰",
-      "updated": null
+      "updated": "2026-12-07"
     },
     {
       "group": "audience",
@@ -228,7 +225,7 @@
       "ask": "\"이름순\" 정렬은 서버에 값이 없어 서버에 요청해 뒀어요(답 오면 메뉴에 넣어요)",
       "path": "/mypage/following",
       "hint": "로그인 필요",
-      "updated": "2026-11-22"
+      "updated": "2026-12-11"
     },
     {
       "group": "audience",
@@ -252,7 +249,7 @@
       "ask": "",
       "path": "/hosts/17",
       "hint": "",
-      "updated": "2026-11-17"
+      "updated": "2026-12-11"
     },
     {
       "group": "audience",
@@ -282,25 +279,25 @@
       "group": "hosting",
       "name": "공연준비 홈",
       "where": "내 호스트 · 내 공연 목록",
-      "kind": "wire",
-      "gui": "",
-      "other": "와이어 구성",
-      "ask": "GUI",
+      "kind": "mix",
+      "gui": "모바일 — 공연 · 호스트 탭 카드(바탕 없음 · 작은 칩), 보라 원 [+], 빈 상태",
+      "other": "PC는 Ready가 없어 와이어 배치(카드 모양만 모바일과 같아요). 공연 탭 빈 상태 글자는 개발이 정했어요(\"공연이 없어요\")",
+      "ask": "PC GUI",
       "path": "/hosting",
       "hint": "",
-      "updated": null
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
       "name": "호스트 만들기",
       "where": "새 호스트 등록",
-      "kind": "wire",
-      "gui": "",
-      "other": "와이어 구성",
-      "ask": "GUI",
+      "kind": "mix",
+      "gui": "모바일 — ←만 있는 머리, 한 줄 소개, 연락처 유형 116, 아래 고정 [만들기](빈 칸이면 비활성)",
+      "other": "PC는 Ready가 없어 같은 폼을 가운데 폭으로",
+      "ask": "PC GUI · 기본 프로필 이미지 색(Figma 검정 · 앱 회색)",
       "path": "/hosting/new/hosts",
       "hint": "",
-      "updated": null
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
@@ -312,7 +309,7 @@
       "ask": "",
       "path": "/hosting/hosts/17/settings",
       "hint": "",
-      "updated": "2026-11-22"
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
@@ -324,19 +321,19 @@
       "ask": "",
       "path": "/hosting/hosts/17/members",
       "hint": "",
-      "updated": "2026-11-22"
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
       "name": "간편 공연 만들기",
       "where": "공연 처음 만들기",
-      "kind": "wire",
-      "gui": "",
-      "other": "와이어 구성",
-      "ask": "GUI",
+      "kind": "mix",
+      "gui": "모바일 6장 — 호스트 선택(줄 누르면 다음) · 새 호스트 만들기 · 공연정보 입력(티켓 있음 기본 · 빈 칸이면 [완료] 비활성) · 완료 토스트",
+      "other": "PC는 Ready가 없어 같은 폼을 가운데 폭으로. 완료 뒤 대시보드로 가요(기존 결정). \"공연정보입력완료\" 한 장만 머리에 제목이 있어 나머지처럼 ←만 뒀어요",
+      "ask": "PC GUI",
       "path": "/hosting/new/events",
       "hint": "",
-      "updated": null
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
@@ -348,7 +345,7 @@
       "ask": "",
       "path": "/hosting",
       "hint": "\"준비중\" 공연을 골라요",
-      "updated": "2026-11-29"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -360,7 +357,7 @@
       "ask": "",
       "path": "/hosting/events/59/dashboard",
       "hint": "",
-      "updated": "2026-11-29"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -372,7 +369,7 @@
       "ask": "",
       "path": "/hosting/events/59/info",
       "hint": "",
-      "updated": "2026-11-29"
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
@@ -384,7 +381,7 @@
       "ask": "",
       "path": "/hosting/events/59/detail",
       "hint": "",
-      "updated": null
+      "updated": "2026-12-11"
     },
     {
       "group": "hosting",
@@ -396,7 +393,7 @@
       "ask": "",
       "path": "/hosting/events/59/tickets",
       "hint": "",
-      "updated": "2026-11-17"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -408,7 +405,7 @@
       "ask": "",
       "path": "/hosting/events/59/tickets",
       "hint": "티켓 카드의 [티켓 옵션 추가]",
-      "updated": null
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -420,7 +417,7 @@
       "ask": "",
       "path": "/hosting/events/59/tickets/new",
       "hint": "",
-      "updated": "2026-11-14"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -444,7 +441,7 @@
       "ask": "",
       "path": "/hosting/events/59/guests",
       "hint": "",
-      "updated": "2026-11-15"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -456,7 +453,7 @@
       "ask": "",
       "path": "/hosting/events/59/qr",
       "hint": "카메라 허용 필요",
-      "updated": "2026-11-17"
+      "updated": "2026-12-07"
     },
     {
       "group": "hosting",
@@ -504,7 +501,7 @@
       "ask": "",
       "path": null,
       "hint": "멤버 초대 링크를 열면 나와요",
-      "updated": "2026-11-22"
+      "updated": "2026-12-11"
     }
   ]
 }
