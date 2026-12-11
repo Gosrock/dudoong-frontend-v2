@@ -41,6 +41,13 @@ export type DropdownMenuProps = {
   onOpenChange?: (open: boolean) => void;
   /** 닫힌 뒤 포커스를 다른 곳에 둘 때 `e.preventDefault()` 뒤 직접 옮긴다(Radix `onCloseAutoFocus`) */
   onCloseAutoFocus?: (e: Event) => void;
+  /**
+   * 트리거와의 거리(기본 4). 음수면 트리거를 덮는다 — GUI 대시보드 모바일 제목 ▾ 메뉴(`1880:34018`)는 제목 위에 겹쳐 열린다
+   * (Ready 전수조사 2026-12-06 #15)
+   */
+  sideOffset?: number;
+  /** `align` 방향으로 옮기는 거리(기본 0, Radix `alignOffset`) */
+  alignOffset?: number;
 };
 
 /**
@@ -58,6 +65,8 @@ export function DropdownMenu({
   open,
   onOpenChange,
   onCloseAutoFocus,
+  sideOffset = 4,
+  alignOffset = 0,
 }: DropdownMenuProps) {
   const card = variant === 'card';
   return (
@@ -67,7 +76,8 @@ export function DropdownMenu({
         <RadixMenu.Content
           side={side}
           align={align}
-          sideOffset={4}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
           collisionPadding={16}
           className={
             card

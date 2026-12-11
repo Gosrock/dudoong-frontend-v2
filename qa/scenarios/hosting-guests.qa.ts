@@ -54,7 +54,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '주문 건수(승인 대기 2 · 승인 완료 2 · 승인 거절 3 · 환불 요청 3), 도넛 가운데 총 판매 매수 · 범례 N장 · 총액, 입장 1/3(분모 = 발급 수, 오른쪽 정렬). PC는 우측 일정 패널 v2(오늘 · 단계 타임라인).',
+      '주문 건수(승인 대기 2 · 승인 완료 2 · 승인 거절 3 · 환불 요청 3), 도넛 가운데 총 판매 매수 · 범례 N장 · 총액, 입장 1/3(분모 = 발급 수, 왼쪽 — Ready 그대로, Q278 기본안). PC는 우측 일정 패널 v2(오늘 · 단계 타임라인).',
     basis: [
       'plan P13a 완료 기준 V(주문·티켓·판매금액)',
       'GUI 669:2787 · 712:1646 · 1905:3535 · 1868:2240(Design Sync #321 · #327 · #335)',
@@ -76,6 +76,10 @@ scenario(
       await expect(sales.getByRole('list', { name: '티켓별 판매' })).toContainText(/\d+장/);
       await expect(sales).toContainText('총액');
       await expect(page.getByTestId('entrance')).toContainText('1/3');
+      // 입장 숫자는 왼쪽(Ready 669:2787 · 712:1646 — Ready 전수조사 2026-12-06, Q278 기본안)
+      const entranceBox = await page.getByTestId('entrance').boundingBox();
+      const countBox = await page.getByTestId('entrance').getByText('1/3').boundingBox();
+      expect(Math.round((countBox?.x ?? 0) - (entranceBox?.x ?? 0))).toBe(24);
       // 패딩 — 판매 위 24 · 아래 16(#402), 입장 위 24 · 아래 8(#403)
       await expect(sales).toHaveCSS('padding-top', '24px');
       await expect(sales).toHaveCSS('padding-bottom', '16px');
@@ -119,6 +123,10 @@ scenario(
           const nav = page.getByRole('navigation', { name: '공연 메뉴' });
           await expect(nav.getByRole('link', { name: '대시보드' })).toHaveCSS('font-size', '16px');
           await expect(nav.getByRole('link', { name: '대시보드' })).toHaveCSS('font-weight', '700');
+          // 사이드바 공연명 `Heading/sm - emphasized` 16/700(712:1646 — Ready 전수조사 2026-12-06)
+          await expect(
+            page.getByTestId('event-card').getByText('고스락 제37회 정기공연'),
+          ).toHaveCSS('font-size', '16px');
           await expect(page.locator('dl dt').first()).toHaveCSS('font-size', '14px');
         }
       },
@@ -163,6 +171,15 @@ scenario(
       await expect(page.getByTestId('entrance')).toContainText('0/0');
       await expect(page.getByTestId('stat-pendingApprove')).toContainText('0건');
     });
+    if (isDesktop(testInfo)) {
+      await step(
+        'PC 판매 전 카드 높이 159 근처(745:32726 — Ready 전수조사 2026-12-06)',
+        async () => {
+          const h = (await page.getByTestId('sales').boundingBox())?.height ?? 0;
+          expect(Math.abs(h - 159)).toBeLessThanOrEqual(2);
+        },
+      );
+    }
   },
 );
 
@@ -189,6 +206,12 @@ scenario(
         await page.setViewportSize({ width, height });
         const box = await page.getByRole('complementary', { name: '공연 일정' }).boundingBox();
         expect(Math.round(box?.width ?? 0)).toBe(panel);
+        // 머리 포스터 — 1024~1279는 120, 1280~ 176(680:672 — Ready 전수조사 2026-12-06)
+        const poster = await page
+          .locator('section[aria-labelledby="dashboard-title"] img')
+          .first()
+          .boundingBox();
+        expect(Math.round(poster?.width ?? 0)).toBe(width < 1280 ? 120 : 176);
       });
     }
   },

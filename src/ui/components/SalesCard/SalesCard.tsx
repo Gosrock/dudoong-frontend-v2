@@ -92,7 +92,12 @@ export function SalesCard({
 }: SalesCardProps) {
   const selling = soldCount > 0;
   return (
-    <section className={s.card} aria-label={title} data-testid={testId}>
+    <section
+      className={s.card}
+      aria-label={title}
+      data-testid={testId}
+      data-empty={selling ? undefined : ''}
+    >
       <Txt as="h2" typography="headingMd2Emphasized" className={s.title}>
         {title}
       </Txt>

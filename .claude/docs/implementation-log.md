@@ -4529,3 +4529,20 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 두둥 소개 PC 카드는 크기만 Ready(16:9), 색은 모바일과 같은 파랑, 카드 아래 "두둥 소개글"(자리표시 글자)은 넣지 않음 / 근거: Q271 기본안 · 사용자 결정 2026-11-09(빈 카드) / 되돌리려면 `introCard` desktop 미디어 · `HomeView.tsx`에 Body/sm 글 한 줄. Figma 코멘트 `2036120343`.
 
 **검사**: typecheck · eslint · vitest related 40/0 · `pnpm qa home` 13/0 · `events` 26/0 · `checkout` 36/0 · `event-detail` 21/0(EVT-1 달력 월 기대값이 "2026년 11월" 고정이라 12월에 실패하던 것을 mock 공연 101 `startAt`에서 `eventWeek`로 계산하게 고침 — 관제탑 검토) · e2e home · event-list · event-detail · checkout · shell · a11y 200/0. ego-browser 1440 · 1024 · 390 — 히어로 1440×752 / 1024×566 / 390×390 · 두둥 소개 24px · 카드 1280×720 / 864×486 / 342×258 · 리스트 카드 x80 · 193 / x40 · 218 · 검색칸 845 · 상세 제목 main + 40 · 주문 완료 묶음 중심 = main 중심 · 그림 200 · 버튼 180 사이 24.
+
+## Ready 고치기 9 — 공연 제목 ▾ 메뉴 이탈 확인 · 대시보드 PC · 모바일(2026-12-07, `ready-fix-dashboard` #433 — Ready 전수조사 A #7 · #10 · #15, RA-A7 · RA-A10 · RA-A15)
+
+근거: [`ready-audit-2026-12-06-a.md`](./ready-audit-2026-12-06-a.md) 작업 #7 · #10 · #15 + 대시보드 표 "작음" · `1336:1168`. 근거 노드를 작업 시작 때 `figma_nodes.py shot` · REST로 다시 받음 — 보고서 판과 같음. 수치는 REST 노드에서(`dropdown open` 62 · 58, `티켓 판매 정보` 판매 전 인스턴스 159 = 위 24 · 간격 4 · 문구 칸 40/48 · 아래 4, 체크리스트 `ic` 20 #8E8D89).
+
+**고친 것**
+- #7 제목 ▾ "공연 화면 바꾸기" 메뉴 이동도 "저장하지 않고 이동할까요?"(`1336:1168`) — `useLeaveGuard`가 켜 둔 수를 모듈 상태로 세고, 링크가 아닌 이동은 `confirmLeave()`(같은 확인 창)를 거친다. 지금 경로와 같으면 묻지 않음. 테스트 3개(`EventScopeView.test.tsx` — 묻기 · [계속 작성] 머묾 · [이동하기] 이동 · 변경 없으면 바로) + QA HE-3 단계.
+- #10 사이드바 공연명 18 → 16(`Heading/sm - emphasized`) · 1024~1279 머리 포스터 120×169(1280~ 176) · 등록 전 PC 가운데 784 + 오른쪽 빈 칸(`prePanel` — 일정 패널과 같은 단계 폭, `<aside>` 없음) · 체크리스트 › Neutral 400(`surface.strongBorder`)과 PC는 글자 바로 옆 · 판매 0 카드 172 → 159 · 실패 칸 [다시 시도] 검정(이 화면 css, FIGMA-CUSTOM).
+- #15 입장 숫자 왼쪽(`EntranceCard` — 대시보드만 씀) · 모바일 체크리스트 불러오는 중 줄 끝 › · 제목 ▾ 메뉴가 제목을 덮어 열림(`DropdownMenu`에 `sideOffset` · `alignOffset` 더함, 기본값 그대로 — 쓰는 곳은 이 메뉴뿐). 메뉴가 트리거를 덮으면 Radix가 pointerdown에 열고 pointerup 자리 항목을 고르므로(눌러 끌어 떼기 고르기), 이 메뉴는 포인터 pointerdown을 막고 click에 연다(키보드는 그대로).
+- 판매 0 모바일은 163 — Figma 모바일 판(`1913:37905`)이 옛 `티켓 판매 정보` 인스턴스라 제목 16, 앱은 v2 제목 18 유지.
+
+**결정**
+- 🤖 Claude 판단 — Q278 입장 숫자 왼쪽(Ready 그대로) · 불러오는 중 › 모바일만 / 근거: 작업 지시 "Q278 · Q279 기본안: Ready 그대로" · Ready 렌더(글자 상자가 왼쪽에 붙음) / 되돌리려면 `EntranceCard.css.ts` `figure` `alignItems: 'flex-end'`, `checkSkeletonChevron` 삭제. Figma 코멘트 `2036125060`.
+- 🤖 Claude 판단 — Q279 등록 전 PC 가운데 784 + 오른쪽 빈 칸 / 근거: 같은 지시 · `727:23210` · `1929:*` 7장 모두 / 되돌리려면 `EventDashboardView`의 `prePanel` 감싸기 삭제. Figma 코멘트 `2036125063`. Q279의 1920 가운데 고정 · 불러오는 중 일정 패널 · 칩 · PC 토스트 위치(공용 Toast)는 이 범위에서 바꾸지 않음.
+- `src/ui` 손댐: `EntranceCard` · `SalesCard`(대시보드만 씀) · `DropdownMenu`(선택 prop 두 개 추가, 기본 동작 그대로).
+
+**검사**: typecheck · eslint · vitest related 33/0 · `pnpm qa hosting-event` 32/0(HE-1 PC 체크리스트 736 · › 색, HE-3 ▾ 메뉴 자리 · 이탈 확인 단계 더함) · `pnpm qa hosting-guests` 41/0(HG-1 입장 숫자 왼쪽 · 사이드바 공연명 16, HG-2 판매 0 높이, HG-3 1133 포스터 120) · `pnpm qa shell` 19/0 · e2e 12 spec(a11y · a11y-keyboard · hosting* · host-home · notifications · shell · shell-activity · response-headers) 332/0. ego-browser 390 · 1133 · 1440 — ▾ 메뉴 x 62 · y 10.5(Figma 62 · 11) · 열 때 항목 안 골라짐 · 기본 정보 고친 뒤 메뉴 → 확인 창 · 1133 포스터 120 · 등록 전 카드 x 292 · 폭 736 · 판매 0 PC 158 · 모바일 불러오는 중 ›.
