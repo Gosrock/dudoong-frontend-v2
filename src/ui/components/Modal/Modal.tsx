@@ -62,6 +62,11 @@ export type ModalProps = {
   layout?: 'summary' | 'compact';
   /** 제목 정렬 — `center`는 연락처 팝업(`1529:13695` 타이틀 가운데). 기본 `start` */
   titleAlign?: 'start' | 'center';
+  /**
+   * @internal Popup이 쓴다. 본문이 입력칸 하나인 확인 창 — 글자 묶음 → 본문 8(확인 창 기본 24 대신).
+   * GUI 탭 이름 바꾸기 `1336:1015`(`텍스트` 묶음 간격 8 안에 입력칸)
+   */
+  tightBody?: boolean;
 };
 
 const FOCUSABLE =
@@ -129,6 +134,7 @@ export function Modal({
   descriptionStyle = layout === 'summary' ? 'labelPrimary' : 'default',
   headerStart,
   titleAlign = 'start',
+  tightBody = false,
 }: ModalProps) {
   useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack });
   useOnExited(open, onExited);
@@ -210,7 +216,9 @@ export function Modal({
           ) : (
             <VisuallyHidden asChild>{titleNode}</VisuallyHidden>
           )}
-          {children && <div className={s.body}>{children}</div>}
+          {children && (
+            <div className={tightBody ? `${s.body} ${s.bodyTight}` : s.body}>{children}</div>
+          )}
           {footer && <div className={s.footer}>{footer}</div>}
           {floatingClose && closeNode}
         </Dialog.Content>

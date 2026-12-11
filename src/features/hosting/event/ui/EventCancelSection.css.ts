@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 취소된 공연 안내(GUI `취소 안내` `1912:3661` · 모바일 `1912:4466`, Design Sync #326 · #332) — #FEEDEC(`brand/accent-subtle`) ·
@@ -95,10 +96,15 @@ export const warnBox = style({
 });
 
 /**
- * 취소 사유 칸 — 라벨 16/700(`1912:3581` · `1912:4413` "취소 사유" 16, Q280 기본안 16 · 줄 22.4) · `*` 앞 2.
- * 칸 높이는 글자에 맞춘다(Figma 한 줄 65 · 두 줄이면 늘어남 `1913:37303`) — `field-sizing`을 모르는 브라우저는 `rows` 2
+ * 취소 사유 칸 — 라벨 `Label/lg - emphasized` 16/700/140%(`1912:3581` · `1912:4413` "취소 사유" 16 · 줄 22.4, Q280 기본안 16 —
+ * Field 라벨 기본은 18). 칸 높이는 글자에 맞춘다(Figma 한 줄 65 · 두 줄이면 늘어남 `1913:37303`) — `field-sizing`을 모르는 브라우저는 `rows` 2
  */
+// FIGMA-CUSTOM: 취소 사유 라벨(gui 1912:3581 "취소 사유" 16) — Field 라벨(18)보다 작다. 화면 css로 덮음
 export const reasonField = style({});
-globalStyle(`${reasonField} label`, { fontSize: 16, lineHeight: 1.4 });
-globalStyle(`${reasonField} label > span`, { marginLeft: 2 });
+const reasonLabel = typographySpecs.labelLgEmphasized;
+globalStyle(`${reasonField} label`, {
+  fontSize: reasonLabel.size,
+  lineHeight: reasonLabel.lineHeight,
+  letterSpacing: reasonLabel.letterSpacing,
+});
 globalStyle(`${reasonField} textarea`, { fieldSizing: 'content' });

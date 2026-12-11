@@ -4591,15 +4591,15 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **고친 것**
 - `TextArea` `countPlacement="inside"` — 글자 수를 칸 안 오른쪽 아래(입력 글자 ↔ 글자 수 8, GUI "글자수 포함 input"), 크기 조절 손잡이 없음. 기본(`below`)은 그대로.
-- 공연 취소 확인 창: 제목 18(`Heading/md2`) · 분홍 안내를 제목 묶음(설명 자리)으로 — 제목 ↔ 안내 PC 4 · 모바일 16(Figma 헤더 간격) · "취소 사유" 라벨 16 + `*` 앞 2(Q280 기본안) · 칸 높이는 글자에 맞춤(`field-sizing: content`, 모르는 브라우저는 2줄) · 모바일 시트 `flat`(막대 손잡이 + ✕ · 버튼 위 구분선 없음).
+- 공연 취소 확인 창: 제목 18(`Heading/md2`) · 분홍 안내를 제목 묶음(설명 자리)으로 — 제목 ↔ 안내 PC 4 · 모바일 16(Figma 헤더 간격) · "취소 사유" 라벨 16 `Label/lg - emphasized`(Q280 기본안 — Field 라벨 18을 화면 css로, `FIGMA-CUSTOM`) · 칸 높이는 글자에 맞춤(`field-sizing: content`, 모르는 브라우저는 2줄) · 모바일 시트 `flat`(막대 손잡이 + ✕ · 버튼 위 구분선 없음).
 - `useQuietOpenFocus`(새 `src/ui/hooks`) — Modal · Popup · BottomSheet를 누르거나 탭해서 열면 첫 포커스(✕ · [취소])의 테두리를 키를 누를 때까지 감춤. 마지막 입력(pointerdown ↔ keydown)으로 판정 — Radix 탭을 탭해도 탭 자체가 `:focus-visible`이라 브라우저 판정은 못 씀. 키보드로 열면 그대로 보임. 첫 포커스 위치(Popup 계약)는 그대로.
 - `BottomSheet` 제목 칸 `display: grid` — h2 기본 글자(24px)가 머리 줄을 29로 키우던 것(Figma 24, 모든 막대 시트). grid라 `raised` 가운데 정렬은 그대로.
-- 모바일 탭 이름 바꾸기 창: 제목 ↔ 입력칸 8(확인 창 기본 24 대신 — `:has`로 이 창만) · 글자 수 칸 아래 8 · `text/secondary`(Figma 진한 회색).
+- 모바일 탭 이름 바꾸기 창: 제목 ↔ 입력칸 8(확인 창 기본 24 대신 — 새 `Popup tightBody` → `Modal` 본문 위 여백 0) · 글자 수 칸 아래 8 · `text/secondary`(Figma 진한 회색).
 - QA `hosting-event` 공연 취소에 배치 단계(제목 ↔ 안내 4/16 · 글자 수 칸 안 · ✕), TextArea 스토리 `CountInside`, 훅 테스트.
 
 **결정**
 - 🤖 Claude 판단 — 첫 포커스 테두리는 "누르거나 탭해서 열었을 때만" 감춤(키보드로 열면 보임, 판 안에서 키를 누르면 다시 보임) / 근거: 보고서 "`:focus-visible`만"은 이미 전역 규칙이었고, 테두리가 보인 원인은 브라우저가 코드 포커스에 `:focus-visible`을 준 것 — 키보드 사용자 표시는 지켜야 함 / 되돌리려면 `Modal.tsx` · `BottomSheet.tsx`의 `useQuietOpenFocus` 두 줄과 두 `.css.ts` 끝 `globalStyle`을 뺀다.
-- 🤖 Claude 판단 — 이름 바꾸기 창 제목 ↔ 입력칸은 Figma 노드 값 8(작업 줄 "12"는 화면 캡처에서 글자 아래끝 기준으로 잰 값) / 되돌리려면 `SectionTabMenu.css.ts` `renameForm` `globalStyle`을 뺀다(24로).
+- 🤖 Claude 판단 — 이름 바꾸기 창 제목 ↔ 입력칸은 Figma 노드 값 8(작업 줄 "12"는 화면 캡처에서 글자 아래끝 기준으로 잰 값) / 되돌리려면 `SectionTabMenu.tsx` `RenameTabPopup`의 `tightBody`를 뺀다(24로).
 - "취소 사유" 라벨 16은 Q280 기본안(Figma 체크됨 PC `1913:37541`만 14).
 - 남긴 것: 탭 삭제 확인 PC는 Figma `1325:14881`이 DS 420 판 — Q275 기본안(앱 전체 342 + ✕)대로 둠. 시트 아래 여백 32/34(앱 16 + 안전 영역 — O12).
 

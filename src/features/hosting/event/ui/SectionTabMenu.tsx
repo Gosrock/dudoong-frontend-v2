@@ -81,7 +81,7 @@ export function openTabMenuSheet({
 /**
  * 모바일 탭 이름 바꾸기 — GUI `1336:1015`(#192) "다이얼로그_모바일_탭 이름 변경"(화면이 직접 그린 판 —
  * DS `다이얼로그` 모양에 DS `text input Field` + 글자 수): 제목 "탭 이름 바꾸기" · [취소][저장].
- * 제목 ↔ 입력칸 8(Figma `텍스트` 묶음 간격 8 — 확인 창 기본 24보다 좁다, Ready 전수조사 2026-12-06) · 글자 수는 칸 아래 8.
+ * 제목 ↔ 입력칸 8(`tightBody` — Figma `텍스트` 묶음 간격 8, 확인 창 기본 24보다 좁다, Ready 전수조사 2026-12-06) · 글자 수는 칸 아래 8.
  * 바꾼 이름(앞뒤 공백 뺌)을 돌려준다. 취소 · 닫기 · 그대로면 `null`.
  * FIGMA-CUSTOM: 이름 변경 다이얼로그(gui 1338:1270) → DS `Popup` + `Input`(같은 모양 — 차이 없음)
  */
@@ -116,6 +116,7 @@ function RenameTabPopup({
       confirmLabel="저장"
       confirmDisabled={!next}
       onConfirm={submit}
+      tightBody
     >
       <form
         className={s.renameForm}

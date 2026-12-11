@@ -142,6 +142,10 @@ globalStyle(`${footer} > *`, { flex: 1 });
  */
 globalStyle(`${contentCompact}[role="alertdialog"] > ${body}`, { marginTop: vars.space[4] });
 
+/** 본문이 입력칸 하나인 확인 창(`tightBody` — 탭 이름 바꾸기 `1336:1015`) — 글자 묶음 → 본문 8(간격 8만) */
+export const bodyTight = style({});
+globalStyle(`${contentCompact}[role="alertdialog"] > ${body}${bodyTight}`, { marginTop: 0 });
+
 /** 확인 · 작은 팝업 — 글자(또는 본문) → 버튼 24 = 간격 8 + 16 */
 globalStyle(`${contentCompact} > ${footer}`, { marginTop: vars.space[4] });
 
