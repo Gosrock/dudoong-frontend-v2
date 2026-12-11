@@ -143,12 +143,15 @@ export function EditorBottomBar({
  * 호스팅 편집 화면(기본 정보 · 상세 정보 · 티켓 · 호스트 설정)이 같은 창을 쓴다(🤖 2026-11-08 — 같은 상황이라 문구를 하나로).
  * - 새로고침·탭 닫기: 브라우저 기본 확인(`beforeunload` — 문구를 바꿀 수 없다)
  * - 화면 안 링크(사이드바·체크리스트·헤더·드로어 등 같은 출처 `<a>`): 누르기를 가로채 확인 뒤 `router.push`
+ * - 링크가 아닌 이동(모바일 제목 ▾ "공연 화면 바꾸기" 메뉴 — `router.push`): 부르는 쪽이 `confirmLeave()`를 거친다
+ *   (Ready 전수조사 2026-12-06 #7, GUI `1336:1168`)
  * 브라우저 뒤로가기는 막지 않는다(App Router에 이동 차단 API가 없다 — 오버레이 뒤로가기 규칙과 겹치지 않게).
  */
 export function useLeaveGuard(dirty: boolean) {
   const router = useRouter();
   useEffect(() => {
     if (!dirty) return;
+    dirtyGuards += 1;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
@@ -165,13 +168,7 @@ export function useLeaveGuard(dirty: boolean) {
       e.stopPropagation();
       // 드로어 안 링크는 오버레이 안 이동이라 replace(patterns §6)
       const inOverlay = Boolean(a.closest('[role="dialog"]'));
-      void openConfirm({
-        title: '저장하지 않고 이동할까요?',
-        description: '저장하지 않은 변경 사항은 사라져요.',
-        cancelLabel: '계속 작성',
-        confirmLabel: '이동하기',
-        intent: 'delete',
-      }).then((ok) => {
+      void openLeaveConfirm().then((ok) => {
         if (!ok) return;
         const to = url.pathname + url.search + url.hash;
         if (inOverlay) router.replace(to);
@@ -181,8 +178,30 @@ export function useLeaveGuard(dirty: boolean) {
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
     return () => {
+      dirtyGuards -= 1;
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
   }, [dirty, router]);
+}
+
+/** 지금 화면에 저장하지 않은 변경이 있는 `useLeaveGuard` 수 — 효과에서만 바뀐다(렌더 중 읽지 않는다) */
+let dirtyGuards = 0;
+
+function openLeaveConfirm() {
+  return openConfirm({
+    title: '저장하지 않고 이동할까요?',
+    description: '저장하지 않은 변경 사항은 사라져요.',
+    cancelLabel: '계속 작성',
+    confirmLabel: '이동하기',
+    intent: 'delete',
+  });
+}
+
+/**
+ * 링크가 아닌 화면 이동 전에 — 저장하지 않은 변경이 있으면 `useLeaveGuard`와 같은 확인 창을 띄운다. 이동해도 되면 `true`.
+ * 지킬 변경이 없으면 창 없이 바로 `true`
+ */
+export function confirmLeave(): Promise<boolean> {
+  return dirtyGuards > 0 ? openLeaveConfirm() : Promise.resolve(true);
 }

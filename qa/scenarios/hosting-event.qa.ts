@@ -79,6 +79,18 @@ scenario(
       await expect(page.getByTestId('checklist-progress')).toHaveText('0/3');
       await expect(page.getByRole('button', { name: '공연 등록하기' })).toBeDisabled();
     });
+    if (isDesktop(testInfo)) {
+      await step(
+        'PC 1440 — 체크리스트 묶음은 가운데 784(카드 736), 오른쪽 388은 빈 칸 · › 회색(GUI 727:23210 · 1929:6181, Ready 전수조사 2026-12-06)',
+        async () => {
+          await page.setViewportSize({ width: 1440, height: 1024 });
+          const card = page.getByTestId('dashboard-checklist').locator('> div');
+          expect(Math.round((await card.boundingBox())?.width ?? 0)).toBe(736);
+          const chevron = page.getByTestId('checklist-basic').locator('a > span').last();
+          await expect(chevron).toHaveCSS('color', 'rgb(142, 141, 137)');
+        },
+      );
+    }
     await step(
       '체크 표시는 바운딩 없는 회색 ✓(DS `Box` no fill — Design Sync #400 · #401)',
       async () => {
@@ -223,6 +235,43 @@ scenario(
             'page',
           );
           await menu.getByRole('menuitem', { name: '대시보드' }).click();
+          await expect(page).toHaveURL(/\/hosting\/events\/101\/dashboard$/);
+        },
+      );
+      await step(
+        '▾ 메뉴는 제목을 덮어 열린다 — 면 왼쪽 위가 제목 왼쪽 − 10 · 머리 위 11 근처(GUI 1880:34018, Ready 전수조사 2026-12-06)',
+        async () => {
+          const title = page.getByRole('button', { name: /공연 화면 바꾸기/ });
+          const t = await title.boundingBox();
+          await title.click();
+          const m = await page.getByRole('menu').boundingBox();
+          expect(Math.round((m?.x ?? 0) - (t?.x ?? 0))).toBe(-10);
+          expect(Math.abs((m?.y ?? 0) - (t?.y ?? 0))).toBeLessThanOrEqual(1);
+          // 여는 누르기가 겹친 항목을 고르지 않는다 — 메뉴가 열린 채, 대시보드에 머문다
+          await expect(page.getByRole('menu')).toBeVisible();
+          await expect(page).toHaveURL(/\/hosting\/events\/101\/dashboard$/);
+          await page.keyboard.press('Escape');
+        },
+      );
+      await step(
+        '기본 정보에서 고친 뒤 ▾ 메뉴로 옮기면 "저장하지 않고 이동할까요?" — [계속 작성]은 머물고 [이동하기]는 옮긴다(GUI 1336:1168, Ready 전수조사 2026-12-06 #7)',
+        async () => {
+          await page.goto('/hosting/events/101/info');
+          await page
+            .getByRole('textbox', { name: /공연 이름/ })
+            .fill('고스락 제37회 정기공연 수정');
+          await page.getByRole('button', { name: /공연 화면 바꾸기/ }).click();
+          await page.getByRole('menu').getByRole('menuitem', { name: '대시보드' }).click();
+          const confirm = page.getByRole('alertdialog', { name: '저장하지 않고 이동할까요?' });
+          await expect(confirm).toBeVisible();
+          await confirm.getByRole('button', { name: '계속 작성' }).click();
+          await expect(page).toHaveURL(/\/hosting\/events\/101\/info$/);
+          await page.getByRole('button', { name: /공연 화면 바꾸기/ }).click();
+          await page.getByRole('menu').getByRole('menuitem', { name: '대시보드' }).click();
+          await page
+            .getByRole('alertdialog', { name: '저장하지 않고 이동할까요?' })
+            .getByRole('button', { name: '이동하기' })
+            .click();
           await expect(page).toHaveURL(/\/hosting\/events\/101\/dashboard$/);
         },
       );

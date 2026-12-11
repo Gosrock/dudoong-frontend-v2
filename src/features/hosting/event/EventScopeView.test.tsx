@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
@@ -8,12 +9,16 @@ import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
+import { useLeaveGuard } from '../shared/ui/EditorParts';
 import { EventScopeView } from './EventScopeView';
+
+const push = vi.hoisted(() => vi.fn());
 
 // 모바일 머리 ▾ 화면 메뉴(DropdownMenu → router.push — GUI `1880:34018`)
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useSelectedLayoutSegment: () => 'detail',
 }));
 
 /**
@@ -100,5 +105,65 @@ describe('공연 스코프 — 메뉴 · 읽기 전용', () => {
     expect(await screen.findByTestId('read-only')).toHaveTextContent(
       '일반 멤버는 공연 정보를 볼 수만 있어요',
     );
+  });
+});
+
+/** 편집 화면 자리 — 저장하지 않은 변경이 있다(`useLeaveGuard(true)`) */
+function DirtyEditor({ dirty }: { dirty: boolean }) {
+  useLeaveGuard(dirty);
+  return <p>편집 화면</p>;
+}
+
+describe('공연 스코프 — 모바일 제목 ▾ 메뉴 이탈 확인(GUI `1336:1168`, Ready 전수조사 2026-12-06 #7)', () => {
+  beforeEach(() => push.mockClear());
+
+  const openSwitcher = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /공연 화면 바꾸기/ }));
+    return screen.findByRole('menu');
+  };
+
+  it('저장하지 않은 변경이 있으면 메뉴로 옮길 때도 묻고, [계속 작성]이면 머문다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <EventScopeView eventId="101">
+        <DirtyEditor dirty />
+      </EventScopeView>,
+    );
+    const menu = await openSwitcher(user);
+    await user.click(within(menu).getByRole('menuitem', { name: '기본 정보' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '저장하지 않고 이동할까요?' });
+    expect(push).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: '계속 작성' }));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText('편집 화면')).toBeInTheDocument();
+  });
+
+  it('[이동하기]를 누르면 고른 화면으로 옮긴다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <EventScopeView eventId="101">
+        <DirtyEditor dirty />
+      </EventScopeView>,
+    );
+    const menu = await openSwitcher(user);
+    await user.click(within(menu).getByRole('menuitem', { name: '기본 정보' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '저장하지 않고 이동할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '이동하기' }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/hosting/events/101/info'));
+  });
+
+  it('변경이 없으면 묻지 않고 바로 옮긴다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <EventScopeView eventId="101">
+        <DirtyEditor dirty={false} />
+      </EventScopeView>,
+    );
+    const menu = await openSwitcher(user);
+    await user.click(within(menu).getByRole('menuitem', { name: '대시보드' }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/hosting/events/101/dashboard'));
+    expect(
+      screen.queryByRole('alertdialog', { name: '저장하지 않고 이동할까요?' }),
+    ).not.toBeInTheDocument();
   });
 });
