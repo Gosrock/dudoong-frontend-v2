@@ -17,7 +17,6 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Header } from '@/ui/components/Header/Header';
 import { Input } from '@/ui/components/Input/Input';
 import * as field from '@/ui/components/Input/Input.css';
-import { TextArea } from '@/ui/components/TextArea/TextArea';
 import { toast } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
@@ -94,7 +93,8 @@ function HostSettings({ hostId }: { hostId: string }) {
           {...settings.form.register('name')}
         />
 
-        <TextArea
+        {/* 소개글은 한 줄 DS `input Field`(GUI `1452:40561` · PC `1496:12763` — Ready 전수조사 2026-12-06). 옛 TextArea */}
+        <Input
           label="소개글"
           placeholder={`최대 ${HOST_INTRODUCE_MAX}자까지 쓸 수 있어요.`}
           maxLength={HOST_INTRODUCE_MAX}
@@ -130,11 +130,12 @@ function HostSettings({ hostId }: { hostId: string }) {
             </span>
           )}
           {contacts.canAdd && (
+            // DS Button primary 2 · small · Icon 99×32(GUI `1452:40572` · PC `1496:12774`) — 기본 정보 [+ 문의처 추가](#410)와 같다
             <Button
-              variant="secondary"
-              size="md"
+              variant="tonal"
+              size="sm"
               className={c.addButton}
-              icon={<Icon name="add" />}
+              icon={<Icon name="add" className={v.addIcon} />}
               onClick={contacts.add}
             >
               문의처 추가
@@ -142,14 +143,17 @@ function HostSettings({ hostId }: { hostId: string }) {
           )}
         </fieldset>
 
-        {HOST_IMAGE_SLOTS.map((slot) => (
-          <HostImageField
-            key={slot}
-            slot={slot}
-            image={settings.images[slot]}
-            readOnly={readOnly}
-          />
-        ))}
+        {/* 프로필 · 커버는 한 묶음(GUI "호스트 이미지" `1452:40573` — 사이 16, PC `1496:12775` 24) */}
+        <div className={v.images}>
+          {HOST_IMAGE_SLOTS.map((slot) => (
+            <HostImageField
+              key={slot}
+              slot={slot}
+              image={settings.images[slot]}
+              readOnly={readOnly}
+            />
+          ))}
+        </div>
       </form>
       <DeleteHostSection hostId={hostId} />
       {settings.canEdit && (
@@ -176,8 +180,13 @@ function HostSettings({ hostId }: { hostId: string }) {
 function HostSettingsHeader({ hostId }: { hostId: string }) {
   const ref = useActivityMarker<HTMLDivElement>();
   return (
-    <div ref={ref} className={v.bleed} {...{ [SHELL_IMMERSIVE_ATTR]: '' }}>
-      <Header title="호스트 홈 설정" backHref={hostHref(hostId)} linkAs={Link} />
+    <div ref={ref} className={v.headerRow} {...{ [SHELL_IMMERSIVE_ATTR]: '' }}>
+      <Header
+        title="호스트 홈 설정"
+        backHref={hostHref(hostId)}
+        linkAs={Link}
+        className={v.header}
+      />
     </div>
   );
 }

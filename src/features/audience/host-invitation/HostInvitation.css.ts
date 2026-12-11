@@ -72,19 +72,40 @@ export const infoRow = style({
 export const infoLabel = style({ margin: 0, textAlign: 'center' });
 export const infoValue = style({ margin: 0, minWidth: 0, overflowWrap: 'anywhere' });
 
-/** 버튼 줄(`1427:4596` 아래) — 위아래 36. PC는 묶음 바로 아래(사이 32 — `1496:13193` 위 36과 별개) */
+/**
+ * 버튼 줄(`1427:4596` 아래) — 위아래 36 · [거절하기][수락하기] 나란히 · 사이 10.
+ * PC는 묶음 바로 아래(사이 32 — `1496:13193` 위 36과 별개) [수락하기] 위 · [거절하기] 아래 세로로 꽉 참(345 — `1496:13195` · `1496:13194`).
+ * DOM 순서(거절 → 수락)는 모바일 그대로 두고 PC는 `column-reverse`로 뒤집는다
+ */
 export const actions = style({
-  display: 'grid',
-  gridAutoFlow: 'column',
-  gridAutoColumns: '1fr',
-  gap: vars.space[3],
+  display: 'flex',
+  // FIGMA-CUSTOM: 버튼 사이 10(GUI `1452:59108` · `1496:13193` 간격 10) — 토큰 스케일(8 · 12)에 없는 Figma 값 그대로
+  gap: 10,
   width: '100%',
   maxWidth: 342,
   // FIGMA-CUSTOM: 버튼 줄 위아래 36(GUI `1427:4596` `Frame 1707480366` p36/24) — 토큰 스케일(32 · 40)에 없는 Figma 값 그대로
   padding: `36px 0`,
   '@media': {
-    [media.desktop]: { maxWidth: DESKTOP_WIDTH, marginTop: vars.space[6] },
+    [media.desktop]: {
+      flexDirection: 'column-reverse',
+      maxWidth: DESKTOP_WIDTH,
+      marginTop: vars.space[6],
+    },
   },
+});
+
+/** 모바일 `basic title` 줄 — 화면 폭 가득(본문 좌우 24를 되돌림). PC는 셸 상단 바라 없다 */
+export const mobileHeader = style({
+  alignSelf: 'stretch',
+  marginInline: `calc(-1 * ${vars.space[5]})`,
+  '@media': { [media.desktop]: { display: 'none' } },
+});
+
+/** 거절 완료 설명의 "호스트"(`1470:5905` 밑줄) — 글자 색은 설명 그대로 */
+export const inlineLink = style({
+  color: 'inherit',
+  textDecoration: 'underline',
+  textUnderlineOffset: 2,
 });
 
 /** 결과 화면 [Primary Large] 링크 — 밑줄 없이 */

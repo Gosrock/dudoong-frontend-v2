@@ -2,13 +2,24 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 
-/** 자르기 칸 · 확대 막대 — 사이 24(GUI 시트 안 간격) */
-export const root = style({ display: 'flex', flexDirection: 'column', gap: vars.space[5] });
+/** 자르기 칸 · 확대 막대 — 사이 24(GUI 시트 안 간격), 가운데 */
+export const root = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: vars.space[5],
+});
+
+/**
+ * 자르기 칸 · 확대 막대 폭 342 — 모바일 시트(390 − 24 × 2)와 PC 모달 480 안(`1556:15751` 342×342 가운데 · `1556:15758` 342 — 막대 270)이 같다
+ */
+const CROP_WIDTH = 342;
 
 /** 자르기 칸 — 정사각 · 채움 `text/primary`(#141413) · 모서리 12(GUI `1458:5145`). 사진은 가운데 기준으로 옮긴다 */
 export const box = style({
   position: 'relative',
   width: '100%',
+  maxWidth: CROP_WIDTH,
   aspectRatio: '1 / 1',
   overflow: 'hidden',
   borderRadius: vars.radius[4],
@@ -45,7 +56,13 @@ export const guideCircle = style([guideBase, { borderRadius: vars.radius.full }]
 export const guideRect = style([guideBase]);
 
 /** [−] 막대 [+] — 사이 12(GUI 로컬 "확대 축소" `1452:40749`) */
-export const zoom = style({ display: 'flex', alignItems: 'center', gap: vars.space[3] });
+export const zoom = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space[3],
+  width: '100%',
+  maxWidth: CROP_WIDTH,
+});
 
 export const zoomButton = style({
   display: 'inline-flex',
