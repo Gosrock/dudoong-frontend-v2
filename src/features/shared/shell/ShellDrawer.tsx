@@ -56,8 +56,11 @@ const DRAWER_ITEMS = [
   { key: 'archive', label: '지난 관람 아카이빙', icon: 'archiving' },
 ] as const satisfies readonly { key: ShellLinkKey; label: string; icon: IconName }[];
 
-/** GUI 섹션 이름 "공연 준비"(`1047:31947` — 2026-11-22 "호스팅 센터"에서 바뀜, Design Sync #369 · #370) */
-const DRAWER_HOSTING_LABEL = '공연 준비';
+/**
+ * GUI 섹션 이름 "공연 준비하기"(Ready `1047:19428` 2026-12-06 — PC 상단 바 메뉴와 같은 말, Q280 기본안). 2026-11-22에는
+ * "공연 준비"(`1047:31947` — "호스팅 센터"에서 바뀜, Design Sync #369 · #370)였다
+ */
+const DRAWER_HOSTING_LABEL = '공연 준비하기';
 /** 드로어 호스트 줄은 최대 4개(Design Sync #370 — GUI `1989:37165` 네 칸). 나머지는 "공연 준비 ↗"(공연준비 홈 호스트 탭)에서 본다 */
 const DRAWER_HOST_MAX = 4;
 /** GUI 빈 호스트 칸 글자(`1175:15424`, 마침표 없음). PC 아바타 메뉴는 `SHELL_HOSTS_EMPTY_TEXT` 그대로 */

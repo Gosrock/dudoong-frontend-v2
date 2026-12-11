@@ -359,13 +359,13 @@ export const buyButtons = style({ display: 'flex', gap: vars.space[2], width: '1
 /** [문의] 56 정사각 — 옆 [티켓 구매하기](폭 가득)에 밀려 줄지 않게(GUI `1989:28154` · `759:14902` 56×56) */
 export const contactButton = style({ flexShrink: 0 });
 
-/** 주간 달력 묶음(GUI `1989:28119` — 머리 · 요일 줄 사이 16, 아래 구분선) */
+/** 주간 달력 묶음(GUI `1989:28119` — 머리 · 요일 줄 사이 16, 아래 구분선 `1989:28146` #dddcda — Ready 전수조사 2026-12-06에서 연회색으로) */
 export const weekBox = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
   paddingBottom: vars.space[4],
-  borderBottom: `1px solid ${vars.color.surface.strongBorder}`,
+  borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 });
 
 /** 요일 7칸(GUI `1989:28123` — 위아래 9, 칸 36 고르게) */
@@ -413,7 +413,9 @@ export const tabList = style({
   top: HEADER_HEIGHT,
   zIndex: 2,
   background: vars.color.background.normal,
-  '@media': { [media.desktop]: { top: TOP_BAR_HEIGHT } },
+  // 모바일 탭 줄 아래 회색 선(GUI `759:13060` 342 — 아래 1 안쪽 #dddcda). 고른 탭 밑줄 2가 그 위에 겹친다. PC(`1989:28064`)는 선 없음
+  boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
+  '@media': { [media.desktop]: { top: TOP_BAR_HEIGHT, boxShadow: 'none' } },
   overflowX: 'auto',
   overflowY: 'hidden',
   scrollbarWidth: 'none',

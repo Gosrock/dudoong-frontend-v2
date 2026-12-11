@@ -54,7 +54,7 @@ scenario(
     });
     if (desktop) {
       await step(
-        'PC는 오른쪽 예매 패널(411)에 주간 달력(공연일 강조) · [문의] · (고르기 전 잠긴) [티켓 구매하기]가 있고 하단 바는 없다',
+        'PC는 오른쪽 예매 패널(411)에 주간 달력(공연일 강조 · 아래 연회색 선) · [문의] · (고르기 전에도 활성인) [티켓 구매하기]가 있고 하단 바는 없다',
         async () => {
           const aside = page.getByRole('complementary', { name: '예매' });
           // 달력 머리 = mock 공연 101 시작 일시의 연 · 월(mock 날짜는 실제 시각 기준이라 달마다 바뀐다 — 고정 문자열 대신 계산)
@@ -70,8 +70,13 @@ scenario(
           const notice = page.getByText(/두둥은 통신판매중개자로서/);
           const tabs = page.getByRole('tablist', { name: '공연 안내' });
           expect((await notice.boundingBox())!.y).toBeLessThan((await tabs.boundingBox())!.y);
-          // 고르기 전에는 잠겨 있다 — 고르기·구매는 QA ticket-select(P6-V)
-          await expect(aside.getByRole('button', { name: '티켓 구매하기' })).toBeDisabled();
+          // 달력 아래 구분선은 연회색 #dddcda(GUI `1989:28146` — Ready 전수조사 2026-12-06)
+          const weekLine = await aside.evaluate(
+            (el) => getComputedStyle(el.firstElementChild!).borderBottomColor,
+          );
+          expect(weekLine).toBe('rgb(221, 220, 218)');
+          // 고르기 전에도 활성(GUI `1989:28064` 보라) — 누르면 안내 토스트. 고르기·구매는 QA ticket-select TKS-3
+          await expect(aside.getByRole('button', { name: '티켓 구매하기' })).toBeEnabled();
           // 하단 바 버튼은 DOM에 있고 CSS로 숨는다(접근성 트리에서도 빠진다)
           const buy = page.locator('button', { hasText: '티켓 구매하기' });
           await expect(buy).toHaveCount(2);
@@ -87,12 +92,26 @@ scenario(
           await page.mouse.wheel(0, 600);
         },
       );
-      await step('탭 줄은 스크롤하면 머리(64) 아래에 붙는다(#340 — sticky)', async () => {
-        const style = await page.evaluate(() => {
-          const cs = getComputedStyle(document.querySelector('[role=tablist]')!);
-          return { position: cs.position, top: cs.top };
-        });
-        expect(style).toEqual({ position: 'sticky', top: '64px' });
+      await step(
+        '탭 줄은 스크롤하면 머리(64) 아래에 붙고(#340 — sticky), 아래에 회색 선이 있다(`759:13060`)',
+        async () => {
+          const style = await page.evaluate(() => {
+            const cs = getComputedStyle(document.querySelector('[role=tablist]')!);
+            return { position: cs.position, top: cs.top, line: cs.boxShadow };
+          });
+          expect(style).toEqual({
+            position: 'sticky',
+            top: '64px',
+            line: 'rgb(221, 220, 218) 0px -1px 0px 0px inset',
+          });
+        },
+      );
+      await step('티켓 카드의 "잔여 n매" 칩은 12(`808:36120` tag_v2 small)', async () => {
+        const chip = page
+          .getByRole('list', { name: '티켓 옵션' })
+          .locator('visible=true')
+          .getByText('잔여 42매');
+        expect(await chip.evaluate((el) => getComputedStyle(el).fontSize)).toBe('12px');
       });
     }
   },

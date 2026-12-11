@@ -5,7 +5,8 @@ import { AudienceSubHeader } from '@/features/audience/shell/AudienceSubHeader';
 export default function FollowingHostsPage() {
   return (
     <>
-      <AudienceSubHeader title="관심 호스트" />
+      {/* 머리 제목은 Ready `1175:20346`대로 붙여 쓴 "관심호스트"(드로어 · 아바타 메뉴 항목은 "관심 호스트" 그대로 — Figma 각 프레임대로) */}
+      <AudienceSubHeader title="관심호스트" />
       <FollowingHostsView />
     </>
   );

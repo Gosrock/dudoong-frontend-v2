@@ -185,6 +185,12 @@ scenario(
         await expect(dialog.getByText('신한은행')).toBeVisible();
         await expect(dialog.getByText('110-123-456789')).toBeVisible();
         await expect(dialog.getByText('50,000 원')).toBeVisible();
+        // 판은 Ready 567:9468대로 흰 판 · 위아래 안쪽 24(Ready 전수조사 2026-12-06 — 옛 회색 판 16)
+        const board = await dialog.evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return { bg: cs.backgroundColor, top: cs.paddingTop };
+        });
+        expect(board).toEqual({ bg: 'rgb(255, 255, 255)', top: '24px' });
       },
     );
     await step(
