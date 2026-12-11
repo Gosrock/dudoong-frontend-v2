@@ -34,3 +34,16 @@ export const Counter: Story = {
     await expect(c.getByText('4/30')).toBeInTheDocument();
   },
 };
+
+/** 글자 수를 칸 안 오른쪽 아래에(GUI 공연 취소 확인 `1912:3581` "글자수 포함 input") — 크기 조절 손잡이 없음 */
+export const CountInside: Story = {
+  args: { label: '취소 사유', required: true, maxLength: 100, countPlacement: 'inside', rows: 2 },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const box = c.getByRole('textbox', { name: /취소 사유/ });
+    await userEvent.type(box, '공연장 사정');
+    await expect(c.getByText('6/100')).toBeInTheDocument();
+    await expect(box.parentElement).toContainElement(c.getByText('6/100'));
+    await expect(getComputedStyle(box).resize).toBe('none');
+  },
+};

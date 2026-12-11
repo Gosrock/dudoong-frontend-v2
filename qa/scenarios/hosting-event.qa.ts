@@ -784,6 +784,23 @@ scenario(
       },
     );
     await step(
+      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, 모바일 시트는 ✕(Ready 전수조사 2026-12-06 · 1912:3581 · 1912:4413)',
+      async () => {
+        const title = await dialog
+          .getByRole('heading', { name: '공연을 취소할까요?' })
+          .boundingBox();
+        const notice = await dialog.getByText(/남은 주문 \d+건이/).boundingBox();
+        // 안내 글자는 분홍 상자 안쪽 12 아래
+        const gap = Math.round(notice!.y - 12 - (title!.y + title!.height));
+        expect(gap).toBe(isDesktop(testInfo) ? 4 : 16);
+        const reason = dialog.getByRole('textbox', { name: '취소 사유' });
+        const box = await reason.locator('..').boundingBox();
+        const count = await dialog.getByText('0/100').boundingBox();
+        expect(count!.y + count!.height).toBeLessThanOrEqual(box!.y + box!.height);
+        await expect(dialog.getByRole('button', { name: '닫기' }).first()).toBeVisible();
+      },
+    );
+    await step(
       '사유 · 확인 체크를 하면 [취소하기]가 켜진다(GUI 1913:37541 · 1913:37303)',
       async () => {
         await dialog

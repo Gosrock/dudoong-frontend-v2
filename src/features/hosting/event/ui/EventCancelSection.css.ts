@@ -77,11 +77,27 @@ export const textButton = style({
   },
 });
 
-/** 확인 창 분홍 안내(GUI `안내` 432×64 — #FEEDEC · 모서리 12 · 패딩 12, `Body/md` 빨강) */
+/**
+ * 확인 창 분홍 안내(GUI `안내` 432×64 — #FEEDEC · 모서리 12 · 패딩 12, `Body/md` 빨강). 제목과 같은 머리 묶음이라 창의 설명 자리에 넣는다 —
+ * 제목 ↔ 안내 PC 4(`1912:3581` 헤더 간격 4 = 설명 `body` 간격) · 모바일 16(`1912:4413` 헤더 간격 16 = 4 + 여기 12)
+ */
 // FIGMA-CUSTOM: 취소 확인 안내(gui 1913:36824 "안내") 화면이 직접 그린 분홍 상자 → 커스텀 EventCancelSection.css.ts. DS 후보(안내 상자)
 export const warnBox = style({
-  margin: 0,
+  display: 'block',
+  width: '100%',
+  marginTop: vars.space[3],
   padding: vars.space[3],
   borderRadius: vars.radius[4],
   background: vars.color.brand.accentSubtle,
+  textAlign: 'start',
+  '@media': { [media.desktop]: { marginTop: 0 } },
 });
+
+/**
+ * 취소 사유 칸 — 라벨 16/700(`1912:3581` · `1912:4413` "취소 사유" 16, Q280 기본안 16 · 줄 22.4) · `*` 앞 2.
+ * 칸 높이는 글자에 맞춘다(Figma 한 줄 65 · 두 줄이면 늘어남 `1913:37303`) — `field-sizing`을 모르는 브라우저는 `rows` 2
+ */
+export const reasonField = style({});
+globalStyle(`${reasonField} label`, { fontSize: 16, lineHeight: 1.4 });
+globalStyle(`${reasonField} label > span`, { marginLeft: 2 });
+globalStyle(`${reasonField} textarea`, { fieldSizing: 'content' });

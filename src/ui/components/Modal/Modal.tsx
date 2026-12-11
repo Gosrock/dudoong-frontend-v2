@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import { useOnExited } from '../../hooks/useOnExited';
+import { useQuietOpenFocus } from '../../hooks/useQuietOpenFocus';
 import { useReturnFocus } from '../../hooks/useReturnFocus';
 import { Icon } from '../../icons/Icon';
 import { Txt } from '../../primitives/Txt';
@@ -132,6 +133,7 @@ export function Modal({
   useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack });
   useOnExited(open, onExited);
   const focus = useReturnFocus();
+  const quiet = useQuietOpenFocus();
 
   // Txt는 id·ref를 넘기지 않으므로 Radix Title·Description을 바깥에 두고 Txt를 안에 넣는다
   const titleNode = (
@@ -165,9 +167,12 @@ export function Modal({
           {...(description ? {} : { 'aria-describedby': undefined })}
           {...focus}
           onOpenAutoFocus={(e) => {
+            // 누르거나 탭해서 열었으면 첫 포커스([취소] · ✕ · 본문 칸)의 테두리는 키를 누를 때까지 감춘다(`1325:14881`)
+            quiet.onOpenAutoFocus(e);
             focus.onOpenAutoFocus(e);
             if (role === 'alertdialog') focusFirstNonConfirm(e);
           }}
+          onKeyDownCapture={quiet.onKeyDownCapture}
           onEscapeKeyDown={(e) => {
             if (!dismissible) e.preventDefault();
           }}

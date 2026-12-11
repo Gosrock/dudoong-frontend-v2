@@ -111,7 +111,11 @@ export const header = style({
   paddingTop: vars.space[2],
 });
 
-export const title = style({ margin: 0 });
+/**
+ * 제목 칸은 grid — 안쪽 `Txt`(span)만 줄 높이를 정한다. 블록이면 h2의 기본 글자(24px)가 줄 상자를 키워 머리 줄이 24가 아니라 29였다
+ * (탭 메뉴 시트 `1336:957` 제목 행 24 — Ready 전수조사 2026-12-06). grid라 `raised`의 가운데 정렬(text-align)은 그대로 먹는다
+ */
+export const title = style({ display: 'grid', margin: 0 });
 
 /** 위 간격은 설명 글자 종류가 정한다(`theme/overlay-text`) */
 export const description = style({
@@ -223,3 +227,6 @@ export const footerVariant = styleVariants({
 export const bodyLast = style({
   paddingBottom: `calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
 });
+
+/** 누르거나 탭해서 연 시트는 첫 포커스 테두리를 키를 누를 때까지 감춘다(`useQuietOpenFocus` — `1336:957`) */
+globalStyle(`${content}[data-quiet-focus] :focus-visible`, { outline: 'none' });

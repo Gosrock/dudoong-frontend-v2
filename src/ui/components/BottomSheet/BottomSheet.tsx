@@ -6,6 +6,7 @@ import { Drawer } from 'vaul';
 
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import { useOnExited } from '../../hooks/useOnExited';
+import { useQuietOpenFocus } from '../../hooks/useQuietOpenFocus';
 import { useReturnFocus } from '../../hooks/useReturnFocus';
 import { Icon } from '../../icons/Icon';
 import { Txt } from '../../primitives/Txt';
@@ -82,6 +83,7 @@ export function BottomSheet({
   useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack });
   useOnExited(open, onExited, 550); // vaul 기본 전환 0.5s
   const focus = useReturnFocus();
+  const quiet = useQuietOpenFocus();
 
   const bar = variant !== 'default';
   const hasBody = Children.toArray(children).length > 0;
@@ -132,6 +134,12 @@ export function BottomSheet({
         <Drawer.Content
           className={[s.content, s.contentVariant[variant]].join(' ')}
           {...focus}
+          // 누르거나 탭해서 열었으면 첫 포커스(✕ · 숨은 [닫기])의 테두리는 키를 누를 때까지 감춘다(`1336:957`)
+          onOpenAutoFocus={(e) => {
+            quiet.onOpenAutoFocus(e);
+            focus.onOpenAutoFocus(e);
+          }}
+          onKeyDownCapture={quiet.onKeyDownCapture}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           {bar ? (

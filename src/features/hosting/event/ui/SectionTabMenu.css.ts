@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 import { typography } from '@/ui/theme/typography.css';
@@ -73,3 +73,12 @@ export const fieldCount = style([
   typography.labelSm,
   { flexShrink: 0, color: vars.color.text.secondary },
 ]);
+
+/**
+ * 모바일 탭 이름 바꾸기 창(GUI `1336:1015`) — 제목 ↔ 입력칸 8. 확인 창 본문은 제목 묶음 아래 24(8 + 16)라
+ * 이 창만 본문 위 16을 뺀다(`:has` — 창 판을 이 폼이 정하지 않게). 글자 수는 칸 아래 8, 오른쪽
+ */
+export const renameForm = style({ display: 'flex', flexDirection: 'column', gap: vars.space[2] });
+globalStyle(`[role="alertdialog"] > div:has(> ${renameForm})[class]`, { marginTop: 0 });
+
+export const renameCount = style({ display: 'flex', justifyContent: 'flex-end' });

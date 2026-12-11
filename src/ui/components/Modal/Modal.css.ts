@@ -189,3 +189,6 @@ export const closeCompact = style({
   display: 'none',
   '@media': { [media.desktop]: { display: 'inline-flex' } },
 });
+
+/** 누르거나 탭해서 연 창은 첫 포커스 테두리를 키를 누를 때까지 감춘다(`useQuietOpenFocus` — `1325:14881`) */
+globalStyle(`${content}[data-quiet-focus] :focus-visible`, { outline: 'none' });
