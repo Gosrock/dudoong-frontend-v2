@@ -18,7 +18,7 @@ const DESKTOP_WIDTH = 960;
  * PC는 본문과 같은 960 가운데 · 위 20(`Frame 1707480466` p20 → `Top app bar` `1478:35703` 240,78 960×64)
  */
 export const headerRow = style({
-  marginInline: -24,
+  marginInline: `calc(-1 * ${vars.space[5]})`,
   '@media': {
     [media.desktop]: {
       width: '100%',
