@@ -26,10 +26,11 @@ type EventItem = MyEvent & { href: string; canDelete: boolean };
 type HostItem = MyHost & { href: string };
 
 /**
- * 공연 카드(와이어 `424:11664` · `529:35358`). 포스터 + 상태 칩 + 공연명 + 호스트 · 날짜 · 시각 · 장소(plan P10a 문구 — 접두어 없음).
+ * 공연 카드 — DS `Card list`(GUI `2257:51624`, 공연준비_홈_공연있음_모바일 `2257:51614`). 바탕 없음 · 위아래 8 · 포스터 94×133 r4 + 16 +
+ * 오른쪽 열(위 상태 칩 · 아래 공연명 16/700 + 호스트 · 날짜 · 시각 · 장소 13 — 접두어 없음, plan P10a 문구) + ⋮ 20.
  * ⋮는 준비중 + 매니저 이상(`canDelete`)일 때만 — 삭제(DE-9)는 확인 뒤 `onDelete`.
+ * DS 컴포넌트에 맞는 `src/ui` 부품이 없어(Card list는 도메인 — design-system §3) 화면 css로 그린다.
  */
-// FIGMA-CUSTOM: 공연 카드(wire 424:11664 "등록 후_공연준비 홈_ 공연리스트" 안 카드) 커스텀 → 커스텀 HomeCards.css.ts. DS 후보(design-system §3 Card list)
 export function MyEventCard({
   event,
   deleting,
@@ -41,7 +42,7 @@ export function MyEventCard({
 }) {
   const chip = eventChipOf(event);
   return (
-    <li className={s.card} data-testid="my-event" aria-busy={deleting || undefined}>
+    <li className={s.eventCard} data-testid="my-event" aria-busy={deleting || undefined}>
       {event.posterImageUrl ? (
         // 업로드 포스터(업로드 출처면 `/_next/image` 최적화 — P15). 고정 94×133 → 1x · 2x
         <UploadedImage
@@ -56,10 +57,10 @@ export function MyEventCard({
       ) : (
         <Illustration name="poster-placeholder" width={94} className={s.poster} />
       )}
-      <div className={s.body}>
+      <div className={s.eventBody}>
         <div className={s.chipRow}>
           {chip ? (
-            <Chip size="lg" color={chip.color} theme={chip.theme}>
+            <Chip color={chip.color} theme={chip.theme}>
               {chip.label}
             </Chip>
           ) : (
@@ -83,41 +84,52 @@ export function MyEventCard({
             />
           )}
         </div>
-        <Link href={event.href} className={s.titleLink}>
-          <Txt as="span" typography="headingSmEmphasized" color={colors.textPrimaryLabel} lines={2}>
-            {event.name ?? UNNAMED_EVENT}
-          </Txt>
-        </Link>
-        {eventLinesOf(event).map((line, i) => (
-          <Txt key={i} as="p" typography="bodyMd" color={colors.textSecondaryLabel} lines={1}>
-            {line}
-          </Txt>
-        ))}
+        <div className={s.texts}>
+          <Link href={event.href} className={s.titleLink}>
+            <Txt
+              as="span"
+              typography="headingSmEmphasized"
+              color={colors.textPrimaryLabel}
+              lines={2}
+            >
+              {event.name ?? UNNAMED_EVENT}
+            </Txt>
+          </Link>
+          <div>
+            {eventLinesOf(event).map((line, i) => (
+              <Txt key={i} as="p" typography="bodySm" color={colors.textSecondaryLabel} lines={1}>
+                {line}
+              </Txt>
+            ))}
+          </div>
+        </div>
       </div>
     </li>
   );
 }
 
-/** 호스트 카드(와이어 `424:9715`). 아바타 + 이름 + "등록된 공연 n" + 내 역할 배지(호스트마다 다르다) */
-// FIGMA-CUSTOM: 호스트 카드(wire 424:9715 "공연준비홈_호스트list" 안 카드) 커스텀 → 커스텀 HomeCards.css.ts. DS 후보(design-system §3 List 호스트 행)
+/**
+ * 호스트 행 — DS `List`(호스트 행, GUI `300:3065` · `2245:32910` · `2245:32972`, 공연준비_홈_호스트있음_모바일 `39:1503`).
+ * 바탕 없음 · 위아래 8 · 아바타 60(사진 없으면 "프로필 이미지 기본") + 12 + 이름 16/700 · "등록된 공연 n" 13 + 내 역할 칩(sm 네모 — 호스트마다 다르다).
+ */
 export function MyHostCard({ host }: { host: HostItem }) {
   const role = roleChipOf(host.myRole);
   return (
     <li className={s.hostCard} data-testid="my-host">
-      <Avatar size={40} src={host.profileImageUrl} />
+      <Avatar size={60} src={host.profileImageUrl} fallback="host" />
       <div className={s.body}>
         <Link href={host.href} className={s.titleLink}>
           <Txt as="span" typography="headingSmEmphasized" color={colors.textPrimaryLabel} lines={1}>
             {host.name ?? UNNAMED_HOST}
           </Txt>
         </Link>
-        <Txt as="p" typography="bodyMd" color={colors.textSecondaryLabel}>
+        <Txt as="p" typography="bodySm" color={colors.textSecondaryLabel}>
           등록된 공연 {host.eventCount}
         </Txt>
       </div>
       {role && (
         <span className={s.role} data-testid="my-role">
-          <Chip size="lg" shape="round" color={role.color} theme={role.theme}>
+          <Chip color={role.color} theme={role.theme}>
             {role.label}
           </Chip>
         </span>

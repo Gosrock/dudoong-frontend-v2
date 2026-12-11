@@ -46,8 +46,8 @@ export type HostingEmptyKind = 'none' | 'search';
 export const emptyKindOf = (keyword: string): HostingEmptyKind =>
   keyword.trim() ? 'search' : 'none';
 
-/** 호스트 탭 빈 상태 문구(GUI `37:758`) */
-export const HOSTS_EMPTY_TITLE = '두둥! 등록한 호스트가 없어요.';
+/** 호스트 탭 빈 상태 문구(GUI `37:758` — 2026-12-07 Ready, 옛 와이어 "두둥! 등록한 호스트가 없어요.") */
+export const HOSTS_EMPTY_TITLE = '호스트가 없어요';
 
 /** 새 호스트 만들기 주소 */
 export const NEW_HOST_HREF = '/hosting/new/hosts';

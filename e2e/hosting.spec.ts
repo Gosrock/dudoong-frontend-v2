@@ -95,7 +95,7 @@ test.describe('공연준비 홈', () => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting?tab=hosts');
     const empty = page.getByTestId('hosting-empty');
-    await expect(empty).toContainText('두둥! 등록한 호스트가 없어요.');
+    await expect(empty).toContainText('호스트가 없어요');
     await expect(empty.getByRole('link', { name: '새 호스트 만들기' })).toHaveAttribute(
       'href',
       '/hosting/new/hosts',
@@ -129,11 +129,19 @@ test.describe('호스트 만들기', () => {
     ).toEqual([['browser', '/api/v2/hosts', 200]]);
   });
 
-  test('칸이 비면 요청 없이 오류를 보인다', async ({ page, mockApi }) => {
+  test('필수 칸이 비면 [만들기]를 못 누르고, 채운 뒤 틀린 칸은 요청 없이 오류를 보인다', async ({
+    page,
+    mockApi,
+  }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/hosts');
-    await page.getByRole('button', { name: '만들기', exact: true }).click();
-    await expect(page.getByText('호스트 이름을 입력해 주세요')).toBeVisible();
+    const create = page.getByRole('button', { name: '만들기', exact: true });
+    // GUI 61:3484 — 빈 폼은 Disabled
+    await expect(create).toBeDisabled();
+    await page.getByLabel('호스트 이름').fill('새 밴드');
+    await expect(create).toBeDisabled();
+    await page.getByLabel('연락처 1').fill('010');
+    await create.click();
     await expect(page.getByText('연락처 유형을 골라 주세요')).toBeVisible();
     expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
   });
