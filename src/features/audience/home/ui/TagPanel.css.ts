@@ -2,12 +2,19 @@ import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 
-/** 패널 안(GUI `759:12049` 306 − 패딩 16×2 = 274, 묶음 간격 12) */
+/**
+ * 패널 안(GUI `759:12049` · Ready `2170:3574` 306 − 패딩 16×2 = 274, 묶음 간격 12). Figma 테두리는 안쪽(폭에 안 더함)이고
+ * Popover 테두리 1은 바깥에 더해지므로 272로 두어 판 전체가 306이 되게 한다.
+ * 폭을 못 박는다 — `min(274px, 100%)`는 Popover가 내용 폭을 잴 때 100%가 auto로 풀려 4열 격자의 max-content만큼
+ * 늘어나 Popover 최대 320까지 넓어졌다(Ready 전수조사 2026-12-06 — 앱 319 ↔ Figma 306). 긴 태그가 있는 분류만
+ * `min-content`로 그만큼 넓어진다(태그 글자를 두 줄로 꺾지 않는다 — 스테이징 QA #106 §3)
+ */
 export const root = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[3],
-  width: 'min(274px, 100%)',
+  width: 272,
+  minWidth: 'min-content',
 });
 
 /** 분류 하나(GUI `759:12050` — 머리 줄 + 칩, 간격 8) */

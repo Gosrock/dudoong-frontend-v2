@@ -75,3 +75,7 @@ export const heart = style({
 });
 
 globalStyle(`${heart} svg path`, { fill: 'currentColor' });
+
+// FIGMA-CUSTOM: D-n 배지 폭(gui 1175:21264 · 1175:21309 · 1175:21355 `tag_v2` small 62×22 고정 — "D-15" · "D-day" · "공연종료"가 같은 폭,
+// 글자 가운데) DS tag_v2(글자 폭 + 좌우 8)를 덮어씀 → 화면대로 62. Ready 전수조사 2026-12-06(앱 ~38)
+export const badge = style({ minWidth: 62, justifyContent: 'center', flexShrink: 0 });

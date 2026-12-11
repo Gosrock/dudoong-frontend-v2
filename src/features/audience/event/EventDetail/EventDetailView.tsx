@@ -22,7 +22,11 @@ import { colors } from '@/ui/theme/colors';
 
 import type { EventSchedule } from '../model/event-schedule';
 import { useEventDetail } from '../model/useEventDetail';
-import { ONE_TICKET_KIND_WARNING, useTicketSelection } from '../model/useTicketSelection';
+import {
+  ONE_TICKET_KIND_WARNING,
+  PICK_TICKET_FIRST,
+  useTicketSelection,
+} from '../model/useTicketSelection';
 import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
 import { SaleInfo } from './SaleInfo';
@@ -88,6 +92,10 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   const goCheckout = () => checkoutHref && router.push(checkoutHref);
   // 모바일 하단 [티켓 구매하기] — 고른 티켓이 있으면 결제로(#347), 없으면 시트를 연다(#343)
   const buyFromBar = () => (checkoutHref ? goCheckout() : setSheetOpen(true));
+  // PC 예매 패널 [티켓 구매하기] — 고르기 전에도 활성(GUI `1989:28064` 보라 Primary). 고른 티켓이 없으면 안내 토스트
+  // (Ready 전수조사 2026-12-06 · Q66 제안 — 🤖 문구). 살 수 있는 티켓이 없으면(매진 · 판매 전 등) 모바일과 같이 비활성
+  const buyFromPanel = () =>
+    checkoutHref ? goCheckout() : toast(PICK_TICKET_FIRST, { id: 'pick-ticket-first' });
   const placeMapHref = event.place?.name ? kakaoMapSearchHref(event.place) : null;
 
   return (
@@ -270,8 +278,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           {(hasContacts || sellsTickets) && (
             <BuyButtons
               onContact={hasContacts ? openContacts : undefined}
-              onBuy={sellsTickets ? goCheckout : undefined}
-              buyDisabled={!checkoutHref}
+              onBuy={sellsTickets ? buyFromPanel : undefined}
+              buyDisabled={!canBuy}
             />
           )}
         </aside>
