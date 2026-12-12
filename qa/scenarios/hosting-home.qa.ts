@@ -1,5 +1,6 @@
 import { setMockSession } from '../../e2e/support/auth';
 import { hostingSets, resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
+import { hostingEventSets } from '../../src/api/__mocks__/hosting-event.handlers';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
@@ -209,6 +210,36 @@ scenario(
           .map((c) => c.path),
       ).toEqual(['/api/v2/events/140']);
     });
+  },
+);
+
+scenario(
+  'HH-6b',
+  '삭제 확인 사이 공연이 등록됨(Event_400_19) — 확인 창이 닫히고 목록 아래 안내',
+  {
+    kind: '에러',
+    summary:
+      'DE-9가 Event_400_19면 목록(GE-1)을 다시 읽고 확인 창을 닫는다 — 다시 읽은 목록 · 안내가 답(patterns §6, useDeleteHost와 같다). 창이 열린 채면 안내가 창 뒤에 가리고 같은 400을 반복한다(라우트 tap-review 2026-12-12).',
+    basis: ['plan P11 DE-9', 'patterns §6 확인 창 계약', 'error-codes Event_400_19'],
+  },
+  async ({ page, mockApi, step }) => {
+    resetHostingStore();
+    await setMockSession(page, 'loggedIn');
+    mockApi.use(...hostingEventSets.deleteFails(140, 'Event_400_19'));
+    await page.goto('/hosting');
+    const prep = page.getByTestId('my-event').filter({ hasText: '고스락 신입 환영 공연(준비중)' });
+    await step(
+      '⋮ → [삭제] → 확인하면 창이 닫히고 "등록된 공연은 삭제할 수 없어요"가 보인다',
+      async () => {
+        await prep.getByRole('button', { name: '공연 메뉴' }).click();
+        await page.getByRole('menuitem', { name: '삭제' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: '삭제' }).click();
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+        await expect(
+          page.getByRole('alert').filter({ hasText: '등록된 공연은 삭제할 수 없어요' }),
+        ).toBeVisible();
+      },
+    );
   },
 );
 
