@@ -6,9 +6,13 @@ import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
-import { formatPrice } from '@/utils/money';
 
-import { canListTickets, ticketConditions, type TicketListStatus } from '../model/ticket-list';
+import {
+  canListTickets,
+  formatTicketPrice,
+  ticketConditions,
+  type TicketListStatus,
+} from '../model/ticket-list';
 import type { TicketView } from '../model/ticket-state';
 import * as s from './TicketOptionList.css';
 
@@ -83,7 +87,7 @@ export function TicketRowContent({
           color={dim ?? colors.textPrimaryLabel}
           className={s.side}
         >
-          {formatPrice(t.price)}
+          {formatTicketPrice(t.price)}
         </Txt>
       </Flex>
       <Flex justify="space-between" align="center" gap={3} fullWidth>
