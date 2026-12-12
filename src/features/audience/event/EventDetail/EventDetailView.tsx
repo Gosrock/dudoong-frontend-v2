@@ -399,9 +399,12 @@ function WeekCalendar({ startAt }: { startAt: string | null }) {
   if (!week) return null;
   return (
     <div className={s.weekBox}>
-      {/* FIGMA-CUSTOM: 달력 머리(gui 1989:34364 "2026년 1월") 글자 스타일 없음(20 · 600) → 가장 가까운 Heading/md - emphasized. Figma 코멘트 2026-11-22 */}
+      {/* FIGMA-CUSTOM: 달력 머리(gui 1989:34364 "2026년 1월") 글자 스타일 없음(20 · 600) → 가장 가까운 Heading/md - emphasized. Figma 코멘트 2026-11-22.
+          "년" · "월"만 글자별 덮어쓰기 14/400 → Body/md(Ready 다시 2026-12-12 RF2-A1) */}
       <Txt typography="headingMdEmphasized" color={colors.textPrimaryLabel}>
-        {week.year}년 {week.month}월
+        {week.year}
+        <Txt typography="bodyMd">년</Txt> {week.month}
+        <Txt typography="bodyMd">월</Txt>
       </Txt>
       <div className={s.week} aria-hidden>
         {week.days.map((d) => (

@@ -56,10 +56,10 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 | # | 워크트리 | Phase | V 선행 | 상태 | 그룹 |
 |---|---|---|---|---|---|
 | RF2-A | `rf2-audit-a` | Ready 전수조사 다시 A(관객 · 호스트 홈 · 공연준비 홈 · 기본/상세 정보 · 대시보드 Ready 221장, dev:mock) — 같음 149 · 작음 7 · 의도 64 · 서버 1, 고침 확인 96 · 아직 다름 7 · 새로 다름 10 · 작업 목록 4줄 · Q295 · Q296([보고서](./ready-audit-2026-12-12-a.md)). 코드 안 고침 | — | 끝(#450) | L Ready 전수조사 다시 2026-12-12 |
-| RF2-A1 | `rf2-event-detail-price` | 공연 상세 티켓 금액 "n 원" 띄움 · PC 달력 머리 "년 · 월" 14/400 — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #1 | — | 대기 | L Ready 전수조사 다시 2026-12-12 |
+| RF2-A1 | `rf2-event-detail-price` | 공연 상세 티켓 금액 "n 원" 띄움 · PC 달력 머리 "년 · 월" 14/400 — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #1 | `rv-event-checkout` | 끝(#452) | L Ready 전수조사 다시 2026-12-12 |
 | RF2-A2 | `rf2-member-role-dropdown-up` | 멤버 권한 변경 창 역할 드롭다운 위로 열기(`Dropdown` `side` — `src/ui`) — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #2 | `9yujin/rv-hosting-home-host` | 끝(#453) | L Ready 전수조사 다시 2026-12-12 |
 | RF2-A3 | `rf2-new-event-host-chip` | 간편 공연 만들기 Step1 역할 칩 small — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #3 | `9yujin/rv-hosting-home-host` | 끝(#453) | L Ready 전수조사 다시 2026-12-12 |
-| RF2-A4 | `rf2-checkout-confirm-desc` | 주문 완료하기 확인 창 설명 12 회색 — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #4 | — | 대기 | L Ready 전수조사 다시 2026-12-12 |
+| RF2-A4 | `rf2-checkout-confirm-desc` | 주문 완료하기 확인 창 설명 12 회색 — [보고서](./ready-audit-2026-12-12-a.md) 작업 목록 #4 | `rv-event-checkout` | 끝(#452) | L Ready 전수조사 다시 2026-12-12 |
 | RF2-B | `rf2-audit-b` | Ready 전수조사 다시 B(티켓관리 · 예매자관리 · QR체크인 Ready 211장을 지금 main 코드와 다시 대조 — 12-06 대비 고침 확인 89 · 아직 2 · 새로 17) — 판정 표 · 작업 목록 1줄 · Q301 · Q302([보고서](./ready-audit-2026-12-12-b.md)) | — | 끝(#451) | L Ready 전수조사 다시 2026-12-12 |
 | RF2-B1 | `rf2-fix-ticket-spacing` | 티켓관리 새 티켓 폼 섹션 간격(모바일 +16) · PC 오른쪽 판 · PC 목록 머리 간격(+ Q302 답이 Figma대로면 [티켓 만들기] 활성 조건) — [보고서](./ready-audit-2026-12-12-b.md) 작업 목록 #1 | — | 대기 | L Ready 전수조사 다시 2026-12-12 |
 | SA-A | `stg-audit-a` | 스테이징 전수조사 A(관객 · 호스트 홈 · 공연준비 홈 · 기본/상세 정보 · 대시보드 Ready 221장 — 비로그인이라 공개 31장만 판정, 188장 다시 조사) — 판정 표 · 작업 목록 4줄 · Q291~Q294 · B85~B88([보고서](./staging-audit-2026-12-11-a.md)). 코드 안 고침 | — | 끝(#443) | K 스테이징 전수조사 2026-12-11 |
