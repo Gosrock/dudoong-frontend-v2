@@ -262,6 +262,18 @@ describe('공연 리스트 — 필터와 주소', () => {
     expect(search()).toBe('?keyword=소음');
   });
 
+  it('검색칸 ✕(clearKeyword)는 같은 클릭의 onChange와 함께 불려도 기다리지 않고 주소의 검색어를 비운다', async () => {
+    const { result } = await loaded('?keyword=소음&tagIds=2');
+    // SearchField는 ✕ 한 번에 onChange('')와 onClear를 같은 핸들러에서 부른다 — 둘 다 같은 렌더의 함수다
+    act(() => {
+      const list = result.current;
+      list.setKeywordInput('');
+      list.clearKeyword();
+    });
+    expect(search()).toBe('?tagIds=2');
+    expect(result.current.keywordInput).toBe('');
+  });
+
   it('검색어는 50자에서 입력이 막힌다', async () => {
     const { result } = await loaded();
     act(() => result.current.setKeywordInput('가'.repeat(55)));
