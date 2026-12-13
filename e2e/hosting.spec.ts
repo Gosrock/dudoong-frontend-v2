@@ -81,7 +81,10 @@ test.describe('공연준비 홈', () => {
     await search.fill('정기공연');
     await expect(page.getByTestId('my-event')).toHaveCount(2);
     await search.fill('없는 공연');
-    await expect(page.getByTestId('hosting-empty')).toHaveText('두둥! 해당하는 공연이 없어요.');
+    // Design Sync #508 — 문구 "해당 공연을 찾을 수 없어요." + [+ 새 공연 만들기]
+    const empty = page.getByTestId('hosting-empty');
+    await expect(empty).toContainText('해당 공연을 찾을 수 없어요.');
+    await expect(empty.getByRole('link', { name: '새 공연 만들기' })).toBeVisible();
     expect(
       mockApi
         .calls()
@@ -117,7 +120,7 @@ test.describe('호스트 만들기', () => {
     const contact = page.getByLabel('연락처 1');
     await expect(contact).toHaveAttribute('placeholder', 'URL');
     await contact.fill('https://youtube.com/@newband');
-    await page.getByRole('button', { name: '만들기', exact: true }).click();
+    await page.getByRole('button', { name: '완료', exact: true }).click();
     await expect(page).toHaveURL('/hosting?tab=hosts');
     await expect(page.getByTestId('my-host').first().getByRole('link')).toHaveText('새 밴드');
     await expect(page.getByTestId('my-host')).toHaveCount(2);
@@ -129,13 +132,13 @@ test.describe('호스트 만들기', () => {
     ).toEqual([['browser', '/api/v2/hosts', 200]]);
   });
 
-  test('필수 칸이 비면 [만들기]를 못 누르고, 채운 뒤 틀린 칸은 요청 없이 오류를 보인다', async ({
+  test('필수 칸이 비면 [완료]를 못 누르고, 채운 뒤 틀린 칸은 요청 없이 오류를 보인다', async ({
     page,
     mockApi,
   }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/hosts');
-    const create = page.getByRole('button', { name: '만들기', exact: true });
+    const create = page.getByRole('button', { name: '완료', exact: true });
     // GUI 61:3484 — 빈 폼은 Disabled
     await expect(create).toBeDisabled();
     await page.getByLabel('호스트 이름').fill('새 밴드');

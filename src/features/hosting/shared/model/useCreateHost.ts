@@ -31,7 +31,7 @@ const SERVER_FIELDS = { contacts: ['contacts'] } as const;
  * 호스트 만들기(`/hosting/new/hosts`, PH-2, plan P10a). RHF 폼(칸 연결은 V)·연락처 줄·칸 오류·제출만 돌려주고 UI 동작은 없다(plan §0).
  *
  * - 폼: RHF(patterns §23 — 연락처 반복). 검증은 `validateCreateHost`를 resolver로(`rhf-form.ts`). 연락처 줄은 `useFieldArray`
- * - CTA는 "만들기"(design-requests Q19 기본안 — GUI `61:3484`는 "다음")
+ * - CTA는 "완료"(GUI `61:3484`, Design Sync #494 — 옛 "만들기" Q19)
  * - 제출: 칸 오류가 있으면 요청하지 않는다(`attempted` = `formState.isSubmitted`, 오류를 언제 보일지는 V). 요청 중·이동 중에는 다시 보내지 않는다
  * - 성공: 응답이 `{hostId}`뿐이라 GH-1(`MY_HOSTS_KEY`)을 무효화하고(새 호스트가 목록에 나온다), GM-1 세션(`hosts`·`hostCount` —
  *   햄버거 호스트 줄)도 다시 읽는다. 그 뒤 공연준비 홈 호스트 탭으로 `replace`(Q19 기본안, 뒤로가기로 폼에 돌아와 다시 내지 못하게)

@@ -158,6 +158,21 @@ describe('공연준비 홈 — 검색', () => {
     expect(result.current.keyword).toBe('고스');
     await waitFor(() => expect(result.current.hosts.items.map((h) => h.name)).toEqual(['고스락']));
   });
+
+  it('clearKeyword는 대기 중인 검색어를 버리고 입력 · 적용 검색어를 바로 비운다', async () => {
+    const { result } = open();
+    await waitFor(() => expect(result.current.events.status).toBe('success'));
+    act(() => result.current.setKeywordInput('없는 공연'));
+    act(() => result.current.submitKeyword());
+    await waitFor(() => expect(result.current.events.status).toBe('empty'));
+    act(() => result.current.setKeywordInput('또 다른'));
+    act(() => result.current.clearKeyword());
+    expect(result.current.keywordInput).toBe('');
+    expect(result.current.keyword).toBe('');
+    await act(() => new Promise((r) => setTimeout(r, HOSTING_KEYWORD_DEBOUNCE_MS + 100)));
+    expect(result.current.keyword).toBe('');
+    await waitFor(() => expect(result.current.events.items).toHaveLength(4));
+  });
 });
 
 describe('공연준비 홈 — 빈 상태 · 무한 스크롤 · 실패', () => {
