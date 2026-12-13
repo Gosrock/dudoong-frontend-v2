@@ -76,7 +76,7 @@ const writes = async (sent: ReturnType<typeof recordRequests>) =>
 const png = () => new File([new Uint8Array([0x89, 0x50])], 'poster.png', { type: 'image/png' });
 
 async function save(result: Hook) {
-  let ok = false;
+  let ok: Awaited<ReturnType<Hook['current']['save']>> = false;
   await act(async () => {
     ok = await result.current.save();
   });
@@ -378,11 +378,21 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
       result.current.tags.toggle(1);
       result.current.edit('schedule.endTime', '20:30');
     });
-    expect(await save(result)).toBe(false);
+    // 안내가 칸에 붙었다 — 확인 창은 닫는다(patterns §6)
+    expect(await save(result)).toBe('shown');
     expect(result.current.serverErrors[field]).toBeTruthy();
     expect(errorToast).not.toHaveBeenCalled();
     act(() => fix(result));
     expect(result.current.serverErrors[field]).toBeUndefined();
+  });
+
+  it('표에 없는 실패는 공용 토스트 + false — 등록된 공연의 저장 확인 창은 열린 채(patterns §6)', async () => {
+    server.use(...hostingEventSets.basicFails(140, 'Event_400_21'));
+    const { result } = setup(PREPARING);
+    await loaded(result);
+    act(() => result.current.edit('name', '바꾼 이름'));
+    expect(await save(result)).toBe(false);
+    expect(errorToast).toHaveBeenCalled();
   });
 
   it('Event_400_25(유효 티켓이 있는데 티켓 없음으로) → 티켓 여부 칸 오류', async () => {
@@ -390,7 +400,7 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     const { result } = setup(PREPARING);
     await loaded(result);
     act(() => result.current.hasTicket.set(false));
-    expect(await save(result)).toBe(false);
+    expect(await save(result)).toBe('shown');
     expect(result.current.serverErrors.hasTicket).toBe(
       '티켓이 있는 공연은 티켓 없음으로 바꿀 수 없어요',
     );
@@ -401,7 +411,7 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     const { result } = setup(PREPARING);
     await loaded(result);
     await act(() => result.current.poster.change(png()));
-    expect(await save(result)).toBe(false);
+    expect(await save(result)).toBe('shown');
     expect(result.current.poster.changed).toBe(false);
     expect(result.current.poster.url).toBeNull();
     expect(result.current.poster.error).toBe('포스터를 다시 올려 주세요');
@@ -413,7 +423,7 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     act(() => result.current.edit('name', '바꿈'));
-    await save(result);
+    expect(await save(result)).toBe('shown');
     expect(result.current.formError).toBe('끝난 공연은 수정할 수 없어요');
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: eventManageQuery(PREPARING).queryKey,
