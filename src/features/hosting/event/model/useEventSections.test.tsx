@@ -102,6 +102,18 @@ describe('상세 정보 — 섹션 전체 교체(PE-6)', () => {
     expect(result.current.savedNotice.kind).toBe('saved');
   });
 
+  it('새 공연의 첫 저장 뒤에도 탭 키가 그대로 — 고른 탭이 첫 탭으로 튀지 않는다', async () => {
+    const { result } = setup('140');
+    await loaded(result);
+    const keys = result.current.sections.map((s) => s.key);
+    expect(keys.every((k) => k.startsWith('new-'))).toBe(true);
+    act(() => result.current.tabs.setContent(keys[2]!, '<p>세트리스트 1번</p>'));
+    expect(await save(result)).toBe(true);
+    expect(result.current.sections.map((s) => s.key)).toEqual(keys);
+    expect(result.current.sections[2]!.content).toBe('<p>세트리스트 1번</p>');
+    expect(result.current.status.dirty).toBe(false);
+  });
+
   it('뺀 섹션은 본문에 없다(서버에서 지워진다) — 등록된 공연이면 registeredChanged, 관객 GE-5에 바로 반영', async () => {
     const { result, queryClient } = setup('101');
     await loaded(result);

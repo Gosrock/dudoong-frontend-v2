@@ -32,6 +32,7 @@ import {
   sectionInputsOf,
   toUpdateSectionsBody,
   validateSections,
+  withKeysKept,
 } from './sections-form';
 import type { SavedNotice } from './useEventBasicInfo';
 
@@ -148,7 +149,8 @@ export function useEventSections(eventId: string) {
     })();
     if (!result) return false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
-    form.reset({ sections: sectionInputsOf(result) });
+    // 고른 탭·에디터가 그대로 남게 지금 키를 잇는다(`withKeysKept`)
+    form.reset({ sections: withKeysKept(form.getValues('sections'), sectionInputsOf(result)) });
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
   };
