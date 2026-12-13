@@ -624,11 +624,12 @@ scenario(
   {
     kind: '정상',
     summary:
-      '로그인: 검색 · 🔔(빨간 점) · 아바타 ▾, 익명: 검색 · [로그인](벨 없음). 공연홈은 메뉴 둘 다 검정, 그 밖 관객 화면은 "공연 둘러보기"만 검정 · "공연 준비하기" 회색. 아바타 메뉴는 바 아래 12 · 오른쪽 21.',
+      '로그인: 검색 · 🔔(빨간 점) · 아바타 ▾, 익명: 검색 · [로그인](벨 없음). 지금 페이지 메뉴만 검정 — 공연 리스트는 "공연 둘러보기"만 검정 · "공연 준비하기" 회색, 그 밖 관객 화면(공연홈 · 상세 · 결제 · 공개 호스트 홈 · 초대 수락)은 둘 다 검정(디자이너 Figma 코멘트 2036113759, 2026-12-12). 아바타 메뉴는 바 아래 12 · 오른쪽 21.',
     basis: [
       'GUI 1960:2475 · 1989:33304 공연홈 로그인 후 · 1974:63985 로그인 전',
       'GUI 1970:1939 공연 둘러보기 · 1989:28064 공연 상세 · 1495:8685 호스트 홈',
-      'design-requests Q54(벨 — Ready가 답) · Q272 기본안(🔍 남김 · 공연홈 둘 다 검정)',
+      'design-requests Q54(벨 — Ready가 답) · Q272 기본안(🔍 남김)',
+      'Figma 코멘트 2036113759(관객 PC 상단 바 1989:2786 — 메뉴 색 규칙)',
     ],
     viewports: ['desktop'],
   },
@@ -670,19 +671,34 @@ scenario(
     );
     for (const [label, path] of [
       ['공연 상세', '/events/101'],
+      ['결제', '/events/101/checkout?ticketItemId=501&quantity=1'],
       ['공개 호스트 홈', '/hosts/11'],
     ] as const) {
-      await step(`${label} — "공연 둘러보기"만 검정, "공연 준비하기" 회색`, async () => {
+      await step(`${label} — 메뉴 둘 다 검정`, async () => {
         await page.goto(path);
         await expect(bar().getByRole('link', { name: /^알림/ })).toBeVisible();
         expect(await navColor('공연 둘러보기')).toBe(BLACK);
-        expect(await navColor('공연 준비하기')).toBe(GRAY);
+        expect(await navColor('공연 준비하기')).toBe(BLACK);
         // 검정은 색만 — 지금 페이지가 아니므로 "현재 페이지"로 읽히지 않는다(tap-review #430)
         await expect(
           desktopTopBar(page).getByRole('link', { name: '공연 둘러보기' }),
         ).not.toHaveAttribute('aria-current');
       });
     }
+    await step('공연 리스트 — "공연 둘러보기"만 검정, "공연 준비하기" 회색', async () => {
+      await page.goto('/events');
+      await expect(bar().getByRole('link', { name: /^알림/ })).toBeVisible();
+      expect(await navColor('공연 둘러보기')).toBe(BLACK);
+      expect(await navColor('공연 준비하기')).toBe(GRAY);
+    });
+    await step(
+      '공연 리스트에서 공연 상세로 옮기면 다시 둘 다 검정(숨은 Activity 표시가 새지 않음)',
+      async () => {
+        await page.locator('main a[href^="/events/"]').first().click();
+        await expect(page).toHaveURL(/\/events\/\d+$/);
+        await expect.poll(() => navColor('공연 준비하기')).toBe(BLACK);
+      },
+    );
     await step('1024폭 공연홈 — 같은 구성', async () => {
       await page.setViewportSize({ width: 1024, height: 900 });
       await page.goto('/');

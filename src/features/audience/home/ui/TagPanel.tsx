@@ -95,8 +95,8 @@ export function TagPanel({
 }
 
 /**
- * 고른 태그 칩 하나 — DS `tag_v2` small · round · grey · weak + ✕(`RemovableChip`).
- * 글자 · ✕ 색은 화면대로 tertiary(GUI `2168:5600` #b8b7b3 — DS grey weak는 strong-border)
+ * 고른 태그 칩 하나 — DS `tag_v2 - removable`(`2299:4002`, color=violet · theme=weak — 연보라 바탕 · 보라 글자 · ✕,
+ * GUI `2168:5298` · `2168:5503` · `2301:32176`, Design Sync #458 · #459 · #460 — 12-06 코멘트 "디스에이블드 같음"의 결과)
  */
 export function SelectedTagChip({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
@@ -104,7 +104,7 @@ export function SelectedTagChip({ name, onRemove }: { name: string; onRemove: ()
       label={name}
       removeLabel={`${name} 태그 빼기`}
       onRemove={onRemove}
-      className={s.selectedChip}
+      color="violet"
     />
   );
 }

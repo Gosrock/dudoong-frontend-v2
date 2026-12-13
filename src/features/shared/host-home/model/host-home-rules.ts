@@ -83,19 +83,27 @@ export type HostContactTap = 'login' | 'sheet' | 'link' | 'popup';
 export function hostContactTapOf(
   contact: { type: string; href: string | null; masked: boolean },
   anonymous: boolean,
+  options: { instagramPopup?: boolean } = {},
 ): HostContactTap {
   if (contact.masked) return anonymous ? 'login' : 'sheet';
   if (contact.type === 'PHONE' || contact.type === 'EMAIL') return 'popup';
+  // 공연 상세 호스트 연락처는 인스타그램도 팝업(GUI `2083:51767`, Design Sync #457) — 호스트 홈은 #281대로 바로 연다
+  if (contact.type === 'INSTAGRAM' && options.instagramPopup) return 'popup';
   return contact.href ? 'link' : 'popup';
 }
 
-/** 연락처 팝업 버튼(`1529:13695`) — 전화 [전화 걸기] · 이메일 [메일 쓰기]는 링크, 그 밖(기타 글자 · 형식이 안 맞는 값)은 [닫기] */
+/**
+ * 연락처 팝업 버튼(`1529:13695`) — 전화 [전화 걸기] · 이메일 [메일 쓰기] · 인스타그램 [인스타그램 바로가기](새 탭, GUI `2083:51833` #457)는 링크,
+ * 그 밖(기타 글자 · 형식이 안 맞는 값)은 [닫기]
+ */
 export function hostContactPopupActionOf(contact: {
   type: string;
   href: string | null;
-}): { label: string; href: string } | null {
+}): { label: string; href: string; external?: true } | null {
   if (!contact.href) return null;
   if (contact.type === 'PHONE') return { label: '전화 걸기', href: contact.href };
   if (contact.type === 'EMAIL') return { label: '메일 쓰기', href: contact.href };
+  if (contact.type === 'INSTAGRAM')
+    return { label: '인스타그램 바로가기', href: contact.href, external: true };
   return null;
 }

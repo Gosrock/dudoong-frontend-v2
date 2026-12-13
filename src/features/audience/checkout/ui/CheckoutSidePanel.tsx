@@ -4,13 +4,16 @@ import * as Collapsible from '@radix-ui/react-collapsible';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/ui/components/Button/Button';
+import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
+import { colors } from '@/ui/theme/colors';
 
 import { refundPolicyItems } from '../model/refund-policy';
+import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { HostProvisionCheck } from './CheckoutAgreements';
-import { AmountInfo } from './CheckoutPayment';
+import { AmountInfo, FreeAmountInfo } from './CheckoutPayment';
 import * as s from './CheckoutSidePanel.css';
 import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 
@@ -21,19 +24,19 @@ import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 
 /**
  * 최종 결제정보 패널(GUI `1999:3013` — 테두리 · 모서리 16 · 안쪽 24 · 사이 24): 제목 + 결제금액 줄들 + [결제하기].
- * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3013) → Figma대로 커스텀 CheckoutSidePanel.css.ts. 무료(결제 없음)는 금액 없이 CTA만(🤖 GUI 없음)
+ * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3013) → Figma대로 커스텀 CheckoutSidePanel.css.ts.
+ * 무료는 같은 패널에 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464 — 전에는 🤖 CTA만). CTA 글자는 "신청하기" 그대로
+ * (🤖 GUI는 [결제하기] — 결제가 없는 주문이라 서버 기준 글자를 둔다, Figma 코멘트 2026-12-13)
  */
 export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTransfer: boolean }) {
   return (
-    <section className={s.amountPanel} aria-labelledby={isTransfer ? 'checkout-final' : undefined}>
-      {isTransfer && (
-        <div>
-          <Txt as="h2" typography="headingMdEmphasized" className={s.panelTitle}>
-            <span id="checkout-final">최종 결제정보</span>
-          </Txt>
-          <AmountInfo c={c} divider={false} />
-        </div>
-      )}
+    <section className={s.amountPanel} aria-labelledby="checkout-final">
+      <div>
+        <Txt as="h2" typography="headingMdEmphasized" className={s.panelTitle}>
+          <span id="checkout-final">최종 결제정보</span>
+        </Txt>
+        {isTransfer ? <AmountInfo c={c} divider={false} /> : <FreeAmountInfo />}
+      </div>
       <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
         {c.ctaLabel}
       </Button>
@@ -43,7 +46,8 @@ export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTra
 
 /**
  * 판매정보 패널(GUI `1999:3030` — 회색 판 `surface/container` · 모서리 16 · 안쪽 24 · 사이 16, 머리 ⌃로 접힘 — 처음 펼침):
- * 호스트 제공 동의 + 항목 → 선 → 환불/취소 규정 동의 → "환불/취소 규정" + 규정(A-7 · A-5 · 링크).
+ * 전체 동의(GUI `1999:2832` 패널 첫 줄 — Design Sync #463, 체크만 · `*` 없음) → 선 → 호스트 제공 동의 + 항목 → 선 → 환불/취소 규정 동의 →
+ * "환불/취소 규정" + 규정(A-7 · A-5 · 링크). 동의 문구 · `AGREEMENT_VERSION`은 그대로(전체 동의는 화면 편의 칸 — 서버에 보내지 않는다).
  * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3030) → Figma대로 커스텀 CheckoutSidePanel.css.ts
  */
 export function CheckoutSaleInfoPanel({
@@ -66,6 +70,7 @@ export function CheckoutSaleInfoPanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const items = refundPolicyItems(c.ticket.payType);
+  const [allAgreed, setAll] = useAllAgreed(c);
   return (
     <Collapsible.Root open={open} onOpenChange={onOpenChange} className={s.salePanel} asChild>
       <section aria-labelledby="checkout-sale-info">
@@ -79,6 +84,16 @@ export function CheckoutSaleInfoPanel({
         </Collapsible.Trigger>
         {/* 접어도 동의 칸은 그려 둔다(값 · ref 유지). 동의하지 않고 내면 폼이 패널을 펼친 뒤 포커스한다(`focusFirstError`) */}
         <Collapsible.Content forceMount className={s.saleBody}>
+          <Checkbox
+            checked={allAgreed}
+            onCheckedChange={setAll}
+            label={
+              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                {ALL_AGREE_LABEL}
+              </Txt>
+            }
+          />
+          <hr className={s.rule} />
           {c.agreementFields.hostProvision && (
             <>
               <HostProvisionCheck c={c} eventName={eventName} />

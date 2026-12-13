@@ -100,7 +100,8 @@ export const CONTACT_COPIED = '클립보드에 복사했어요.';
  * 연락처 팝업(GUI 로컬 컴포넌트 "연락처 팝업" `1529:13695` — 전화 `1529:13696` · 이메일 `1529:13846` · 기타 `1529:14462`,
  * PC `1529:13773` · `1529:13925` · `1529:14540`, Design Sync #281 · #287 · #291). 아이콘 하나를 누르면 뜬다.
  * 342 흰 판: 유형(가운데 `Heading/sm - emphasized`) → 회색 값 칸(값 `Label/lg` + 복사 32) → 꽉 찬 버튼(Primary medium).
- * 버튼은 전화 [전화 걸기] · 이메일 [메일 쓰기](`tel:` · `mailto:` 링크), 기타(글자) [닫기]. PC만 오른쪽 위 ✕(#291 — 기타의 [닫기] + ✕는 의도).
+ * 버튼은 전화 [전화 걸기] · 이메일 [메일 쓰기](`tel:` · `mailto:` 링크) · 인스타그램 [인스타그램 바로가기](새 탭 — 공연 상세 연락처만,
+ * GUI `2083:51767` #457), 기타(글자) [닫기]. PC만 오른쪽 위 ✕(#291 — 기타의 [닫기] + ✕는 의도).
  * 복사하면 토스트 "클립보드에 복사했어요."(`1522:35609`, 팝업은 열린 채).
  */
 export function openHostContactPopup(contact: Pick<ContactLink, 'type' | 'value' | 'href'>) {
@@ -145,6 +146,7 @@ function HostContactPopup({
         action ? (
           <a
             href={action.href}
+            {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className={`${button({ variant: 'primary', size: 'md' })} ${s.actionLink}`}
           >
             {action.label}

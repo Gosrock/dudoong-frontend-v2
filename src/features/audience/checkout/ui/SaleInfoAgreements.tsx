@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useId, useState } from 'react';
-import { Controller, useWatch } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { Icon } from '@/ui/icons/Icon';
@@ -9,6 +9,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { refundPolicyItems } from '../model/refund-policy';
+import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { bodyList, collapseTopLine, grayBox } from './checkout.css';
 import { HOST_PROVISION_LABEL, hostProvisionItems, REFUND_AGREE_LABEL } from './CheckoutAgreements';
@@ -16,9 +17,6 @@ import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 import * as s from './SaleInfoAgreements.css';
 
 // ─── 모바일 판매정보 동의(Design Sync #415 — GUI `564:4156` · `567:9316` · `567:9159` · `567:8532`, 2026-12-06) ─────────
-
-/** 전체 동의 — 화면 편의 칸(서버에 보내지 않는다). 켜면 아래 두 동의를 같이 켠다 */
-const ALL_LABEL = '전체 동의';
 
 /**
  * 판매정보 동의 세 줄(DS list `second-radio` · `drop down/up` — `2251:12608` · `1952:51389` · `2251:12614`): ○ 전체 동의* ·
@@ -46,29 +44,13 @@ export function SaleInfoAgreements({
   const hostBoxId = useId();
   const refundBoxId = useId();
 
-  const [hostAgreed, refundAgreed] = useWatch({
-    control: c.form.control,
-    name: ['hostProvisionAgreed', 'agreeRefundPolicy'],
-  });
-  const allAgreed = (!hostShown || hostAgreed) && refundAgreed;
-  const setAll = (next: boolean) => {
-    const names = hostShown
-      ? (['hostProvisionAgreed', 'agreeRefundPolicy'] as const)
-      : (['agreeRefundPolicy'] as const);
-    for (const name of names) {
-      // 오류가 떠 있던 칸만 다시 검사한다(체크하면 오류가 사라지게)
-      c.form.setValue(name, next, {
-        shouldDirty: true,
-        shouldValidate: Boolean(c.form.getFieldState(name).error),
-      });
-    }
-  };
+  const [allAgreed, setAll] = useAllAgreed(c);
 
   return (
     <>
       {/* 전체 동의는 체크만(⌄ 없음 — 디자이너 코멘트 `2036079117`) */}
       <AgreementRow
-        label={ALL_LABEL}
+        label={ALL_AGREE_LABEL}
         checkbox={(label) => (
           <Checkbox checked={allAgreed} onCheckedChange={setAll} label={label} />
         )}

@@ -5,6 +5,8 @@ import type { HostRole } from '@/api/shared/common-schema';
 
 import {
   contactIconsOf,
+  hostContactPopupActionOf,
+  hostContactTapOf,
   hostEventHref,
   hostEventsHref,
   hostManageActions,
@@ -70,5 +72,30 @@ describe('연락처 아이콘 줄(GUI 1481:7911 · 741:30896)', () => {
   });
   it('공연 리스트 주소', () => {
     expect(hostEventsHref(11)).toBe('/hosts/11/events');
+  });
+});
+
+describe('연락처 아이콘 누르기 — 인스타그램(Design Sync #457)', () => {
+  const insta = { type: 'INSTAGRAM', href: 'https://www.instagram.com/dudoong/', masked: false };
+  it('호스트 홈은 바로 연다(#281)', () => {
+    expect(hostContactTapOf(insta, false)).toBe('link');
+  });
+  it('공연 상세 호스트 연락처는 팝업', () => {
+    expect(hostContactTapOf(insta, false, { instagramPopup: true })).toBe('popup');
+    expect(hostContactTapOf(insta, true, { instagramPopup: true })).toBe('popup');
+  });
+  it('팝업 버튼은 [인스타그램 바로가기](새 탭)', () => {
+    expect(hostContactPopupActionOf(insta)).toEqual({
+      label: '인스타그램 바로가기',
+      href: insta.href,
+      external: true,
+    });
+  });
+  it('주소를 못 만든 값은 [닫기]', () => {
+    expect(hostContactPopupActionOf({ type: 'INSTAGRAM', href: null })).toBeNull();
+  });
+  it('유튜브 · 오픈채팅은 그대로 바로 연다', () => {
+    const yt = { type: 'YOUTUBE', href: 'https://www.youtube.com/@dd', masked: false };
+    expect(hostContactTapOf(yt, false, { instagramPopup: true })).toBe('link');
   });
 });

@@ -436,17 +436,30 @@ scenario(
   {
     kind: '정상',
     summary:
-      '무료 [신청하기]는 GUI에 없어 같은 레이아웃에서 결제정보·결제금액·결제방식만 뺀다(plan P7 ④).',
-    basis: ['plan P7 GUI ③④', 'tech-decisions §19 3분기'],
+      '무료는 같은 레이아웃에서 결제정보 · 결제방식을 뺀다(plan P7 ④). 모바일은 결제금액도 없고, PC 최종 결제정보 패널은 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464). CTA는 [신청하기](🤖 — GUI는 [결제하기]).',
+    basis: [
+      'plan P7 GUI ③④',
+      'tech-decisions §19 3분기',
+      'GUI 2301:45615 [WEB] 공연결제 - 무료티켓',
+    ],
   },
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.freeApproval));
-    await step('결제정보·결제금액·결제방식이 없고 CTA가 [신청하기]다', async () => {
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+    await step('결제정보 · 결제방식이 없고 CTA가 [신청하기]다(PC는 금액 "무료")', async () => {
       await expect(page.getByRole('button', { name: '신청하기' })).toBeVisible();
-      await expect(page.getByRole('region', { name: '결제정보' })).toHaveCount(0);
-      await expect(page.getByText('결제금액')).toHaveCount(0);
+      // 본문 결제정보 블록(PC 오른쪽 "최종 결제정보" 패널과 이름이 겹쳐 exact)
+      await expect(page.getByRole('region', { name: '결제정보', exact: true })).toHaveCount(0);
       await expect(page.getByText('결제방식')).toHaveCount(0);
+      if (desktop) {
+        const amount = page.getByRole('region', { name: '결제금액' });
+        await expect(amount.getByText('0 원')).toBeVisible();
+        await expect(page.getByTestId('checkout-amount')).toHaveText('무료');
+        await expect(amount.getByText('옵션금액')).toHaveCount(0);
+      } else {
+        await expect(page.getByText('결제금액')).toHaveCount(0);
+      }
       await expect(page.getByText('호스트 승인 후 확정', { exact: true })).toBeVisible();
     });
     await step('답을 채우고 동의 뒤 [신청하기]를 누르면 바로 주문 완료다', async () => {

@@ -232,11 +232,11 @@ scenario(
         'href',
         '/hosts/12',
       );
-      // 설명의 "호스트" 밑줄(1470:5905)도 호스트 홈으로
-      await expect(page.getByRole('link', { name: '호스트', exact: true })).toHaveAttribute(
-        'href',
-        '/hosts/12',
-      );
+      // 설명은 평문 — "호스트" 밑줄 링크 없음(1470:5905, 디자이너 코멘트 2036126039 2026-12-13)
+      await expect(
+        page.getByText('다시 참여하려면 호스트에게 새 초대를 요청해 주세요.'),
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: '호스트', exact: true })).toHaveCount(0);
     });
     await step('같은 링크를 다시 열면 "이미 사용된 초대장이에요"', async () => {
       await page.goto(`/host-invitations/${TOKEN}`);

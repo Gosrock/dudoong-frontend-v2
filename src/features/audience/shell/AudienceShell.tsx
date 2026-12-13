@@ -17,10 +17,10 @@ import { Icon } from '@/ui/icons/Icon';
 import * as s from './AudienceShell.css';
 
 /**
- * PC 상단 바 글자 메뉴 — Ready `1970:1939` · `1989:28064` 등: 관객 화면은 "공연 둘러보기"가 지금 섹션(검정), "공연 준비하기"는 회색
- * (`text/tertiary-label`). 공연홈만 둘 다 검정(`1960:2475` — 홈이 `PLAIN_NAV_ATTR`를 둔다). 경로를 읽지 않는다(아래 셸 설명).
- * 검정은 CSS로만 칠한다(`AudienceShell.css`의 `a[href="/events"]` 규칙) — `active`(`aria-current="page"`)를 주면 `/events`가 아닌
- * 주문내역 · 공지 등에서도 "현재 페이지"로 읽힌다(tap-review #430).
+ * PC 상단 바 글자 메뉴 — 지금 있는 페이지의 메뉴만 검정, 나머지 회색(디자이너 Figma 코멘트 `2036113759` 2026-12-12):
+ * 공연 리스트는 "공연 준비하기"만 회색(리스트가 `BROWSE_NAV_ATTR`를 둔다), 그 밖 관객 화면(공연홈 · 상세 · 결제 · 공개 호스트 홈 ·
+ * 초대 수락 등)은 둘 다 검정. 경로를 읽지 않는다(아래 셸 설명). 색은 CSS로만 칠한다(`AudienceShell.css`) — `active`(`aria-current="page"`)를
+ * 주면 주문내역 · 공지 등에서도 "현재 페이지"로 읽힌다(tap-review #430).
  * 공개 호스트 홈 · 초대 수락도 관객 화면이라 같은 상단 바(Q272 기본안 🤖 — Figma는 `Top bar_Host` "공연 준비하기" 활성으로 그림).
  * 익명이 "공연 준비하기"를 누르면 호스팅 게이트가 로그인으로 보낸다
  */

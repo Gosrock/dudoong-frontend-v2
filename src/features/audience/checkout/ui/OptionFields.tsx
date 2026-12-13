@@ -40,10 +40,11 @@ export function OptionFields({
           <Flex key={option.optionId} direction="column" gap={3} fullWidth>
             {i > 0 && <Divider />}
             <Flex direction="column" gap={1}>
-              <Txt typography="labelMdEmphasized" color={colors.textSecondaryLabel}>
+              {/* 옵션 이름 · 추가 금액은 `Label/md`(GUI `2301:45924` · `2301:45925` · 모바일 `567:9741`, Design Sync #463 — 굵기 700 → 500) */}
+              <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                 <span id={titleId}>{optionName}</span>
                 {option.type === 'YES_NO' && option.yesAdditionalPrice ? (
-                  <Txt typography="labelMdEmphasized" color={colors.textBrandLabel}>
+                  <Txt typography="labelMd" color={colors.textBrandLabel}>
                     {` (+${formatWon(option.yesAdditionalPrice)})`}
                   </Txt>
                 ) : null}

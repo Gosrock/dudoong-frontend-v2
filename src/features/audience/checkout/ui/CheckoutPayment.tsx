@@ -58,6 +58,20 @@ function amounts(c: CheckoutState) {
 
 const WON_FORMAT = { ticket: won, option: won, total: won };
 
+/**
+ * 무료 티켓 PC 최종 결제정보(GUI `2301:45615` "[WEB] 공연결제 - 무료티켓", Design Sync #464): 결제금액 머리 → 티켓금액 `0 원` →
+ * 총 결제금액 "무료"(보라). 옵션금액 줄 없음 · 총액 위 선 없음
+ */
+export function FreeAmountInfo() {
+  return (
+    <section aria-label="결제금액">
+      <InfoRow hierarchy="first" label="결제금액" />
+      <InfoRow label="티켓금액" value={won(0)} />
+      <InfoRow total label="총 결제금액" value={<span data-testid="checkout-amount">무료</span>} />
+    </section>
+  );
+}
+
 /** 결제금액 줄들. PC 최종 결제정보 패널(GUI `1999:3016`)은 총액 위 선이 없다(`divider={false}`) */
 export function AmountInfo({ c, divider = true }: { c: CheckoutState; divider?: boolean }) {
   const { ticketAmount, optionAmount, total } = amounts(c);

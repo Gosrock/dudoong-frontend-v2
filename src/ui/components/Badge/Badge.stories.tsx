@@ -17,6 +17,8 @@ type Story = StoryObj<typeof meta>;
 export const Large: Story = {};
 /** Figma size=small */
 export const Small: Story = { args: { size: 'small' } };
+/** Figma color=violet(DS 12-13 판) — 공연 리스트 [태그] 개수(GUI `2168:5759`, Design Sync #458 · #459) */
+export const Violet: Story = { args: { color: 'violet' } };
 
 /** Figma에 없는 상태 — 두 자리 이상은 폭을 늘리고, 99를 넘으면 99+ */
 export const Counts: Story = {

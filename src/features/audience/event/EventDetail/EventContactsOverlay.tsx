@@ -27,11 +27,11 @@ import { useEventContacts } from '../model/useEventContacts';
 import * as s from './EventContactsOverlay.css';
 
 /**
- * 호스트 연락처(문의) — GUI `759:22611` "호스트 연락처"(시트 `1383:40495`, Design Sync #337 · #338): 팝업 → 바텀시트.
+ * 호스트 연락처(문의) — GUI `759:22611` "호스트 연락처"(시트는 DS `Bottom sheet - profile` `2292:19621` — Design Sync #455, 12-13 · 옛 #337 · #338): 팝업 → 바텀시트.
  * 막대 손잡이 → 호스트 사진 100 → 이름(`Title`) → 소개(`Heading/sm`) → 연락처 아이콘 줄(GUI 로컬 "호스트홈_연락처" 원 36, 사이 12) +
  * 맨 끝 호스트 홈 아이콘. 기본으로 호스트 홈 아이콘 + 등록한 연락처 1개 이상.
  * 연락처 아이콘은 호스트 홈(GUI 구현됨 — `1481:*` · `1529:*`)과 같은 부품 · 같은 동작: 전화 · 이메일 · 기타 글자 → 연락처 팝업(`1529:13695`),
- * 인스타그램 · 유튜브 · 오픈채팅 → 새 탭, 로그인 전 가린 값 → "로그인이 필요해요"(`1484:8106`).
+ * 인스타그램 → 연락처 팝업 [인스타그램 바로가기](`2083:51767`, #457 — 호스트 홈은 #281대로 바로 새 탭) · 유튜브 · 오픈채팅 → 새 탭, 전화 팝업 `2083:51590`(#456 — 이미 같은 모양), 로그인 전 가린 값 → "로그인이 필요해요"(`1484:8106`).
  * PC(1024~)는 같은 내용을 모달로(`ResponsiveOverlay` — GUI `1989:28614` "[WEB] 공연상세 - 문의하기"(#366): 310 · 머리 "호스트 연락처" + ✕,
  * 2026-11-22). 모바일 시트는 머리 글자 없이 손잡이(제목은 읽어 주는 이름으로만).
  * 연 동안만 `useEventContacts`가 로그인 사용자의 원문을 읽는다(A안 — 익명은 요청 없이 가린 값). 소개 글은 GH-3 공개 값(`hostDetailQuery`)을 연 동안 읽는다.
@@ -47,7 +47,8 @@ export function openEventContacts(eventId: string, host: EventDetail['host']) {
       showModalTitle
       titleSize="label"
       modalSize="sm"
-      sheetVariant="rounded"
+      // DS `Bottom sheet - profile`(GUI `2292:19621`, #455): raised — 위 모서리 16 · 테두리/그림자 없음 · 손잡이 위 12 · 손잡이 → 사진 24 · 아래 32
+      sheetVariant="raised"
     >
       <EventContactsBody eventId={eventId} host={host} open={isOpen} />
     </ResponsiveOverlay>
@@ -100,7 +101,7 @@ function EventContactsBody({
             aria-busy={contacts.status === 'pending' || undefined}
           >
             {contacts.items.map((c, i) => {
-              const tap = hostContactTapOf(c, anonymous);
+              const tap = hostContactTapOf(c, anonymous, { instagramPopup: true });
               return (
                 <li key={`${c.type}-${i}`}>
                   {tap === 'link' && c.href ? (

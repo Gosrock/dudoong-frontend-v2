@@ -152,8 +152,8 @@ scenario(
   {
     kind: '권한',
     summary:
-      '익명은 요청 없이 공개(가린) 값을 쓴다(A안). 모바일 바텀시트(GUI `759:22611`, #337 · #338), PC는 모달. 인스타그램은 새 탭 링크, 가린 전화 아이콘은 호스트 홈과 같이 "로그인이 필요해요" 창(`1484:8106`). 맨 끝 호스트 홈 아이콘.',
-    basis: ['plan P5b 연락처 A안', 'GUI 759:22611 · 1383:40495', '호스트 홈 연락처 1484:8106'],
+      '익명은 요청 없이 공개(가린) 값을 쓴다(A안). 모바일 바텀시트(GUI `759:22611` — DS `Bottom sheet - profile`, #455), PC는 모달. 인스타그램은 연락처 팝업 [인스타그램 바로가기](새 탭, `2083:51767` #457), 가린 전화 아이콘은 호스트 홈과 같이 "로그인이 필요해요" 창(`1484:8106`). 맨 끝 호스트 홈 아이콘.',
+    basis: ['plan P5b 연락처 A안', 'GUI 759:22611 · 2083:51767', '호스트 홈 연락처 1484:8106'],
   },
   async ({ page, step, mockApi }) => {
     await setMockSession(page, 'anonymous');
@@ -162,16 +162,26 @@ scenario(
       await page.getByRole('button', { name: '문의하기' }).locator('visible=true').click();
       const dialog = contactDialog(page);
       await expect(dialog.getByText('고스락', { exact: true })).toBeVisible();
-      await expect(dialog.getByRole('link', { name: '인스타그램 열기' })).toHaveAttribute(
-        'href',
-        /instagram\.com\/gosrock_official/,
-      );
       await expect(dialog.getByRole('link', { name: '호스트 홈' })).toHaveAttribute(
         'href',
         /\/hosts\/\d+$/,
       );
       await page.waitForTimeout(600);
     });
+    await step(
+      '인스타그램 아이콘을 누르면 값 · [인스타그램 바로가기](새 탭) 팝업이 뜬다(#457)',
+      async () => {
+        await contactDialog(page).getByRole('button', { name: '연락처 보기 — 인스타그램' }).click();
+        const popup = page.getByRole('dialog', { name: '인스타그램' });
+        await expect(popup.getByText('@gosrock_official')).toBeVisible();
+        const go = popup.getByRole('link', { name: '인스타그램 바로가기' });
+        await expect(go).toHaveAttribute('href', /instagram\.com\/gosrock_official/);
+        await expect(go).toHaveAttribute('target', '_blank');
+        await page.waitForTimeout(600);
+        await page.keyboard.press('Escape');
+        await expect(popup).toBeHidden();
+      },
+    );
     await step('가린 전화 아이콘을 누르면 "로그인이 필요해요" 창이 뜬다', async () => {
       await contactDialog(page).getByRole('button', { name: '연락처 보기 — 전화' }).click();
       await expect(page.getByRole('alertdialog', { name: '로그인이 필요해요' })).toBeVisible();

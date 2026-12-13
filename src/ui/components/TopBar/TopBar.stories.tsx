@@ -55,7 +55,7 @@ export const Hosting: Story = {
   },
 };
 
-/** 관객 공연홈 로그인 전 — GUI Ready `1974:63985`: 메뉴 둘 다 검정(`plainNav` — 앱은 홈의 `PLAIN_NAV_ATTR`), 검색(Q272 🤖) + [로그인] */
+/** 관객 공연홈 로그인 전 — GUI Ready `1974:63985`: 메뉴 둘 다 검정(`plainNav` — 앱은 공연 리스트 밖 관객 화면 기본, `AudienceShell.css`), 검색(Q272 🤖) + [로그인] */
 export const AudienceAnonymous: Story = {
   args: {
     plainNav: true,

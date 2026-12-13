@@ -110,12 +110,25 @@ export const poster = style({
   objectFit: 'contain',
 });
 
-/** 모바일 포스터 오른쪽 위 공유 버튼(와이어 `121:1216` 자리 — GUI에 없음) */
+/**
+ * 포스터 위 공유 버튼 — 모바일은 오른쪽 위(와이어 `121:1216` 자리 — GUI에 없음).
+ * PC는 왼쪽 위 8 · 40×40 · 모서리 12(GUI `2301:45274` DS Button primary 2 Large 아이콘형 — Design Sync #461 · #462)
+ */
 export const posterShare = style({
   position: 'absolute',
   top: vars.space[3],
   right: vars.space[3],
-  '@media': { [media.desktop]: { display: 'none' } },
+  '@media': {
+    [media.desktop]: {
+      top: vars.space[2],
+      right: 'auto',
+      left: vars.space[2],
+      // FIGMA-CUSTOM: 공유(gui 2301:45274 "Button" primary 2 Large 아이콘형을 40×40으로 줄임) — DS 아이콘형 크기(32 · 46 · 56)에 없는 40
+      width: 40,
+      height: 40,
+      borderRadius: vars.radius[4],
+    },
+  },
 });
 
 /** 흰 판 조각(모바일) — 화면 폭 · 흰 바탕 · 위 20(GUI 판 안 간격 20). PC는 아무것도 하지 않는다 */
@@ -263,6 +276,23 @@ export const noticePart = style({
 });
 
 export const textLink = style({ color: 'inherit', textDecoration: 'underline' });
+
+/** PC 요약 표 값 + 옆 회색 밑줄 링크(GUI `2301:45267` [호스트홈으로] · `2301:45266` [지도보기] — 사이 12 · `text/tertiary`, #461) */
+export const valueWithLink = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'baseline',
+  columnGap: vars.space[3],
+});
+
+export const subLink = style({
+  color: vars.color.text.tertiary,
+  textDecoration: 'underline',
+  selectors: { '&:hover': { color: vars.color.text.secondary } },
+});
+
+/** 달력 머리 "년" · "월"만 400(GUI `2301:34444` `Title_number` 24 · 글자별 400) */
+export const weekUnit = style({ fontWeight: 400 });
 
 /** 모바일 티켓 카드 · PC 오른쪽 카드 — 테두리 상자(와이어). 그림자는 짓지 않는다 */
 export const card = style({
