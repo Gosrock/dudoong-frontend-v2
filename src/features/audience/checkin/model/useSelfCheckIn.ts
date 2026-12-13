@@ -88,11 +88,15 @@ export function useSelfCheckIn(token: string | null) {
     void send({ token });
   }, [token, send]);
 
+  /**
+   * 후보로 다시 보낸다. 확인 창의 `onConfirm`으로 넘긴다(patterns §6 확인 창 계약) — 요청이 끝날 때까지 창이 열려 있고,
+   * 결과·실패는 모두 화면 본문이 그리므로 항상 닫힌다(`false`를 돌려주지 않는다 — 열린 채면 본문 안내가 가려진다)
+   */
   const select = useCallback(
-    (ticketUuid: string) => {
+    async (ticketUuid: string): Promise<void> => {
       if (token === null || mutation.isPending) return;
       if (!candidatesRef.current?.some((c) => c.ticketUuid === ticketUuid)) return;
-      void send({ token, ticketUuid });
+      await send({ token, ticketUuid });
     },
     [token, send, mutation.isPending],
   );
