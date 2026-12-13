@@ -46,6 +46,28 @@ export type HostingEmptyKind = 'none' | 'search';
 export const emptyKindOf = (keyword: string): HostingEmptyKind =>
   keyword.trim() ? 'search' : 'none';
 
+/**
+ * 이름에서 검색어와 같은 부분을 나눈다 — 검색 결과 카드의 강조(GUI `2331:61300` · `2331:61417` — 검색어 부분만 primary 보라, Design Sync #509).
+ * 대소문자를 가리지 않고 겹치지 않게 모두 찾는다. 검색어가 비면 통째로 하나
+ */
+export function splitByKeyword(text: string, keyword: string): { text: string; match: boolean }[] {
+  const k = keyword.trim().toLowerCase();
+  if (!k) return [{ text, match: false }];
+  const lower = text.toLowerCase();
+  const parts: { text: string; match: boolean }[] = [];
+  let from = 0;
+  for (let at = lower.indexOf(k); at !== -1; at = lower.indexOf(k, from)) {
+    if (at > from) parts.push({ text: text.slice(from, at), match: false });
+    parts.push({ text: text.slice(at, at + k.length), match: true });
+    from = at + k.length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), match: false });
+  return parts;
+}
+
+/** 검색창 placeholder(GUI `2318:2566` — 탭과 상관없이 하나) */
+export const HOSTING_SEARCH_PLACEHOLDER = '공연·호스트 검색';
+
 /** 호스트 탭 빈 상태 문구(GUI `37:758` — 2026-12-07 Ready, 옛 와이어 "두둥! 등록한 호스트가 없어요.") */
 export const HOSTS_EMPTY_TITLE = '호스트가 없어요';
 

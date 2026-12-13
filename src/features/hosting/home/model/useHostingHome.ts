@@ -128,6 +128,12 @@ export function useHostingHome() {
       applyKeywordLater.cancel();
       setKeyword(keywordInput.trim());
     },
+    /** 검색을 닫을 때 — 대기를 버리고 바로 비운다(✕ 뒤 300ms 동안 "찾을 수 없어요"가 남지 않게) */
+    clearKeyword: () => {
+      applyKeywordLater.cancel();
+      setKeywordInputState('');
+      setKeyword('');
+    },
     /** 적용된 검색어 */
     keyword,
     hosts: listState(hostsQuery, hosts, keyword),

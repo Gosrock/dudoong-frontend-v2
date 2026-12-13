@@ -29,6 +29,7 @@ export function ContactRows({
   canRemove,
   onRemove,
   readOnly = false,
+  emptyPlaceholder,
   classes,
 }: {
   /** 라벨 이름 — "연락처"(호스트) · "문의처"(공연) */
@@ -45,6 +46,8 @@ export function ContactRows({
   canRemove: boolean;
   onRemove: (index: number) => void;
   readOnly?: boolean;
+  /** 유형을 고르기 전 값 칸 placeholder(새 호스트 만들기 `467:3325` "example@dudoong.com"). 없으면 비움 */
+  emptyPlaceholder?: string;
   classes: { row: string; type: string; value: string; remove: string };
 }) {
   return rows.map((row, i) => {
@@ -63,7 +66,7 @@ export function ContactRows({
         <Input
           className={classes.value}
           aria-label={`${noun} ${i + 1}`}
-          placeholder={contactPlaceholder(type) ?? undefined}
+          placeholder={contactPlaceholder(type) ?? emptyPlaceholder}
           maxLength={maxLengthOf(type)}
           showCount={false}
           readOnly={readOnly}

@@ -1,26 +1,26 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { pcFieldWidth } from '@/features/hosting/shared/ui/CreatePageFrame.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
- * 간편 공연 만들기(GUI `41:1996` · `55:3164` · `82:2978`, 새 호스트는 `shared/ui/CreateHostForm.css.ts`). 모바일 한 장씩이다 —
- * PC는 Ready가 없어 공연 밖 화면(셸 `Container`) 안에서 폼이 600에서 멈춘다(호스트 만들기와 같은 값 🤖).
+ * 간편 공연 만들기(GUI `41:1996` · `55:3164` · `82:2978`, 새 호스트는 `shared/ui/CreateHostForm.css.ts`). 모바일 한 장씩이다.
+ * PC는 GUI 데스크탑1440(Design Sync #514 `2332:4231` · `2332:4586` …) — 가운데 960 틀은 `CreatePageFrame.css` `page`, 칸 520 · 일정 342
  */
 export const page = style({
   display: 'flex',
   flexDirection: 'column',
   width: '100%',
-  maxWidth: 600,
   flex: '1 0 auto',
 });
 
-/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(DS Top app bar 그대로). PC는 셸 상단 바 아래 20(호스트 만들기와 같다) */
+/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(DS Top app bar 그대로). PC는 셸 상단 바에 붙은 Top app bar 64(`2332:4292` — ← 칸 x256) */
 export const headerRow = style({
   marginLeft: -24,
   marginRight: -24,
-  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0, marginTop: 20 } },
+  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0 } },
 });
 
 /** 진행 막대 아래 본문 — 위 12(`41:2143` · `55:3173` 위 12) */
@@ -80,6 +80,8 @@ export const list = style({
  * 누를 수 있어 hover · focus만 더한다(🤖 — Figma에 상태 없음). 고를 수 없으면 흐리게
  */
 export const hostRow = style({
+  position: 'relative',
+  isolation: 'isolate',
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[3],
@@ -91,10 +93,33 @@ export const hostRow = style({
   color: vars.color.text.primaryLabel,
   textAlign: 'left',
   cursor: 'pointer',
+  // 누를 때 바탕(GUI `2320:2674` "눌림 배경" — 줄 바깥 좌우 12 · 위아래 8, #F7F7F6 r12, Design Sync #497). 마우스 올림도 같은 모양
+  '::before': {
+    content: '""',
+    position: 'absolute',
+    inset: `calc(-1 * ${vars.space[2]}) calc(-1 * ${vars.space[3]})`,
+    zIndex: -1,
+    borderRadius: vars.radius[4],
+    background: 'transparent',
+  },
   selectors: {
     '&:focus-visible': { outline: `2px solid ${vars.color.text.primaryLabel}`, outlineOffset: 2 },
-    '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.5 },
+    '&:not([aria-disabled="true"]):active::before': { background: vars.color.surface.container },
+    // 일반 멤버 줄은 누름 효과 없음(#497) — 커서만 기본
+    '&[aria-disabled="true"]': { cursor: 'default' },
   },
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:not([aria-disabled="true"]):hover::before': { background: vars.color.surface.container },
+      },
+    },
+  },
+});
+
+/** 일반 멤버 호스트의 아바타 · 글자 30%(칩은 100% — GUI `41:1996` · PC `2332:4302` op 0.30, Design Sync #496) */
+export const dimmable = style({
+  selectors: { [`${hostRow}[aria-disabled="true"] &`]: { opacity: 0.3 } },
 });
 
 /** 이름 + "등록된 공연 N" — 줄 남은 폭, 칩은 오른쪽 끝 */
@@ -105,7 +130,7 @@ export const hostText = style({
   minWidth: 0,
 });
 
-/** "새 호스트 추가" 원 60 — 점선 neutral 200 + ＋ 24(`I2252:35650;1055:803`) */
+/** "새 호스트 추가" 원 60 — 보라 점선 + 보라 ＋ 24(GUI `I2320:2616;1055:803` stroke #633EE7 · Ready 2026-12-12 — 옛 neutral 200) */
 export const addCircle = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -114,8 +139,8 @@ export const addCircle = style({
   width: 60,
   height: 60,
   borderRadius: vars.radius.full,
-  border: `1.5px dashed ${vars.color.text.disabledLabel}`,
-  color: vars.color.text.disabledLabel,
+  border: `1.5px dashed ${vars.color.brand.primary}`,
+  color: vars.color.brand.primary,
 });
 
 /** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 36(폼 머리 위 12를 빼고 24) */
@@ -146,8 +171,16 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 공연 이름 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리 */
-export const field = style({ padding: `${vars.space[4]} 0` });
+/** 공연 이름 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리. PC 칸 520(`2331:55991`) */
+export const field = style({
+  padding: `${vars.space[4]} 0`,
+  '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
+});
+
+/** PC 공연 일정 칸 342(`2332:4765` 날짜 · `2332:4766` 시각 묶음) */
+export const schedule = style({
+  '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 342 } } } },
+});
 
 /** 시작 ~ 종료 — 사이 10(`60:3340`) */
 export const times = style({ display: 'flex', alignItems: 'center', gap: 10 });

@@ -4,9 +4,10 @@ import Link from 'next/link';
 
 import type { MyEvent } from '@/api/event/schema';
 import type { MyHost } from '@/api/host/schema';
+import { splitByKeyword } from '@/features/hosting/home/model/hosting-home';
 import {
-  eventChipOf,
   eventLinesOf,
+  homeEventChipOf,
   roleChipOf,
   UNNAMED_HOST,
 } from '@/features/hosting/shared/model/home-cards';
@@ -36,12 +37,16 @@ export function MyEventCard({
   event,
   deleting,
   onDelete,
+  keyword = '',
 }: {
   event: EventItem;
   deleting: boolean;
   onDelete: (event: EventItem) => void;
+  /** 적용된 검색어 — 이름에서 그 부분만 보라(#509) */
+  keyword?: string;
 }) {
-  const chip = eventChipOf(event);
+  // D-day · 준비중 칩은 화면 디자인 보라(DS Concert state chip은 옛것 — 디자이너 답 2026-12-12)
+  const chip = homeEventChipOf(event);
   return (
     <li className={s.eventCard} data-testid="my-event" aria-busy={deleting || undefined}>
       {event.posterImageUrl ? (
@@ -92,13 +97,21 @@ export function MyEventCard({
               typography="headingSmEmphasized"
               color={colors.textPrimaryLabel}
               lines={2}
+              className={s.eventTitle}
             >
-              {event.name ?? UNNAMED_EVENT}
+              {event.name ? <Highlighted text={event.name} keyword={keyword} /> : UNNAMED_EVENT}
             </Txt>
           </Link>
           <div>
             {eventLinesOf(event).map((line, i) => (
-              <Txt key={i} as="p" typography="bodySm" color={colors.textSecondaryLabel} lines={1}>
+              <Txt
+                key={i}
+                as="p"
+                typography="bodySm"
+                color={colors.textSecondaryLabel}
+                lines={1}
+                className={s.eventLine}
+              >
                 {line}
               </Txt>
             ))}
@@ -114,7 +127,7 @@ export function MyEventCard({
  * 바탕 없음 · 위아래 8 · 아바타 60(사진 없으면 "프로필 이미지 기본") + 12 + 이름 16/700 · "등록된 공연 n" 13 + 내 역할 칩(sm 네모 — 호스트마다 다르다).
  */
 // FIGMA-CUSTOM: 호스트 행(gui 300:3065 "List") 커스텀 → 커스텀 HomeCards.css.ts. DS 후보(design-system §3 List 호스트 행)
-export function MyHostCard({ host }: { host: HostItem }) {
+export function MyHostCard({ host, keyword = '' }: { host: HostItem; keyword?: string }) {
   const role = roleChipOf(host.myRole);
   return (
     <li className={s.hostCard} data-testid="my-host">
@@ -122,7 +135,7 @@ export function MyHostCard({ host }: { host: HostItem }) {
       <div className={s.body}>
         <Link href={host.href} className={s.titleLink}>
           <Txt as="span" typography="headingSmEmphasized" color={colors.textPrimaryLabel} lines={1}>
-            {host.name ?? UNNAMED_HOST}
+            {host.name ? <Highlighted text={host.name} keyword={keyword} /> : UNNAMED_HOST}
           </Txt>
         </Link>
         <Txt as="p" typography="bodySm" color={colors.textSecondaryLabel}>
@@ -137,5 +150,18 @@ export function MyHostCard({ host }: { host: HostItem }) {
         </span>
       )}
     </li>
+  );
+}
+
+/** 이름 안 검색어 부분만 primary 보라(GUI `2331:61300` 공연명 · `2331:61417` 호스트명 — `text/brand-label` #633EE7, Design Sync #509) */
+function Highlighted({ text, keyword }: { text: string; keyword: string }) {
+  return splitByKeyword(text, keyword).map((part, i) =>
+    part.match ? (
+      <mark key={i} className={s.match}>
+        {part.text}
+      </mark>
+    ) : (
+      part.text
+    ),
   );
 }

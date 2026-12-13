@@ -10,11 +10,14 @@ import { vars } from '@/ui/theme/tokens.css';
 /** 화면 본문 랜드마크(`main`). 셸 본문의 세로 흐름을 그대로 잇는다(P14 접근성) */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(← 가 화면 끝에서 16 · DS Top app bar 그대로). PC는 셸 상단 바 아래 20 */
+/**
+ * ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(← 가 화면 끝에서 16 · DS Top app bar 그대로).
+ * PC는 셸 상단 바에 바로 붙는 Top app bar 64(`2331:55321` — 위아래 16, ← 칸 x256 = 글자 x264 − 8)
+ */
 export const headerRow = style({
   marginLeft: -24,
   marginRight: -24,
-  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0, marginTop: 20 } },
+  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0 } },
 });
 
 /** 호스트 설정이 쓰는 폼 틀(설정 css가 덮는다) */
