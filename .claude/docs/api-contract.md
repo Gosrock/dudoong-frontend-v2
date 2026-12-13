@@ -113,7 +113,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 할 수 있는 일 | 일반 멤버 | 매니저 | 마스터 |
 |---|---|---|---|
 | 관리 화면 조회(준비중 포함), 멤버·티켓·옵션 목록, 체크리스트 | 읽기 전용 | ✓ | ✓ |
-| 대시보드, 주문·발급 티켓·환불 목록과 상세 | ✓ — 구매자 연락처·이메일·**입금자명은 가린 값**(`010-****-5678`, `ab***@gmail.com`, `김*수`). 이름·입장 상태는 원문(체크인용). 연락처·입금자명 검색은 **완전 일치만**(#846) | ✓ | ✓ |
+| 대시보드, 주문·발급 티켓·환불 목록과 상세 | ✓ — 구매자 연락처·이메일·**입금자명은 가린 값**(`010-****-5678`, `ab***@gmail.com`, `김*수`). 이름·입장 상태는 원문(체크인용). 연락처·입금자명 검색은 **완전 일치만**(#846) | ✓ (가림 기간이 지난 공연은 가린 값 — 아래 #447) | ✓ (같음) |
 | 환불 계좌 전체 보기 | — (`null`) | ✓ | ✓ |
 | 엑셀 다운로드(GR-6·GI-3) | — (403, `code` `HOST_400_1` 매니저 아님 — #846) | ✓ | ✓ |
 | QR 체크인, 셀프 체크인 QR 띄우기, 체크인 통계 | ✓ | ✓ | ✓ |
@@ -128,6 +128,14 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 **SUPER_ADMIN(운영 계정)**: 호스트 멤버가 아니어도 G+/M+/MS 권한 검사를 건너뛴다(`SuperAdminBypass` @fe423ed4, #763 — 대상 존재 확인은 건너뛰지 않는다). 응답에는 계정 역할이 없다(GM-1 `V2MeResponse`에 없음, JWT에도 role 클레임 없음) — 멤버가 아닌 SUPER_ADMIN은 GE-3·GH-3의 `myRole`이 `null`이다. G+ 검사는 활성 멤버가 아니면 403이므로 **G+ 조회가 성공했는데 `myRole`이 `null`이면 SUPER_ADMIN**이다(FE 판정 — patterns §22, 사용자 결정 2026-10-31). 건너뛰어도 도메인 규칙이 요청자를 다시 보는 곳은 막힌다: 매니저 역할 추가·삭제(`validateCanManageRole` — 요청자 = 마스터, 403 `HOST_400_11`), 마스터 양도(`Host.transferMaster` → `validateMasterHostUser`). 역할 변경(PH-10)은 요청자를 다시 보지 않아 된다. 개인정보 원본 범위(`HostPrivacyPolicy`)에는 SUPER_ADMIN이 들어 있다.
 
 일반 멤버 가림 규칙의 근거: 백엔드 `HostPrivacyPolicy`·`V2OperationMapper`(@432cce4, "매니저 이상·SUPER_ADMIN은 원본, 일반 멤버는 가린 값, 연락처·입금자명 검색은 완전 일치만"), 엑셀 Swagger summary "(매니저 이상, #822)"(`V2OrderManageController`·`V2IssuedTicketController`). 이 일부가 #758 M-1이다(#758 자체는 아직 열린 이슈).
+
+**가림 기간이 지난 공연(프론트 #447 — 백엔드 #1013 · #1029 · #1028, PR #1018 · #1034 · #1033, dev 머지 2026-12-12, 배포 전)**: 공연 종료 **1주** 뒤부터(취소된 공연은 취소 시각과 예정 종료 시각 중 이른 쪽 + 1주. 둘 다 없으면 정산중 · 지난 공연 · 삭제 상태면 가림) 호스트 센터는 **매니저 이상에게도** 구매자 정보를 가린 값으로 준다. 필드 이름 · 타입 · 모양은 그대로(값만 — `HostPrivacyPolicy.buyerInfoAccess`, `PrivacyMasker`). SUPER_ADMIN은 언제나 원본. 이슈 본문의 "6개월"은 댓글 · PR #1034로 1주로 바뀌었다.
+- 이름(`buyerName` · `ownerName`) · 입금자명 `김*수`(가운데 가림), 연락처 `010-****-5678`, 이메일 `ab***@x.com`, 환불 계좌는 은행 그대로 · 번호 **`********`**(길이와 상관없이 고정 — #1028. 관객 본인 화면 O-3 `maskedAccountNumber`는 뒤 4자리 그대로) · 예금주 `홍*동`, 추가 질문 응답(`optionAnswers[].answer`, 엑셀 옵션 칸)은 **`기간 만료로 가려짐`**(응답이 없던 칸은 null 그대로 — FE 상수 `BUYER_INFO_EXPIRED_ANSWER`). 입장 상태 · 티켓 번호는 그대로.
+- **예외(주문별)**: 환불 요청 중(`REFUND_REQUESTED`) · 결제 금액 > 0 · 종료(없으면 취소) 후 3년 안이면 그 주문만 이름 · 연락처 · 이메일 · 입금자명 원본, 환불 계좌는 저장돼 있으면 원본. 추가 질문 응답은 예외 없이 가림. 발급 티켓 화면(GI-1 · GI-2 · 입장 처리)은 예외 없음. 같은 공연 안에서 원본 · 가린 값이 섞여 올 수 있다.
+- 대상: GR-1 · GR-2 · GR-6, GF-1 · GF-3, GI-1 · GI-2 · GI-3, 변경 응답(PR-3 · PR-4 · PR-5 · PF-2 · Q-3).
+- 검색: 연락처 · 입금자명 · **이름**도 완전 일치만(`exactSearch` · `exactNameSearch` — 공연 단위, 환불 요청 예외는 검색에 반영 안 함). 주문 번호 · 티켓 번호는 부분 일치 그대로.
+- 일반 멤버: 기존 가림(#822)에 더해 이름 · 추가 질문 응답도 가린다.
+- **FE**: 응답에 가림 표시 칸이 없어 **값으로 짐작한다**(`buyerInfoMaskedIn` — 이름에 `*`면 어느 역할이든, 매니저 이상은 연락처 · 입금자명 · 계좌에 `*`도). 보이면 표 위 안내 한 줄 + 이름까지 완전 일치 검색 안내, 가린 계좌번호는 [복사] 없음, 만료 응답은 회색(🤖 Q317 · Q319). 배포 전 서버(가림 없음)에서는 아무것도 바뀌지 않는다. mock은 `setBuyerInfoExpiredScenario([id])` · `MOCK_BUYER_INFO_EXPIRED=101`로만 켠다(날짜로 판정하지 않음).
 
 **운영자도 v2 주문 상태를 바꾼다**(#828): 운영 어드민이 대리 승인·거절·취소, 환불 완료(알림 없이 가능 — 그러면 관객은 `ORDER_REFUND_COMPLETED` 알림을 받지 않고 11/O-3 `refundStatus`로만 안다), 0원 주문의 환불 요청 해제(`REFUND_REQUESTED` → `NONE`)를 할 수 있다. FE 규칙("400이면 최신 상태를 다시 읽는다", §1 메서드 의미)으로 흡수된다.
 
@@ -459,6 +467,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 발급 티켓 목록은 취소 티켓 제외, 검색은 현재 소유자 기준.
 - 엑셀은 최대 1만 행(넘으면 `Order_400_19` · `IssuedTicket_400_7`). **매니저 이상만**(일반 멤버 403 — #846, §2).
 - 일반 멤버에게는 주문 목록·상세, 발급 티켓 상세의 구매자 연락처·이메일·입금자명이 가린 값이고, `PHONE`·`DEPOSITOR_NAME` 검색은 완전 일치만 된다(이름 검색은 부분 일치 그대로). 검색 안내 문구에 반영한다(#846, 백엔드 Develop 기획서).
+- **연락처 검색(프론트 #485 — 백엔드 #1031 휴대전화번호 암호화, PR #1047 dev 머지 2026-12-12, 배포 전)**: 번호를 암호문으로 저장하고 지문(HMAC)으로 찾는다(`ContactSearch`). **매니저 이상**은 검색어 숫자가 **정확히 4개면 뒤 4자리 일치, 그 밖은 전체 번호 일치만**(하이픈 · 공백 · `+82` 형식 무관). 번호 가운데 일부 · 뒤 8자리 · 앞자리 일부는 0건. 일반 멤버와 가림 기간이 지난 공연(#447)은 전체 번호만. 대상: GR-1 · GR-6 · GF-1 · GF-1b · GF-3 · GI-1 · GI-3의 `searchType=PHONE`. 응답 모양은 그대로. FE: 연락처 기준일 때 placeholder "휴대전화 뒤 4자리 또는 전체 번호"(전체 번호만이면 "휴대전화 전체 번호") + 안내 "휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요."(🤖 Q318 — `searchHintOf` · `searchPlaceholderOf`). 배포 전 서버(부분 일치)에서도 뒤 4자리 · 전체 번호는 찾아지므로 안내가 틀리지 않는다. 배포 직후 회원 번호 변환이 끝나기 전에는 옛 회원이 연락처 검색에 걸리지 않을 수 있다(백엔드 배포 순서 3).
 - 호스트·운영자의 구매자 정보 조회·엑셀은 서버가 접근 기록을 남긴다(#845). 응답 변화는 없다.
 - **예매자 관리·대시보드 소스 확인(2026-10-31 P13a-L, dev `cb8d24e` — `432cce4` 이후 이 API 변경 없음)**. 근거: `V2OrderManageController`·`V2IssuedTicketController`·`V2Excel`, `V2OperationRequests.kt`·`V2OperationTypes.kt`·`V2OrderResponses.kt`·`V2IssuedTicketResponses.kt`·`V2DashboardResponse.kt`, `V2ReadOrdersUseCase`·`V2ChangeOrderUseCase`·`V2ReadIssuedTicketsUseCase`·`V2ReadDashboardUseCase`·`V2OperationMapper`, 도메인 `V2OrderDomainService`·`V2OrderQuery`(`V2OrderSearchType`)·`V2OrderStatus`·`V2MyOrderStatus`·`V2IssuedTicketQuery`·`AdminTableSearchType`(`ContactSearch.phoneExact`)·`OrderValidator`·`Order`·`RefundInfoVo`·`PrivacyMasker`·`OrderCustomRepositoryImpl.findRefunds`.
   - 파라미터: GR-1·GR-6 `status`(ALL 기본, FAILED 포함 6값)·`searchType`(NAME 기본)·`keyword`(50자), GI-1·GI-3 `entrance`(ALL·BEFORE·DONE)·`searchType`(NAME·PHONE — `AdminTableSearchType`, #929부터 위 5값), GF-1 `status`(ALL·REQUESTED·COMPLETED)만 — **GF-1은 검색이 없다**(#929 — 2.5.7부터 검색 있음, 위). 표 크기 기본 20·상한 100(`V2Paging`). 엑셀에는 페이지가 없다.

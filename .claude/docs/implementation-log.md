@@ -4756,3 +4756,22 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **서버 배포 전 호환**: 가입 본문은 그대로(카카오 이메일을 `email`로 실음 — 배포 전 서버 통과, 뒤 서버는 무시). 빈 이메일은 보내지 않는다(배포 전 400 `BAD_REQUEST`, 뒤 `USER_400_9` — 둘 다 같은 안내). `USER_400_9`는 배포 전엔 오지 않을 뿐. H-17은 문자열 그대로 보여 원문 · 가린 값 모두 된다. PH-7은 부르는 곳이 없어 배포 시점과 무관.
 
+## 백엔드 변경 반영 — 예매자 관리 가린 값 · 연락처 검색(2026-12-14, `be-guests-1212` — 프론트 #447 · #485)
+
+**상태**: done (2026-12-14)
+**근거**: 이슈 #447 본문 + 댓글 3개(최종 — 백엔드 PR #1018 · #1034 · #1033, dev 머지 2026-12-12), #485(백엔드 PR #1047, dev 머지 2026-12-12). 백엔드 `HostPrivacyPolicy` · `PrivacyMasker` · `ContactSearch`(dev) 코드를 읽고 맞췄다. **이슈 제목 · 본문의 "6개월"은 댓글 · PR #1034로 "공연 종료 1주"로 바뀌었다** — 1주 기준으로 반영.
+**변경**:
+- 계약: `BUYER_INFO_EXPIRED_ANSWER = '기간 만료로 가려짐'`(`api/order/schema.ts`), 스키마 모양은 그대로(값만). api-contract §2 권한 표 + "가림 기간이 지난 공연" 절, §6 "연락처 검색" 줄.
+- 규칙(`guest-rules.ts`): `searchHintOf` · `searchPlaceholderOf` · `searchEmptyMessageOf(role, type, masked)` — 일반 멤버 연락처 · 입금자명 완전 일치(#846), 매니저 이상 연락처는 뒤 4자리 또는 전체 번호(#485), 가린 공연은 이름까지 완전 일치. `isMaskedValue` · `isExpiredOptionAnswer` · `buyerInfoMaskedIn`(응답에 가림 표시 칸이 없어 값으로 짐작) · `BUYER_INFO_MASKED_NOTICE`. 옛 `exactMatchHintOf` → `searchHintOf`, 훅 필드 `exactMatchHint` → `hint` · `placeholder` · `maskedNotice`.
+- 훅: `useBuyerInfoMasked`(한 번 보이면 같은 공연 · 역할인 동안 유지 — 0건 검색에도 안내 유지, 공연 · 역할이 바뀌면 버림 — tap-review). 주문 · 발급된 티켓 · 환불 탭 훅에 연결.
+- 화면: 검색 칸 placeholder(연락처만), 검색 안내 testid `exact-hint` → `search-hint`, 표 위 회색 안내 한 줄(`masked-notice`), 가린 계좌번호(`*` 포함)는 [복사] 없음, "기간 만료로 가려짐" 응답은 `text/tertiary`.
+- mock: `buyerAccessOf` · `accessForOrder`(서버 `BuyerInfoAccess` · `forOrder` — 환불 요청 중 유료 주문 예외), 이름 · 입금자명 · 이메일 · 계좌(`********`) · 응답 가림, 변경 응답도 같은 규칙, 이름 완전 일치 검색, 매니저 이상 연락처 검색 `phoneContactMatch`(숫자 4개 = 뒤 4자리). 가림은 날짜가 아니라 `setBuyerInfoExpiredScenario([id])` · `MOCK_BUYER_INFO_EXPIRED=101`로만 켠다(fixture 날짜가 고정이라 기존 시나리오가 흔들리지 않게).
+**서버 배포 전 호환**: 응답 모양이 같아 스키마는 그대로. 가림 판단은 값(`*` · 만료 문구)으로만 하므로 배포 전(가림 없음)에는 안내 · 회색 · 복사 막기가 나오지 않는다. 연락처 안내("뒤 4자리 또는 전체 번호")는 배포 전 서버(부분 일치)에서도 찾아지는 입력이라 틀리지 않는다.
+**완료 기준**: vitest related 2930+ 통과(새: 검색 안내 · 가림 판정 · mock 검색 · 가림 · 훅 시나리오), e2e `hosting-guests` 32 통과(새 2 × 2), `pnpm qa hosting-guests`(새 HG-24 · HG-25).
+**결정**(🤖):
+- 안내 위치 · 모양: 표 바로 위 회색 `Body/md` 한 줄(노란 NoticeBox보다 되돌리기 쉬움). 되돌리려면 탭의 `notice` prop을 빼면 된다 — Q317.
+- 연락처 placeholder · 안내는 이슈 예시 문구 — Q318. 결과 0건 문구 "검색 결과가 없어요. 휴대전화번호는 뒤 4자리 또는 전체 번호로 찾아 주세요."
+- 만료 응답 회색(`text/tertiary`) — Q319.
+- 상세 오버레이 안에는 안내를 따로 두지 않음(목록 안내로 충분 — 가린 값이 그대로 보인다).
+- SUPER_ADMIN(`myRole` null)의 검색 안내는 지금처럼 완전 일치 안내(`can(null, …)` false — 바꾸지 않음).
+**범위 밖**: 엑셀 옵션 칸(서버가 채움), v1 화면, 관객 O-3 `maskedAccountNumber`(뒤 4자리 그대로 — #1033 정정), 개인정보 처리방침 "6개월" 문구(백엔드 판단).

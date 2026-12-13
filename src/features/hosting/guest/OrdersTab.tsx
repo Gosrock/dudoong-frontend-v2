@@ -212,6 +212,7 @@ export function OrdersTab({
             keyword={list.search.input}
             onKeywordChange={list.search.setInput}
             keywordMax={list.search.max}
+            placeholder={list.search.placeholder}
             onSubmit={() => {
               clearPicked();
               list.search.submit();
@@ -222,7 +223,8 @@ export function OrdersTab({
             }}
           />
         }
-        hint={list.search.exactMatchHint}
+        hint={list.search.hint}
+        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>

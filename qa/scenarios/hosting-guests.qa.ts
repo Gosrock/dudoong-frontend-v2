@@ -6,6 +6,7 @@ import { CHECKOUT_TICKET } from '../../src/api/__mocks__/fixtures/order';
 import {
   GUEST_ORDER,
   patchGuestOrder,
+  setBuyerInfoExpiredScenario,
   storedGuestOrder,
 } from '../../src/api/__mocks__/guest-store';
 import { resetHostMockState } from '../../src/api/__mocks__/host.handlers';
@@ -568,7 +569,7 @@ scenario(
     await step('검색 기준을 연락처로 바꾸면 완전 일치 안내가 보인다', async () => {
       await page.getByRole('combobox', { name: '검색 기준' }).click();
       await page.getByRole('option', { name: '연락처' }).click();
-      await expect(page.getByTestId('exact-hint')).toBeVisible();
+      await expect(page.getByTestId('search-hint')).toBeVisible();
     });
     await step('연락처 일부만 넣으면 결과가 없고 전체 값을 넣으라는 안내가 보인다', async () => {
       await page.getByRole('searchbox', { name: '주문 검색어' }).fill('6789');
@@ -1044,6 +1045,91 @@ scenario(
       await expect(legend.locator('li').last()).toContainText('기타 (3종)');
       await expect(legend.locator('li').last()).toContainText('3장');
       await expect(page.getByTestId('sales')).toContainText('97');
+    });
+  },
+);
+
+scenario(
+  'HG-24',
+  '연락처 검색 — 뒤 4자리 또는 전체 번호(매니저 이상)',
+  {
+    kind: '정상',
+    summary:
+      '백엔드 #1047(휴대전화번호 암호화)로 연락처 검색이 "숫자 정확히 4개 = 뒤 4자리, 그 밖 = 전체 번호"로 바뀐다(#485). 연락처 기준이면 placeholder · 안내 줄을 바꾼다(🤖 이슈 예시 문구, GUI 없음 — Q318). 번호 가운데 일부는 0건 + 안내.',
+    basis: ['프론트 #485 · 백엔드 #1047 `ContactSearch.phone`', 'api-contract §6 예매자 관리'],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    await step('연락처 기준을 고르면 placeholder · 안내가 바뀐다', async () => {
+      await page.goto(GUESTS);
+      await expect(page.getByTestId('order-row')).toHaveCount(10);
+      await page.getByRole('combobox', { name: '검색 기준' }).click();
+      await page.getByRole('option', { name: '연락처' }).click();
+      await expect(page.getByRole('searchbox', { name: '주문 검색어' })).toHaveAttribute(
+        'placeholder',
+        '휴대전화 뒤 4자리 또는 전체 번호',
+      );
+      await expect(page.getByTestId('search-hint')).toHaveText(
+        '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.',
+      );
+    });
+    await step('뒤 4자리(2345)로 찾으면 그 번호만 — 가운데가 2345인 번호는 아님', async () => {
+      const search = page.getByRole('searchbox', { name: '주문 검색어' });
+      await search.fill('2345');
+      await search.press('Enter');
+      await expect(page.getByTestId('order-row')).toHaveCount(1);
+      await expect(page.getByTestId('order-row')).toContainText('오세훈');
+    });
+    await step('가운데 일부(23456789)는 0건 + 뒤 4자리 · 전체 번호 안내', async () => {
+      const search = page.getByRole('searchbox', { name: '주문 검색어' });
+      await search.fill('23456789');
+      await search.press('Enter');
+      await expect(page.getByTestId('list-empty')).toHaveText(
+        '검색 결과가 없어요. 휴대전화번호는 뒤 4자리 또는 전체 번호로 찾아 주세요.',
+      );
+    });
+  },
+);
+
+scenario(
+  'HG-25',
+  '가림 기간이 지난 공연 — 목록 위 안내 · 가린 값 · 계좌 [복사] 없음 · 만료 응답 회색',
+  {
+    kind: '정상',
+    summary:
+      '공연 종료 1주 뒤(취소 공연은 취소 1주 뒤) 서버가 매니저 이상에게도 이름 · 연락처 · 이메일 · 입금자명 · 환불 계좌(`********`)를 가리고 추가 질문 응답을 "기간 만료로 가려짐"으로 준다(#447 · 백엔드 #1013 · #1029 · #1028). 🤖 가린 값이 보이면 표 위 회색 안내 한 줄(Q317), 이름까지 완전 일치 안내, 가린 계좌는 [복사] 없음, 만료 응답은 회색(Q319). 환불 요청 중 유료 주문은 원본.',
+    basis: ['프론트 #447 · 백엔드 #1018 · #1033 · #1034', 'api-contract §2 권한 표'],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    setBuyerInfoExpiredScenario([101]);
+    await step('주문 탭 — 가린 이름과 목록 위 안내 한 줄, 이름 검색도 완전 일치 안내', async () => {
+      await page.goto(GUESTS);
+      await expect(page.getByTestId('order-row')).toHaveCount(10);
+      await expect(page.getByTestId('masked-notice')).toBeVisible();
+      await expect(page.getByTestId('search-hint')).toHaveText(
+        '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
+      );
+    });
+    await step(
+      '가린 주문 상세 — 연락처 · 이메일 · 계좌 가림, [복사] 없음, 응답 "기간 만료로 가려짐"',
+      async () => {
+        await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
+        const d = detail(page);
+        await expect(d.getByTestId('detail-phone')).toHaveText('010-****-7890');
+        await expect(d.getByTestId('refund-account')).toContainText('********');
+        await expect(d.getByRole('button', { name: '계좌번호 복사' })).toHaveCount(0);
+        await expect(d.getByText('기간 만료로 가려짐').first()).toBeVisible();
+      },
+    );
+    await step('환불 요청 중 유료 주문 — 이름 · 계좌 원본, [복사] 있음', async () => {
+      await page.goto(`${GUESTS}?order=${GUEST_ORDER.hostCanceled}`);
+      await expect(detail(page).getByRole('button', { name: '계좌번호 복사' })).toBeVisible();
+    });
+    await step('발급된 티켓 탭에도 같은 안내', async () => {
+      await page.goto(`${GUESTS}?tab=tickets`);
+      await expect(page.getByTestId('ticket-row').first()).toBeVisible();
+      await expect(page.getByTestId('masked-notice')).toBeVisible();
     });
   },
 );

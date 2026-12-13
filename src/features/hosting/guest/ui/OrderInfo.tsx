@@ -10,7 +10,12 @@ import { colors } from '@/ui/theme/colors';
 import { copyText } from '@/utils/copy-text';
 import { formatWon } from '@/utils/money';
 
-import { CANCELED_BY_LABEL, isDudoongOrder, REFUND_NO_ACCOUNT_MESSAGE } from '../model/guest-rules';
+import {
+  CANCELED_BY_LABEL,
+  isDudoongOrder,
+  isMaskedValue,
+  REFUND_NO_ACCOUNT_MESSAGE,
+} from '../model/guest-rules';
 import type { OrderDetailState } from '../model/useOrderDetail';
 import { GiftIcon } from './GiftIcon';
 import { dateText, dateTimeText, entranceChipOf, NOT_ISSUED_CHIP, text } from './guest-labels';
@@ -109,7 +114,7 @@ function OrderTickets({ detail }: { detail: HostOrderDetail }) {
   );
 }
 
-/** 환불 정보(매니저 이상 · 환불 상태가 있을 때) — 계좌가 없으면 안내 문구 */
+/** 환불 정보(매니저 이상 · 환불 상태가 있을 때) — 계좌가 없으면 안내 문구. 가린 계좌(#447)는 [복사] 없이 값 그대로 */
 function RefundInfo({ detail }: { detail: HostOrderDetail }) {
   const account = detail.refundAccount;
   return (
@@ -120,16 +125,19 @@ function RefundInfo({ detail }: { detail: HostOrderDetail }) {
           <Line
             label="계좌번호"
             end={
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label="계좌번호 복사"
-                onClick={async () => {
-                  if (await copyText(account.accountNumber)) toast('계좌번호를 복사했어요');
-                }}
-              >
-                복사
-              </Button>
+              // 가린 계좌번호(`********` — 가림 기간이 지난 공연, #447 · 백엔드 #1028)는 복사하지 않는다(가린 값으로 송금하지 않게)
+              !isMaskedValue(account.accountNumber) && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label="계좌번호 복사"
+                  onClick={async () => {
+                    if (await copyText(account.accountNumber)) toast('계좌번호를 복사했어요');
+                  }}
+                >
+                  복사
+                </Button>
+              )
             }
           >
             {account.accountNumber}

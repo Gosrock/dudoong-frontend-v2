@@ -9,6 +9,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 import { formatSignedWon } from '@/utils/money';
 
+import { isExpiredOptionAnswer } from '../model/guest-rules';
 import { text } from './guest-labels';
 import * as s from './OrderDetailOverlay.css';
 
@@ -95,7 +96,10 @@ export function TicketCard({
   );
 }
 
-/** 옵션 응답 — "옵션 1. 질문" + 응답(GUI 로컬 `옵션 1` — 간격 2, `Body/md`) */
+/**
+ * 옵션 응답 — "옵션 1. 질문" + 응답(GUI 로컬 `옵션 1` — 간격 2, `Body/md`). 가림 기간이 지난 응답("기간 만료로 가려짐", #447)은
+ * 🤖 회색(`textTertiary`)으로 일반 응답과 구분한다(백엔드 요청 — GUI 없음, Q319)
+ */
 export function OptionAnswers({ answers }: { answers: Answers }) {
   if (answers.length === 0) return null;
   return (
@@ -105,7 +109,12 @@ export function OptionAnswers({ answers }: { answers: Answers }) {
           <Txt as="dt" typography="bodyMd" color={colors.textPrimaryLabel}>
             옵션 {i + 1}. {text(a.optionName)}
           </Txt>
-          <Txt as="dd" typography="bodyMd" color={colors.textPrimaryLabel} className={s.plain}>
+          <Txt
+            as="dd"
+            typography="bodyMd"
+            color={isExpiredOptionAnswer(a.answer) ? colors.textTertiary : colors.textPrimaryLabel}
+            className={s.plain}
+          >
             {text(a.answer)}
             {a.additionalPrice > 0 ? ` (${formatSignedWon(a.additionalPrice)})` : ''}
           </Txt>

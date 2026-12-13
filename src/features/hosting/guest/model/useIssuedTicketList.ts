@@ -24,13 +24,16 @@ import { can } from '@/features/shared/permission/model/can';
 
 import { invalidateGuestLists } from './guest-cache';
 import {
+  BUYER_INFO_MASKED_NOTICE,
   CANCEL_ENTRANCE_ERROR_MESSAGE,
   ENTRANCE_FILTER_OPTIONS,
-  exactMatchHintOf,
   searchEmptyMessageOf,
+  searchHintOf,
+  searchPlaceholderOf,
   TICKET_MISSING_MESSAGE,
   TICKET_SEARCH_TYPE_OPTIONS,
 } from './guest-rules';
+import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useMissingDetail } from './useMissingDetail';
 import { useClampPage, useLastCounts, useTableQueryState } from './useTableQueryState';
@@ -58,6 +61,12 @@ export function useIssuedTicketList(eventId: string) {
   const data = query.data;
   const counts = useLastCounts(eventId, data?.counts);
   useClampPage(page, data?.tickets.totalPages ?? null, table.setPage);
+  const rows = data?.tickets.content ?? [];
+  const masked = useBuyerInfoMasked(
+    eventId,
+    scope.role,
+    rows.map((t) => ({ names: [t.buyerName, t.ownerName] })),
+  );
 
   // ─── 상세(GI-2) ───
   const [selected, setSelected] = useState<string | null>(null);
@@ -184,11 +193,14 @@ export function useIssuedTicketList(eventId: string) {
       submit: table.submitSearch,
       clear: table.clearSearch,
       applied: applied.keyword,
-      exactMatchHint: exactMatchHintOf(scope.role, searchType),
-      /** 검색 결과가 없을 때 문구(일반 멤버의 연락처·입금자명이면 전체 값 안내) */
-      emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType),
+      hint: searchHintOf(scope.role, searchType, masked),
+      placeholder: searchPlaceholderOf(scope.role, searchType, masked),
+      /** 검색 결과가 없을 때 문구(완전 일치 칸이면 전체 값 안내) */
+      emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType, masked),
     },
-    rows: data?.tickets.content ?? [],
+    /** 가림 기간이 지난 공연 안내(#447) */
+    maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
+    rows,
     empty: query.status === 'success' && data?.tickets.content.length === 0,
     pagination: {
       page,

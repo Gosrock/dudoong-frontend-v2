@@ -123,11 +123,15 @@ describe('GR-1 주문 목록', () => {
     ]);
   });
 
-  it('검색어는 건수에 반영된다 — 매니저는 연락처·입금자명 부분 일치', async () => {
+  it('검색어는 건수에 반영된다 — 매니저는 입금자명 부분 일치, 연락처는 뒤 4자리 또는 전체 번호(#485 · 백엔드 #1047)', async () => {
     const byName = await orders({ keyword: '이서연' });
     expect(byName.counts.all).toBe(2);
+    // 2345 — 오세훈(010-8901-2345) 뒤 4자리만. 김민수(010-2345-6789)의 가운데는 걸리지 않는다
     const byPhone = await orders({ searchType: 'PHONE', keyword: '2345' });
-    expect(byPhone.orders.content.map((o) => o.buyerName)).toContain('김민수');
+    expect(byPhone.orders.content.map((o) => o.buyerName)).toEqual(['오세훈']);
+    expect((await orders({ searchType: 'PHONE', keyword: '6789' })).counts.all).toBe(2);
+    expect((await orders({ searchType: 'PHONE', keyword: '010-2345-6789' })).counts.all).toBe(2);
+    expect((await orders({ searchType: 'PHONE', keyword: '23456789' })).counts.all).toBe(0);
     const byDepositor = await orders({ searchType: 'DEPOSITOR_NAME', keyword: '엄마' });
     expect(byDepositor.orders.content.map((o) => o.orderUuid)).toEqual([GUEST_ORDER.pendingToss]);
   });

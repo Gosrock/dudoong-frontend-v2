@@ -164,11 +164,13 @@ export function IssuedTicketsTab({ eventId }: { eventId: string }) {
             keyword={list.search.input}
             onKeywordChange={list.search.setInput}
             keywordMax={list.search.max}
+            placeholder={list.search.placeholder}
             onSubmit={list.search.submit}
             onClear={list.search.clear}
           />
         }
-        hint={list.search.exactMatchHint}
+        hint={list.search.hint}
+        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
