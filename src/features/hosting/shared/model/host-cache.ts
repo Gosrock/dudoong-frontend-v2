@@ -22,7 +22,7 @@ export const invalidateAfterCreateHost = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: meQuery().queryKey, exact: true }),
   ]);
 
-/** 멤버 변경 4종(PH-7 · PH-10 · DH-11 · PH-12)의 응답 = 변경 뒤 멤버 전체 목록 → GH-6 키에 그대로 */
+/** 멤버 변경 3종(PH-10 · DH-11 · PH-12)의 응답 = 변경 뒤 멤버 전체 목록 → GH-6 키에 그대로 */
 export function applyMembers(queryClient: QueryClient, hostId: string, members: HostMember[]) {
   queryClient.setQueryData(hostMembersQuery(hostId).queryKey, members);
 }

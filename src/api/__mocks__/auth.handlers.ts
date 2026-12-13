@@ -157,6 +157,9 @@ function isAcceptablePhone(raw: unknown): boolean {
   return /^01[016789][1-9]\d{6,7}$/.test(digits) || /^0(2|[3-6][1-5])[1-9]\d{6,7}$/.test(digits);
 }
 
+/** 서버 `@NotEmpty`(공백만은 통과) */
+const filled = (v: unknown) => typeof v === 'string' && v.length > 0;
+
 export const authHandlers = {
   /** 기본: 리프레시 쿠키가 `MOCK_REFRESH_TOKEN`이면 성공, 아니면 403 `AUTH_403_1`. 로그아웃은 언제나 200 */
   byCookie: [
@@ -196,19 +199,19 @@ export const authHandlers = {
       if (!who) return errors.kakaoAccessTokenInvalid(request);
       return ok(kakaoProfiles[who]);
     }),
+    /**
+     * 5b 가입 — Backend #991 뒤(`RegisterUseCase` @214dad9): 본문 `email`은 보지 않고(`@NotEmpty` 제거) id_token의 카카오 이메일만 쓴다.
+     * 순서: `name` 빈 값 400 `BAD_REQUEST` → 전화번호 `USER_400_2` → id_token 이메일 없음 `USER_400_9` → 이미 가입 `USER_400_1`.
+     * #991 전 서버(본문 `email` 필수)는 `registerBeforeKakaoEmail`
+     */
     http.post('*/api/v1/auth/oauth/kakao/register', async ({ request }) => {
       const body = await readJson(request);
       const who = idTokenUser(body);
       if (!who) return errors.kakaoIdTokenInvalid(request);
-      const filled = (v: unknown) => typeof v === 'string' && v.length > 0;
-      if (!filled(body.email) || !filled(body.name)) {
-        return errors.badRequest(request, {
-          ...(!filled(body.email) && { email: '비어 있을 수 없습니다' }),
-          ...(!filled(body.name) && { name: '비어 있을 수 없습니다' }),
-        });
-      }
-      if (isRegistered(who)) return errors.alreadyRegistered(request);
+      if (!filled(body.name)) return errors.badRequest(request, { name: '비어 있을 수 없습니다' });
       if (!isAcceptablePhone(body.phoneNumber)) return errors.userPhoneInvalid(request);
+      if (!kakaoProfiles[who].email?.trim()) return errors.kakaoEmailRequired(request);
+      if (isRegistered(who)) return errors.alreadyRegistered(request);
       return loggedIn();
     }),
   ],
@@ -231,6 +234,26 @@ export const authHandlers = {
         return errors.agreementRequired(request);
       }
       return undefined;
+    }),
+  ],
+  /**
+   * 5b 가입 — Backend #991 배포 전 서버: 본문 `email`·`name`이 비면 400 `BAD_REQUEST`(`@NotEmpty`), `USER_400_9`는 없다.
+   * 통과하면 이메일 검사를 건너뛴 기본 가입(전화번호 → 이미 가입)
+   */
+  registerBeforeKakaoEmail: [
+    http.post('*/api/v1/auth/oauth/kakao/register', async ({ request }) => {
+      const body = await readJson(request);
+      const who = idTokenUser(body);
+      if (!who) return errors.kakaoIdTokenInvalid(request);
+      if (!filled(body.email) || !filled(body.name)) {
+        return errors.badRequest(request, {
+          ...(!filled(body.email) && { email: '비어 있을 수 없습니다' }),
+          ...(!filled(body.name) && { name: '비어 있을 수 없습니다' }),
+        });
+      }
+      if (!isAcceptablePhone(body.phoneNumber)) return errors.userPhoneInvalid(request);
+      if (isRegistered(who)) return errors.alreadyRegistered(request);
+      return loggedIn();
     }),
   ],
   /** 5b 가입이 5xx */

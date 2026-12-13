@@ -4,7 +4,7 @@ import { hostMembers } from './fixtures/host';
 import { me } from './fixtures/me';
 
 /**
- * 호스트 설정·멤버(P10b) mock 저장소. PH-4·PH-7·PH-10·DH-11·PH-12가 바꾸고, GH-3(viewer `myRole`·`memberCount`·프로필)·GH-6·
+ * 호스트 설정·멤버(P10b) mock 저장소. PH-4·PH-10·DH-11·PH-12·H-20(수락)이 바꾸고, GH-3(viewer `myRole`·`memberCount`·프로필)·GH-6·
  * GH-1·GE-1(`myRole`)이 읽는다 — 마스터를 넘기면 다음 조회부터 mock 사용자가 매니저로 보인다.
  * 처음 값은 `fixtures/host.ts`(`hostMembers`, 고스락 11의 마스터 = mock 사용자). vitest·e2e는 `resetHostStore()`로 되돌린다.
  */

@@ -7,7 +7,7 @@ import { kstDateTime } from '../shared/date';
 /**
  * 호스트 초대 H-16~H-21(백엔드 #933 · Api 2.5.7, 거절 H-21 · 닉네임은 #961 → Api 2.5.16 — Frontend #348).
  * 기준: `V2HostInvitationResponses.kt`·`V2CreateHostInvitationRequest.kt`(dev, 2026-11-04) + #348 계약.
- * **모든 멤버 초대는 H-16**(B71 — 가입한 이메일도 상대가 수락해야 멤버, DEC-015 폐기 · DEC-042). PH-7 즉시 추가는 부르지 않는다.
+ * **모든 멤버 초대는 H-16**(B71 — 가입한 이메일도 상대가 수락해야 멤버, DEC-015 폐기 · DEC-042). PH-7 즉시 추가는 폐지(Backend #1019 — 405).
  *
  * **토큰**: base64url 43자 · 1회용 · 7일. H-16 응답에서만 받는다(H-17은 주지 않는다). 로그·주소창·분석 스크립트에 남기지 않는다
  * (화면 `/host-invitations/{token}` — 진입 직후 주소에서 지운다, implementation-log "backend-928-misc").

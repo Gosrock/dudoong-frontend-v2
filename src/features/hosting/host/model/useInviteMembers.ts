@@ -35,7 +35,7 @@ const rowErrorKey = (index: number) => `row${index}` as const;
 
 /**
  * 멤버 초대(H-16, plan P10b · #348 B71). **모든 초대는 H-16** — 가입한 이메일도 상대가 수락해야 멤버가 되고, 그때까지 "초대 대기"(H-17)에
- * 있다(DEC-015 폐기 · DEC-042). PH-7 즉시 추가는 부르지 않는다. 값·줄별 오류·제출만 돌려준다(초대 시트는 V).
+ * 있다(DEC-015 폐기 · DEC-042). PH-7 즉시 추가는 폐지됐다(Backend #1019). 값·줄별 오류·제출만 돌려준다(초대 시트는 V).
  *
  * - 폼: RHF(patterns §23 — 행 반복 · 행별 서버 에러). 줄은 `useFieldArray`, 검증은 `inviteRowErrors`를 resolver로(`rhf-form.ts`)
  * - 역할: `roleOptions`는 마스터 = 매니저·일반, **매니저 = "일반" 고정**(`setRole`이 다른 값을 무시한다). 기본값 "일반"

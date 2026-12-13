@@ -281,6 +281,8 @@
 | `USER_400_5` | 400 | 본인에게 업로드한 이미지가 아닙니다. | `USER_PROFILE_IMAGE_KEY_INVALID` |
 | `USER_400_6` | 400 | 마스터인 호스트가 있어 탈퇴할 수 없습니다. 마스터를 양도한 뒤 탈퇴해 주세요. | `USER_HOST_MASTER_CANNOT_WITHDRAW` |
 | `USER_400_7` | 400 | 탈퇴한 계정의 상태는 바꿀 수 없습니다. | `USER_DELETED_STATE_IMMUTABLE` |
+| `USER_400_8` | 400 | 같은 이메일로 가입된 계정이 여러 개라 이메일로 찾을 수 없어요. 고객센터로 문의해 주세요. | `USER_DUPLICATED_EMAIL` |
+| `USER_400_9` | 400 | 카카오 계정 이메일 제공에 동의해야 가입할 수 있습니다. | `USER_KAKAO_EMAIL_REQUIRED` — 가입 id_token에 이메일 없음(Backend #991 `214dad9`, Frontend #444) |
 
 ## KakaoKauthErrorCode
 

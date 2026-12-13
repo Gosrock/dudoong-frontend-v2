@@ -201,30 +201,17 @@ export const DeleteHostResponseSchema = z.object({
 });
 export type DeleteHostResponse = z.infer<typeof DeleteHostResponseSchema>;
 
-// ─── 멤버 (PH-7 · PH-10 · DH-11 · PH-12) ─────────────────────
+// ─── 멤버 (PH-10 · DH-11 · PH-12) ────────────────────────────
 
-/** 한 번에 추가할 수 있는 멤버 수(`V2AddHostMembersRequest.MAX_MEMBERS`, 432cce4) */
+/** 초대 폼이 한 번에 다루는 줄 수 — H-16 발급 한도(호스트 24시간 20건 `HOST_400_21`)와 같다(PH-7 즉시 추가는 Backend #1019로 닫힘) */
 export const HOST_MEMBERS_INVITE_MAX = 20;
 
 /**
- * 멤버 추가·역할 변경에서 보내는 역할(`V2HostMemberRole`, 432cce4). 서버는 `MASTER`도 받지만 지정할 수 없어 400 `HOST_400_10`
+ * 초대(H-16)·역할 변경에서 보내는 역할(`V2HostMemberRole`, 432cce4). 서버는 `MASTER`도 받지만 지정할 수 없어 400 `HOST_400_10`
  * (마스터는 양도 PH-12로만 바뀐다) — 보내는 쪽 타입에서 뺀다.
  */
 export const AssignableHostRoleSchema = z.enum(['MANAGER', 'GUEST']);
 export type AssignableHostRole = z.infer<typeof AssignableHostRoleSchema>;
-
-/**
- * @deprecated 화면은 부르지 않는다 — 모든 초대는 H-16(B71, #348). 백엔드가 옮긴 뒤 없앤다고 했다.
- * PH-7 본문 `V2AddHostMembersRequest`(432cce4) — 가입된 이메일, 1~20명, 수락 없이 바로 활성 멤버.
- * 매니저 요청자는 `GUEST`만(아니면 403 `HOST_400_11`). 한 명이라도 문제가 있으면 아무도 추가하지 않는다.
- */
-export const AddHostMembersRequestSchema = z.object({
-  members: z
-    .array(z.object({ email: z.email(), role: AssignableHostRoleSchema }))
-    .min(1)
-    .max(HOST_MEMBERS_INVITE_MAX),
-});
-export type AddHostMembersRequest = z.infer<typeof AddHostMembersRequestSchema>;
 
 /** PH-10 본문 `V2UpdateHostMemberRoleRequest`(432cce4) — 일반 ↔ 매니저(마스터만 부른다) */
 export const UpdateHostMemberRoleRequestSchema = z.object({ role: AssignableHostRoleSchema });

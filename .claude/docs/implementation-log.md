@@ -4735,3 +4735,22 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **코드 리뷰(tap-review)**: 지적 14건 중 70 이상 1건(`SelectableHost` 주석 자리) 고침 + 검색 ✕ 뒤 300ms 빈 화면(`clearKeyword`) 고침. 토스트 `id` · 600~1023 폭 · `FIGMA-CUSTOM` 주석 등은 70 미만으로 남김(PR 본문 표).
 
 **검사**: typecheck · eslint · vitest related 162 · `pnpm qa hosting-home` 20 · `hosting-event` 34(+수동 1 · 건너뜀 2) · `host-settings` 45 · e2e `hosting` · `hosting-event` · `hosting-host` 148. ego-browser 390 · 1440(검색 · 강조 · 호스트 탭 · PC 홈 · 새 호스트 · 호스트 선택 · 토스트 · 누름 · 공연 정보 · 호스트 설정).
+
+## 백엔드 변경 반영 — 회원가입 이메일 · 대기 초대 가린 이름 · PH-7 정리(2026-12-14, `be-auth-host-1212` — Frontend #444 · #445 · #448)
+
+근거: Backend #991(`214dad9`) · #999(`a6c5e68`) · #1019(`9338e79`) — 모두 2026-12-12 dev 머지, 배포 버전 댓글 없음(배포 전으로 본다).
+
+**고친 것**
+- #444 가입 이메일: 이메일 칸 `readOnly` + 도움말(카카오 값 그대로), `setValue`는 이름 · 전화번호만(`RegisterEditableField`). 카카오 프로필 이메일이 비었거나 서버 `USER_400_9`면 `emailConsentRequired` — 칸 아래 안내 + [카카오에서 이메일 동의하기](`kakao-email-consent.ts` — 1 링크에 `scope=openid,account_email`을 달아 하드 이동, 링크 실패면 `reconsent: 'failed'`), 가입 버튼 막힘. 본문 `email`은 계속 싣는다(배포 전 서버 `@NotEmpty`). mock 가입은 #991 순서(이름 → 전화번호 → id_token 이메일 `USER_400_9` → 이미 가입), 배포 전 서버는 `authHandlers.registerBeforeKakaoEmail`. `errors.kakaoEmailRequired`.
+- #445 H-17: mock `inviteeNickname`을 `maskName`(백엔드 `PrivacyMasker.maskName`)으로. 대기 이름 줄에 이메일 한 줄(이름 → 이메일 → 역할). 화면은 받은 값을 그대로 보인다(원문 · 가린 값 모두).
+- #448 PH-7: `addHostMembersMutation` · `AddHostMembersRequestSchema` · mock POST `/members`(`readAddMembers`) · api 테스트 2개 삭제. `HOST_MEMBERS_INVITE_MAX`는 H-16 초대 줄 한도로 남김(설명 고침). 알림 `HOST_MEMBER_ADDED` 그리기는 그대로. 주석 · 문서(api-contract · plan · storyboard · directory-structure)의 PH-7 정리.
+
+**결정**
+- 🤖 Claude 판단 — 이메일 칸을 없애지 않고 읽기 전용 + 도움말(Q311) / 근거: 가입 창 디자인 없음(Q25), 되돌리기 쉬움 / 되돌리려면 `RegisterOverlay` 이메일 `Input`.
+- 🤖 Claude 판단 — 재동의는 서버 링크에 카카오 `scope=openid,account_email`을 덧붙임(Q313) / 근거: 그냥 다시 로그인하면 카카오가 동의 화면 없이 돌려보낼 수 있고, OIDC라 `openid`가 있어야 id_token이 나온다. 서버에 재동의 링크 API가 없다 / 되돌리려면 `startKakaoEmailConsent`에서 `withEmailConsentScope`를 뺀다.
+- 🤖 Claude 판단 — 안내 문구는 서버 문구의 해요체 "카카오 계정 이메일 제공에 동의해야 가입할 수 있어요."(`KAKAO_EMAIL_REQUIRED_MESSAGE`), 버튼 "카카오에서 이메일 동의하기"(Q313).
+- 🤖 Claude 판단 — 대기 줄 이름 아래 이메일(Q312, 이슈 기본안) / 되돌리려면 `HostMembersView` `PendingInvitations`의 이메일 `Txt`. Figma 코멘트 `1476:7882`(2045065082).
+- PH-7을 mock에서 405로 흉내 내지 않고 핸들러를 지웠다(부르는 곳이 없다).
+
+**서버 배포 전 호환**: 가입 본문은 그대로(카카오 이메일을 `email`로 실음 — 배포 전 서버 통과, 뒤 서버는 무시). 빈 이메일은 보내지 않는다(배포 전 400 `BAD_REQUEST`, 뒤 `USER_400_9` — 둘 다 같은 안내). `USER_400_9`는 배포 전엔 오지 않을 뿐. H-17은 문자열 그대로 보여 원문 · 가린 값 모두 된다. PH-7은 부르는 곳이 없어 배포 시점과 무관.
+

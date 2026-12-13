@@ -149,14 +149,14 @@ describe('H-19 · H-20 초대 수락', () => {
 });
 
 describe('#348 — H-16 가입한 이메일 · H-17 닉네임 · H-21 거절 · H-22 호스트 삭제(Api 2.5.16)', () => {
-  it('가입한 이메일도 H-16으로 대기 초대가 되고, H-17에 그 계정 닉네임이 온다(미가입 · 계정 여럿은 null)', async () => {
+  it('가입한 이메일도 H-16으로 대기 초대가 되고, H-17에 그 계정 닉네임이 가린 이름으로 온다(미가입 · 계정 여럿은 null — Backend #999)', async () => {
     await call(createHostInvitationMutation(11), { email: 'guitar@example.com', role: 'GUEST' });
     await call(createHostInvitationMutation(11), { email: 'twin@example.com', role: 'GUEST' });
     await call(createHostInvitationMutation(11), { email: 'nobody@example.com', role: 'GUEST' });
     const list = await new QueryClient().fetchQuery(hostInvitationsQuery(11));
     const byEmail = Object.fromEntries(list.map((i) => [i.email, i.inviteeNickname]));
     expect(byEmail).toMatchObject({
-      'guitar@example.com': '박기타',
+      'guitar@example.com': '박*타',
       'twin@example.com': null,
       'nobody@example.com': null,
     });

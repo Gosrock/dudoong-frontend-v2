@@ -15,6 +15,7 @@ import { colors } from '@/ui/theme/colors';
 
 import { AUTH_FAILURE_MESSAGE } from '../model/auth-outcome';
 import {
+  KAKAO_EMAIL_REQUIRED_MESSAGE,
   PHONE_FORMAT_MESSAGE,
   PHONE_INVALID_MESSAGE,
   type RegisterField,
@@ -26,8 +27,13 @@ import * as s from './RegisterOverlay.css';
 const SUBMIT_ERROR_MESSAGE: Record<RegisterSubmitError, string> = {
   invalid: '입력한 정보를 확인해 주세요.',
   agreement: AGREEMENT_REJECTED_MESSAGE,
+  // 이메일 칸 아래 안내가 답이라 바닥 문구는 두지 않는다(`emailConsentRequired`)
+  emailConsent: KAKAO_EMAIL_REQUIRED_MESSAGE,
   ...AUTH_FAILURE_MESSAGE,
 };
+
+/** 카카오 재동의 링크를 못 받았을 때(5xx · 네트워크) */
+const RECONSENT_FAILED_MESSAGE = '카카오로 이동하지 못했어요. 다시 시도해 주세요.';
 
 /** 칸 오류 문구. `required`는 칸마다(문구 잠정 — implementation-log P4b-V 결정) */
 function fieldErrorMessage(field: RegisterField, error: RegisterFieldError | undefined) {
@@ -39,7 +45,8 @@ function fieldErrorMessage(field: RegisterField, error: RegisterFieldError | und
     case 'phoneInvalid':
       return PHONE_INVALID_MESSAGE;
     case 'required':
-      return field === 'name' ? '이름을 입력해 주세요' : '이메일을 입력해 주세요';
+      // 이메일은 읽기 전용이라 `required`가 나지 않는다 — 비면 이메일 동의 안내(`emailConsentRequired`)가 대신
+      return '이름을 입력해 주세요';
   }
 }
 
@@ -60,6 +67,9 @@ export type RegisterOverlayProps = {
  * 디자인이 오면 옮긴다). 서버가 동의를 거절하면(`Agreement_400_1`) 체크가 모두 풀리고 안내가 동의 묶음에 이어진다.
  * 약관 링크는 새 탭 — 이 탭을 떠나면 메모리의 카카오 토큰과 입력이 사라진다.
  * 칸 오류는 그 칸을 떠난 뒤부터 보인다. 서버가 거절한 전화번호(`phoneInvalid`)는 바로 보인다.
+ * 이메일은 **읽기 전용**(카카오 이메일 그대로 — 서버가 id_token 이메일만 저장, Frontend #444 · Backend #991). 비었거나 서버가 `USER_400_9`로
+ * 거절하면 칸 아래 안내 + [카카오에서 이메일 동의하기](카카오 동의 화면으로 다시). 🤖 Claude 판단(Q311 — 디자인 없음): 칸은 그대로 두고
+ * `readOnly` + 도움말, 안내는 칸 오류 자리, 버튼은 DS Button secondary. 되돌리려면 이메일 Input을 지우고 안내만 남긴다.
  */
 export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
   const formId = useId();
@@ -81,7 +91,7 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
       title="회원가입"
       footer={
         <Flex direction="column" gap={3} fullWidth>
-          {form.error && (
+          {form.error && form.error !== 'emailConsent' && (
             <div role="alert" id={errorId}>
               <Txt as="p" typography="bodyMd" color={colors.textDangerLabel} align="center">
                 {SUBMIT_ERROR_MESSAGE[form.error]}
@@ -121,17 +131,39 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
           onBlur={touch('name')}
           error={show('name')}
         />
-        <Input
-          name="email"
-          type="email"
-          label="이메일"
-          required
-          autoComplete="email"
-          value={form.values.email}
-          onChange={(e) => form.setValue('email', e.target.value)}
-          onBlur={touch('email')}
-          error={show('email')}
-        />
+        <Flex direction="column" gap={2}>
+          <Input
+            name="email"
+            type="email"
+            label="이메일"
+            readOnly
+            value={form.values.email}
+            helper={form.emailConsentRequired ? undefined : '카카오 계정 이메일로 가입해요'}
+            error={form.emailConsentRequired ? KAKAO_EMAIL_REQUIRED_MESSAGE : undefined}
+          />
+          {form.emailConsentRequired && (
+            <Flex direction="column" gap={1}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                fullWidth
+                loading={form.reconsent === 'starting'}
+                disabled={form.submitting}
+                onClick={() => void form.reconsentEmail()}
+              >
+                카카오에서 이메일 동의하기
+              </Button>
+              {form.reconsent === 'failed' && (
+                <p role="alert">
+                  <Txt typography="bodySm" color={colors.textDangerLabel}>
+                    {RECONSENT_FAILED_MESSAGE}
+                  </Txt>
+                </p>
+              )}
+            </Flex>
+          )}
+        </Flex>
         <Input
           name="phoneNumber"
           type="tel"

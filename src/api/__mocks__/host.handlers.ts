@@ -6,11 +6,9 @@ import {
   HOST_CONTACTS_MIN,
   HOST_IMAGE_KEY_MAX,
   HOST_INTRODUCE_MAX,
-  HOST_MEMBERS_INVITE_MAX,
   HOST_NAME_MAX,
   HOST_PHONE_VALUE_MAX,
   type HostEvent,
-  type HostMember,
   type HostViewer,
 } from '../host/schema';
 import { CONTACT_TYPES, type HostRole } from '../shared/common-schema';
@@ -39,7 +37,7 @@ import {
   type StoredInvitation,
   withHostEdits,
 } from './host-store';
-import { maskContacts } from './privacy-mask';
+import { maskContacts, maskName } from './privacy-mask';
 import {
   errors,
   fail,
@@ -112,7 +110,8 @@ const INVITE_VALID_DAYS = 7;
 
 /**
  * H-17 응답 한 줄 — 토큰은 주지 않는다. 초대 이메일로 가입한 계정이 하나면 그 닉네임 · 프로필(Api 2.5.16 — #348 B71),
- * 미가입 · 같은 이메일 계정이 여럿이면 null
+ * 미가입 · 같은 이메일 계정이 여럿이면 null. 닉네임은 **가린 이름**(`박*타` — Backend #999 `PrivacyMasker.maskName`, Frontend #445):
+ * 수락 전에 이메일만으로 실명을 알 수 없게
  */
 const toInvitation = (i: StoredInvitation) => {
   const accounts = mockUsers.filter((u) => u.email.toLowerCase() === i.email);
@@ -123,7 +122,7 @@ const toInvitation = (i: StoredInvitation) => {
     role: i.role,
     inviterUserId: i.inviterUserId,
     expiresAt: i.expiresAt,
-    inviteeNickname: account?.name ?? null,
+    inviteeNickname: account?.name != null ? maskName(account.name) : null,
     inviteeProfileImageUrl: account?.profileImageUrl ?? null,
   };
 };
@@ -208,47 +207,6 @@ function readUpdateBody(hostId: number, body: unknown): UpdateRead {
       ...(isText(b.profileImageKey) && { profileImageUrl: imageUrl(b.profileImageKey) }),
       ...(isText(b.coverImageKey) && { coverImageUrl: imageUrl(b.coverImageKey) }),
     },
-  };
-}
-
-/** PH-7 검사 — 백엔드 순서(`V2AddHostMembersUseCase`, 432cce4): 역할 → 중복(소문자) → 같은 이메일 계정 여럿 → 미가입 → 이미 멤버 */
-type AddRead =
-  | { error: 'BAD_REQUEST' | 'HOST_400_10' }
-  | { error: 'HOST_400_13' | 'HOST_400_14' | 'HOST_400_15' | 'HOST_400_18'; emails: string[] }
-  | { forbidden: 'HOST_400_11' }
-  | { added: HostMember[] };
-
-function readAddMembers(hostId: number, myRole: HostRole, body: unknown): AddRead {
-  const raw = (body as { members?: unknown } | null)?.members;
-  if (!Array.isArray(raw) || raw.length < 1 || raw.length > HOST_MEMBERS_INVITE_MAX)
-    return { error: 'BAD_REQUEST' as const };
-  const rows: { email: string; role: (typeof ASSIGNABLE)[number] }[] = [];
-  for (const r of raw as Record<string, unknown>[]) {
-    if (!r || !isText(r.email) || !/^[^\s@]+@[^\s@]+$/.test(r.email.trim()) || !isRole(r.role))
-      return { error: 'BAD_REQUEST' as const };
-    rows.push({ email: r.email.trim(), role: r.role });
-  }
-  for (const r of rows) {
-    if (r.role === 'MASTER') return { error: 'HOST_400_10' as const };
-    if (r.role !== 'GUEST' && myRole !== 'MASTER') return { forbidden: 'HOST_400_11' as const };
-  }
-  const lower = rows.map((r) => r.email.toLowerCase());
-  const duplicated = [...new Set(lower.filter((e, i) => lower.indexOf(e) !== i))];
-  if (duplicated.length > 0) return { error: 'HOST_400_14' as const, emails: duplicated };
-  const usersOf = (email: string) =>
-    mockUsers.filter((u) => u.email.toLowerCase() === email.toLowerCase());
-  const ambiguous = rows.filter((r) => usersOf(r.email).length > 1).map((r) => r.email);
-  if (ambiguous.length > 0) return { error: 'HOST_400_18' as const, emails: ambiguous };
-  const notFound = rows.filter((r) => usersOf(r.email).length === 0).map((r) => r.email);
-  if (notFound.length > 0) return { error: 'HOST_400_13' as const, emails: notFound };
-  const current = new Set(membersOf(hostId).map((m) => m.userId));
-  const already = rows.filter((r) => current.has(usersOf(r.email)[0]!.userId)).map((r) => r.email);
-  if (already.length > 0) return { error: 'HOST_400_15' as const, emails: already };
-  return {
-    added: rows.map((r) => {
-      const u = usersOf(r.email)[0]!;
-      return { userId: u.userId, name: u.name, profileImageUrl: u.profileImageUrl, role: r.role };
-    }),
   };
 }
 
@@ -404,21 +362,6 @@ function buildHostHandlers(override?: { hostId: number } & ViewerOverride) {
       }
       editHostProfile(g.id, read.edit);
       return ok(viewer(findHost(String(g.id)).host!));
-    }),
-
-    // PH-7 멤버 추가(매니저 이상, 즉시 활성) — 하나라도 문제가 있으면 아무도 추가하지 않는다
-    http.post('*/api/v2/hosts/:hostId/members', async ({ request, params, cookies }) => {
-      const g = guard(request, cookies, params.hostId, 'MANAGER');
-      if (g.response) return g.response;
-      const read = readAddMembers(g.id, g.myRole, await request.json().catch(() => null));
-      if ('forbidden' in read) return forbidden(request, read.forbidden);
-      if ('error' in read) {
-        return read.error === 'BAD_REQUEST'
-          ? errors.badRequest(request)
-          : badRequest(request, read.error, 'emails' in read ? read.emails : undefined);
-      }
-      addStoredMembers(g.id, read.added);
-      return ok(membersOf(g.id));
     }),
 
     // PH-10 역할 변경 일반 ↔ 매니저(마스터만)
