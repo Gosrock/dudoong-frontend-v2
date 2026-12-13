@@ -59,14 +59,14 @@ describe('초대 권한(can) — 매니저는 일반 초대만', () => {
 
 describe('대기 줄 이름(H-17 inviteeNickname — Api 2.5.16, #348 B71)', () => {
   const base = { role: 'GUEST' as const, expiresAt: '2026.11.11 12:00' };
-  it('닉네임이 있으면 이름 · 프로필, 없거나(null · 필드 없음 · 공백) 이메일 줄', () => {
+  it('닉네임이 있으면 이름 · 프로필, 없거나(null · 필드 없음 · 공백) 이메일 줄 — 서버가 가린 이름(`박*타`, Backend #999)을 그대로 쓴다', () => {
     const rows = invitationRowsOf(
       [
         {
           ...base,
           invitationId: 1,
           email: 'a@x.com',
-          inviteeNickname: '찬진2',
+          inviteeNickname: '박*타',
           inviteeProfileImageUrl: 'https://img/1.png',
         },
         { ...base, invitationId: 2, email: 'b@x.com', inviteeNickname: null },
@@ -76,7 +76,7 @@ describe('대기 줄 이름(H-17 inviteeNickname — Api 2.5.16, #348 B71)', () 
       'MASTER',
     );
     expect(rows.map((r) => [r.invitationId, r.name, r.profileImageUrl])).toEqual([
-      [1, '찬진2', 'https://img/1.png'],
+      [1, '박*타', 'https://img/1.png'],
       [2, null, null],
       [3, null, null],
       [4, null, null],

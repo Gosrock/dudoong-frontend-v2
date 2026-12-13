@@ -2,7 +2,6 @@ import { mutationOptions } from '@tanstack/react-query';
 
 import { api } from '../http';
 import {
-  type AddHostMembersRequest,
   type AssignableHostRole,
   type CreateHostRequest,
   CreateHostResponseSchema,
@@ -63,21 +62,9 @@ export const deleteHostMutation = (hostId: string | number) =>
   });
 
 /*
- * 멤버 변경 4종(PH-7 · PH-10 · DH-11 · PH-12)은 모두 **변경 뒤 활성 멤버 전체 목록**을 돌려준다(GH-6과 같은 모양·순서,
+ * 멤버 변경 3종(PH-10 · DH-11 · PH-12)은 모두 **변경 뒤 활성 멤버 전체 목록**을 돌려준다(GH-6과 같은 모양·순서,
  * `V2ReadHostMembersUseCase.toMemberResponses`, 432cce4) — 화면이 GH-6 키에 그대로 넣는다(patterns §22).
  */
-
-/**
- * @deprecated 화면은 부르지 않는다 — 모든 초대는 H-16 `createHostInvitationMutation`(B71, #348 — DEC-015 폐기). 백엔드가 곧 없앤다.
- * PH-7 멤버 추가(매니저 이상, 수락 없이 바로 활성). 하나라도 문제가 있으면 아무도 추가하지 않고, 문제 이메일을
- * `reason` 끝 괄호에 `, `로 이어 붙인다(`HostErrorCode.toDetailException`): `HOST_400_13` 미가입 · `HOST_400_14` 중복(소문자) ·
- * `HOST_400_15` 이미 멤버 · `HOST_400_18` 같은 이메일 계정이 여럿. 매니저가 `MANAGER`를 보내면 403 `HOST_400_11`
- */
-export const addHostMembersMutation = (hostId: string | number) =>
-  mutationOptions({
-    mutationFn: (body: AddHostMembersRequest) =>
-      api.post(`${hostPath(hostId)}/members`, HostMembersSchema, body),
-  });
 
 /**
  * PH-10 역할 변경 일반 ↔ 매니저(마스터만). 다른 멤버의 역할이라 내 `myRole`은 바뀌지 않는다.

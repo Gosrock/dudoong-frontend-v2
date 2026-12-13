@@ -66,7 +66,7 @@ describe('초대 역할 — 매니저는 "일반" 고정', () => {
   });
 });
 
-describe('초대 줄 — 칸 오류와 본문(PH-7 1~20명)', () => {
+describe('초대 줄 — 칸 오류와 본문(H-16 줄마다 1~20줄)', () => {
   const rows = (...emails: string[]): InviteRow[] =>
     emails.map((email) => ({ email, role: 'GUEST' }));
 

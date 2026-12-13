@@ -146,26 +146,52 @@ scenario(
 
 scenario(
   'LOGIN-5',
-  '가입 칸 오류 — 빈 이메일 · 전화번호 모양 · 서버가 거절한 번호',
+  '가입 칸 오류 — 이메일 동의 안내(읽기 전용) · 전화번호 모양 · 서버가 거절한 번호',
   {
     kind: '에러',
     summary:
-      '칸 오류는 칸을 떠난 뒤부터 보인다. 전화번호는 입력하는 대로 하이픈이 들어간다. 서버 400 USER_400_2는 칸 오류 "전화번호를 확인해 주세요"이고 번호를 고칠 때까지 막는다.',
-    basis: ['plan P4b 완료 기준 L 전화번호(사용자 결정 2026-10-31)', 'patterns §24 P4b USER_400_2'],
+      '이메일은 카카오 값 그대로 읽기 전용(Backend #991 — id_token 이메일만 저장). 카카오 이메일이 없으면 칸 아래 "카카오 계정 이메일 제공에 동의해야 가입할 수 있어요." + [카카오에서 이메일 동의하기](scope=openid,account_email로 카카오 동의 화면, 🤖 Q311). 칸 오류는 칸을 떠난 뒤부터 보인다. 전화번호는 입력하는 대로 하이픈이 들어간다. 서버 400 USER_400_2는 칸 오류 "전화번호를 확인해 주세요"이고 번호를 고칠 때까지 막는다.',
+    basis: [
+      'Frontend #444 · Backend #991 USER_400_9',
+      'plan P4b 완료 기준 L 전화번호(사용자 결정 2026-10-31)',
+      'patterns §24 P4b USER_400_2',
+    ],
   },
   async ({ page, step }) => {
     await setMockSession(page, 'anonymous');
     await page.goto('/login');
-    await step('이메일 동의를 안 한 신규 사용자는 빈 이메일 칸 오류가 보인다', async () => {
-      await chooseKakao(page, '신규 사용자 — 이메일 동의 안 함');
+    await step(
+      '이메일 동의를 안 한 신규 사용자는 이메일 동의 안내 + [카카오에서 이메일 동의하기], 가입 버튼은 막힌다',
+      async () => {
+        await chooseKakao(page, '신규 사용자 — 이메일 동의 안 함');
+        const email = page.getByRole('textbox', { name: '이메일' });
+        await expect(email).toHaveValue('');
+        await expect(email).toHaveAttribute('readonly', '');
+        await expect(
+          page.getByText('카카오 계정 이메일 제공에 동의해야 가입할 수 있어요.'),
+        ).toBeVisible();
+        await page.getByRole('checkbox', { name: '전체 동의' }).check();
+        await expect(page.getByRole('button', { name: '동의하고 시작하기' })).toBeDisabled();
+        await expect(
+          page.getByRole('button', { name: '카카오에서 이메일 동의하기' }),
+        ).toBeVisible();
+      },
+    );
+    await step(
+      '[카카오에서 이메일 동의하기]는 카카오 동의 화면(scope=openid,account_email)으로 간다',
+      async () => {
+        await page.getByRole('button', { name: '카카오에서 이메일 동의하기' }).click();
+        await expect(page).toHaveURL(/scope=openid%2Caccount_email/);
+      },
+    );
+    await step('다시 동의한 신규 사용자는 카카오 이메일이 읽기 전용으로 채워진다', async () => {
+      await page.getByRole('link', { name: '신규 사용자(가입)', exact: true }).click();
       const email = page.getByRole('textbox', { name: '이메일' });
-      await expect(email).toHaveValue('');
-      await email.focus();
-      await page.getByRole('textbox', { name: '이름' }).focus();
-      await expect(page.getByText('이메일을 입력해 주세요')).toBeVisible();
+      await expect(email).toHaveValue('newbie@example.com');
+      await expect(email).toHaveAttribute('readonly', '');
+      await expect(page.getByText('카카오 계정 이메일로 가입해요')).toBeVisible();
     });
     await step('전화번호를 짧게 적고 떠나면 모양 오류가 보인다', async () => {
-      await page.getByRole('textbox', { name: '이메일' }).fill('fix@example.com');
       const phone = page.getByRole('textbox', { name: '전화번호' });
       await phone.fill('0101');
       await expect(phone).toHaveValue('010-1');

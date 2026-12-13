@@ -5,7 +5,7 @@ import type { KakaoProfile } from '../../auth/schema';
  * - `existing` — 가입한 사용자(`canRegister=false` → 로그인)
  * - `new` — 처음 온 사람(탈퇴한 사람도 같다 — 탈퇴 때 oid가 바뀌어 기존 사용자로 잡히지 않는다)
  * - `suspended` — 정지 계정(로그인 403 `USER_403_1`)
- * - `noEmail` — 처음 온 사람인데 카카오 이메일 동의를 하지 않음(가입 폼에서 직접 적는다)
+ * - `noEmail` — 처음 온 사람인데 카카오 이메일 동의를 하지 않음(프로필 · id_token에 이메일 없음 → 가입 폼은 이메일 동의 안내, 가입은 `USER_400_9` — Backend #991)
  */
 export const KAKAO_USERS = ['existing', 'new', 'suspended', 'noEmail'] as const;
 export type KakaoUser = (typeof KAKAO_USERS)[number];

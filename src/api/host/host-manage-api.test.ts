@@ -9,17 +9,16 @@ import { resetHostingStore } from '../__mocks__/hosting.handlers';
 import { ApiError } from '../errors';
 import { myEventsQuery } from '../event/queries';
 import {
-  addHostMembersMutation,
   removeHostMemberMutation,
   transferMasterMutation,
   updateHostMemberRoleMutation,
   updateHostMutation,
 } from './mutations';
-import { hostMembersQuery, hostViewerQuery, myHostsQuery } from './queries';
+import { hostViewerQuery, myHostsQuery } from './queries';
 import { HostViewerSchema, UpdateHostRequestSchema } from './schema';
 
 /**
- * P10b — PH-4 · GH-6 · PH-7 · PH-10 · DH-11 · PH-12 정의 + mock + 스키마가 맞물리는지(실제 `api`·zod 파싱을 탄다).
+ * P10b — PH-4 · GH-6 · PH-10 · DH-11 · PH-12 정의 + mock + 스키마가 맞물리는지(실제 `api`·zod 파싱을 탄다).
  * mock은 백엔드 `V2HostController`·유스케이스·`Host`·`V2HostDomainService`(432cce4)의 검사 순서·코드를 따른다.
  */
 
@@ -96,49 +95,6 @@ describe('PH-4 호스트 설정', () => {
 });
 
 describe('멤버 변경 — 응답은 변경 뒤 멤버 전체 목록(마스터 → 매니저 → 일반, 먼저 들어온 순)', () => {
-  it('PH-7 추가: 새 멤버가 역할 순서대로 들어간다', async () => {
-    const list = await call(addHostMembersMutation(11), {
-      members: [
-        { email: 'vocal@example.com', role: 'GUEST' },
-        { email: 'GUITAR@example.com', role: 'MANAGER' },
-      ],
-    });
-    expect((list as { userId: number; role: string }[]).map((m) => [m.userId, m.role])).toEqual([
-      [1, 'MASTER'],
-      [2, 'MANAGER'],
-      [31, 'MANAGER'],
-      [3, 'GUEST'],
-      [4, 'GUEST'],
-      [32, 'GUEST'],
-    ]);
-    const qc = new QueryClient();
-    expect((await qc.fetchQuery(hostViewerQuery(11))).memberCount).toBe(6);
-  });
-
-  it.each([
-    // 검사 순서: 중복(소문자) → 같은 이메일 계정 여럿 → 미가입 → 이미 멤버
-    [
-      ['A@x.com', 'a@x.com', 'nobody@example.com'],
-      [400, 'HOST_400_14', '중복된 이메일이 있습니다. (a@x.com)'],
-    ],
-    [
-      ['twin@example.com', 'nobody@example.com'],
-      [400, 'HOST_400_18', '같은 이메일로 가입된 계정이 여러 개입니다. (twin@example.com)'],
-    ],
-    [
-      ['nobody@example.com', 'drum@example.com', 'none@example.com'],
-      [400, 'HOST_400_13', '가입되지 않은 이메일입니다. (nobody@example.com, none@example.com)'],
-    ],
-    [
-      ['guitar@example.com', 'drum@example.com'],
-      [400, 'HOST_400_15', '이미 호스트 멤버인 이메일입니다. (drum@example.com)'],
-    ],
-  ])('PH-7 실패 %o → %o, 아무도 추가되지 않는다', async (emails, expected) => {
-    const body = { members: emails.map((email) => ({ email, role: 'GUEST' as const })) };
-    expect(await codeOf(call(addHostMembersMutation(11), body))).toEqual(expected);
-    expect(await new QueryClient().fetchQuery(hostMembersQuery(11))).toHaveLength(4);
-  });
-
   it('PH-10 역할 변경: 마스터 대상 HOST_400_5, 없는 멤버 404 HOST_404_2, 마스터 아님 403 HOST_400_4', async () => {
     const change = updateHostMemberRoleMutation(11);
     expect((await codeOf(call(change, { userId: 1, role: 'GUEST' })))?.[1]).toBe('HOST_400_5');
