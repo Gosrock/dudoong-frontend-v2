@@ -5,10 +5,15 @@ import { vars } from '@/ui/theme/tokens.css';
 
 import { textOf } from './text-style';
 
-/** PC 목록 머리의 "티켓 옵션이란?"은 내용 폭(오른쪽 12) */
+/** PC 목록 머리의 "티켓 옵션이란?"은 내용 폭(오른쪽 12) · 높이 45(GUI `821:23557` — RF2-B1 2026-12-13) */
 export const noticeInline = style({
   '@media': {
-    [media.desktop]: { width: 'auto', alignSelf: 'flex-start', paddingRight: vars.space[3] },
+    [media.desktop]: {
+      width: 'auto',
+      minHeight: 45,
+      alignSelf: 'flex-start',
+      paddingRight: vars.space[3],
+    },
   },
 });
 
