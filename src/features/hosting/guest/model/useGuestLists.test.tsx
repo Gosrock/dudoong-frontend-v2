@@ -3,7 +3,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addPendingOrders, GUEST_ORDER } from '@/api/__mocks__/guest-store';
+import {
+  addPendingOrders,
+  GUEST_ORDER,
+  setBuyerInfoExpiredScenario,
+} from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
@@ -16,9 +20,13 @@ import { recordRequests } from '@/test/requests';
 import { saveBlob } from '@/utils/download';
 
 import {
+  BUYER_INFO_MASKED_NOTICE,
   CANCEL_ENTRANCE_ERROR_MESSAGE,
   EXACT_MATCH_HINT,
   EXPORT_TOO_MANY_MESSAGE,
+  MASKED_EXACT_MATCH_HINT,
+  PHONE_SEARCH_HINT,
+  SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
   TICKET_MISSING_MESSAGE,
 } from './guest-rules';
 import { useIssuedTicketList } from './useIssuedTicketList';
@@ -88,7 +96,7 @@ describe('주문 탭(GR-1)', () => {
       keyword: '엄마',
       searchType: 'DEPOSITOR_NAME',
     });
-    expect(result.current.search.exactMatchHint).toBeNull();
+    expect(result.current.search.hint).toBeNull();
   });
 
   it('일반 멤버: 엑셀 없음, 연락처·입금자명 검색에 완전 일치 안내, 가린 값 그대로', async () => {
@@ -96,9 +104,11 @@ describe('주문 탭(GR-1)', () => {
     const { result } = setup(() => useOrderList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.excel.can).toBe(false);
-    expect(result.current.search.exactMatchHint).toBeNull();
+    expect(result.current.search.hint).toBeNull();
     act(() => result.current.search.setType('PHONE'));
-    expect(result.current.search.exactMatchHint).toBe(EXACT_MATCH_HINT);
+    expect(result.current.search.hint).toBe(EXACT_MATCH_HINT);
+    expect(result.current.search.placeholder).toBe('휴대전화 전체 번호');
+    expect(result.current.maskedNotice).toBeNull();
     expect(result.current.rows.find((o) => o.orderUuid === GUEST_ORDER.pendingToss)).toMatchObject({
       buyerPhone: '010-****-7890',
       depositorName: '이***마',
@@ -237,7 +247,7 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.excel.can).toBe(false);
     act(() => result.current.search.setType('PHONE'));
-    expect(result.current.search.exactMatchHint).toBe(EXACT_MATCH_HINT);
+    expect(result.current.search.hint).toBe(EXACT_MATCH_HINT);
   });
 
   it('엑셀 1만 행 초과 안내(IssuedTicket_400_7)', async () => {
@@ -300,5 +310,78 @@ describe('환불 탭(GF-1 · PF-2)', () => {
     server.use(...hostingGuestHandlers.listServerError);
     const { result } = setup(() => useRefundList('101'));
     await waitFor(() => expect(result.current?.status).toBe('error'));
+  });
+});
+
+describe('연락처 검색(#485 — 백엔드 #1047): 매니저 이상은 숫자 4개 = 뒤 4자리, 그 밖은 전체 번호', () => {
+  it('뒤 4자리로 찾고, 번호 가운데 일부로는 찾지 않는다', async () => {
+    const { result } = setup(() => useOrderList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    act(() => result.current.search.setType('PHONE'));
+    expect(result.current.search.hint).toBe(PHONE_SEARCH_HINT);
+    expect(result.current.search.placeholder).toBe('휴대전화 뒤 4자리 또는 전체 번호');
+    // 2345: 오세훈(010-8901-2345)의 뒤 4자리 · 김민수(010-2345-6789)의 가운데 — 뒤 4자리만 걸린다
+    act(() => result.current.search.setInput('2345'));
+    act(() => result.current.search.submit());
+    await waitFor(() => expect(result.current.rows.map((o) => o.buyerName)).toEqual(['오세훈']));
+    // 가운데 8자리는 전체 번호가 아니라 0건
+    act(() => result.current.search.setInput('23456789'));
+    act(() => result.current.search.submit());
+    await waitFor(() => expect(result.current.empty).toBe(true));
+    expect(result.current.search.emptyMessage).toBe(
+      '검색 결과가 없어요. 휴대전화번호는 뒤 4자리 또는 전체 번호로 찾아 주세요.',
+    );
+  });
+});
+
+describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔드 #1013 · #1029 · #1028)', () => {
+  beforeEach(() => setBuyerInfoExpiredScenario([101]));
+
+  it('주문 탭(매니저 이상): 가린 이름 · 안내 한 줄, 환불 요청 중 유료 주문만 원본, 이름도 완전 일치', async () => {
+    const { result } = setup(() => useOrderList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    const byUuid = (uuid: string) => result.current.rows.find((o) => o.orderUuid === uuid);
+    expect(byUuid(GUEST_ORDER.pendingTransfer)).toMatchObject({
+      buyerName: '김*수',
+      buyerPhone: '010-****-6789',
+    });
+    // 환불 요청 중 유료 주문(오세훈 · 승인 후 취소)은 이름 · 연락처 원본
+    expect(byUuid(GUEST_ORDER.hostCanceled)).toMatchObject({
+      buyerName: '오세훈',
+      buyerPhone: '010-8901-2345',
+    });
+    // 기본 기준(이름)부터 완전 일치 안내
+    expect(result.current.search.hint).toBe(MASKED_EXACT_MATCH_HINT);
+    act(() => result.current.search.setInput('김'));
+    act(() => result.current.search.submit());
+    await waitFor(() => expect(result.current.empty).toBe(true));
+    // 0건이어도 가림 안내 · 완전 일치 안내는 남는다
+    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    expect(result.current.search.emptyMessage).toBe(SEARCH_EMPTY_MASKED_EXACT_MESSAGE);
+    act(() => result.current.search.setType('PHONE'));
+    expect(result.current.search.hint).toBe(MASKED_EXACT_MATCH_HINT);
+    expect(result.current.search.placeholder).toBe('휴대전화 전체 번호');
+  });
+
+  it('발급 티켓 탭: 이름이 가려지면 안내(환불 요청 중 예외 없음)', async () => {
+    const { result } = setup(() => useIssuedTicketList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    expect(result.current.rows.every((t) => t.ownerName?.includes('*'))).toBe(true);
+    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+  });
+
+  it('일반 멤버도 이름이 가려지면 안내', async () => {
+    actAsRole(11, 'GUEST');
+    const { result } = setup(() => useRefundList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+  });
+
+  it('가림 전 공연은 안내 없음', async () => {
+    setBuyerInfoExpiredScenario([]);
+    const { result } = setup(() => useRefundList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    expect(result.current.maskedNotice).toBeNull();
   });
 });

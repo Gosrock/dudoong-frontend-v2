@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { resetTicketStore as resetMyTicketStore } from '@/api/__mocks__/fixtures/my-ticket';
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
-import { GUEST_ORDER } from '@/api/__mocks__/guest-store';
+import { GUEST_ORDER, setBuyerInfoExpiredScenario } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
@@ -237,11 +237,15 @@ test.describe('권한 · 엑셀', () => {
     await page.goto(GUESTS);
     await expect(page.getByTestId('order-row')).toHaveCount(10);
     await expect(page.getByRole('button', { name: '주문 엑셀로 다운로드' })).toHaveCount(0);
-    await expect(page.getByTestId('exact-hint')).toHaveCount(0);
+    await expect(page.getByTestId('search-hint')).toHaveCount(0);
     await page.getByRole('combobox', { name: '검색 기준' }).click();
     await page.getByRole('option', { name: '연락처' }).click();
-    await expect(page.getByTestId('exact-hint')).toHaveText(
+    await expect(page.getByTestId('search-hint')).toHaveText(
       '연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
+    );
+    await expect(page.getByRole('searchbox', { name: '주문 검색어' })).toHaveAttribute(
+      'placeholder',
+      '휴대전화 전체 번호',
     );
     await page.goto(`${GUESTS}?order=${GUEST_ORDER.pendingTransfer}`);
     await expect(detail(page).getByTestId('detail-status')).toHaveText('승인 대기');
@@ -303,4 +307,52 @@ test('크리티컬 패스: 체크아웃 → 주문 → 호스트 승인 → 티�
   await page.goto('/tickets');
   await expect(page.locator(`#group-${orderUuid}`)).toBeVisible();
   await expect(page.getByRole('status')).toContainText('NEW 티켓 주문이 승인되었습니다!');
+});
+
+test.describe('연락처 검색 · 가림 기간이 지난 공연(#485 · #447)', () => {
+  test('매니저 이상: 연락처 기준이면 "뒤 4자리 또는 전체 번호" placeholder · 안내, 뒤 4자리로 찾는다', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(GUESTS);
+    await expect(page.getByTestId('order-row')).toHaveCount(10);
+    await expect(page.getByTestId('masked-notice')).toHaveCount(0);
+    await page.getByRole('combobox', { name: '검색 기준' }).click();
+    await page.getByRole('option', { name: '연락처' }).click();
+    const search = page.getByRole('searchbox', { name: '주문 검색어' });
+    await expect(search).toHaveAttribute('placeholder', '휴대전화 뒤 4자리 또는 전체 번호');
+    await expect(page.getByTestId('search-hint')).toHaveText(
+      '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.',
+    );
+    // 2345 — 오세훈(뒤 4자리)만, 김민수(가운데)는 아님
+    await search.fill('2345');
+    await search.press('Enter');
+    await expect(page.getByTestId('order-row')).toHaveCount(1);
+    await expect(page.getByTestId('order-row')).toContainText('오세훈');
+  });
+
+  test('가림 기간이 지나면 목록 위 안내, 가린 계좌는 [복사] 없음, 만료 응답은 그대로 보인다', async ({
+    page,
+  }) => {
+    setBuyerInfoExpiredScenario([101]);
+    await setMockSession(page, 'loggedIn');
+    await page.goto(GUESTS);
+    await expect(page.getByTestId('order-row')).toHaveCount(10);
+    await expect(page.getByTestId('masked-notice')).toHaveText(
+      '공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요. 취소된 공연은 취소하고 1주 뒤부터 가려요.',
+    );
+    // 기본 기준(이름)도 완전 일치
+    await expect(page.getByTestId('search-hint')).toHaveText(
+      '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
+    );
+    await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
+    const d = detail(page);
+    await expect(d.getByTestId('detail-phone')).toHaveText('010-****-7890');
+    await expect(d.getByTestId('refund-account')).toContainText('********');
+    await expect(d.getByRole('button', { name: '계좌번호 복사' })).toHaveCount(0);
+    await expect(d.getByText('기간 만료로 가려짐').first()).toBeVisible();
+    // 환불 요청 중 유료 주문은 계좌 원본 — [복사] 있음
+    await page.goto(`${GUESTS}?order=${GUEST_ORDER.hostCanceled}`);
+    await expect(detail(page).getByRole('button', { name: '계좌번호 복사' })).toBeVisible();
+  });
 });

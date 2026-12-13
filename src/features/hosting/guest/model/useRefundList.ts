@@ -12,13 +12,16 @@ import { can } from '@/features/shared/permission/model/can';
 
 import { applyChangedOrder, invalidateGuestLists } from './guest-cache';
 import {
+  BUYER_INFO_MASKED_NOTICE,
   DETAIL_MISSING_MESSAGE,
-  exactMatchHintOf,
   ORDER_SEARCH_TYPE_OPTIONS,
   REFUND_ERROR_MESSAGE,
   REFUND_FILTER_OPTIONS,
   searchEmptyMessageOf,
+  searchHintOf,
+  searchPlaceholderOf,
 } from './guest-rules';
+import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useClampPage, useTableQueryState } from './useTableQueryState';
 
@@ -63,6 +66,13 @@ export function useRefundList(eventId: string) {
     },
   });
 
+  const masked = useBuyerInfoMasked(
+    scope.role,
+    (query.data?.content ?? []).map((r) => ({
+      names: [r.buyerName],
+      contacts: [r.refundAccount?.accountNumber, r.refundAccount?.accountHolder],
+    })),
+  );
   const canManage = can(scope.role, 'manageOrders');
   const rows = (query.data?.content ?? []).map((r) => ({
     refund: r,
@@ -120,9 +130,12 @@ export function useRefundList(eventId: string) {
       submit: table.submitSearch,
       clear: table.clearSearch,
       applied: applied.keyword,
-      exactMatchHint: exactMatchHintOf(scope.role, searchType),
-      emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType),
+      hint: searchHintOf(scope.role, searchType, masked),
+      placeholder: searchPlaceholderOf(scope.role, searchType, masked),
+      emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType, masked),
     },
+    /** 가림 기간이 지난 공연 안내(#447) */
+    maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
     empty: query.status === 'success' && rows.length === 0,
     /** 엑셀(GF-3) — 매니저 이상만. 지금 상태·검색 필터로 받는다 */

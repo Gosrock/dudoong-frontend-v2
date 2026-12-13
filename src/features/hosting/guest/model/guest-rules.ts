@@ -5,6 +5,7 @@ import type {
   IssuedTicketSearchType,
 } from '@/api/issued-ticket/schema';
 import {
+  BUYER_INFO_EXPIRED_ANSWER,
   HOST_CANCEL_REASON_MAX,
   type HostCancelOrderRequest,
   type HostOrderElement,
@@ -127,37 +128,128 @@ export const REFUND_FILTER_OPTIONS = [
   count: keyof RefundCounts;
 }[];
 
+// ─── 검색 안내(#846 · #485) ──────────────────────────────────
+
+type SearchType = OrderSearchType | IssuedTicketSearchType;
+
 /**
- * 일반 멤버의 연락처·입금자명 검색은 완전 일치만 된다(#846 — 가린 값을 부분 일치로 복원하지 못하게). 그 검색 칸의 안내 문구(GUI `1029:4569`).
- * 이름 · 주문 번호 · 티켓 번호(개인정보가 아니라 부분 일치 — 백엔드 #929) 검색과 매니저 이상은 안내 없음
+ * 연락처·입금자명(·가림 기간이 지난 공연의 이름)을 전체 값 완전 일치로만 찾는지 — 서버 `HostPrivacyPolicy.BuyerInfoAccess`
+ * `exactSearch`·`exactNameSearch`. 일반 멤버는 언제나(#846), 매니저 이상은 구매자 정보를 가린 공연(#447 — 공연 종료 1주 뒤,
+ * 백엔드 #1013 · #1029)에서. 가림 여부는 응답 값으로 짐작한다(`buyerInfoMaskedIn` — 응답에 가림 표시 칸이 없다)
  */
-export const EXACT_MATCH_HINT = '연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
+const exactFieldsOf = (
+  role: ActorRole | null | undefined,
+  masked: boolean,
+): readonly SearchType[] =>
+  masked
+    ? ['NAME', 'PHONE', 'DEPOSITOR_NAME']
+    : !can(role, 'viewRefundAccount')
+      ? ['PHONE', 'DEPOSITOR_NAME']
+      : [];
 const isExactMatchSearch = (
   role: ActorRole | null | undefined,
-  searchType: OrderSearchType | IssuedTicketSearchType,
-) => !can(role, 'viewRefundAccount') && (searchType === 'PHONE' || searchType === 'DEPOSITOR_NAME');
-export function exactMatchHintOf(
+  searchType: SearchType,
+  masked: boolean,
+) => exactFieldsOf(role, masked).includes(searchType);
+
+/**
+ * 완전 일치 검색 칸의 안내 문구(GUI `1029:4569` — 일반 멤버의 연락처·입금자명). 이름 · 주문 번호 · 티켓 번호는 부분 일치라 안내 없음
+ */
+export const EXACT_MATCH_HINT = '연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
+/** 🤖 가림 기간이 지난 공연은 이름도 완전 일치(#447 — 서버 `exactNameSearch`). GUI 없음 — Q317 */
+export const MASKED_EXACT_MATCH_HINT =
+  '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
+/**
+ * 매니저 이상의 연락처 검색(#485 — 백엔드 #1047 휴대전화번호 암호화): 숫자 정확히 4개면 뒤 4자리, 그 밖은 전체 번호 일치만.
+ * 🤖 문구는 이슈 예시 그대로(GUI 없음 — Q318). 배포 전 서버(부분 일치)에서도 뒤 4자리 · 전체 번호는 찾아지므로 틀린 안내가 아니다
+ */
+export const PHONE_SEARCH_HINT =
+  '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.';
+export const PHONE_SEARCH_PLACEHOLDER = '휴대전화 뒤 4자리 또는 전체 번호';
+/** 연락처를 전체 번호로만 찾을 때(일반 멤버 · 가린 공연)의 placeholder */
+export const PHONE_EXACT_PLACEHOLDER = '휴대전화 전체 번호';
+
+/** 검색 칸 아래 안내(없으면 null) — 완전 일치 칸이면 완전 일치 안내, 매니저 이상의 연락처면 뒤 4자리 안내 */
+export function searchHintOf(
   role: ActorRole | null | undefined,
-  searchType: OrderSearchType | IssuedTicketSearchType,
+  searchType: SearchType,
+  masked = false,
 ): string | null {
-  return isExactMatchSearch(role, searchType) ? EXACT_MATCH_HINT : null;
+  if (isExactMatchSearch(role, searchType, masked))
+    return masked ? MASKED_EXACT_MATCH_HINT : EXACT_MATCH_HINT;
+  return searchType === 'PHONE' ? PHONE_SEARCH_HINT : null;
+}
+
+/** 검색 칸 placeholder — 연락처만 바꾸고(#485) 나머지는 DS Search Field 기본 문구(undefined) */
+export function searchPlaceholderOf(
+  role: ActorRole | null | undefined,
+  searchType: SearchType,
+  masked = false,
+): string | undefined {
+  if (searchType !== 'PHONE') return undefined;
+  return isExactMatchSearch(role, searchType, masked)
+    ? PHONE_EXACT_PLACEHOLDER
+    : PHONE_SEARCH_PLACEHOLDER;
 }
 
 /**
- * 검색 결과가 없을 때 표 안 문구. 일반 멤버가 연락처·입금자명으로 찾았으면 완전 일치 안내를 붙인다(백엔드 #929 B36 "결과가 없을 때
- * '전체 값을 입력해 주세요' 안내"). 🤖 문구는 Claude 판단(GUI 빈 상태 `1031:9948`은 검색 없는 빈 목록뿐)
+ * 검색 결과가 없을 때 표 안 문구. 완전 일치 칸이면 전체 값 안내를 붙인다(백엔드 #929 B36 "결과가 없을 때
+ * '전체 값을 입력해 주세요' 안내"), 매니저 이상의 연락처면 뒤 4자리 안내(#485).
+ * 🤖 문구는 Claude 판단(GUI 빈 상태 `1031:9948`은 검색 없는 빈 목록뿐)
  */
 export const SEARCH_EMPTY_MESSAGE = '검색 결과가 없어요';
 export const SEARCH_EMPTY_EXACT_MESSAGE =
   '검색 결과가 없어요. 연락처, 입금자명은 전체 값을 입력해 주세요.';
+export const SEARCH_EMPTY_MASKED_EXACT_MESSAGE =
+  '검색 결과가 없어요. 이름, 연락처, 입금자명은 전체 값을 입력해 주세요.';
+export const SEARCH_EMPTY_PHONE_MESSAGE =
+  '검색 결과가 없어요. 휴대전화번호는 뒤 4자리 또는 전체 번호로 찾아 주세요.';
 export function searchEmptyMessageOf(
   role: ActorRole | null | undefined,
-  appliedSearchType: OrderSearchType | IssuedTicketSearchType,
+  appliedSearchType: SearchType,
+  masked = false,
 ): string {
-  return isExactMatchSearch(role, appliedSearchType)
-    ? SEARCH_EMPTY_EXACT_MESSAGE
-    : SEARCH_EMPTY_MESSAGE;
+  if (isExactMatchSearch(role, appliedSearchType, masked))
+    return masked ? SEARCH_EMPTY_MASKED_EXACT_MESSAGE : SEARCH_EMPTY_EXACT_MESSAGE;
+  return appliedSearchType === 'PHONE' ? SEARCH_EMPTY_PHONE_MESSAGE : SEARCH_EMPTY_MESSAGE;
 }
+
+// ─── 구매자 정보 가림(#447 — 백엔드 #1013 · #1029 · #1028) ─────────────
+
+/**
+ * 공연 종료 1주 뒤(취소 공연은 취소 시각과 종료 시각 중 이른 쪽 + 1주) 서버가 매니저 이상에게도 구매자 이름 · 연락처 · 이메일 ·
+ * 입금자명 · 환불 계좌를 가린 값으로, 추가 질문 응답을 이 문구로 준다. 필드 이름 · 모양은 그대로(값만). SUPER_ADMIN은 원본.
+ * 예외: 환불 요청 중인 유료 주문은 종료 후 3년까지 이름 · 연락처 · 이메일 · 입금자명 원본(계좌는 저장돼 있으면 원본)
+ */
+export const isExpiredOptionAnswer = (answer: string | null | undefined) =>
+  answer === BUYER_INFO_EXPIRED_ANSWER;
+
+/** 가린 값인지 — 서버 `PrivacyMasker`의 가림은 모두 `*`를 넣는다(전화 `010-****-5678` · 이메일 `ab***@…` · 이름 `김*수` · 계좌 `********`) */
+export const isMaskedValue = (value: string | null | undefined) => !!value && value.includes('*');
+
+/**
+ * 목록에 가림 기간이 지난 값이 보이는지(🤖 응답에 가림 표시 칸이 없어 값으로 짐작한다 — 기간 규칙이 바뀌어도(6개월 → 1주) 맞게).
+ * - 이름은 기간이 지나야만 가린다(일반 멤버도 — #822는 이름을 가리지 않음) → 어느 역할이든 이름 `*`면 가림
+ * - 연락처는 일반 멤버에게 언제나 가린 값이라 매니저 이상일 때만 본다
+ */
+export function buyerInfoMaskedIn(
+  role: ActorRole | null | undefined,
+  rows: readonly {
+    names: readonly (string | null | undefined)[];
+    contacts?: readonly (string | null | undefined)[];
+  }[],
+): boolean {
+  const seeContacts = can(role, 'viewRefundAccount');
+  return rows.some(
+    (r) => r.names.some(isMaskedValue) || (seeContacts && (r.contacts ?? []).some(isMaskedValue)),
+  );
+}
+
+/**
+ * 🤖 가림 안내 한 줄(목록 위 — 백엔드 #447 댓글 예시를 줄임). GUI 없음 — Q317. 되돌리려면 이 문구를 null로
+ */
+export const BUYER_INFO_MASKED_NOTICE =
+  '공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요. 취소된 공연은 취소하고 1주 뒤부터 가려요.';
 
 // ─── 주문 처리 ───────────────────────────────────────────────
 

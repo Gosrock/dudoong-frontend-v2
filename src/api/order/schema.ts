@@ -374,7 +374,17 @@ export const OPERATION_PAGE_SIZE = 20;
 export const OPERATION_PAGE_SIZE_MAX = 100;
 export const OPERATION_KEYWORD_MAX = 50;
 
-/** GR-1 행·GR-2 `order`(`V2OrderElement`). 일반 멤버에게 `buyerPhone`·`depositorName`은 가린 값 */
+/**
+ * 호스트 센터 구매자 정보 가림 기간이 지난 공연(공연 종료 1주 뒤, 취소 공연은 취소 시각과 종료 시각 중 이른 쪽 + 1주 — 백엔드
+ * #1013 · #1029, 프론트 #447)의 추가 질문 응답 값(`HostPrivacyPolicy.EXPIRED_ANSWER`). 응답이 없던 칸은 그대로 null
+ */
+export const BUYER_INFO_EXPIRED_ANSWER = '기간 만료로 가려짐';
+
+/**
+ * GR-1 행·GR-2 `order`(`V2OrderElement`). 일반 멤버에게 `buyerPhone`·`depositorName`은 가린 값.
+ * 가림 기간이 지난 공연(#447)은 매니저 이상에게도 `buyerName`·`buyerPhone`·`depositorName`(과 GR-2 `buyerEmail`·환불 계좌)이 가린 값 —
+ * 필드 · 타입은 그대로(값만). 환불 요청 중인 유료 주문은 3년까지 원본
+ */
 export const HostOrderElementSchema = z.object({
   orderUuid: z.string(),
   orderNo: z.string().nullable(),

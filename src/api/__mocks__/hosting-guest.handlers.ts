@@ -18,6 +18,8 @@ import {
 import type { HostRole } from '../shared/common-schema';
 import {
   approveGuestOrder,
+  type BuyerAccess,
+  buyerAccessOf,
   cancelGuestOrder,
   type ChangeError,
   completeGuestRefund,
@@ -96,6 +98,12 @@ export const guestError = (request: Request, code: GuestErrorCode) => {
 /** 연락처·이메일·입금자명 원본과 환불 계좌를 볼 수 있는지(`HostPrivacyPolicy.isManagerOrAbove`) */
 const managerOrAbove = (role: HostRole) => RANK[role] >= RANK.MANAGER;
 
+/** 이 요청의 구매자 정보 노출 범위(`HostPrivacyPolicy.buyerInfoAccess` — 역할 + 가림 기간, #447) */
+const accessFor = (eventId: number, role: HostRole) => buyerAccessOf(eventId, managerOrAbove(role));
+
+/** 검색 완전 일치 — 연락처 · 입금자명(`exactSearch`)과 이름(`exactNameSearch`). 환불 요청 중 예외는 검색에 반영하지 않는다 */
+const exactOf = (a: BuyerAccess) => ({ exact: !a.contact, exactName: !a.name });
+
 const oneOf = <T extends string>(values: readonly T[], v: string | null, fallback: T) =>
   v === null ? fallback : (values as readonly string[]).includes(v) ? (v as T) : null;
 
@@ -126,10 +134,10 @@ function readOrderFilter(url: URL) {
 function filterOrders(
   eventId: number,
   f: NonNullable<ReturnType<typeof readOrderFilter>>,
-  exact: boolean,
+  { exact, exactName }: { exact: boolean; exactName: boolean },
 ) {
   const searched = guestOrdersOf(eventId).filter(
-    (o) => f.keyword === null || matchesOrderSearch(o, f.searchType, f.keyword, exact),
+    (o) => f.keyword === null || matchesOrderSearch(o, f.searchType, f.keyword, exact, exactName),
   );
   return {
     searched,
@@ -144,12 +152,12 @@ const orders = http.get('*/api/v2/events/:eventId/orders', ({ request, params, c
   if (!f || !paging) return errors.badRequest(request);
   const g = guard(request, cookies, params.eventId, 'GUEST');
   if ('response' in g) return g.response;
-  const show = managerOrAbove(g.myRole);
-  const { searched, rows } = filterOrders(g.event.eventId, f, !show);
+  const access = accessFor(g.event.eventId, g.myRole);
+  const { searched, rows } = filterOrders(g.event.eventId, f, exactOf(access));
   return ok({
     counts: countsOf(searched),
     orders: paginate(
-      rows.map((o) => toOrderElement(o, show)),
+      rows.map((o) => toOrderElement(o, access)),
       paging.page,
       paging.size,
     ),
@@ -170,8 +178,7 @@ const orderDetail = http.get(
     if ('response' in g) return g.response;
     const o = orderOf(g.event.eventId, params.orderUuid);
     if (!o) return guestError(request, 'Order_404_1');
-    const show = managerOrAbove(g.myRole);
-    return ok(toOrderDetail(o, show, show));
+    return ok(toOrderDetail(o, accessFor(g.event.eventId, g.myRole)));
   },
 );
 
@@ -188,11 +195,13 @@ function readRefundFilter(url: URL) {
 function filterRefunds(
   eventId: number,
   f: NonNullable<ReturnType<typeof readRefundFilter>>,
-  exact: boolean,
+  { exact, exactName }: { exact: boolean; exactName: boolean },
 ) {
   const searched = guestOrdersOf(eventId)
     .filter((o) => o.refundStatus !== 'NONE')
-    .filter((o) => f.keyword === null || matchesOrderSearch(o, f.searchType, f.keyword, exact));
+    .filter(
+      (o) => f.keyword === null || matchesOrderSearch(o, f.searchType, f.keyword, exact, exactName),
+    );
   return {
     searched,
     rows: searched.filter((o) => f.status === 'ALL' || o.refundStatus === f.status),
@@ -206,11 +215,11 @@ const refunds = http.get('*/api/v2/events/:eventId/refunds', ({ request, params,
   if (!f || !paging) return errors.badRequest(request);
   const g = guard(request, cookies, params.eventId, 'GUEST');
   if ('response' in g) return g.response;
-  const show = managerOrAbove(g.myRole);
-  const { rows } = filterRefunds(g.event.eventId, f, !show);
+  const access = accessFor(g.event.eventId, g.myRole);
+  const { rows } = filterRefunds(g.event.eventId, f, exactOf(access));
   return ok(
     paginate(
-      rows.map((o) => toRefundElement(o, show)),
+      rows.map((o) => toRefundElement(o, access)),
       paging.page,
       paging.size,
     ),
@@ -225,7 +234,11 @@ const refundCounts = http.get(
     if (!f) return errors.badRequest(request);
     const g = guard(request, cookies, params.eventId, 'GUEST');
     if ('response' in g) return g.response;
-    const { searched } = filterRefunds(g.event.eventId, f, !managerOrAbove(g.myRole));
+    const { searched } = filterRefunds(
+      g.event.eventId,
+      f,
+      exactOf(accessFor(g.event.eventId, g.myRole)),
+    );
     return ok({
       all: searched.length,
       requested: searched.filter((o) => o.refundStatus === 'REQUESTED').length,
@@ -246,10 +259,10 @@ function readTicketFilter(url: URL) {
 function filterTickets(
   eventId: number,
   f: NonNullable<ReturnType<typeof readTicketFilter>>,
-  exact: boolean,
+  { exact, exactName }: { exact: boolean; exactName: boolean },
 ) {
   const searched = guestTicketsOf(eventId).filter(
-    (r) => f.keyword === null || matchesTicketSearch(r, f.searchType, f.keyword, exact),
+    (r) => f.keyword === null || matchesTicketSearch(r, f.searchType, f.keyword, exact, exactName),
   );
   return {
     searched,
@@ -268,10 +281,15 @@ const issuedTickets = http.get(
     if (!f || !paging) return errors.badRequest(request);
     const g = guard(request, cookies, params.eventId, 'GUEST');
     if ('response' in g) return g.response;
-    const { searched, rows } = filterTickets(g.event.eventId, f, !managerOrAbove(g.myRole));
+    const access = accessFor(g.event.eventId, g.myRole);
+    const { searched, rows } = filterTickets(g.event.eventId, f, exactOf(access));
     return ok({
       counts: entranceStatsOf(searched),
-      tickets: paginate(rows.map(toIssuedTicket), paging.page, paging.size),
+      tickets: paginate(
+        rows.map((r) => toIssuedTicket(r, access)),
+        paging.page,
+        paging.size,
+      ),
     });
   },
 );
@@ -283,7 +301,7 @@ const issuedTicketDetail = http.get(
     if ('response' in g) return g.response;
     const r = findGuestTicket(g.event.eventId, String(params.ticketUuid));
     if (!r) return guestError(request, 'IssuedTicket_404_1');
-    return ok(toIssuedTicketDetail(r, managerOrAbove(g.myRole)));
+    return ok(toIssuedTicketDetail(r, accessFor(g.event.eventId, g.myRole)));
   },
 );
 
@@ -307,7 +325,11 @@ const exportOrders = http.get(
     if (!f) return errors.badRequest(request);
     const g = guard(request, cookies, params.eventId, 'MANAGER');
     if ('response' in g) return g.response;
-    const { rows } = filterOrders(g.event.eventId, f, false);
+    const { rows } = filterOrders(
+      g.event.eventId,
+      f,
+      exactOf(accessFor(g.event.eventId, g.myRole)),
+    );
     if (rows.length > EXPORT_MAX_ROWS) return guestError(request, 'Order_400_19');
     return xlsx(`orders-${g.event.eventId}.xlsx`, rows.length);
   },
@@ -321,7 +343,11 @@ const exportRefunds = http.get(
     if (!f) return errors.badRequest(request);
     const g = guard(request, cookies, params.eventId, 'MANAGER');
     if ('response' in g) return g.response;
-    const { rows } = filterRefunds(g.event.eventId, f, false);
+    const { rows } = filterRefunds(
+      g.event.eventId,
+      f,
+      exactOf(accessFor(g.event.eventId, g.myRole)),
+    );
     if (rows.length > EXPORT_MAX_ROWS) return guestError(request, 'Order_400_19');
     return xlsx(`refunds-${g.event.eventId}.xlsx`, rows.length);
   },
@@ -334,17 +360,24 @@ const exportTickets = http.get(
     if (!f) return errors.badRequest(request);
     const g = guard(request, cookies, params.eventId, 'MANAGER');
     if ('response' in g) return g.response;
-    const { rows } = filterTickets(g.event.eventId, f, false);
+    const { rows } = filterTickets(
+      g.event.eventId,
+      f,
+      exactOf(accessFor(g.event.eventId, g.myRole)),
+    );
     if (rows.length > EXPORT_MAX_ROWS) return guestError(request, 'IssuedTicket_400_7');
     return xlsx(`issued-tickets-${g.event.eventId}.xlsx`, rows.length);
   },
 );
 
-// ─── 처리(매니저 이상) — 응답은 처리 뒤 주문 상세(변경 응답은 원본 연락처·계좌) ───
+// ─── 처리(매니저 이상) — 응답은 처리 뒤 주문 상세(원본 연락처·계좌, 가림 기간이 지난 공연은 가린 값 — #447) ───
 
 type Outcome = ReturnType<typeof approveGuestOrder>;
 const detailOrError = (request: Request, r: Outcome) =>
-  'error' in r ? guestError(request, r.error) : ok(toOrderDetail(r.ok, true, true));
+  'error' in r
+    ? guestError(request, r.error)
+    : // 변경 API는 매니저 이상 — 가림 기간이 지난 공연이면 응답도 가린 값(#447 · 백엔드 #1018)
+      ok(toOrderDetail(r.ok, buyerAccessOf(r.ok.eventId, true)));
 
 async function readBody(request: Request): Promise<Record<string, unknown> | null | 'invalid'> {
   const text = await request.text();
@@ -542,7 +575,9 @@ const cancelEntrance = http.post(
       return guestError(request, 'Event_400_27');
     }
     const r = revertGuestTicketEntrance(g.event.eventId, String(params.ticketUuid));
-    return 'error' in r ? guestError(request, r.error) : ok(toIssuedTicketDetail(r.ok, true));
+    return 'error' in r
+      ? guestError(request, r.error)
+      : ok(toIssuedTicketDetail(r.ok, buyerAccessOf(r.ok.order.eventId, true)));
   },
 );
 

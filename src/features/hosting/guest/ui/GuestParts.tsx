@@ -57,7 +57,8 @@ export function FilterRow<K extends string>({
 
 /**
  * 검색 — [기준 ⇕] [검색어를 입력해 주세요 🔍]. GUI에 [검색] 버튼이 없다 — Enter로 적용(입력 중 자동 검색 없음 — L 결정 3),
- * 지우기 버튼은 검색을 푼다. 일반 멤버의 완전 일치 안내는 검색 줄 아래(GUI `1029:4569` — PC 오른쪽 정렬)
+ * 지우기 버튼은 검색을 푼다. 일반 멤버의 완전 일치 안내는 검색 줄 아래(GUI `1029:4569` — PC 오른쪽 정렬).
+ * 연락처 기준이면 placeholder가 "휴대전화 뒤 4자리 또는 전체 번호"(#485 — 🤖 이슈 예시, GUI 없음 Q318)
  */
 export function SearchBar<K extends string>({
   label,
@@ -67,6 +68,7 @@ export function SearchBar<K extends string>({
   keyword,
   onKeywordChange,
   keywordMax,
+  placeholder,
   onSubmit,
   onClear,
 }: {
@@ -78,6 +80,8 @@ export function SearchBar<K extends string>({
   keyword: string;
   onKeywordChange: (keyword: string) => void;
   keywordMax: number;
+  /** 없으면 DS Search Field 기본 문구 */
+  placeholder?: string;
   onSubmit: () => void;
   /** 지우기 버튼 — 입력과 적용된 검색을 함께 비운다. `onSubmit`을 쓰면 직전 렌더의 검색어를 다시 적용한다(tap-review 2026-12-13) */
   onClear: () => void;
@@ -105,6 +109,7 @@ export function SearchBar<K extends string>({
         className={s.searchInput}
         value={keyword}
         maxLength={keywordMax}
+        placeholder={placeholder}
         enterKeyHint="search"
         onChange={(e) => onKeywordChange(e.target.value)}
         onClear={onClear}
@@ -113,15 +118,20 @@ export function SearchBar<K extends string>({
   );
 }
 
-/** 상태 필터 + 검색 한 줄(PC) · 두 줄(모바일). 완전 일치 안내는 그 아래 */
+/**
+ * 상태 필터 + 검색 한 줄(PC) · 두 줄(모바일). 검색 안내(완전 일치 · 연락처 뒤 4자리)는 그 아래, 가림 안내(#447)는 그다음 줄 —
+ * 🤖 표 바로 위 작은 회색 한 줄(GUI 없음 — Q317. 되돌리려면 `notice`를 넘기지 않는다)
+ */
 export function Toolbar({
   filters,
   search,
   hint,
+  notice,
 }: {
   filters: ReactNode;
   search?: ReactNode;
   hint?: string | null;
+  notice?: string | null;
 }) {
   return (
     <Flex direction="column" gap={3}>
@@ -131,7 +141,12 @@ export function Toolbar({
       </div>
       {hint && (
         <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.hint}>
-          <span data-testid="exact-hint">{hint}</span>
+          <span data-testid="search-hint">{hint}</span>
+        </Txt>
+      )}
+      {notice && (
+        <Txt as="p" typography="bodyMd" color={colors.textSecondary}>
+          <span data-testid="masked-notice">{notice}</span>
         </Txt>
       )}
     </Flex>

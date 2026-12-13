@@ -18,6 +18,7 @@ import type {
   RefundStatus,
   RefuseReasonType,
 } from '../order/schema';
+import { BUYER_INFO_EXPIRED_ANSWER } from '../order/schema';
 import type { TicketPayType } from '../ticket-item/schema';
 import { mockNow, storedEvent } from './event-store';
 import { me } from './fixtures/me';
@@ -265,7 +266,11 @@ const ACCOUNT_NARI: HostRefundAccount = {
   updatedAt: '2026.10.21 09:30',
 };
 
+/** 가림 기간이 지난 공연(#447) — 아래 `setBuyerInfoExpiredScenario`. `seed()`보다 먼저 선언해야 한다 */
+let expiredEvents = new Set<number>();
+
 function seed() {
+  expiredEvents = new Set(envExpiredEvents());
   seq = 0;
   ticketSeq = 0;
   const b = GUEST_BUYERS;
@@ -799,15 +804,114 @@ export function revertGuestTicketEntrance(
   return { ok: r };
 }
 
+// ─── 구매자 정보 가림(`HostPrivacyPolicy`, #822 · 백엔드 #1013 · #1029 · #1028 — 프론트 #447) ───
+
+/**
+ * 가림 기간이 지난 공연(서버: 공연 종료 1주 뒤, 취소 공연은 취소 시각과 종료 시각 중 이른 쪽 + 1주). **mock은 날짜로 판정하지 않는다** —
+ * fixture 날짜가 고정이라 날짜로 보면 기존 시나리오가 흔들린다. e2e · vitest는 `setBuyerInfoExpiredScenario([101])`,
+ * `pnpm dev:mock`은 환경 변수 `MOCK_BUYER_INFO_EXPIRED=101`(쉼표로 여러 개)로 켠다. `resetGuestStore()`가 환경 변수 값으로 되돌린다
+ */
+function envExpiredEvents(): number[] {
+  const raw = typeof process === 'undefined' ? undefined : process.env.MOCK_BUYER_INFO_EXPIRED;
+  return (raw ?? '')
+    .split(',')
+    .map((v) => Number(v.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0);
+}
+export function setBuyerInfoExpiredScenario(eventIds: readonly number[]) {
+  expiredEvents = new Set(eventIds);
+}
+export const isBuyerInfoExpired = (eventId: number) => expiredEvents.has(eventId);
+
+/** 서버 `BuyerInfoAccess` — 무엇을 원본으로 줄지 */
+export type BuyerAccess = {
+  contact: boolean;
+  name: boolean;
+  answers: boolean;
+  refundAccount: 'FULL' | 'MASKED' | 'HIDDEN';
+  /** 환불 요청 중 유료 주문 예외(종료 후 3년 — mock은 언제나 안) */
+  keepRefundRequested: boolean;
+};
+export const FULL_ACCESS: BuyerAccess = {
+  contact: true,
+  name: true,
+  answers: true,
+  refundAccount: 'FULL',
+  keepRefundRequested: false,
+};
+
+/** `HostPrivacyPolicy.buyerInfoAccess` — 매니저 이상은 기간 안이면 원본, 일반 멤버는 연락처 · 입금자명 가림 + 계좌 숨김. 기간이 지나면 이름 · 응답도 */
+export function buyerAccessOf(eventId: number, managerOrAbove: boolean): BuyerAccess {
+  const expired = isBuyerInfoExpired(eventId);
+  if (!managerOrAbove) {
+    return {
+      contact: false,
+      name: !expired,
+      answers: !expired,
+      refundAccount: 'HIDDEN',
+      keepRefundRequested: false,
+    };
+  }
+  if (!expired) return FULL_ACCESS;
+  return {
+    contact: false,
+    name: false,
+    answers: false,
+    refundAccount: 'MASKED',
+    keepRefundRequested: true,
+  };
+}
+
+/** `BuyerAccess.forOrder` — 환불 요청 중 유료 주문은 이름 · 연락처 · 이메일 · 입금자명 원본, 계좌는 저장돼 있으면 원본. 응답은 예외 없음 */
+export function accessForOrder(a: BuyerAccess, o: StoredGuestOrder): BuyerAccess {
+  if (!(a.keepRefundRequested && o.refundStatus === 'REQUESTED' && o.totalAmount > 0)) return a;
+  return {
+    ...a,
+    contact: true,
+    name: true,
+    refundAccount: o.refundAccount ? 'FULL' : a.refundAccount,
+  };
+}
+
+/** 예전 호출(`true` = 매니저 이상 원본, `false` = 일반 멤버)도 받는다 */
+const accessOf = (a: BuyerAccess | boolean): BuyerAccess =>
+  typeof a === 'boolean' ? (a ? FULL_ACCESS : buyerAccessOf(-1, false)) : a;
+
+/** 가린 계좌번호는 길이와 상관없이 고정 문자열(#1028), 예금주는 가운데 가림, 은행은 그대로 */
+export const MASKED_ACCOUNT_NUMBER = '********';
+function refundAccountFor(a: BuyerAccess, o: StoredGuestOrder): HostRefundAccount | null {
+  if (a.refundAccount === 'HIDDEN' || !o.refundAccount) return null;
+  if (a.refundAccount === 'FULL') return o.refundAccount;
+  return {
+    ...o.refundAccount,
+    accountNumber: MASKED_ACCOUNT_NUMBER,
+    accountHolder: maskName(o.refundAccount.accountHolder),
+  };
+}
+
+type Answers = StoredGuestOrder['lines'][number]['optionAnswers'];
+const answersFor = (a: BuyerAccess, answers: Answers): Answers =>
+  a.answers
+    ? answers
+    : answers.map((x) => ({
+        ...x,
+        answer: x.answer === null ? null : BUYER_INFO_EXPIRED_ANSWER,
+      }));
+const nameFor = (a: BuyerAccess, name: string | null) => name && (a.name ? name : maskName(name));
+
 // ─── 응답 모양(`V2OperationMapper`) ──────────────────────────
 
-/** 매니저 이상이면 원본, 일반 멤버면 가린 값(#822) */
-export function toOrderElement(o: StoredGuestOrder, showContact: boolean): HostOrderElement {
+/** 매니저 이상이면 원본, 일반 멤버면 가린 값(#822). 가림 기간이 지난 공연은 `buyerAccessOf`(#447) */
+export function toOrderElement(
+  o: StoredGuestOrder,
+  access: BuyerAccess | boolean,
+): HostOrderElement {
+  const a = accessForOrder(accessOf(access), o);
   return {
     orderUuid: o.orderUuid,
     orderNo: o.orderNo,
-    buyerName: o.buyer.name,
-    buyerPhone: o.buyer.phone && (showContact ? o.buyer.phone : maskPhone(o.buyer.phone)),
+    buyerName: nameFor(a, o.buyer.name),
+    buyerPhone: o.buyer.phone && (a.contact ? o.buyer.phone : maskPhone(o.buyer.phone)),
     ticketName: o.ticketName,
     quantity: o.quantity,
     totalAmount: o.totalAmount,
@@ -819,40 +923,58 @@ export function toOrderElement(o: StoredGuestOrder, showContact: boolean): HostO
     cancelReason: o.status === 'CANCELED' ? o.reasonText : null,
     paymentChannel: o.paymentChannel,
     orderMethod: o.orderMethod,
-    depositorName: o.depositorName && (showContact ? o.depositorName : maskName(o.depositorName)),
+    depositorName: o.depositorName && (a.contact ? o.depositorName : maskName(o.depositorName)),
   };
 }
 
+/**
+ * GR-2. `access`가 boolean이면 예전 호출(연락처 원본 여부) — 그때 계좌는 `showRefundAccount`로 정한다
+ */
 export function toOrderDetail(
   o: StoredGuestOrder,
-  showContact: boolean,
-  showRefundAccount: boolean,
+  access: BuyerAccess | boolean,
+  showRefundAccount?: boolean,
 ): HostOrderDetail {
+  const base =
+    typeof access === 'boolean'
+      ? {
+          ...accessOf(access),
+          refundAccount: showRefundAccount ? ('FULL' as const) : ('HIDDEN' as const),
+        }
+      : access;
+  const a = accessForOrder(base, o);
   return {
-    order: toOrderElement(o, showContact),
-    buyerEmail: o.buyer.email && (showContact ? o.buyer.email : maskEmail(o.buyer.email)),
+    order: toOrderElement(o, a),
+    buyerEmail: o.buyer.email && (a.contact ? o.buyer.email : maskEmail(o.buyer.email)),
     approvedAt: o.approvedAt,
     withdrawnAt: o.withdrawnAt,
     refundStatusChangedAt: o.refundStatusChangedAt,
-    lines: o.lines,
+    lines: o.lines.map((l) => ({ ...l, optionAnswers: answersFor(a, l.optionAnswers) })),
     issuedTickets: o.issuedTickets.map((t) => ({
       ticketUuid: t.ticketUuid,
       issuedTicketNo: t.issuedTicketNo,
       ticketName: o.ticketName,
       giftState: giftStateOf(o, t),
       ...entranceOf(o, t),
-      optionAnswers: t.optionAnswers,
+      optionAnswers: answersFor(a, t.optionAnswers),
     })),
-    refundAccount: showRefundAccount ? o.refundAccount : null,
+    refundAccount: refundAccountFor(a, o),
     canceledBy: o.canceledBy,
   };
 }
 
-export function toRefundElement(o: StoredGuestOrder, showRefundAccount: boolean): RefundElement {
+/** GF-1 행. `access`가 boolean이면 예전 호출(계좌 원본 여부) */
+export function toRefundElement(o: StoredGuestOrder, access: BuyerAccess | boolean): RefundElement {
+  const a = accessForOrder(
+    typeof access === 'boolean'
+      ? { ...FULL_ACCESS, refundAccount: access ? 'FULL' : 'HIDDEN' }
+      : access,
+    o,
+  );
   return {
     orderUuid: o.orderUuid,
     orderNo: o.orderNo,
-    buyerName: o.buyer.name,
+    buyerName: nameFor(a, o.buyer.name),
     ticketName: o.ticketName,
     totalAmount: o.totalAmount,
     orderedAt: o.orderedAt,
@@ -861,11 +983,11 @@ export function toRefundElement(o: StoredGuestOrder, showRefundAccount: boolean)
     reason: o.reasonText,
     withdrawnAt: o.withdrawnAt,
     refundStatusChangedAt: o.refundStatusChangedAt,
-    refundAccount: showRefundAccount ? o.refundAccount : null,
+    refundAccount: refundAccountFor(a, o),
   };
 }
 
-/** 검색(`V2OrderSearchType`) — 일반 멤버는 연락처 숫자 완전 일치·입금자명 완전 일치, 이름은 언제나 부분 일치 */
+/** 검색(`V2OrderSearchType`) — 일반 멤버는 연락처 숫자 완전 일치·입금자명 완전 일치, 이름은 부분 일치(가림 기간이 지나면 완전 일치) */
 const digits = (v: string) => v.replace(/\D/g, '');
 
 /**
@@ -879,15 +1001,26 @@ export function phoneExactMatch(stored: string, keyword: string): boolean {
   const candidates = national.startsWith('0') ? [national, `82${national.slice(1)}`] : [national];
   return candidates.includes(stored.replace(/[- +]/g, ''));
 }
+
+/**
+ * 매니저 이상 연락처 검색(서버 `ContactSearch.phone`, 백엔드 #1047 — 휴대전화번호 암호화 · 프론트 #485): 검색어 숫자가 정확히 4개면
+ * 뒤 4자리 일치, 그 밖은 전체 번호 일치만. 번호 중간 일부로는 찾지 않는다
+ */
+export function phoneContactMatch(stored: string, keyword: string): boolean {
+  const d = digits(keyword);
+  if (d.length === 4) return digits(stored).endsWith(d);
+  return phoneExactMatch(stored, keyword);
+}
 export function matchesOrderSearch(
   o: StoredGuestOrder,
   searchType: string,
   keyword: string,
   exact: boolean,
+  exactName = false,
 ): boolean {
   if (searchType === 'PHONE') {
     const phone = o.buyer.phone ?? '';
-    return exact ? phoneExactMatch(phone, keyword) : phone.includes(keyword);
+    return exact ? phoneExactMatch(phone, keyword) : phoneContactMatch(phone, keyword);
   }
   if (searchType === 'DEPOSITOR_NAME') {
     const name = o.depositorName ?? '';
@@ -895,7 +1028,7 @@ export function matchesOrderSearch(
   }
   // 주문 번호(#929): 대소문자 무시 부분 일치 — 개인정보가 아니라 일반 멤버도 부분 일치
   if (searchType === 'ORDER_NO') return o.orderNo.toLowerCase().includes(keyword.toLowerCase());
-  return (o.buyer.name ?? '').includes(keyword);
+  return exactName ? o.buyer.name === keyword : (o.buyer.name ?? '').includes(keyword);
 }
 
 export function countsOf(list: StoredGuestOrder[]): HostOrderCounts {
@@ -933,10 +1066,11 @@ export function matchesTicketSearch(
   searchType: string,
   keyword: string,
   exact: boolean,
+  exactName = false,
 ): boolean {
   if (searchType === 'PHONE') {
     const phone = r.ticket.owner.phone ?? '';
-    return exact ? phoneExactMatch(phone, keyword) : phone.includes(keyword);
+    return exact ? phoneExactMatch(phone, keyword) : phoneContactMatch(phone, keyword);
   }
   // #929: 주문 번호 · 티켓 번호(대소문자 무시 부분 일치 — 숫자만 넣어도 된다) · 입금자명(그 티켓 주문, 일반 멤버는 완전 일치)
   const lower = keyword.toLowerCase();
@@ -946,10 +1080,16 @@ export function matchesTicketSearch(
     const name = r.order.depositorName;
     return name !== null && (exact ? name === keyword : name.includes(keyword));
   }
-  return (r.ticket.owner.name ?? '').includes(keyword);
+  return exactName
+    ? r.ticket.owner.name === keyword
+    : (r.ticket.owner.name ?? '').includes(keyword);
 }
 
-export function toIssuedTicket(r: GuestTicketRow): HostIssuedTicket {
+/** GI-1 행 · GI-2 `ticket`. 가림 기간이 지나면 이름도 가린다(발급 티켓은 환불 요청 중 예외 없음 — 백엔드 #1034) */
+export function toIssuedTicket(
+  r: GuestTicketRow,
+  access: BuyerAccess = FULL_ACCESS,
+): HostIssuedTicket {
   const { order: o, ticket: t } = r;
   return {
     ticketUuid: t.ticketUuid,
@@ -957,8 +1097,8 @@ export function toIssuedTicket(r: GuestTicketRow): HostIssuedTicket {
     ticketItemId: o.ticketItemId,
     payType: o.payType,
     ticketName: o.ticketName,
-    buyerName: o.buyer.name,
-    ownerName: t.owner.name,
+    buyerName: nameFor(access, o.buyer.name),
+    ownerName: nameFor(access, t.owner.name),
     // 관객 주문은 티켓탭 저장소의 선물 상태를 따른다(입장 상태 `entranceOf`와 같은 이음)
     giftState: giftStateOf(o, t),
     orderUuid: o.orderUuid,
@@ -970,14 +1110,15 @@ export function toIssuedTicket(r: GuestTicketRow): HostIssuedTicket {
 
 export function toIssuedTicketDetail(
   r: GuestTicketRow,
-  showContact: boolean,
+  access: BuyerAccess | boolean,
 ): HostIssuedTicketDetail {
-  const phone = (p: string | null) => p && (showContact ? p : maskPhone(p));
+  const a = accessOf(access);
+  const phone = (p: string | null) => p && (a.contact ? p : maskPhone(p));
   return {
-    ticket: toIssuedTicket(r),
+    ticket: toIssuedTicket(r, a),
     buyerPhone: phone(r.order.buyer.phone),
     ownerPhone: phone(r.ticket.owner.phone),
-    optionAnswers: r.ticket.optionAnswers,
+    optionAnswers: answersFor(a, r.ticket.optionAnswers),
   };
 }
 
