@@ -35,6 +35,9 @@ export function parsePreselectedHostId(params: Pick<URLSearchParams, 'get'>): nu
 }
 
 /** Step1 호스트 한 줄 — 일반 멤버면 고를 수 없다(서버도 PE-2를 매니저 이상만 받는다) */
+/** 일반 멤버 호스트(고를 수 없음)를 눌렀을 때 토스트(GUI `2331:55767`, Design Sync #507) */
+export const GUEST_HOST_TOAST = '마스터, 매니저인 호스트만 공연을 만들 수 있어요.';
+
 export type SelectableHost = MyHost & { selectable: boolean };
 
 export const selectableHostsOf = (hosts: readonly MyHost[]): SelectableHost[] =>

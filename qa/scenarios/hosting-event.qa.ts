@@ -5,7 +5,7 @@ import { goEventMenu, pickFakeAddress, routeEventSdks } from '../../e2e/support/
 import { setEventCancelScenario } from '../../src/api/__mocks__/event-store';
 import { resetHostMockState } from '../../src/api/__mocks__/host.handlers';
 import { actAsRole } from '../../src/api/__mocks__/host-store';
-import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
+import { hostingSets, resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
 import { MOCK_S3_ORIGIN } from '../../src/api/__mocks__/upload-handlers';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
@@ -600,6 +600,45 @@ scenario(
       await goEventMenu(page, '대시보드');
       await expect(page.getByRole('heading', { name: '필수 체크리스트' })).toBeVisible();
       await expect(page.getByRole('button', { name: '공연 등록하기' })).toHaveCount(0);
+    });
+  },
+);
+
+scenario(
+  'HE-8a',
+  '간편 공연 만들기 — 일반 멤버 호스트는 흐리게(칩은 그대로), 누르면 토스트 · 고르기 안 됨, 공연 정보 안내 문구',
+  {
+    kind: '권한',
+    summary:
+      '일반 멤버 호스트 줄은 아바타 · 글자 30%, 역할 칩 "일반"은 100%(Design Sync #496). 둘째 줄은 "등록된 공연 n" 그대로. 누름 효과 없이 토스트 "마스터, 매니저인 호스트만 공연을 만들 수 있어요."(#497 · #507). 새 호스트 추가 원은 보라 점선. Step2 안내 "공연이 확정되기 전까지 수정할 수 있어요."(#498).',
+    basis: [
+      'GUI 41:1996 · 2320:2598 · 2331:55767 · 55:3164 · PC 2332:4231 · 2332:4310 · 2332:4687',
+      'Design Sync #496 · #497 · #498 · #507 · #514',
+    ],
+    mocks: [...hostingSets.mixedRoles],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    const guest = page.getByRole('button', { name: /소음공작소/ });
+    await step('일반 멤버 줄은 흐리고 칩은 진하며, 둘째 줄은 "등록된 공연 n"', async () => {
+      await page.goto('/hosting/new/events');
+      await expect(guest).toHaveAttribute('aria-disabled', 'true');
+      await expect(guest).toContainText('등록된 공연');
+      await expect(guest.locator('img, span').first()).toHaveCSS('opacity', '0.3');
+      await expect(guest.getByText('일반', { exact: true })).toBeVisible();
+    });
+    await step('일반 멤버 줄을 누르면 토스트만 뜨고 Step1에 머문다', async () => {
+      await guest.click({ force: true });
+      await expect(
+        page.getByText('마스터, 매니저인 호스트만 공연을 만들 수 있어요.'),
+      ).toBeVisible();
+      await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
+    });
+    await step('마스터 호스트를 누르면 Step2 — 안내 문구가 통일된 판이다', async () => {
+      await page.getByRole('button', { name: /고스락/ }).click();
+      await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '2');
+      await expect(page.getByText('공연이 확정되기 전까지 수정할 수 있어요.')).toBeVisible();
+      await expect(page.getByText('0/25')).toBeVisible();
     });
   },
 );

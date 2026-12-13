@@ -1,7 +1,12 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
+
+const PC_TITLE = typographySpecs.headingMdEmphasized;
+const PC_LINE = typographySpecs.bodyLg;
 
 /**
  * 공연준비 홈 카드 — DS `Card list`(공연, GUI `2257:51624`) · `List`(호스트 행, `300:3065`). 둘 다 바탕 없이 위아래 8 · 모서리 16,
@@ -16,6 +21,8 @@ export const list = style([
     gap: vars.space[3],
     margin: 0,
     padding: 0,
+    // PC 공연 카드는 사이 0 + 카드 위아래 24 · 아래 선(GUI `2332:2737` 960×253, 선 #F7F7F6 — 화면에서는 `surface/container`)
+    '@media': { [media.desktop]: { selectors: { '&[data-kind="events"]': { gap: 0 } } } },
   },
 ]);
 
@@ -32,17 +39,34 @@ const card = style({
   },
 });
 
-/** Card list — 포스터 + 16 + 오른쪽 열(⋮ 포함) */
-export const eventCard = style([card, { alignItems: 'stretch', gap: vars.space[4] }]);
+/** Card list — 포스터 + 16 + 오른쪽 열(⋮ 포함). PC(`2332:2737`)는 위아래 24 · 포스터 ↔ 글자 24 · 아래 선, 모서리 없음 */
+export const eventCard = style([
+  card,
+  {
+    alignItems: 'stretch',
+    gap: vars.space[4],
+    '@media': {
+      [media.desktop]: {
+        gap: vars.space[5],
+        padding: `${vars.space[5]} 0`,
+        borderRadius: 0,
+        selectors: {
+          '&:not(:last-child)': { borderBottom: `1px solid ${vars.color.surface.container}` },
+        },
+      },
+    },
+  },
+]);
 
 /** List 호스트 행 — 아바타 60 + 12 + 이름 묶음 + 12 + 역할 칩(가운데 맞춤) */
 export const hostCard = style([card, { alignItems: 'center', gap: vars.space[3] }]);
 
-/** DS `example poster` mobile 94×133 */
+/** DS `example poster` mobile 94×133 · PC 145×205(GUI `2332:2739`) */
 export const poster = style({
   flexShrink: 0,
   width: 94,
   height: 133,
+  '@media': { [media.desktop]: { width: 145, height: 205, borderRadius: vars.radius[2] } },
   borderRadius: vars.radius[1],
   objectFit: 'cover',
   background: vars.color.surface.imageBg,
@@ -68,7 +92,21 @@ export const eventBody = style({
   flex: 1,
   minWidth: 0,
   minHeight: 133,
+  '@media': { [media.desktop]: { minHeight: 205 } },
 });
+
+/** PC 공연명 20/700(`2332:2743`) — 모바일 16/700(`headingSmEmphasized`) */
+export const eventTitle = style({
+  '@media': { [media.desktop]: { fontSize: PC_TITLE.size, lineHeight: PC_TITLE.lineHeight } },
+});
+
+/** PC 정보 줄 16/400(`2332:2745`) — 모바일 13 */
+export const eventLine = style({
+  '@media': { [media.desktop]: { fontSize: PC_LINE.size, lineHeight: PC_LINE.lineHeight } },
+});
+
+/** 검색어 강조 — 바탕 없이 글자만 `text/brand-label`(#509) */
+export const match = style({ background: 'none', color: vars.color.text.brandLabel });
 
 /** 제목 ↔ 정보 줄 4(`303:2473` 간격 4), 정보 줄 사이 0 */
 export const texts = style({

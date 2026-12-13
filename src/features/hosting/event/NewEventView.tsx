@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { EVENT_NAME_MAX } from '@/api/event/schema';
 import { roleChipOf, UNNAMED_HOST } from '@/features/hosting/shared/model/home-cards';
 import { CreateHostForm } from '@/features/hosting/shared/ui/CreateHostForm';
+import * as frame from '@/features/hosting/shared/ui/CreatePageFrame.css';
 import { EditorBottomBar, FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
@@ -18,12 +19,13 @@ import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { TimePicker } from '@/ui/components/TimePicker/TimePicker';
+import { toast } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
-import { isCreateEventFilled } from './model/create-event-form';
+import { GUEST_HOST_TOAST, isCreateEventFilled } from './model/create-event-form';
 import { useNewEventWizard } from './model/useNewEventWizard';
 import * as s from './NewEventView.css';
 
@@ -34,7 +36,7 @@ type Wizard = ReturnType<typeof useNewEventWizard>;
  * `41:1996` 호스트 선택 · `41:2343` · `2252:36353` 새 호스트 만들기(빈 폼 / 입력) · `55:3164` · `82:2978` 공연 정보(빈 폼 / 입력) ·
  * `298:2617` 완료(토스트 — 대시보드에서, design-requests Q7).
  * 셸 로고 헤더 없이 DS Top app bar `no title`(←) → 짧은 진행 막대 72×7 → 단계 제목 20/700 → 내용 → 아래 고정 Primary Large.
- * PC는 Ready가 없다 — 같은 DOM(셸 상단 바 아래 ← + 폼 600).
+ * PC는 GUI 데스크탑1440(Design Sync #514 — 완료 `2332:3763` 외 6장): 같은 DOM, 셸 상단 바 아래 가운데 960 · 안쪽 24 · 칸 520 · 아래 바 Large 342.
  */
 export function NewEventView() {
   const wizard = useNewEventWizard();
@@ -47,7 +49,7 @@ export function NewEventView() {
     else router.push('/hosting');
   };
   return (
-    <main className={s.page}>
+    <main className={`${s.page} ${frame.page}`}>
       <WizardHeader onBack={back} />
       <div className={s.body}>
         {/* 진행 막대(gui `2252:36173` — 회색 72 위에 진한 35). 2단계는 끝까지 채운다(Figma `55:3164`는 1단계와 같은 그림 🤖 — Figma 코멘트 2026-12-11) */}
@@ -91,7 +93,9 @@ function WizardHeader({ onBack }: { onBack: () => void }) {
 
 /**
  * Step1(GUI `41:1996`) — DS `List`(호스트 행: 아바타 60 · 이름 16/700 · "등록된 공연 N" 13 · 역할 칩) 사이 12, 끝에 `Type=new host`
- * "새 호스트 추가"(점선 원 + ＋). 줄을 누르면 바로 Step2([다음] 없음). 일반 멤버인 호스트는 고를 수 없다(흐리게 + 안내 — 🤖 GUI에 없음)
+ * "새 호스트 추가"(보라 점선 원 + ＋). 줄을 누르면 바로 Step2([다음] 없음). 누를 때 바탕 #F7F7F6 r12(줄 바깥 좌우 12 · 위아래 8 —
+ * `2320:2674` · PC `2332:4379`, Design Sync #497). 일반 멤버인 호스트는 고를 수 없다 — 아바타 · 글자 30%(칩은 100%, #496 · `2332:4302`),
+ * 누름 효과 없음(#497), 누르면 토스트 "마스터, 매니저인 호스트만 공연을 만들 수 있어요."(#507 `2331:55767`)
  */
 function PickHostStep({ w }: { w: Wizard }) {
   const h = w.hosts;
@@ -130,17 +134,17 @@ function PickHostStep({ w }: { w: Wizard }) {
                     // 고른 호스트(호스트 홈 `?hostId=` · Step2에서 뒤로) — GUI에 고른 모양이 없어 표시만 하고 모양은 같다(🤖)
                     aria-current={w.selectedHost?.hostId === host.hostId || undefined}
                     className={s.hostRow}
-                    onClick={() => w.pickHost(host.hostId)}
+                    onClick={() =>
+                      host.selectable ? w.pickHost(host.hostId) : toast(GUEST_HOST_TOAST)
+                    }
                   >
-                    <Avatar size={60} src={host.profileImageUrl} alt="" />
-                    <span className={s.hostText}>
+                    <Avatar size={60} src={host.profileImageUrl} alt="" className={s.dimmable} />
+                    <span className={`${s.hostText} ${s.dimmable}`}>
                       <Txt typography="labelLgEmphasized" color={colors.textPrimary} lines={1}>
                         {host.name ?? UNNAMED_HOST}
                       </Txt>
                       <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                        {host.selectable
-                          ? `등록된 공연 ${host.eventCount}`
-                          : '일반 멤버라 고를 수 없어요'}
+                        {`등록된 공연 ${host.eventCount}`}
                       </Txt>
                     </span>
                     {chip && (
@@ -194,11 +198,9 @@ function EventStep({ w }: { w: Wizard }) {
             공연을 새로 만들어볼까요?
           </span>
         </Txt>
-        {/* 안내 문구는 `82:2978`(입력됨) 판 — `55:3164`는 "수정할 수 있어요. / 추후 상세정보를…"로 조금 다르다(🤖 Figma 코멘트 2026-12-11) */}
+        {/* 안내 문구는 `55:3164` · PC `2332:4586` 판으로 통일(Design Sync #498 — 옛 "언제든 수정할 수 있어요.") */}
         <Txt as="p" typography="bodyMd" color={colors.textPrimary} className={s.preLine}>
-          {
-            '공연이 확정되기 전까지 언제든 수정할 수 있어요.\n자세한 정보는 나중에 더 추가할 수 있어요.'
-          }
+          {'공연이 확정되기 전까지 수정할 수 있어요.\n자세한 정보는 나중에 더 추가할 수 있어요.'}
         </Txt>
       </div>
       <form
@@ -215,14 +217,14 @@ function EventStep({ w }: { w: Wizard }) {
             label="공연 이름"
             required
             placeholder={`최대 ${EVENT_NAME_MAX}자까지 쓸 수 있어요.`}
+            // 글자 수 n/25 — PC `2332:4687` "14/25"(Design Sync #514) · 모바일 `55:3164` "0/25"
             maxLength={EVENT_NAME_MAX}
-            showCount={false}
             value={w.values.name}
             onChange={(e) => w.setName(e.target.value)}
             error={show(w.errors.name)}
           />
         </div>
-        <FormSection title="공연 일정" required>
+        <FormSection title="공연 일정" required className={s.schedule}>
           <DatePicker
             aria-label="날짜"
             placeholder="날짜 선택"
@@ -277,7 +279,7 @@ function EventStep({ w }: { w: Wizard }) {
           <FieldError>{show(w.errors.hasTicket)}</FieldError>
         </FormSection>
       </form>
-      <div className={s.bottom}>
+      <div className={`${s.bottom} ${frame.bottom}`}>
         <EditorBottomBar
           formId={formId}
           saveLabel="완료"

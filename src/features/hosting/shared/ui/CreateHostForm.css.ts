@@ -1,12 +1,15 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { header as fieldHeader } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
+import { pcFieldWidth } from './CreatePageFrame.css';
+
 /**
  * 새 호스트 만들기 폼(GUI `61:3484`). 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다.
- * PC는 Ready가 없다 — 폼이 1280까지 늘지 않게 600에서 멈춘다(와이어 때 값 그대로 🤖)
+ * PC(Design Sync #513 `2331:55316` · `2332:4048`)는 칸 520 · 라벨 ↔ 칸 12
  */
 export const root = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
@@ -24,21 +27,40 @@ export const form = style({
   display: 'flex',
   flexDirection: 'column',
   width: '100%',
-  maxWidth: 600,
   paddingBottom: vars.space[4],
 });
 
-/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리(8 — GUI 10은 토큰에 없어 Input 기본값) */
-export const field = style({ padding: `${vars.space[4]} 0` });
+/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리(8 — GUI 10은 토큰에 없어 Input 기본값), PC 12 · 칸 520(`2331:55327` · `2331:55331`) */
+export const field = style({
+  padding: `${vars.space[4]} 0`,
+  '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
+});
+globalStyle(`${field} ${fieldHeader}`, {
+  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
+});
 
-/** 연락처 줄 · 오류 · [+ 연락처 추가] — 사이 10(`FormSection` 제목 ↔ 칸과 같은 값) */
-export const contacts = style({ display: 'flex', flexDirection: 'column', gap: 10 });
+/** 연락처 묶음 — 제목 ↔ 줄 10(`FormSection` 기본), PC 12(`2331:55337` 간격 12) */
+export const contactSection = style({
+  '@media': { [media.desktop]: { selectors: { '&&': { gap: vars.space[3] } } } },
+});
+
+/** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 10(`467:3317`), PC 12(`2331:55337`) */
+export const contacts = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 10,
+  '@media': { [media.desktop]: { gap: vars.space[3] } },
+});
 
 /** 연락처 한 줄 — 유형 116 + 8 + 값(`467:3323` 간격 8 · `467:3324` 116) + ✕(여러 줄일 때) */
 const contactRow = style({ display: 'flex', alignItems: 'flex-start', gap: vars.space[2] });
 /** DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 — CSS 청크 순서와 상관없이 DS 기본값을 덮게 */
 const contactType = style({ selectors: { '&&': { flex: '0 0 116px' } } });
-const contactValue = style({ selectors: { '&&': { flex: 1, minWidth: 0 } } });
+/** 값 칸 — 모바일 남은 폭, PC 396(`2331:55451` — 유형 116 + 8 + 396 = 520, ✕가 있어도 같다) */
+const contactValue = style({
+  selectors: { '&&': { flex: 1, minWidth: 0 } },
+  '@media': { [media.desktop]: { selectors: { '&&': { flex: `0 1 ${pcFieldWidth - 124}px` } } } },
+});
 /** ✕ — 누르는 칸 44, 그림 24 자리에 맞춰 좌우 −10(호스트 설정 `1478:9437`과 같다) */
 const removeButton = style({
   display: 'inline-flex',
@@ -67,7 +89,7 @@ export const contactClasses = {
 
 export const addButton = style({ alignSelf: 'flex-start' });
 
-/** [+ 연락처 추가] 아이콘 16(DS Button small 아이콘 자리) — 코드 아이콘은 24 그림이라 줄여 그린다 */
+/** [+ 문의처 추가] 아이콘 16(DS Button small 아이콘 자리) — 코드 아이콘은 24 그림이라 줄여 그린다 */
 export const addIcon = style({ width: 16, height: 16 });
 
 /**
@@ -83,10 +105,24 @@ export const bottom = style({
 });
 
 const LABEL = typographySpecs.labelLgEmphasized;
-/** 버튼 글자 16/700(`I467:3334;206:4962`) — 바 기본(Button md 14)보다 크다 */
+/** 버튼 글자 16/700(`I467:3334;206:4962`) — 바 기본(Button md 14)보다 크다. PC md(독립 화면)는 바 기본 14 그대로(`2331:55348`) */
 globalStyle(`${bottom} button[type='submit']`, {
   fontSize: LABEL.size,
   fontWeight: LABEL.weight,
   lineHeight: LABEL.lineHeight,
   letterSpacing: LABEL.letterSpacing,
+});
+const MD_LABEL = typographySpecs.labelMdEmphasized;
+/** PC 독립 화면 [완료] — DS Button md 342×45 · 모서리 10(`2331:55348`). 바 기본 PC md는 229 폭이라 폭만 덮는다 */
+globalStyle(`${bottom}[data-desktop-button='md'] button[type='submit']`, {
+  '@media': {
+    [media.desktop]: {
+      width: 342,
+      height: 45,
+      fontSize: MD_LABEL.size,
+      fontWeight: MD_LABEL.weight,
+      lineHeight: MD_LABEL.lineHeight,
+      letterSpacing: MD_LABEL.letterSpacing,
+    },
+  },
 });

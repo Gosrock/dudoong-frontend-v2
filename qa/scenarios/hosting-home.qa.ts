@@ -120,32 +120,61 @@ scenario(
 
 scenario(
   'HH-4',
-  '검색 — 지금 탭을 찾고, 없으면 "해당하는 … 없어요"',
+  '검색 — 지금 탭을 찾아 검색어를 보라로 강조하고, 없으면 "해당 … 찾을 수 없어요"',
   {
     kind: '빈 상태',
     summary:
-      '돋보기를 누르면 ← + 검색칸이 탭 위에 열린다(와이어 529:35512). 결과 없음 문구는 탭마다(531:12320 · 531:12470).',
-    basis: ['와이어 531:12572 공연준비 검색', 'plan P10a L 검색'],
+      '돋보기를 누르면 검색칸 + ✕가 탭 위에 열리고 돋보기는 사라진다(GUI 2318:2564, Design Sync #491 · #492). 맞는 부분은 보라 글자(#509). 결과 없음은 탭마다 "해당 … 찾을 수 없어요." + [+ 새 … 만들기](#508 2331:61047 · 2331:61206).',
+    basis: [
+      'GUI 2318:2564 · 2331:61047 · 2331:61206 · 2331:61300 · 2331:61417',
+      'Design Sync #491 · #492 · #508 · #509',
+    ],
   },
   async ({ page, step }) => {
     resetHostingStore();
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting');
     await expect(page.getByTestId('my-event')).toHaveCount(4);
-    await step('돋보기를 누르고 "정기공연"을 치면 공연 2개만 남는다', async () => {
-      await page.getByRole('button', { name: '검색 열기' }).click();
+    await step(
+      '돋보기를 누르면 검색칸 "공연·호스트 검색" + ✕가 열리고 돋보기는 사라진다',
+      async () => {
+        await page.getByRole('button', { name: '검색 열기' }).click();
+        await expect(page.getByRole('searchbox', { name: '검색' })).toHaveAttribute(
+          'placeholder',
+          '공연·호스트 검색',
+        );
+        await expect(page.getByRole('button', { name: '검색 열기' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: '검색 닫기' })).toBeVisible();
+      },
+    );
+    await step('"정기공연"을 치면 공연 2개만 남고 맞는 부분이 보라로 강조된다', async () => {
       await page.getByRole('searchbox', { name: '검색' }).fill('정기공연');
       await expect(page.getByTestId('my-event')).toHaveCount(2);
+      const marks = page.getByTestId('my-event').locator('mark');
+      await expect(marks).toHaveCount(2);
+      await expect(marks.first()).toHaveText('정기공연');
+      await expect(marks.first()).toHaveCSS('color', 'rgb(99, 62, 231)');
     });
-    await step('없는 말을 치면 "두둥! 해당하는 공연이 없어요."', async () => {
+    await step('없는 말을 치면 "해당 공연을 찾을 수 없어요." + [+ 새 공연 만들기]', async () => {
       await page.getByRole('searchbox', { name: '검색' }).fill('없는 공연');
-      await expect(page.getByTestId('hosting-empty')).toHaveText('두둥! 해당하는 공연이 없어요.');
+      const empty = page.getByTestId('hosting-empty');
+      await expect(empty).toContainText('해당 공연을 찾을 수 없어요.');
+      await expect(empty.getByRole('link', { name: '새 공연 만들기' })).toBeVisible();
     });
-    await step('호스트 탭으로 바꿔도 검색어가 남고 "두둥! 해당하는 호스트가 없어요."', async () => {
-      await page.getByRole('tab', { name: '호스트' }).click();
-      await expect(page.getByTestId('hosting-empty')).toHaveText('두둥! 해당하는 호스트가 없어요.');
+    await step(
+      '호스트 탭으로 바꿔도 검색어가 남고 "해당 호스트를 찾을 수 없어요." + [+ 새 호스트 만들기]',
+      async () => {
+        await page.getByRole('tab', { name: '호스트' }).click();
+        const empty = page.getByTestId('hosting-empty');
+        await expect(empty).toContainText('해당 호스트를 찾을 수 없어요.');
+        await expect(empty.getByRole('link', { name: '새 호스트 만들기' })).toBeVisible();
+      },
+    );
+    await step('호스트 이름 일부("고스")를 치면 그 부분이 강조된다', async () => {
+      await page.getByRole('searchbox', { name: '검색' }).fill('고스');
+      await expect(page.getByTestId('my-host').locator('mark')).toHaveText('고스');
     });
-    await step('←를 누르면 검색칸이 닫히고 전체 목록으로 돌아온다', async () => {
+    await step('✕를 누르면 검색칸이 닫히고 전체 목록으로 돌아온다', async () => {
       await page.getByRole('button', { name: '검색 닫기' }).click();
       await expect(page.getByRole('searchbox', { name: '검색' })).toHaveCount(0);
       await expect(page.getByTestId('my-host')).toHaveCount(1);
@@ -249,11 +278,12 @@ scenario(
   {
     kind: '정상',
     summary:
-      '유형 드롭다운 6종(유튜브 포함, Q8). placeholder: 전화 "-없이 입력해 주세요" · 이메일 "example@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". [만들기](Q19) 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
+      '유형 드롭다운 6종(유튜브 포함, Q8). 유형 고르기 전 값 칸 "example@dudoong.com"(GUI 467:3325), 고른 뒤: 전화 "-없이 입력해 주세요" · 이메일 "example@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". 이름 · 소개글 글자 수 0/15 · 0/255, [+ 문의처 추가]로 줄이 늘고 ✕가 생긴다(Design Sync #494 · #495). [완료] 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
     basis: [
       'plan P10a 완료 기준 V "연락처 유형 6종 · placeholder"',
       '와이어 495:14815 · 495:14931',
       'design-requests Q8 · Q19 · Q49',
+      'GUI 61:3484 · 2314:47440 (Design Sync #494 · #495 · #513)',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -265,6 +295,19 @@ scenario(
       await page.goto('/hosting/new/hosts');
       await expect(page.getByRole('heading', { name: '새 호스트 만들기' })).toBeVisible();
       await expect(page.getByLabel('호스트 이름')).toBeVisible();
+    });
+    await step('글자 수 0/15 · 0/255, 유형 고르기 전 값 칸은 "example@dudoong.com"', async () => {
+      await expect(page.getByText('0/15')).toBeVisible();
+      await expect(page.getByText('0/255')).toBeVisible();
+      await expect(value).toHaveAttribute('placeholder', 'example@dudoong.com');
+    });
+    await step('[+ 문의처 추가]를 누르면 줄이 하나 늘고 줄마다 ✕가 생긴다', async () => {
+      await expect(page.getByRole('button', { name: /삭제/ })).toHaveCount(0);
+      await page.getByRole('button', { name: '문의처 추가' }).click();
+      await expect(page.getByLabel('연락처 2', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /삭제/ })).toHaveCount(2);
+      await page.getByRole('button', { name: /삭제/ }).last().click();
+      await expect(page.getByLabel('연락처 2', { exact: true })).toHaveCount(0);
     });
     await step('유형 드롭다운을 열면 6종이 서버 순서로 보인다', async () => {
       await type.click();
@@ -293,10 +336,10 @@ scenario(
         await expect(value).toHaveAttribute('placeholder', placeholder);
       }
     });
-    await step('채우고 [만들기]를 누르면 호스트 탭으로 가고 토스트가 뜬다', async () => {
+    await step('채우고 [완료]를 누르면 호스트 탭으로 가고 토스트가 뜬다', async () => {
       await page.getByLabel('호스트 이름').fill('새 밴드');
       await value.fill('https://youtube.com/@newband');
-      await page.getByRole('button', { name: '만들기', exact: true }).click();
+      await page.getByRole('button', { name: '완료', exact: true }).click();
       await expect(page).toHaveURL('/hosting?tab=hosts');
       await expect(page.getByText('새 호스트를 만들었습니다!')).toBeVisible();
       await expect(page.getByTestId('my-host').first()).toContainText('새 밴드');
@@ -312,11 +355,11 @@ scenario(
 
 scenario(
   'HH-8',
-  '호스트 만들기 — 필수 칸이 비면 [만들기] Disabled, 틀린 칸은 요청 없이 칸 아래 오류, 연락처 형식 오류(HOST_400_16)는 연락처 영역',
+  '호스트 만들기 — 필수 칸이 비면 [완료] Disabled, 틀린 칸은 요청 없이 칸 아래 오류, 연락처 형식 오류(HOST_400_16)는 연락처 영역',
   {
     kind: '에러',
     summary:
-      '이름 · 연락처 값이 비면 [만들기] Disabled(GUI 61:3484). 누른 뒤부터 칸 오류를 보인다. 서버 HOST_400_16은 어느 줄인지 몰라 연락처 영역 전체 오류, 이동·토스트 없음.',
+      '이름 · 연락처 값이 비면 [완료] Disabled(GUI 61:3484, 글자 Design Sync #494). 누른 뒤부터 칸 오류를 보인다. 서버 HOST_400_16은 어느 줄인지 몰라 연락처 영역 전체 오류, 이동·토스트 없음.',
     basis: ['patterns §24 P10a', 'error-codes HOST_400_16', 'plan P10a L'],
     mocks: [
       http.post('*/api/v2/hosts', () =>
@@ -330,15 +373,15 @@ scenario(
     resetHostingStore();
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/new/hosts');
-    await step('빈 폼은 [만들기]가 Disabled다', async () => {
-      await expect(page.getByRole('button', { name: '만들기', exact: true })).toBeDisabled();
+    await step('빈 폼은 [완료]가 Disabled다', async () => {
+      await expect(page.getByRole('button', { name: '완료', exact: true })).toBeDisabled();
     });
     await step(
       '이름 · 연락처 값만 채우고(유형 없음) 누르면 요청 없이 유형 오류가 보인다',
       async () => {
         await page.getByLabel('호스트 이름').fill('새 밴드');
         await page.getByLabel('연락처 1', { exact: true }).fill('010');
-        await page.getByRole('button', { name: '만들기', exact: true }).click();
+        await page.getByRole('button', { name: '완료', exact: true }).click();
         await expect(page.getByText('연락처 유형을 골라 주세요')).toBeVisible();
         expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
       },
@@ -350,7 +393,7 @@ scenario(
         await page.getByRole('combobox', { name: '연락처 유형 1' }).click();
         await page.getByRole('option', { name: '전화번호' }).click();
         await page.getByLabel('연락처 1', { exact: true }).fill('0101234');
-        await page.getByRole('button', { name: '만들기', exact: true }).click();
+        await page.getByRole('button', { name: '완료', exact: true }).click();
         await expect(page.getByRole('alert').filter({ hasText: '연락처' }).last()).toBeVisible();
         await expect(page).toHaveURL('/hosting/new/hosts');
       },

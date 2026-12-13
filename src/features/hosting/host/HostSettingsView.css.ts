@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { header as fieldHeader } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
@@ -65,6 +66,11 @@ export const form = style({
   },
 });
 
+/**
+ * 라벨 ↔ 칸 12 — 모바일 · PC 모두(GUI `1452:40551` · `1496:12753` 간격 12, Design Sync #510 "간격 10 → 12, 호스트 홈 전체"). DS Input 머리 기본은 8
+ */
+globalStyle(`${form} ${fieldHeader}`, { marginBottom: vars.space[3] });
+
 /** 프로필 · 커버 한 묶음 — 사이 16, PC 24(GUI "호스트 이미지" `1452:40573` · `1496:12775`) */
 export const images = style({
   display: 'flex',
@@ -78,10 +84,12 @@ export const addIcon = style({ width: 16, height: 16 });
 
 /**
  * 연락처 — 유형 116 + 8 + 값 + 8 + ✕ 24(모바일 116 · 186 — `1478:9437`, PC 116 · 358 = 514 — `1586:15641`, Design Sync #312).
- * PC 제목 · 줄 · [문의처 추가] 사이 10(`1586:15537`). ✕는 누르는 칸 44를 두고 좌우 −10으로 그림 24 자리에 맞춘다
+ * 안내 · 줄 · [문의처 추가] 사이 12 — 모바일 · PC 모두(`1452:40563` · `1586:15537` 간격 12, Design Sync #510 — 옛 PC 10 · 모바일 8).
+ * ✕는 누르는 칸 44를 두고 좌우 −10으로 그림 24 자리에 맞춘다
  */
 export const contacts = style({
-  '@media': { [media.desktop]: { maxWidth: 116 + 8 + 358 + 8 + 24, gap: 10 } },
+  selectors: { '&&': { gap: vars.space[3] } },
+  '@media': { [media.desktop]: { maxWidth: 116 + 8 + 358 + 8 + 24 } },
 });
 globalStyle(`${contacts} ${contactType}${contactType}`, { flexBasis: 116 });
 // 값 칸 358 고정 — ✕가 없는 한 줄(연락처 1개 · `1496:12771`)도 358
