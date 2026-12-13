@@ -85,8 +85,9 @@ export function useTicketNoCheckIn(eventId: string) {
   });
   const { mutateAsync } = mutation;
 
+  /** 보낸다 — 서버 결과(`result`)를 받았으면 true(실패 · 오류는 false) */
   const send = useCallback(
-    async (ticketNo: string) => {
+    async (ticketNo: string): Promise<boolean> => {
       inflight.current = true;
       setState({ status: 'checking', ticketNo });
       const [res, error] = await tryCatch(mutateAsync({ ticketNo }));
@@ -98,9 +99,9 @@ export function useTicketNoCheckIn(eventId: string) {
             ? { status: 'result', ticketNo, view, ticketUuid: res.ticket?.ticketUuid ?? null }
             : { status: 'idle' },
         );
-        return;
+        return view.kind === 'result';
       }
-      if (isSessionLost(error)) return;
+      if (isSessionLost(error)) return false;
       handleError(
         error,
         {},
@@ -118,21 +119,24 @@ export function useTicketNoCheckIn(eventId: string) {
           },
         },
       );
+      return false;
     },
     [mutateAsync, queryClient, eventId],
   );
 
-  /** [입장 처리] — 입력 값을 보낸다. 보냈으면 true */
+  /**
+   * [입장 처리] — 입력 값을 보낸다. 서버 결과(입장 완료 · 이미 입장 · 다른 공연 등)를 받았으면 true —
+   * 화면은 그때만 칸을 비운다. 네트워크 · 서버 실패는 false라 번호가 남고, [입장 처리]를 다시 누르면 같은 번호로 다시 보낸다
+   */
   const submit = useCallback(
-    (raw: string): boolean => {
+    async (raw: string): Promise<boolean> => {
       if (block !== null || inflight.current) return false;
       const input = normalizeTicketNoInput(raw);
       if (input.kind !== 'ticketNo') {
         setState({ status: 'invalid', message: TICKET_NO_INVALID_MESSAGE });
         return false;
       }
-      void send(input.ticketNo);
-      return true;
+      return send(input.ticketNo);
     },
     [block, send],
   );
