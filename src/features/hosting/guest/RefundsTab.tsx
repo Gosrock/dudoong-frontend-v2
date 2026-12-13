@@ -110,6 +110,7 @@ export function RefundsTab({
             onKeywordChange={list.search.setInput}
             keywordMax={list.search.max}
             onSubmit={list.search.submit}
+            onClear={list.search.clear}
           />
         }
         hint={list.search.exactMatchHint}

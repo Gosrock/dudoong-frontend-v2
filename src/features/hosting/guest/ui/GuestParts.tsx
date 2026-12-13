@@ -68,6 +68,7 @@ export function SearchBar<K extends string>({
   onKeywordChange,
   keywordMax,
   onSubmit,
+  onClear,
 }: {
   /** 검색 칸 이름(예: "주문 검색어") */
   label: string;
@@ -78,6 +79,8 @@ export function SearchBar<K extends string>({
   onKeywordChange: (keyword: string) => void;
   keywordMax: number;
   onSubmit: () => void;
+  /** 지우기 버튼 — 입력과 적용된 검색을 함께 비운다. `onSubmit`을 쓰면 직전 렌더의 검색어를 다시 적용한다(tap-review 2026-12-13) */
+  onClear: () => void;
 }) {
   return (
     <form
@@ -104,7 +107,7 @@ export function SearchBar<K extends string>({
         maxLength={keywordMax}
         enterKeyHint="search"
         onChange={(e) => onKeywordChange(e.target.value)}
-        onClear={onSubmit}
+        onClear={onClear}
       />
     </form>
   );

@@ -168,18 +168,12 @@ export function useIssuedTicketList(eventId: string) {
     counts,
     entranceFilters: ENTRANCE_FILTER_OPTIONS.map((f) => ({
       ...f,
-      count: counts
-        ? f.key === 'ALL'
-          ? counts.issuedCount
-          : f.key === 'DONE'
-            ? counts.enteredCount
-            : counts.notEnteredCount
-        : null,
+      count: counts ? counts[f.count] : null,
       selected: f.key === entrance,
     })),
     entrance,
     setEntrance: table.setFilter,
-    /** 검색 — 기준 · 입력(50자) · 적용 */
+    /** 검색 — 기준 · 입력(50자) · 적용 · 지우기 */
     search: {
       types: TICKET_SEARCH_TYPE_OPTIONS,
       type: searchType,
@@ -188,6 +182,7 @@ export function useIssuedTicketList(eventId: string) {
       setInput: table.setKeywordInput,
       max: table.keywordMax,
       submit: table.submitSearch,
+      clear: table.clearSearch,
       applied: applied.keyword,
       exactMatchHint: exactMatchHintOf(scope.role, searchType),
       /** 검색 결과가 없을 때 문구(일반 멤버의 연락처·입금자명이면 전체 값 안내) */

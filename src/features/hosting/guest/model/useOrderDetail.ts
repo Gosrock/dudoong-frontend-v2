@@ -144,13 +144,6 @@ export function useOrderDetail(
     }),
     [missing, reread],
   );
-  const refundCodes = useMemo<ErrorCodeHandlers>(
-    () => ({
-      Order_400_17: () => reread(REFUND_ERROR_MESSAGE.Order_400_17, false),
-      Order_404_1: missing,
-    }),
-    [missing, reread],
-  );
 
   const onChanged = (ticketAvailabilityChanged: boolean) => (d: HostOrderDetail) =>
     applyChangedOrder(queryClient, eventId, d, { ticketAvailabilityChanged });
@@ -301,8 +294,24 @@ export function useOrderDetail(
       );
     },
 
-    completeRefund: () =>
-      run('completeRefund', (uuid) => tryCatch(refundM.mutateAsync(uuid)), refundCodes),
+    /**
+     * 확인 창(`openConfirm`)에서 부른다. 성공 `true` · 실패 `false`(창이 열린 채) · 표의 코드(이미 처리됨 · 없는 주문)는 `'reread'` —
+     * 안내와 다시 읽은 상세(또는 닫힌 상세)가 답이라 창을 닫는다(patterns §6, tap-review 2026-12-13)
+     */
+    completeRefund: async (): Promise<boolean | 'reread'> => {
+      let result: boolean | 'reread' = false;
+      const ok = await run('completeRefund', (uuid) => tryCatch(refundM.mutateAsync(uuid)), {
+        Order_400_17: () => {
+          reread(REFUND_ERROR_MESSAGE.Order_400_17, false);
+          result = 'reread';
+        },
+        Order_404_1: () => {
+          missing();
+          result = 'reread';
+        },
+      });
+      return ok || result;
+    },
   };
 }
 
