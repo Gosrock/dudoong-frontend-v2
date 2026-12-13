@@ -309,6 +309,20 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(readLoginRedirect()).toBe('/gate-check');
   });
 
+  it('재동의로 카카오에 갔다가 뒤로 와 bfcache로 복원되면 reconsent가 idle로 돌아와 다시 누를 수 있다', async () => {
+    const form = await untilRegister('code=mock-noEmail&state=s1');
+    await act(() => form().reconsentEmail());
+    expect(form().reconsent).toBe('starting');
+    act(() => {
+      const e = new Event('pageshow') as PageTransitionEvent;
+      Object.defineProperty(e, 'persisted', { value: true });
+      window.dispatchEvent(e);
+    });
+    expect(form().reconsent).toBe('idle');
+    await act(() => form().reconsentEmail());
+    expect(assign).toHaveBeenCalledTimes(2);
+  });
+
   it('재동의 링크를 못 받으면(5xx) reconsent=failed — 다시 누를 수 있다', async () => {
     const form = await untilRegister('code=mock-noEmail&state=s1');
     server.use(...authHandlers.kakaoLinkServerError);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { loginWithKakao, registerWithKakao } from '@/api/auth/calls';
 import type { KakaoProfile } from '@/api/auth/schema';
@@ -66,6 +66,14 @@ export function useRegisterForm(input: RegisterInput | null) {
   /** 서버가 `USER_400_2`로 거절한 전화번호 — 칸 값이 이것과 같은 동안 칸 오류 `phoneInvalid` */
   const [rejectedPhone, setRejectedPhone] = useState<string | null>(null);
   const [reconsent, setReconsent] = useState<EmailReconsentState>('idle');
+  // 카카오에서 뒤로 와 이 화면이 bfcache로 복원되면 `starting`에 멈춰 있지 않게 `idle`로 돌린다(`useKakaoLogin`과 같다)
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setReconsent('idle');
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const inflight = useRef(false);
 
   // 입력(카카오 프로필)이 처음 오거나 바뀌면 폼을 새로 채운다(렌더 중 상태 조정 — effect를 쓰지 않는다)
