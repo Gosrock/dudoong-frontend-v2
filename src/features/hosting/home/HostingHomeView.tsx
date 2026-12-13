@@ -74,7 +74,7 @@ export function HostingHomeView() {
   const create = CREATE[home.tab];
 
   const closeSearch = () => {
-    home.setKeywordInput('');
+    home.clearKeyword();
     setSearchOpen(false);
   };
 
