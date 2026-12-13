@@ -206,12 +206,10 @@ function ChecklistSection({ d }: { d: Dashboard }) {
           </Txt>
           {d.checklistStatus === 'pending' && (
             <div className={s.checkRows} aria-busy="true" aria-label="체크리스트 불러오는 중">
+              {/* 불러오는 중은 스켈레톤 줄만 — › 없음(GUI `1913:40061`, Design Sync #515) */}
               {[0, 1, 2].map((i) => (
                 <span key={i} className={s.checkSkeleton}>
                   <Skeleton width={160} height={20} />
-                  <span className={s.checkSkeletonChevron} aria-hidden>
-                    <Icon name="chevron-right" size={20} />
-                  </span>
                 </span>
               ))}
             </div>
