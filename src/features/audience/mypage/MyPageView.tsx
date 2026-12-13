@@ -107,11 +107,13 @@ export function MyPageView() {
             <Txt typography="labelMd" color={colors.textDangerLabel}>
               {image.error}
             </Txt>
-            <span>
-              <Button variant="secondary" size="sm" onClick={() => void image.retry()}>
-                다시 올리기
-              </Button>
-            </span>
+            {image.canRetry && (
+              <span>
+                <Button variant="secondary" size="sm" onClick={() => void image.retry()}>
+                  다시 올리기
+                </Button>
+              </span>
+            )}
           </div>
         )}
 

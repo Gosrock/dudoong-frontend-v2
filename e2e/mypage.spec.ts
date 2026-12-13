@@ -1,6 +1,9 @@
+import type { Page } from '@playwright/test';
+
 import { MISSING_ORDER_UUID, P9_ORDER } from '@/api/__mocks__/fixtures/order';
 import { resetMeStore } from '@/api/__mocks__/me.handlers';
 import { resetOrderStore } from '@/api/__mocks__/order.handlers';
+import { MOCK_S3_ORIGIN } from '@/api/__mocks__/upload-handlers';
 
 import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
@@ -177,5 +180,118 @@ test.describe('아카이빙', () => {
     await page.goBack();
     await expect(viewer).toHaveCount(0);
     await expect(page).toHaveURL('/mypage/archive');
+  });
+});
+
+/** JPEG 프레임 머리(SOF0 · SOF2)의 가로 · 세로 */
+function jpegSizeOf(buf: Buffer): { width: number; height: number } | null {
+  let i = 2;
+  while (i + 9 < buf.length && buf[i] === 0xff) {
+    const marker = buf[i + 1]!;
+    if (marker === 0xc0 || marker === 0xc2) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+test.describe('프로필 이미지 — 올리기 전 브라우저에서 줄이기(#465)', () => {
+  /** 가짜 S3 PUT을 받아 형식 · 크기 · 앞 바이트를 기록하고, 발급 요청 본문도 기록한다 */
+  async function recordUpload(page: Page) {
+    const issued: unknown[] = [];
+    const puts: {
+      contentType: string | undefined;
+      size: number;
+      head: string;
+      jpegSize: { width: number; height: number } | null;
+    }[] = [];
+    await page.route('**/api/v2/me/images', async (route) => {
+      issued.push(route.request().postDataJSON());
+      await route.continue();
+    });
+    await page.route(`${MOCK_S3_ORIGIN}/**`, async (route) => {
+      const req = route.request();
+      if (req.method() === 'PUT') {
+        const body = req.postDataBuffer() ?? Buffer.alloc(0);
+        puts.push({
+          contentType: req.headers()['content-type'],
+          size: body.length,
+          head: body.subarray(0, 4).toString('hex'),
+          jpegSize: jpegSizeOf(body),
+        });
+      }
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'PUT',
+          'access-control-allow-headers': 'content-type',
+        },
+        body: '',
+      });
+    });
+    return { issued, puts };
+  }
+
+  /** 브라우저 canvas로 PNG를 만들어 프로필 파일 칸에 넣는다 — 원본 크기(바이트)를 돌려준다 */
+  async function pickCanvasPng(
+    page: Page,
+    opts: { width: number; height: number; transparent: boolean },
+  ) {
+    return page.locator('input[type=file]').evaluate(async (input: HTMLInputElement, o) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = o.width;
+      canvas.height = o.height;
+      const ctx = canvas.getContext('2d')!;
+      const img = ctx.createImageData(o.width, o.height);
+      // 잡음 — PNG가 잘 줄지 않아 JPEG로 바꾸면 작아진다
+      for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i] = (i * 7919) % 251;
+        img.data[i + 1] = (i * 104729) % 241;
+        img.data[i + 2] = (i * 15485863) % 239;
+        img.data[i + 3] = o.transparent && i % 40 === 3 ? 0 : 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/png'));
+      const file = new File([blob], 'scan.png', { type: 'image/png' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return file.size;
+    }, opts);
+  }
+
+  test('불투명 PNG(긴 변 2600)는 JPEG로 줄여 JPEG 발급 + image/jpeg PUT, 저장 응답 주소로 바뀐다', async ({
+    page,
+    mockApi,
+  }) => {
+    const { issued, puts } = await recordUpload(page);
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/mypage');
+    const original = await pickCanvasPng(page, { width: 2600, height: 1300, transparent: false });
+    await expect.poll(() => mockApi.calls().filter((c) => c.method === 'PATCH').length).toBe(1);
+    expect(issued).toEqual([{ extension: 'JPEG' }]);
+    expect(puts).toHaveLength(1);
+    expect(puts[0]!.contentType).toBe('image/jpeg');
+    expect(puts[0]!.head.startsWith('ffd8')).toBe(true);
+    // 긴 변 2000 · 비율 유지
+    expect(puts[0]!.jpegSize).toEqual({ width: 2000, height: 1000 });
+    expect(puts[0]!.size).toBeLessThan(original);
+    expect(mockApi.calls().filter((c) => c.method === 'PATCH')[0]!.status).toBe(200);
+  });
+
+  test('실제 투명 픽셀이 있는 PNG는 PNG 그대로(PNG 발급 + image/png PUT)', async ({
+    page,
+    mockApi,
+  }) => {
+    const { issued, puts } = await recordUpload(page);
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/mypage');
+    await pickCanvasPng(page, { width: 300, height: 200, transparent: true });
+    await expect.poll(() => mockApi.calls().filter((c) => c.method === 'PATCH').length).toBe(1);
+    expect(issued).toEqual([{ extension: 'PNG' }]);
+    expect(puts.map((p) => [p.contentType, p.head])).toEqual([['image/png', '89504e47']]);
   });
 });

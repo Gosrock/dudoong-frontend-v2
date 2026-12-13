@@ -8,7 +8,6 @@ import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateHostMutation } from '@/api/host/mutations';
 import { hostMembersQuery, hostViewerQuery } from '@/api/host/queries';
 import type { HostContactType } from '@/api/host/schema';
-import { uploadImage } from '@/api/upload';
 import { hostingAccessOfRole } from '@/features/hosting/access/model/hosting-access';
 import { applyUpdatedHost } from '@/features/hosting/shared/model/host-cache';
 import {
@@ -24,9 +23,10 @@ import {
   serverErrorOf,
   useClearServerErrors,
 } from '@/features/hosting/shared/model/rhf-form';
+import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
 
-import { HOST_IMAGE_UPLOAD_ERROR } from './host-image-rules';
+import { HOST_IMAGE_SAVE_ERROR, HOST_IMAGE_UPLOAD_ERROR } from './host-image-rules';
 import {
   hasHostSettingsErrors,
   HOST_IMAGE_SLOTS,
@@ -57,10 +57,11 @@ const noImageErrors = (): Record<HostImageSlot, string | null> => ({ PROFILE: nu
  *   덮지 않는다(patterns §4-4). 저장이 끝나면 `reset(응답)`이 새 기준이다. 검증은 `validateHostSettings`를 resolver로(`rhf-form.ts`)
  * - 저장: 바뀐 필드만 PH-4(patterns §23 — `dirtyFields` → 공백 비교). 바뀐 것이 없거나 칸 오류가 있으면 요청하지 않는다. 성공하면 응답을 viewer 키에 넣고
  *   공개 GH-3·GH-1·GE-1·GM-1을 무효화한다(`applyUpdatedHost`)
- * - 이미지: `images.PROFILE|COVER.change(file)` = PH-15 발급 → S3 PUT(`src/api/upload.ts`) → 폼 값에 `key`(저장 때 PH-4로).
+ * - 이미지: `images.PROFILE|COVER.change(file)` = 브라우저에서 줄이기(#465) → PH-15 발급 → S3 PUT(`uploadShrunkImage`) → 폼 값에 `key`(저장 때 PH-4로).
  *   `reset()`은 기본 이미지(`''`), `retry()`는 마지막 파일로 발급부터 다시. 확장자·S3 실패는 그 자리 오류, 429 등은 공용 토스트(handleError)
  * - 에러(patterns §24 P10b): `HOST_400_16` → 연락처 영역 오류(`setError('root.contacts')` — 연락처를 고치면 지운다), `HOST_400_17` → 올린 이미지를 버리고
- *   그 자리 오류("다시 올려 주세요" — 업로드 처음부터). 그 밖은 공용 토스트(handleError)
+ *   그 자리 오류("다시 올려 주세요" — 업로드 처음부터). `FILE_400_2`·`3`·`4`(서버가 올린 파일을 확인하고 거절 — 백엔드 #1014)도 같은 처리에
+ *   코드별 문구(`HOST_IMAGE_SAVE_ERROR`) — 지워진 key는 다시 보내지 않는다. 그 밖은 공용 토스트(handleError)
  */
 export function useHostSettings(hostId: string) {
   const queryClient = useQueryClient();
@@ -95,7 +96,7 @@ export function useHostSettings(hostId: string) {
   const imageMutation = useMutation({
     mutationKey: ['hosts', hostId, 'image-upload'],
     mutationFn: ({ slot, file }: { slot: HostImageSlot; file: File }) =>
-      uploadImage({ target: { kind: 'host', hostId: Number(hostId), purpose: slot }, file }),
+      uploadShrunkImage({ target: { kind: 'host', hostId: Number(hostId), purpose: slot }, file }),
   });
   const uploadingSlot = imageMutation.isPending ? (imageMutation.variables?.slot ?? null) : null;
 
@@ -160,29 +161,27 @@ export function useHostSettings(hostId: string) {
         return updated;
       } catch (e) {
         inflight.current = false;
+        // 이번에 새로 올려 보낸 자리를 모두 버리고(지운 자리 `''`는 남긴다) 그 자리에 오류 — 어느 자리의 key인지 서버가 말하지 않는다.
+        // 버린 자리는 저장 전 이미지로 돌아가 다시 고른다(서버가 지운 key는 다시 보내지 않는다 — #1014)
+        const dropNewImages = (message: string) => {
+          const failed = HOST_IMAGE_SLOTS.filter((slot) =>
+            Boolean(slot === 'PROFILE' ? body.profileImageKey : body.coverImageKey),
+          );
+          for (const slot of failed) {
+            form.setValue(`images.${slot}`, { url: base.images[slot].url }, { shouldDirty: true });
+          }
+          setImageErrors((prev) => {
+            const next = { ...prev };
+            for (const slot of failed) next[slot] = message;
+            return next;
+          });
+        };
         // 표에 없는 실패는 공용 토스트
         handleError(e, {
           HOST_400_16: () =>
             form.setError('root.contacts', { message: HOST_SETTINGS_ERROR_MESSAGE.HOST_400_16 }),
-          // HOST_400_17 — 어느 자리의 key인지 서버가 말하지 않는다. 이번에 새로 올려 보낸 자리를 모두 버리고(지운 자리 `''`는 남긴다)
-          // 그 자리에 "다시 올려 주세요"
-          HOST_400_17: () => {
-            const failed = HOST_IMAGE_SLOTS.filter((slot) =>
-              Boolean(slot === 'PROFILE' ? body.profileImageKey : body.coverImageKey),
-            );
-            for (const slot of failed) {
-              form.setValue(
-                `images.${slot}`,
-                { url: base.images[slot].url },
-                { shouldDirty: true },
-              );
-            }
-            setImageErrors((prev) => {
-              const next = { ...prev };
-              for (const slot of failed) next[slot] = HOST_SETTINGS_ERROR_MESSAGE.HOST_400_17;
-              return next;
-            });
-          },
+          HOST_400_17: () => dropNewImages(HOST_SETTINGS_ERROR_MESSAGE.HOST_400_17),
+          ...handlersFrom(HOST_IMAGE_SAVE_ERROR, dropNewImages),
         });
       }
     })();
@@ -203,9 +202,9 @@ export function useHostSettings(hostId: string) {
     error: imageErrors[slot],
     change: (file: File) => changeImage(slot, file),
     reset: () => resetImage(slot),
-    /** 마지막으로 고른 파일로 발급부터 다시(S3 실패·`HOST_400_17` 뒤) */
+    /** 마지막으로 고른 파일로 발급부터 다시(S3 실패·`HOST_400_17`·`FILE_400_2` 뒤) */
     retry: () => retryImage(slot),
-    /** 올리기 전에 거절한 파일(10MB 초과 · 형식 · HEIC — `hostImagePickOf`)의 칸 아래 오류. 올린 이미지는 그대로 둔다 */
+    /** 올리기 전에 거절한 파일(형식 · HEIC — `hostImagePickOf`, 자르기 실패)의 칸 아래 오류. 올린 이미지는 그대로 둔다 */
     reject: (message: string) => setImageErrors((prev) => ({ ...prev, [slot]: message })),
   });
 

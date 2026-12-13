@@ -7,7 +7,6 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { updateEventSectionsMutation } from '@/api/event/mutations';
 import { eventSectionsManageQuery } from '@/api/event/queries';
 import { handleError, handlersFrom } from '@/api/handle-error';
-import { uploadImage } from '@/api/upload';
 import {
   applySavedSections,
   invalidateEventStatus,
@@ -19,6 +18,7 @@ import {
   useFieldChange,
 } from '@/features/hosting/shared/model/rhf-form';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
+import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import { UPLOAD_ERROR_MESSAGE } from '@/features/shared/image-upload/upload-errors';
 
 import {
@@ -51,7 +51,7 @@ const sectionFieldErrors = ({ sections }: SectionsValues) => {
  *
  * - 저장(PE-6)은 **전체 교체**: 지금 목록 전부를 순서대로 보내고, 뺀 섹션은 서버에서 지워진다. 성공하면 응답을 편집용 키에 넣고
  *   GE-7·GE-3(체크리스트 ②)·관객 공연 상세 공개 키를 무효화. 등록된 공연이면 `savedNotice: 'registeredChanged'`
- * - 본문 이미지: `uploadImage(file)` = PE-10 발급(SECTION) → S3 PUT → 받은 `url`(에디터가 HTML에 넣는다). 실패하면 `null` + `imageError`
+ * - 본문 이미지: `uploadImage(file)` = 브라우저에서 줄이기(#465) → PE-10 발급(SECTION) → S3 PUT(`uploadShrunkImage`) → 받은 `url`(에디터가 HTML에 넣는다). 실패하면 `null` + `imageError`
  * - 읽기 전용(일반 멤버·정산중·지난 공연)은 저장·업로드하지 않는다
  * - 에러: `Event_400_21` 형식 → 폼 오류(폼이 먼저 막는다), `Event_400_17` → GE-3을 다시 읽어 읽기 전용으로. 그 밖은 공용 토스트(handleError)
  */
@@ -95,7 +95,7 @@ export function useEventSections(eventId: string) {
   const imageMutation = useMutation({
     mutationKey: ['events', eventId, 'section-image-upload'],
     mutationFn: (file: File) =>
-      uploadImage({
+      uploadShrunkImage({
         target: { kind: 'event', eventId: Number(eventId), purpose: 'SECTION' },
         file,
       }),

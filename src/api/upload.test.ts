@@ -5,9 +5,11 @@ import { server } from './__mocks__/server';
 import { MOCK_S3_ORIGIN, uploadHandlers } from './__mocks__/upload-handlers';
 import { ApiError } from './errors';
 import {
+  IMAGE_MAX_BYTES,
   imageExtensionOf,
   UPLOAD_INVALID_EXTENSION,
   UPLOAD_PUT_FAILED,
+  UPLOAD_TOO_LARGE,
   uploadImage,
 } from './upload';
 
@@ -93,6 +95,28 @@ describe('uploadImage', () => {
     expect(error).toMatchObject({ code: UPLOAD_INVALID_EXTENSION });
     expect((error as ApiError).reason).not.toBe('');
     expect(issued).toBe(false);
+  });
+
+  it('10MB를 넘으면 발급 요청 없이 UPLOAD_TOO_LARGE — 10MB 딱 맞으면 올린다(서버 FILE_400_3과 같은 기준, #1014)', async () => {
+    let issued = 0;
+    server.use(
+      http.post('*/api/v2/me/images', () => {
+        issued += 1;
+        return undefined;
+      }),
+      ...uploadHandlers,
+    );
+    const sized = (bytes: number) =>
+      new File([new Uint8Array(bytes)], 'big.jpg', { type: 'image/jpeg' });
+    const error = await uploadImage({
+      target: { kind: 'profile' },
+      file: sized(IMAGE_MAX_BYTES + 1),
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ code: UPLOAD_TOO_LARGE });
+    expect(issued).toBe(0);
+    await uploadImage({ target: { kind: 'profile' }, file: sized(IMAGE_MAX_BYTES) });
+    expect(issued).toBe(1);
   });
 
   it('S3 PUT이 실패하면(만료 403) UPLOAD_PUT_FAILED, URL은 메시지에 남지 않는다', async () => {

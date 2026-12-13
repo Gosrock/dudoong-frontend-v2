@@ -35,6 +35,7 @@ import { guestOrdersOf, withdrawGuestOrdersForEventCancel } from './guest-store'
 import { mockUserRoleIn } from './host-store';
 import { createdHostOf } from './hosting.handlers';
 import { errors, fail, MOCK_IMAGE_ORIGIN, ok, readId, requireAuth } from './respond';
+import { acceptUploadedKey, fileError } from './upload-handlers';
 
 /**
  * 공연 관리(P11) — PE-2 · GE-3 · PE-4 · PE-6 · GE-7 · PE-8 · DE-9. GE-5(멤버의 준비중 섹션)·GP-3·GP-5는 `event.handlers.ts`가
@@ -315,6 +316,13 @@ function applyBasic(
   if (body.posterImageKey && !body.posterImageKey.startsWith(`event/${event.eventId}/`)) {
     return { response: eventError(request, 'Event_400_22') };
   }
+  // 새 포스터 key는 S3에서 확인하고 새 key로 옮긴다(#1014 — 공연 잠금 앞). 원본은 저장이 성공한 뒤에 지운다
+  let poster: { key: string; commit: () => void } | null = null;
+  if (body.posterImageKey && body.posterImageKey !== event.posterImageKey) {
+    const accepted = acceptUploadedKey(body.posterImageKey);
+    if ('error' in accepted) return { response: fileError(request, accepted.error) };
+    poster = accepted;
+  }
   if (!isEditable(event)) return { response: eventError(request, 'Event_400_17') };
   if (body.hasTicket !== undefined && body.hasTicket !== event.hasTicket) {
     if (event.status !== 'PREPARING') return { response: eventError(request, 'Event_400_18') };
@@ -343,10 +351,9 @@ function applyBasic(
     next.runTime = runTimeOf(startAt, endAt);
   }
   if (body.posterImageKey !== undefined) {
-    next.posterImageKey = body.posterImageKey || null;
-    next.posterImageUrl = body.posterImageKey
-      ? `${MOCK_IMAGE_ORIGIN}/${body.posterImageKey}`
-      : null;
+    const key = poster?.key ?? body.posterImageKey;
+    next.posterImageKey = key || null;
+    next.posterImageUrl = key ? `${MOCK_IMAGE_ORIGIN}/${key}` : null;
   }
   if (body.place) next.place = body.place;
   if (body.contacts) {
@@ -375,6 +382,7 @@ function applyBasic(
       })
       .map((id) => tagById.get(id)!);
   }
+  poster?.commit();
   return { event: next };
 }
 

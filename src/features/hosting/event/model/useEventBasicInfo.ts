@@ -9,7 +9,6 @@ import { eventTagsQuery } from '@/api/event/queries';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { hostViewerQuery } from '@/api/host/queries';
 import type { HostContactType } from '@/api/host/schema';
-import { uploadImage } from '@/api/upload';
 import {
   applySavedBasic,
   invalidateEventStatus,
@@ -25,7 +24,13 @@ import {
   useFieldChange,
 } from '@/features/hosting/shared/model/rhf-form';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
-import { UPLOAD_ERROR_MESSAGE } from '@/features/shared/image-upload/upload-errors';
+import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
+import {
+  canRetrySameFile,
+  SAVED_IMAGE_ERROR_MESSAGE,
+  type SavedImageErrorCode,
+  UPLOAD_ERROR_MESSAGE,
+} from '@/features/shared/image-upload/upload-errors';
 
 import {
   BASIC_INFO_FIELD_ERRORS,
@@ -70,7 +75,8 @@ export type SavedNotice = 'saved' | 'registeredChanged';
  * resolver로(`rhf-form.ts`). 글자 칸은 V가 `register`, 그 밖(드롭다운·태그·라디오·좌표)은 이 훅의 동작으로 — 읽기 전용이면 바꾸지 않는다
  *
  * - 읽기 전용: 일반 멤버·정산중·지난 공연(`readOnlyReason`) — 저장·업로드하지 않는다
- * - 포스터: `poster.change(file)` = PE-10 발급(POSTER) → S3 PUT → 폼 값에 `key`(저장 때 `posterImageKey`). `remove()`는 `""`(포스터 제거)
+ * - 포스터: `poster.change(file)` = 브라우저에서 줄이기(#465) → PE-10 발급(POSTER) → S3 PUT(`uploadShrunkImage`) → 폼 값에 `key`(저장 때 `posterImageKey`).
+ *   `remove()`는 `""`(포스터 제거)
  * - 일정: 날짜 1칸 + 시작·종료 시각 → 종료 ≤ 시작이면 다음 날(`schedule.ts`). 등록된 공연의 시작은 지금 이후로만
  * - 장소: `selectAddress(주소)`(우편번호 창 결과) → `geocode`로 좌표 → 공연장 이름·상세주소. 좌표를 못 얻으면 저장하지 않는다.
  *   `geocode`는 주입할 수 있다(기본 카카오 Geocoder — 테스트는 가짜)
@@ -79,7 +85,8 @@ export type SavedNotice = 'saved' | 'registeredChanged';
  * - 저장(PE-4): 바뀐 필드만(`dirtyFields` → 값 비교), 장소는 상세주소까지 통째로. 성공하면 응답을 GE-3 키에 넣고 GE-7·GE-1·관객 공연 상세 공개 키를 무효화.
  *   등록된 공연이면 `savedNotice: 'registeredChanged'`(안내 팝업, V)
  * - 에러(patterns §24 P11): `Event_400_2`·`24` 일정 · `20` 문의처 · `23` 태그 · `22` 포스터(올린 key를 버리고 다시 올리게) ·
- *   `25` 티켓 여부 → 칸 오류(`setError('root.<칸>')` — 그 칸을 고치면 지우고, 다음 저장 때도 비운다). `17` 정산중·지난 공연 → GE-3을 다시 읽어 읽기 전용으로. `18` 등록 뒤 티켓 여부 →
+ *   `25` 티켓 여부 → 칸 오류(`setError('root.<칸>')` — 그 칸을 고치면 지우고, 다음 저장 때도 비운다). `FILE_400_2`·`3`·`4`(서버가 올린 파일을
+ *   확인하고 거절 — 백엔드 #1014)는 `22`처럼 올린 key를 버리고 포스터 칸 오류 — `3`·`4`는 같은 파일로 [다시 시도]하지 않게 `poster.canRetry: false`. `17` 정산중·지난 공연 → GE-3을 다시 읽어 읽기 전용으로. `18` 등록 뒤 티켓 여부 →
  *   GE-3을 다시 읽어 토글 잠금. 그 밖은 공용 토스트(handleError)
  */
 export function useEventBasicInfo(
@@ -127,6 +134,8 @@ export function useEventBasicInfo(
   const [geocoding, setGeocoding] = useState(false);
   const [placeLookupFailed, setPlaceLookupFailed] = useState<PlaceLookupFailure | null>(null);
   const lastPosterFile = useRef<File | null>(null);
+  // [다시 시도]로 같은 파일을 다시 올려도 되는지 — 서버가 파일 탓으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다
+  const [posterRetryable, setPosterRetryable] = useState(true);
   const geocodeSeq = useRef(0);
   const inflight = useRef(false);
 
@@ -162,13 +171,17 @@ export function useEventBasicInfo(
   const posterMutation = useMutation({
     mutationKey: ['events', eventId, 'poster-upload'],
     mutationFn: (file: File) =>
-      uploadImage({ target: { kind: 'event', eventId: Number(eventId), purpose: 'POSTER' }, file }),
+      uploadShrunkImage({
+        target: { kind: 'event', eventId: Number(eventId), purpose: 'POSTER' },
+        file,
+      }),
   });
 
   const changePoster = useCallback(
     async (file: File) => {
       if (!canEdit || posterMutation.isPending) return;
       lastPosterFile.current = file;
+      setPosterRetryable(true);
       setPosterError(null);
       setSavedNotice(null);
       form.clearErrors('root.poster');
@@ -278,6 +291,13 @@ export function useEventBasicInfo(
             form.setValue('poster', { url: base.poster.url }, { shouldDirty: true });
             field('Event_400_22')();
           },
+          // 서버가 올린 포스터를 S3에서 확인하고 거절(#1014) — 22와 같이 버리고 코드별 문구. 서버가 지운 key는 다시 보내지 않는다
+          ...handlersFrom(SAVED_IMAGE_ERROR_MESSAGE, (message, code) => {
+            form.setValue('poster', { url: base.poster.url }, { shouldDirty: true });
+            form.setError('root.poster', { message });
+            setPosterRetryable(canRetrySameFile(code as SavedImageErrorCode));
+            shown = true;
+          }),
           // 정산중·지난 공연 — GE-3을 다시 읽으면 읽기 전용으로 바뀐다
           Event_400_17: () => {
             setFormError(EVENT_ENDED_MESSAGE);
@@ -334,6 +354,8 @@ export function useEventBasicInfo(
       change: changePoster,
       remove: removePoster,
       retry: retryPoster,
+      /** 같은 파일로 [다시 시도]해도 되는지 — 서버가 10MB 초과 · 형식으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다 */
+      canRetry: posterRetryable,
     },
     schedule: {
       /** 서버로 갈 시작·종료(칸이 비면 null)와 다음 날 종료 여부 */

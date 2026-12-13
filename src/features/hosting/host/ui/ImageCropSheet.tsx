@@ -3,6 +3,7 @@
 import { overlay } from 'overlay-kit';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 
+import { SHRINK_JPEG_QUALITY } from '@/features/shared/image-upload/shrink-image';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { Icon } from '@/ui/icons/Icon';
@@ -130,6 +131,7 @@ function ImageCropOverlay({
         slot={slot}
         handleRef={crop}
         onReady={setReadyFile}
+        onDecodeError={() => setFailed(true)}
       />
       {failed && (
         // 🤖 문구 — 그려진 실패 화면이 없다(Q232와 같은 곳)
@@ -151,12 +153,18 @@ function CropArea({
   slot,
   handleRef,
   onReady,
+  onDecodeError,
 }: {
   file: File;
   slot: HostImageSlot;
   handleRef: { current: CropHandle | null };
   /** 사진을 읽고 칸 폭을 잰 뒤 한 번 — 그 전에는 [적용]을 막는다 */
   onReady: (file: File) => void;
+  /**
+   * 브라우저가 사진을 못 그렸다(깨진 파일 · 너무 큰 원본) — [적용]은 막힌 채 "자르지 못했어요" 안내. 10MB는 줄인 뒤에 보므로(#465)
+   * 큰 원본도 여기까지 온다
+   */
+  onDecodeError: () => void;
 }) {
   const [src, setSrc] = useState<string | null>(null);
   const [natural, setNatural] = useState<Size | null>(null);
@@ -207,7 +215,10 @@ function CropArea({
       ctx.fillRect(0, 0, out.width, out.height);
     }
     ctx.drawImage(img, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, out.width, out.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
+    // JPEG 품질은 올리기 전 줄이기(#465)와 같게 — 줄이기가 다시 담아도 커지지 않아 이 결과를 그대로 올린다
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, type, SHRINK_JPEG_QUALITY),
+    );
     if (!blob) throw new Error('toBlob failed');
     return new File([blob], outputNameOf(file, type), { type });
   };
@@ -276,6 +287,7 @@ function CropArea({
                 height: e.currentTarget.naturalHeight,
               })
             }
+            onError={onDecodeError}
             style={
               ready
                 ? {

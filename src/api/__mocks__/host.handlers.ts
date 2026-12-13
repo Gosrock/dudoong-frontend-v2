@@ -52,6 +52,7 @@ import {
   readPageParams,
   requireAuth,
 } from './respond';
+import { acceptUploadedKey, fileError, type FileErrorCode } from './upload-handlers';
 
 const hostNotFound = (request: Request) =>
   fail(request, 404, 'Host_404_1', '해당 호스트를 찾을 수 없습니다.');
@@ -159,11 +160,13 @@ const isRole = (v: unknown): v is (typeof ASSIGNABLE)[number] =>
  * 통과하면 반영할 값(`V2UpdateHostUseCase`·`V2HostDomainService.updateProfile`, 432cce4)
  */
 type UpdateRead =
-  | { error: 'BAD_REQUEST' | 'HOST_400_16' | 'HOST_400_17' }
+  | { error: 'BAD_REQUEST' | 'HOST_400_16' | 'HOST_400_17' | FileErrorCode }
   | {
       edit: Partial<
         Pick<HostViewer, 'name' | 'introduce' | 'contacts' | 'profileImageUrl' | 'coverImageUrl'>
       >;
+      /** 저장이 성공하면 올린 원본 key를 지운다(#1014 — 커밋 뒤) */
+      commit: () => void;
     };
 
 function readUpdateBody(hostId: number, body: unknown): UpdateRead {
@@ -197,10 +200,20 @@ function readUpdateBody(hostId: number, body: unknown): UpdateRead {
   for (const key of [b.profileImageKey, b.coverImageKey]) {
     if (isText(key) && key !== '' && !issued.test(key)) return { error: 'HOST_400_17' as const };
   }
+  // 새 key는 S3에서 확인하고 새 key로 옮긴다(#1014 — 같은 새 key를 프로필 · 커버에 함께 보내면 한 번만)
+  const moved = new Map<string, { key: string; commit: () => void }>();
+  for (const key of [b.profileImageKey, b.coverImageKey]) {
+    if (!isText(key) || key === '' || moved.has(key)) continue;
+    const accepted = acceptUploadedKey(key);
+    if ('error' in accepted) return { error: accepted.error };
+    moved.set(key, accepted);
+  }
   if (contacts?.some((c) => c.type === 'PHONE' && c.value.length > HOST_PHONE_VALUE_MAX))
     return { error: 'HOST_400_16' as const };
-  const imageUrl = (key: string) => (key === '' ? null : `${MOCK_IMAGE_ORIGIN}/${key}`);
+  const imageUrl = (key: string) =>
+    key === '' ? null : `${MOCK_IMAGE_ORIGIN}/${moved.get(key)?.key ?? key}`;
   return {
+    commit: () => moved.forEach((m) => m.commit()),
     edit: {
       ...(isText(b.name) && { name: b.name.trim() }),
       ...(isText(b.introduce) && { introduce: b.introduce.trim() ? b.introduce : null }),
@@ -398,11 +411,12 @@ function buildHostHandlers(override?: { hostId: number } & ViewerOverride) {
       if (g.response) return g.response;
       const read = readUpdateBody(g.id, await request.json().catch(() => null));
       if ('error' in read) {
-        return read.error === 'BAD_REQUEST'
-          ? errors.badRequest(request)
-          : badRequest(request, read.error);
+        if (read.error === 'BAD_REQUEST') return errors.badRequest(request);
+        if (read.error.startsWith('FILE_')) return fileError(request, read.error as FileErrorCode);
+        return badRequest(request, read.error as HostBadRequestCode);
       }
       editHostProfile(g.id, read.edit);
+      read.commit();
       return ok(viewer(findHost(String(g.id)).host!));
     }),
 
