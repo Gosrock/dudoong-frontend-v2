@@ -131,7 +131,7 @@ describe('묶음 카드', () => {
     expect(headState({})).toBeNull();
   });
 
-  it('섞인 주문도 칩은 하나 · 개수 없음 — 지금 보는 티켓의 상태를 따른다(GUI 908:11275, 사용자 결정 2026-11-08)', () => {
+  it('섞인 주문도 칩은 하나 · 개수 없음 — 지금 보는 티켓의 상태를 따른다(GUI 2301:69515, 사용자 결정 2026-11-08)', () => {
     const mixed = { counts: { APPROVED: 1, GIFT_PENDING: 1, GIFT_SENT: 1 }, event: null };
     expect(chipText(cardChip(mixed, { state: 'APPROVED' }))).toBe('승인완료');
     expect(chipText(cardChip(mixed, { state: 'GIFT_PENDING' }))).toBe('선물 대기중');
@@ -283,6 +283,36 @@ describe('공지 바(T-3 · Q55)', () => {
       { hasNew: false, orderUuids: [] },
       [{ groupKey: 'g-p', orderUuid: 'o-p', event: ev('ONGOING'), tickets: [] }],
       { kind: 'DEFAULT' },
+    ],
+    [
+      '승인 대기 주문이 있으면 PENDING(GUI 2301:70290)',
+      { hasNew: false, orderUuids: [] },
+      [
+        ...groups,
+        {
+          groupKey: 'g-w',
+          orderUuid: 'o-w',
+          event: ev('UPCOMING'),
+          tickets: [],
+          counts: { PENDING_APPROVE: 1 },
+        },
+      ],
+      { kind: 'PENDING' },
+    ],
+    [
+      '공연 중이 승인 대기보다 먼저',
+      undefined,
+      [
+        ...ongoing,
+        {
+          groupKey: 'g-w',
+          orderUuid: 'o-w',
+          event: ev('UPCOMING'),
+          tickets: [],
+          counts: { PENDING_APPROVE: 1 },
+        },
+      ],
+      { kind: 'ONGOING' },
     ],
     [
       '지난 공연은 공연 중이 아니다',

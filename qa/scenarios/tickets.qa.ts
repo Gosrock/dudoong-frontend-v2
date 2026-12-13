@@ -18,9 +18,9 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 티켓탭 · 입장 QR(plan P8 완료 기준 V). 근거는 GUI 섹션 `908:3276` 티켓페이지 GUI 적용(2026-11-01 Ready, 모바일 390) —
- * 사용가능 3종 이상 `908:10027` · 한 주문 2장 이상 `908:11275` · 입장 QR `908:11335` · 선물중 `908:16571` · 선물 취소 `908:21252` ·
- * 입장완료 `908:16734` · 선물 수신자 `908:23011` · 반송 `908:23087` · 승인거절 `939:25571` · 승인대기 `939:25698`(#30) · 공연중 `939:25755` ·
- * 티켓 없음 `908:3137`. #29(정렬 라벨 · 유료옵션 표시 제거) 반영.
+ * 사용가능 3종 이상 `2301:69830` · 한 주문 2장 이상 `2301:69515` · 입장 QR `2301:70415` · 선물중 `2301:72336` · 선물 취소 `2301:72442` ·
+ * 입장완료 `2301:72670` · 선물 수신자 `2301:70074` · 반송 `2301:75077` · 승인거절 `2301:70229` · 승인대기 `2301:70290`(#30) · 공연중 `2301:70352` ·
+ * 티켓 없음 `2301:69913`. #29(정렬 라벨 · 유료옵션 표시 제거) 반영.
  *
  * 범주 검토
  * - 크롤러: 해당 없음 — 보호 화면(`/tickets`, 브라우저 조회)
@@ -120,7 +120,7 @@ const allStateMocks = [
 ];
 
 const CHIP: Record<MyTicketState, string> = {
-  // 2매 주문도 칩 하나 · 개수 없음(GUI 908:11275 — 사용자 결정 2026-11-08)
+  // 2매 주문도 칩 하나 · 개수 없음(GUI 2301:69515 — 사용자 결정 2026-11-08)
   PENDING_APPROVE: '승인대기',
   REFUSED: '승인거절',
   APPROVED: '승인완료',
@@ -232,8 +232,8 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 908:10027 · 939:25698(#30 승인대기 칩). 첫 묶음은 승인 대기 주문(2매 · 티켓 없음)이라 칩 "승인대기" 하나(개수 없음 — GUI 908:11275, 사용자 결정 2026-11-08). #29 — "공연임박순" 라벨과 유료옵션 금액 표시가 없다.',
-    basis: ['GUI 908:10027 · 939:25698', 'issue #29 · #30', 'plan P8 V 범위 "공지 바"'],
+      'GUI 2301:69830 · 2301:70290(#30 승인대기 칩). 첫 묶음은 승인 대기 주문(2매 · 티켓 없음)이라 칩 "승인대기" 하나(개수 없음 — GUI 2301:69515, 사용자 결정 2026-11-08). #29 — "공연임박순" 라벨과 유료옵션 금액 표시가 없다.',
+    basis: ['GUI 2301:69830 · 2301:70290', 'issue #29 · #30', 'plan P8 V 범위 "공지 바"'],
   },
   async ({ page, step }) => {
     resetTicketStore();
@@ -262,8 +262,8 @@ scenario(
   {
     kind: '정상',
     summary:
-      'T-3 orderUuids[0] 묶음으로 캐러셀이 넘어간다. 그 주문은 3장(승인완료 · 선물 대기중 · 선물완료)이라 뒤에 기운 카드가 겹치고, 칩은 하나 · 개수 없이 지금 보는 티켓(1번째 — 승인완료)의 상태(GUI 908:11275, 사용자 결정 2026-11-08 — 개수 칩 여러 개였던 와이어 대신).',
-    basis: ['GUI 908:11275', '사용자 결정 2026-11-08(디자인 확인 요청 1262:286)'],
+      'T-3 orderUuids[0] 묶음으로 캐러셀이 넘어간다. 그 주문은 3장(승인완료 · 선물 대기중 · 선물완료)이라 뒤에 기운 카드가 겹치고, 칩은 하나 · 개수 없이 지금 보는 티켓(1번째 — 승인완료)의 상태(GUI 2301:69515, 사용자 결정 2026-11-08 — 개수 칩 여러 개였던 와이어 대신).',
+    basis: ['GUI 2301:69515', '사용자 결정 2026-11-08(디자인 확인 요청 1262:286)'],
   },
   async ({ page, step }) => {
     resetTicketStore();
@@ -286,10 +286,10 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 908:11335 · 908:16571. 층을 열 때만 T-2(지금 칸 티켓만), 열면 공지 바가 Notice로 바뀐다(서버가 승인 알림을 읽음 처리). 바깥을 탭하면 닫힌다.',
+      'GUI 2301:70415 · 2301:72336. 층을 열 때만 T-2(지금 칸 티켓만), 열면 공지 바가 Notice로 바뀐다(서버가 승인 알림을 읽음 처리). 바깥을 탭하면 닫힌다.',
     basis: [
       'plan P8 V 범위 "카드 스와이프(N/M 페이저) · QR 전체화면"',
-      'GUI 908:11335 · 908:16571',
+      'GUI 2301:70415 · 2301:72336',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -304,12 +304,18 @@ scenario(
         TICKET_UUID.approved,
       );
       await expect(layer.getByRole('button', { name: '선물하기' })).toBeEnabled();
-      await expect(page.getByTestId('notice-default')).toBeVisible();
+      // 승인 대기 주문이 있어 "Notice · 티켓 주문이 완료되었습니다!"(GUI 2301:70290, #483 — 🤖 판정)
+      await expect(page.getByTestId('notice-default')).toHaveAttribute('data-notice', 'PENDING');
+      await expect(page.getByTestId('notice-default')).toContainText(
+        'Notice 티켓 주문이 완료되었습니다!',
+      );
     });
     await step('다음 티켓으로 넘기면 (2/3) 선물중인 티켓 · [선물 취소]', async () => {
       await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
       await expect(layer.getByText('(2/3)')).toBeVisible();
       await expect(layer.getByTestId('qr-notice')).toHaveText('선물중인 티켓');
+      // 티켓 번호 자리는 'GIFT SENT'(GUI 2301:72336, #474)
+      await expect(layer.getByText('GIFT SENT')).toBeVisible();
       await expect(layer.getByRole('button', { name: '선물 취소' })).toBeVisible();
     });
     await step('(3/3) 선물완료 — 받은 분의 QR로 입장한다는 안내, 선물 버튼 꺼짐', async () => {
@@ -344,8 +350,8 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 908:21252 확인 시트(DS BottomSheet로 구현 — Figma 코멘트) → 908:21359 선물 취소 완료(P8b-V). DG-2 성공 → T-2 다시 읽어 QR.',
-    basis: ['GUI 908:16571 · 908:21252 · 908:21359', 'plan P8b L 범위 회수(DG-2)'],
+      'GUI 2301:72442 확인 시트(DS BottomSheet로 구현 — Figma 코멘트) → 2301:72564 선물 취소 완료(P8b-V). DG-2 성공 → T-2 다시 읽어 QR.',
+    basis: ['GUI 2301:72336 · 2301:72442 · 2301:72564', 'plan P8b L 범위 회수(DG-2)'],
     viewports: ['mobile'],
   },
   async ({ page, step }) => {
@@ -355,12 +361,13 @@ scenario(
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
     await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
     await expect(layer.getByText('(2/3)')).toBeVisible();
-    await step('[선물 취소]를 누르면 "선물을 취소하시겠습니까?" 시트', async () => {
+    await step('[선물 취소]를 누르면 "선물을 취소할까요?" 시트', async () => {
       await layer.getByRole('button', { name: '선물 취소' }).click();
-      const sheet = page.getByRole('dialog', { name: '선물을 취소하시겠습니까?' });
+      const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
       await expect(sheet).toBeVisible();
-      // 이슈 #106 §1 — [아니요] · [선물 링크 다시 보기]
-      await expect(sheet.getByRole('button', { name: '아니요' })).toBeVisible();
+      // GUI 2301:72552(#475) — 버튼은 [선물 취소하기] 하나(옛 [아니요] 없음) · [선물 링크 다시 보기](이슈 #106 §1)
+      await expect(sheet.getByText('확인을 누르시면 해당 티켓 선물이 취소돼요.')).toBeVisible();
+      await expect(sheet.getByRole('button', { name: '아니요' })).toHaveCount(0);
       await expect(sheet.getByRole('button', { name: '선물 링크 다시 보기' })).toBeVisible();
     });
     await step(
@@ -386,13 +393,46 @@ scenario(
 );
 
 scenario(
+  'TIX-4p',
+  'PC 입장 QR — 여러 장이면 카드 양옆 [이전 티켓] · [다음 티켓] 원형 버튼으로 넘긴다',
+  {
+    kind: '정상',
+    summary:
+      'GUI 2322:89404(#503) — PC는 이웃 카드를 숨기고 DS Button round(이전 Disabled · 다음 Secondary)로 넘긴다. 처음 칸에서는 [이전]이 꺼진다.',
+    basis: ['GUI 2322:89142 · 2322:89404'],
+    viewports: ['desktop'],
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    await page.goto(TAB);
+    const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
+    await step('(1/3)에서 [이전 티켓]은 꺼지고 [다음 티켓]은 켜진다', async () => {
+      await expect(layer.getByText('(1/3)')).toBeVisible();
+      await expect(layer.getByRole('button', { name: '이전 티켓' })).toBeDisabled();
+      await expect(layer.getByRole('button', { name: '다음 티켓' })).toBeEnabled();
+    });
+    await step('[다음 티켓] → (2/3) GIFT SENT, [이전 티켓]이 켜진다', async () => {
+      await layer.getByRole('button', { name: '다음 티켓' }).click();
+      await expect(layer.getByText('(2/3)')).toBeVisible();
+      await expect(layer.getByText('GIFT SENT')).toBeVisible();
+      await expect(layer.getByRole('button', { name: '이전 티켓' })).toBeEnabled();
+    });
+    await step('[이전 티켓] → (1/3)로 돌아온다', async () => {
+      await layer.getByRole('button', { name: '이전 티켓' }).click();
+      await expect(layer.getByText('(1/3)')).toBeVisible();
+    });
+  },
+);
+
+scenario(
   'TIX-5b',
-  '선물중 티켓 — 취소 시트의 [선물 링크 다시 보기]로 링크 화면을 다시 연다 · [아니요]는 닫기만',
+  '선물중 티켓 — 취소 시트의 [선물 링크 다시 보기]로 링크 화면을 다시 연다 · 뒤로가기로 시트만 닫으면 취소 요청 없음',
   {
     kind: '정상',
     summary:
       '이슈 #106 §1 ⭐ — 링크 생성 화면을 벗어나면 링크를 되찾을 수 없었다. T-2 `gift.linkPath`로 링크 생성 완료(908:13105)를 다시 띄운다(요청 없음).',
-    basis: ['이슈 #106 §1', 'GUI 908:13105', 'design-requests Q80 · Q81'],
+    basis: ['이슈 #106 §1', 'GUI 908:13105 · 2301:72552', 'design-requests Q80'],
     viewports: ['mobile'],
   },
   async ({ page, mockApi, step }) => {
@@ -401,11 +441,13 @@ scenario(
     await page.goto(TAB);
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
     await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
-    const sheet = page.getByRole('dialog', { name: '선물을 취소하시겠습니까?' });
-    await step('[아니요]는 시트만 닫는다(취소 요청 없음)', async () => {
+    const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
+    await step('뒤로가기는 시트만 닫는다(취소 요청 없음 · 층은 그대로 — patterns §6)', async () => {
       await layer.getByRole('button', { name: '선물 취소' }).click();
-      await sheet.getByRole('button', { name: '아니요' }).click();
+      await expect(sheet).toBeVisible();
+      await page.goBack();
       await expect(sheet).toHaveCount(0);
+      await expect(layer).toBeVisible();
       expect(mockApi.calls().filter((c) => c.method === 'DELETE')).toEqual([]);
     });
     await step('[선물 링크 다시 보기] → 링크 생성 완료 화면에 같은 링크', async () => {
@@ -426,8 +468,8 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 908:23011 · 908:23087 → 908:23165 선물 반송 완료(P8b-V). PG-6 성공 → 층을 닫고 목록 다시 읽기(받은 티켓 묶음이 없어진다).',
-    basis: ['GUI 908:23011 · 908:23087 · 908:23165', 'plan P8b L 범위 반환(PG-6)'],
+      'GUI 2301:70074 · 2301:75077 → 2301:75256 선물 반송 완료(P8b-V). PG-6 성공 → 층을 닫고 목록 다시 읽기(받은 티켓 묶음이 없어진다).',
+    basis: ['GUI 2301:70074 · 2301:75077 · 2301:75256', 'plan P8b L 범위 반환(PG-6)'],
     viewports: ['mobile'],
   },
   async ({ page, step }) => {
@@ -440,7 +482,7 @@ scenario(
       await expect(layer.getByText('(1/1)')).toBeVisible();
       await expect(layer.getByTestId('qr-value')).toBeVisible();
       await layer.getByRole('button', { name: '선물 반환' }).click();
-      await expect(page.getByRole('dialog', { name: '선물을 돌려주시겠습니까?' })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: '선물을 돌려주시겠어요?' })).toBeVisible();
     });
     await step('[선물 돌려주기]를 누르면 층이 닫히고 "선물 반송 완료" 화면', async () => {
       await page.getByRole('button', { name: '선물 돌려주기' }).click();
@@ -460,11 +502,11 @@ scenario(
 
 scenario(
   'TIX-7',
-  '티켓이 없으면 Notice 공지 바 · "이용 가능한 티켓이 없어요" · [공연 둘러보기]',
+  '티켓이 없으면 TIP 공지 바 · "이용 가능한 티켓이 없어요" · [공연 둘러보기]',
   {
     kind: '빈 상태',
-    summary: 'GUI 908:3137. [공연 둘러보기]는 공연홈(/)으로.',
-    basis: ['GUI 908:3137', 'plan P8 와이어 696:15456'],
+    summary: 'GUI 2301:69913. [공연 둘러보기]는 공연홈(/)으로.',
+    basis: ['GUI 2301:69913', 'plan P8 와이어 696:15456'],
     mocks: myTicketHandlers.empty,
   },
   async ({ page, step }) => {
@@ -472,7 +514,7 @@ scenario(
     await page.goto(TAB);
     await step('빈 화면과 [공연 둘러보기]가 보인다', async () => {
       await expect(page.getByTestId('notice-default')).toContainText(
-        '두둥에서 다양한 공연을 예매해보세요',
+        'TIP 두둥에서 다양한 공연을 예매해보세요',
       );
       await expect(page.getByText('이용 가능한 티켓이 없어요')).toBeVisible();
       await expect(
@@ -541,7 +583,7 @@ scenario(
     summary:
       'T-3 `refusedOrderUuids`(2.5.4)가 있으면 승인 공지보다 먼저 거절 바. [티켓보기] → /orders/{uuid}. 그 상세를 열면 서버가 풀어 다음 T-3에서 빠지고, 남은 승인 공지가 보인다.',
     basis: [
-      'GUI 939:25571 승인거절',
+      'GUI 2301:70229 승인거절',
       'backend #905 §2-2 · V2NewApprovedResponse(#908)',
       'design-requests Q55 — 우선순위 🤖 거절 > 승인 > 공연 중 > 기본',
     ],
@@ -592,7 +634,7 @@ scenario(
     kind: '정상',
     summary:
       '서버 값이 없다(#905 §2-2) — T-1 `event.displayStatus === ONGOING`인 묶음(티켓 있음)이 있으면. 승인 공지가 있으면 승인이 먼저.',
-    basis: ['GUI 939:25755 공연중', 'backend #905 §2-2', 'design-requests Q55'],
+    basis: ['GUI 2301:70352 공연중', 'backend #905 §2-2', 'design-requests Q55'],
     mocks: [ongoingList],
   },
   async ({ page, step }) => {
@@ -602,13 +644,16 @@ scenario(
     await step('승인 공지가 남아 있으면 승인 바가 먼저', async () => {
       await expect(page.getByRole('status')).toContainText('NEW 티켓 주문이 승인되었습니다!');
     });
-    await step('진행 중 공연 카드는 승인완료 칩 대신 "공연중 ON AIR" 하나(939:25755)', async () => {
-      const chip = page
-        .locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`)
-        .getByTestId('state-chip');
-      await expect(chip).toHaveCount(1);
-      await expect(chip).toHaveText('공연중 ON AIR');
-    });
+    await step(
+      '진행 중 공연 카드는 승인완료 칩 대신 "공연중 ON AIR" 하나(2301:70352)',
+      async () => {
+        const chip = page
+          .locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`)
+          .getByTestId('state-chip');
+        await expect(chip).toHaveCount(1);
+        await expect(chip).toHaveText('공연중 ON AIR');
+      },
+    );
     await step('승인 공지가 풀리면(T-2를 열면) 공연 중 바', async () => {
       readMyTicket(TICKET_UUID.approved);
       await page.reload();

@@ -2,7 +2,7 @@ import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 
-/** 선물 받기 화면 — GUI `939:26721`(390). 포스터 294 + 공연 정보 + 버튼 줄 342. PC는 같은 묶음을 가운데로(디자인 없음) */
+/** 선물 받기 화면 — GUI `2301:71853`(390). 포스터 294 + 공연 정보 + 버튼 줄 342. PC는 같은 묶음을 가운데로(디자인 없음) */
 export const page = style({
   flex: '1 0 auto',
   display: 'flex',
@@ -15,17 +15,17 @@ export const page = style({
 });
 
 /**
- * 보낸 사람 줄이 있는 받기 화면(`939:26412` · `939:26721`, 2026-11-08) — 글자가 헤더 아래 11(묶음 위 -5 + 패딩 16 → 12),
- * 글자 21 + 간격 24 뒤 포스터가 예전 자리(헤더 아래 56)에 그대로 온다
+ * 보낸 사람 줄이 있는 받기 화면(`2301:71797` · `2301:71853`, 2026-12-12 Ready) — 글자가 헤더 아래 16(본문 패딩 16),
+ * 글자 21 + 간격 24 뒤 포스터(헤더 아래 61)
  */
-export const pageWithSender = style([page, { paddingTop: vars.space[3] }]);
+export const pageWithSender = style([page, { paddingTop: vars.space[4] }]);
 
 export const content = style({
   width: '100%',
   maxWidth: 342,
 });
 
-/** 포스터 — `939:26845` "image 182-1" 294×416 · 모서리 16 · 그림자(티켓탭 카드와 같다). 없거나 깨지면 빈 상자(Q26 기본안) */
+/** 포스터 — `2301:71853` "image 182-1" 294×416 · 모서리 16 · 그림자(티켓탭 카드와 같다). 없거나 깨지면 빈 상자(Q26 기본안) */
 export const poster = style({
   position: 'relative',
   width: 'min(294px, 75vw)',
@@ -34,6 +34,14 @@ export const poster = style({
   overflow: 'hidden',
   background: vars.color.surface.imageBg,
   boxShadow: vars.shadow.drop,
+});
+
+/** 포스터 오른쪽 위 상태 칩(`2301:71807` — 위 · 오른쪽 12) */
+export const posterChip = style({
+  position: 'absolute',
+  top: vars.space[3],
+  right: vars.space[3],
+  display: 'flex',
 });
 
 export const posterImage = style({

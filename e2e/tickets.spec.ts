@@ -61,7 +61,7 @@ test.describe('티켓탭', () => {
   test('상태가 섞인 주문도 카드 칩은 하나(개수 없음) — 페이저로 넘기면 그 티켓 상태로 바뀐다', async ({
     page,
   }) => {
-    // GUI 908:11275 · 사용자 결정 2026-11-08(디자인 확인 요청 1262:286). 이 주문은 승인완료 · 선물 대기중 · 선물완료 3장
+    // GUI 2301:69515 · 사용자 결정 2026-11-08(디자인 확인 요청 1262:286). 이 주문은 승인완료 · 선물 대기중 · 선물완료 3장
     await setMockSession(page, 'loggedIn');
     await page.goto('/tickets');
     const chip = page.locator(`#group-${NEW_APPROVED_ORDER_UUID}`).getByTestId('state-chip');
@@ -90,9 +90,7 @@ test.describe('티켓탭', () => {
     const send = sheet.getByRole('button', { name: '티켓 선물하기' });
     // 유의사항 확인 체크 전에는 보낼 수 없다(#19)
     await expect(send).toBeDisabled();
-    await sheet
-      .getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항을 확인했습니다.' })
-      .check();
+    await sheet.getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항 확인' }).check();
     await send.click();
     await expect(page.getByRole('heading', { name: '선물 링크 생성 완료!' })).toBeVisible();
     await expect(page.getByTestId('gift-link')).toHaveAttribute(

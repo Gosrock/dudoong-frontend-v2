@@ -38,7 +38,7 @@ export type ConfirmOptions = {
    */
   intent?: ConfirmIntent;
   /**
-   * responsive의 모바일 시트 모양(`BottomSheet` `variant`). 기본 `raised` — 확인 시트(GUI 선물 거절 `939:26914`):
+   * responsive의 모바일 시트 모양(`BottomSheet` `variant`). 기본 `raised` — 확인 시트(GUI 선물 거절 `2301:71913`):
    * 막대 손잡이 · 제목 24 · 설명 가운데 · 버튼 사이 12(O17, 2026-11-08)
    */
   sheetVariant?: BottomSheetVariant;
