@@ -37,6 +37,33 @@ type Fact = {
  * 공개 GP-3(헤더 제목에 쓰던 값)을 그대로 쓴다. 아직 못 읽었거나 실패하면 그리지 않는다 — 체크아웃은 이 값 없이도 된다.
  * 값이 없는 줄(장소 미정 등)은 뺀다.
  */
+/** 값 글자 + (있으면) 회색 밑줄 링크 — 외부는 새 탭 */
+function FactValue({ fact }: { fact: Fact }) {
+  const { value, link } = fact;
+  if (!link) return <span className={s.factText}>{value}</span>;
+  const anchor = link.external ? (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={s.subLink}
+      aria-label={link.ariaLabel}
+    >
+      {link.label}
+    </a>
+  ) : (
+    <Link href={link.href} className={s.subLink}>
+      {link.label}
+    </Link>
+  );
+  return (
+    <span className={s.valueWithLink}>
+      <span className={s.factText}>{value}</span>
+      {anchor}
+    </span>
+  );
+}
+
 export function CheckoutEventSummary({ event }: { event: EventDetail }) {
   const mapHref = event.place?.name ? kakaoMapSearchHref(event.place) : null;
   const rows: (Omit<Fact, 'value'> & { value: string | null })[] = [
@@ -92,28 +119,7 @@ export function CheckoutEventSummary({ event }: { event: EventDetail }) {
                   {f.label}
                 </dt>
                 <dd className={`${s.factValue} ${f.desktopOnly ? s.desktopOnly : ''}`}>
-                  {f.link ? (
-                    <span className={s.valueWithLink}>
-                      <span className={s.factText}>{f.value}</span>
-                      {f.link.external ? (
-                        <a
-                          href={f.link.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={s.subLink}
-                          aria-label={f.link.ariaLabel}
-                        >
-                          {f.link.label}
-                        </a>
-                      ) : (
-                        <Link href={f.link.href} className={s.subLink}>
-                          {f.link.label}
-                        </Link>
-                      )}
-                    </span>
-                  ) : (
-                    <span className={s.factText}>{f.value}</span>
-                  )}
+                  <FactValue fact={f} />
                 </dd>
               </Fragment>
             ))}

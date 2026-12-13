@@ -10,12 +10,12 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { refundPolicyItems } from '../model/refund-policy';
+import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { HostProvisionCheck } from './CheckoutAgreements';
 import { AmountInfo, FreeAmountInfo } from './CheckoutPayment';
 import * as s from './CheckoutSidePanel.css';
 import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
-import { ALL_AGREE_LABEL, useAllAgreed } from './SaleInfoAgreements';
 
 /**
  * PC 오른쪽 열(GUI `[WEB] 공연결제` `1999:3012` — Design Sync #363): "최종 결제정보" 패널(금액 + CTA) · "판매정보" 패널.
