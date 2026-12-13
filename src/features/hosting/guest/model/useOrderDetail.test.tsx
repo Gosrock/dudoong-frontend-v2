@@ -26,6 +26,7 @@ import {
   APPROVE_ERROR_MESSAGE,
   DETAIL_MISSING_MESSAGE,
   ORDER_ACTION_BLOCK_MESSAGE,
+  REFUND_ERROR_MESSAGE,
   REFUSE_CONFIRM,
   REFUSE_ERRORS,
   WITHDRAW_ERROR_MESSAGE,
@@ -311,11 +312,27 @@ describe('거절(PR-4) · 승인 후 취소(PR-5) · 환불 완료(PF-2)', () =>
     const { result } = setup(GUEST_ORDER.hostCanceled);
     await loaded(result);
     expect(actionKeys(result)).toEqual(['completeRefund:on']);
+    let r: boolean | 'reread' = false;
     await act(async () => {
-      await result.current.detail.completeRefund();
+      r = await result.current.detail.completeRefund();
     });
+    expect(r).toBe(true);
     expect(result.current.detail.detail?.order.refundStatus).toBe('COMPLETED');
     expect(actionKeys(result)).toEqual([]);
+  });
+
+  it("환불 완료가 Order_400_17(그새 환불 요청이 아님)이면 'reread' — 확인 창을 닫고 안내 + 상세 다시 읽기(patterns §6)", async () => {
+    const { result } = setup(GUEST_ORDER.hostCanceled);
+    await loaded(result);
+    expect(actionKeys(result)).toEqual(['completeRefund:on']);
+    patchGuestOrder(GUEST_ORDER.hostCanceled, { refundStatus: 'NONE' });
+    let r: boolean | 'reread' = false;
+    await act(async () => {
+      r = await result.current.detail.completeRefund();
+    });
+    expect(r).toBe('reread');
+    expect(result.current.detail.actionError).toBe(REFUND_ERROR_MESSAGE.Order_400_17);
+    await waitFor(() => expect(result.current.detail.detail?.order.refundStatus).toBe('NONE'));
   });
 });
 

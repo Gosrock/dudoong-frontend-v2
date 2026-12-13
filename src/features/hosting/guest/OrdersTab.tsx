@@ -216,6 +216,10 @@ export function OrdersTab({
               clearPicked();
               list.search.submit();
             }}
+            onClear={() => {
+              clearPicked();
+              list.search.clear();
+            }}
           />
         }
         hint={list.search.exactMatchHint}

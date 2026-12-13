@@ -1,5 +1,9 @@
 import type { EventDisplayStatus, EventStatus } from '@/api/event/schema';
-import type { EntranceFilter, IssuedTicketSearchType } from '@/api/issued-ticket/schema';
+import type {
+  EntranceFilter,
+  EntranceStats,
+  IssuedTicketSearchType,
+} from '@/api/issued-ticket/schema';
 import {
   HOST_CANCEL_REASON_MAX,
   type HostCancelOrderRequest,
@@ -104,10 +108,14 @@ export const TICKET_SEARCH_TYPE_OPTIONS = [
 ] as const satisfies readonly { key: IssuedTicketSearchType; label: string }[];
 
 export const ENTRANCE_FILTER_OPTIONS = [
-  { key: 'ALL', label: '전체' },
-  { key: 'BEFORE', label: '입장 전' },
-  { key: 'DONE', label: '입장 완료' },
-] as const satisfies readonly { key: EntranceFilter; label: string }[];
+  { key: 'ALL', label: '전체', count: 'issuedCount' },
+  { key: 'BEFORE', label: '입장 전', count: 'notEnteredCount' },
+  { key: 'DONE', label: '입장 완료', count: 'enteredCount' },
+] as const satisfies readonly {
+  key: EntranceFilter;
+  label: string;
+  count: Exclude<keyof EntranceStats, 'entranceRate'>;
+}[];
 
 export const REFUND_FILTER_OPTIONS = [
   { key: 'ALL', label: '전체', count: 'all' },
