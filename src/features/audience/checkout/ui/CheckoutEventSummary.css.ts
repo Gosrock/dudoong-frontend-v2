@@ -10,8 +10,8 @@ export const summary = style({
   alignItems: 'center',
   gap: vars.space[5],
   padding: `${vars.space[4]} ${vars.space[5]}`,
-  // PC(GUI `1989:31669`) — 왼쪽 열 안이라 바깥 여백 없음
-  '@media': { [media.desktop]: { padding: 0 } },
+  // PC(GUI `1989:31669`) — 왼쪽 열 안이라 바깥 여백 없음. 글자 묶음은 위에 붙고 위 20(GUI `2301:45948` y 20, #463)
+  '@media': { [media.desktop]: { padding: 0, alignItems: 'flex-start' } },
 });
 
 /** 포스터(DS `example poster` 인스턴스를 107×151로 키운 것 — 모서리 4.79 → 토큰 4). 없거나 못 읽으면 빈 상자 */
@@ -42,6 +42,7 @@ export const text = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
+  '@media': { [media.desktop]: { paddingTop: `calc(${vars.space[4]} + ${vars.space[1]})` } },
 });
 
 /**
@@ -99,8 +100,27 @@ export const desktopOnly = style({
   '@media': { [media.desktop]: { display: 'block' } },
 });
 
-/** 값은 같은 글자에 불투명도 0.8(GUI `1952:50099` 등 — 레이어 불투명도) */
 export const factValue = style([
   typography.labelSm,
-  { margin: 0, minWidth: 0, color: vars.color.text.primary, opacity: 0.8, ...desktopFact(500) },
+  { margin: 0, minWidth: 0, color: vars.color.text.primary, ...desktopFact(500) },
 ]);
+
+/** 값 글자는 불투명도 0.8(GUI `1952:50099` 등 — 레이어 불투명도). 옆 링크는 받지 않는다(`subLink` — `text/tertiary` 그대로) */
+export const factText = style({ opacity: 0.8 });
+
+/** 값 + 옆 링크(사이 12). 링크는 PC에만(모바일 GUI `1952:50093`에는 없음) */
+export const valueWithLink = style({
+  display: 'inline-flex',
+  flexWrap: 'wrap',
+  alignItems: 'baseline',
+  columnGap: vars.space[3],
+});
+
+/** [호스트홈으로] · [지도보기] — `text/tertiary` 밑줄(GUI `2301:45961` #b8b7b3) */
+export const subLink = style({
+  display: 'none',
+  color: vars.color.text.tertiary,
+  textDecoration: 'underline',
+  '@media': { [media.desktop]: { display: 'inline' } },
+  selectors: { '&:hover': { color: vars.color.text.secondary } },
+});

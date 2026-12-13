@@ -50,7 +50,7 @@ export function FilterChip({
       <span className={s.chevron} aria-hidden>
         <Icon name="chevron-down" size={12} />
       </span>
-      {selected ? <Badge count={count} className={s.badge} /> : null}
+      {selected ? <Badge count={count} color="violet" className={s.badge} /> : null}
     </button>
   );
 }

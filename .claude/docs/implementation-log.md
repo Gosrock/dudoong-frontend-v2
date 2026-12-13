@@ -4671,3 +4671,17 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related(이 화면 · 훅 · 규칙). ego-browser 390(Step1 · 새 호스트 · Step2 빈 폼/입력 · 완료 → 대시보드 토스트) · 1440(Step2).
 
+## Design Sync 2026-12-12~13 — 관객 공연 리스트 태그 · 공연 상세 · 체크아웃 · 호스트 연락처(2026-12-13, `ds-audience-event-1212` #PR)
+
+**상태**: done (2026-12-13)
+**변경**: 이슈 10개(#455~#464) — 지금 Figma에서 모두 Ready for dev라 전부 구현. 고른 태그 칩 violet(DS `tag_v2 - removable`) · Badge `color` 축(violet) · PC 고른 태그 줄 [초기화] 오른쪽 끝 · 호스트 연락처 시트 `raised`(DS `Bottom sheet - profile`) · 인스타그램 연락처 팝업(공연 상세만) · 공연 상세 PC [호스트홈으로] · [지도보기] · 포스터 위 공유 · 달력 머리 `Title_number` 24 · 체크아웃 PC 전체 동의 · 공연 요약 링크 · 옵션 글자 `Label/md` · 무료 PC 금액 "무료". Figma 코멘트 답 둘: PC 상단 바 메뉴 색(공연 리스트만 "공연 준비하기" 회색, 나머지 둘 다 검정) · 초대 거절 완료 "호스트" 밑줄 걷음. B99(확인 창 입금 전 고지) 기록만.
+**완료 기준**: `pnpm qa` shell 19 · event-detail 21 · checkout 36 · events 26 · home 13 · host-invitation 17 · host-home 28 통과. e2e shell · shell-activity · checkout · event-detail · event-list · home · host-home · host-invitation · a11y · a11y-keyboard 통과.
+**허들**: 체크아웃 공연 요약 값의 불투명도 0.8이 옆 링크에 묻어 새 색 쌍(#c6c5c2)으로 axe 대비 위반 — 불투명도를 값 글자 span으로 옮김. QA CHK-8의 `region '결제정보'`가 PC "최종 결제정보" 패널과 부분 일치 — `exact`.
+**결정**(🤖):
+- 인스타그램 팝업은 공연 상세 호스트 연락처만(`hostContactTapOf(…, { instagramPopup: true })`). 호스트 홈은 #281 "바로 링크가 열림" 그대로 — 되돌리려면 옵션을 빼거나 기본값으로.
+- 공연 상세 · 체크아웃 PC [지도보기]: "모바일처럼 미니지도"라 했지만 모바일에 미니 지도가 없어 모바일 장소 ›와 같은 카카오맵 검색 새 탭(`model/place-map.ts`로 옮겨 같이 씀). Figma 코멘트.
+- 무료 PC CTA는 [신청하기] 그대로(GUI는 [결제하기] — 결제가 없는 주문). Figma 코멘트.
+- 체크아웃 요약 아래 예매 안내 문구(`2301:45969` 견본)는 넣지 않음 — 판매정보 패널에 중개자 문장(A-5)이 이미 있다. Figma 코멘트.
+- PC 공유 버튼 40×40 · 모서리 12는 DS 아이콘형 크기(32 · 46 · 56)에 없어 화면 css(`FIGMA-CUSTOM`).
+**문서 반영**: gui-screens §0(공연 리스트 · 공연 상세 · 체크아웃 · 초대 수락 · 관객 셸) · progress "다음 순서" DS-AE · backend-questions B99.
+

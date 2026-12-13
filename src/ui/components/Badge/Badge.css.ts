@@ -32,6 +32,11 @@ export const badge = recipe({
       ],
       small: { width: 8, height: 8 },
     },
+    /** DS 12-13 판 `color` 축 — red(기본, `brand/accent`) · violet(`brand/Primary` — 공연 리스트 태그 개수, GUI `2168:5759` Design Sync #458 · #459) */
+    color: {
+      red: {},
+      violet: { background: vars.color.brand.primary },
+    },
   },
-  defaultVariants: { size: 'large' },
+  defaultVariants: { size: 'large', color: 'red' },
 });

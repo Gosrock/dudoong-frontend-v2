@@ -4,7 +4,7 @@ import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { useId } from 'react';
 
 import type { EventListItem } from '@/api/event/schema';
-import { NO_SEARCH_ATTR } from '@/features/audience/shell/AudienceShell.css';
+import { BROWSE_NAV_ATTR, NO_SEARCH_ATTR } from '@/features/audience/shell/AudienceShell.css';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { eventHref } from '@/features/shared/routes';
 import { Button } from '@/ui/components/Button/Button';
@@ -37,7 +37,7 @@ const SKELETON_COUNT = 6;
 /**
  * 공연 리스트(GP-2 + GE-11, GUI `759:7895` 예매하기 · `939:34039` 예매하기(2줄) · `2170:3574` 태그선택 · `2168:5298` 선택 칩 · `2168:5503` 태그선택된 상태 · `1184:33829` · `1270:36348` 결과 없음 · PC 와이어 `640:1032`·`640:1425`).
  * 검색칸 → [태그 ▾] · 지난공연보기 · 공연임박순(고정) → 고른 태그 줄 → ConcertCard 격자(모바일 2 · 600~ 3 · PC 4열) → 무한 스크롤 → ↑.
- * 상태는 L 훅(`useEventList`)이 주소와 맞춘다. 헤더의 검색 아이콘은 숨긴다(`NO_SEARCH_ATTR`).
+ * 상태는 L 훅(`useEventList`)이 주소와 맞춘다. 헤더의 검색 아이콘은 숨긴다(`NO_SEARCH_ATTR`). PC 상단 바는 "공연 준비하기"만 회색(`BROWSE_NAV_ATTR`).
  */
 export function EventListView() {
   const list = useEventList();
@@ -52,7 +52,8 @@ export function EventListView() {
   // 이동 뒤 숨은 Activity로 남아도 다른 화면의 검색 아이콘을 숨기지 않게(fix-qa-1101)
   const markerRef = useActivityMarker<HTMLElement>();
   return (
-    <main ref={markerRef} className={s.main} {...{ [NO_SEARCH_ATTR]: '' }}>
+    // PC 상단 바 "공연 준비하기" 회색(`BROWSE_NAV_ATTR` — 지금 페이지 메뉴만 검정, Figma 코멘트 `2036113759`)
+    <main ref={markerRef} className={s.main} {...{ [NO_SEARCH_ATTR]: '', [BROWSE_NAV_ATTR]: '' }}>
       <VisuallyHidden asChild>
         <h1>공연 둘러보기</h1>
       </VisuallyHidden>

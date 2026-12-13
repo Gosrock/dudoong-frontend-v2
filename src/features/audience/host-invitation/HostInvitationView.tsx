@@ -106,16 +106,8 @@ export function HostInvitationView({ token }: { token: string | null }) {
           <Result
             illustration="invitation-decline"
             title="초대를 거절했어요"
-            description={[
-              // "호스트" 밑줄(GUI `1470:5905`) — 밑줄은 링크라는 표시라 호스트 홈으로 잇는다(🤖 — 아래 [호스트 홈으로 가기]와 같은 곳)
-              <>
-                다시 참여하려면{' '}
-                <Link href={hostHref(state.result.hostId)} className={s.inlineLink}>
-                  호스트
-                </Link>
-                에게 새 초대를 요청해 주세요.
-              </>,
-            ]}
+            // 설명은 평문(GUI `1470:5905` — "호스트" 밑줄 없음, 디자이너 Figma 코멘트 `2036126039` 2026-12-13로 #434의 밑줄 링크를 걷음)
+            description={['다시 참여하려면 호스트에게 새 초대를 요청해 주세요.']}
             href={hostHref(state.result.hostId)}
             actionLabel={HOST_HOME_LABEL}
           />

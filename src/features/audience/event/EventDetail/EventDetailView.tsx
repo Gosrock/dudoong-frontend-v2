@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
-import { type EventDetail, isEventCanceled } from '@/api/event/schema';
+import { isEventCanceled } from '@/api/event/schema';
 import { eventWeek } from '@/features/audience/event/model/week-calendar';
 import { ScrollTopButton } from '@/features/audience/home/ui/ScrollTopButton';
 import { hostHref } from '@/features/shared/routes';
@@ -21,6 +21,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import type { EventSchedule } from '../model/event-schedule';
+import { kakaoMapSearchHref } from '../model/place-map';
 import { useEventDetail } from '../model/useEventDetail';
 import {
   ONE_TICKET_KIND_WARNING,
@@ -105,7 +106,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           <section className={s.summary} aria-label="공연 정보">
             <div className={s.posterWrap}>
               <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
-              {/* 모바일 공유 — GUI `759:12772`에 자리가 없어 와이어(`121:1216`) 자리(포스터 오른쪽 위) 그대로(디자인 없음 코멘트 2026-11-22) */}
+              {/* 공유 — 모바일은 GUI `759:12772`에 자리가 없어 와이어(`121:1216`) 자리(포스터 오른쪽 위) 그대로(디자인 없음 코멘트 2026-11-22).
+                  PC는 포스터 왼쪽 위(GUI `2301:45274`, Design Sync #461 · #462) */}
               <Button
                 className={s.posterShare}
                 variant="tonal"
@@ -190,9 +192,11 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                   장소는 이름만(주소 줄 없음 — GUI대로), 호스트는 호스트 홈 링크. 문의 입구는 오른쪽 예매 패널 [문의](GUI `1989:28154`) */}
               <dl className={s.desktopTable}>
                 <dt>호스트</dt>
-                <dd>
-                  <Link href={hostHref(event.host.hostId)} className={s.textLink}>
-                    {event.host.name ?? '호스트'}
+                <dd className={s.valueWithLink}>
+                  <span>{event.host.name ?? '호스트'}</span>
+                  {/* [호스트홈으로](GUI `2301:45269`, #461) */}
+                  <Link href={hostHref(event.host.hostId)} className={s.subLink}>
+                    호스트홈으로
                   </Link>
                 </dd>
                 {schedule && (
@@ -206,7 +210,22 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                 {event.place?.name && (
                   <>
                     <dt>장소</dt>
-                    <dd>{event.place.name}</dd>
+                    <dd className={s.valueWithLink}>
+                      <span>{event.place.name}</span>
+                      {/* [지도보기](GUI `2301:45260`, #461 "모바일처럼") — 모바일 장소 ›와 같이 카카오맵 검색 새 탭
+                          (🤖 모바일에 미니 지도가 없어 같은 목적지 — Figma 코멘트 2026-12-13) */}
+                      {placeMapHref && (
+                        <a
+                          href={placeMapHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={s.subLink}
+                          aria-label={`${event.place.name} 지도보기`}
+                        >
+                          지도보기
+                        </a>
+                      )}
+                    </dd>
                   </>
                 )}
                 {hashtags.length > 0 && (
@@ -273,8 +292,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               <TicketSelector selection={tickets} label="티켓 옵션" showPicked framed={false} />
             </>
           )}
-          {/* [문의 56][티켓 구매하기](GUI `1989:28153` — 모바일 하단 바와 같은 버튼 줄). 공유는 PC GUI에 자리가 없어 뺐다
-              (🤖 2026-11-22 — 디자인 없음 코멘트. 모바일은 포스터 위 공유 그대로) */}
+          {/* [문의 56][티켓 구매하기](GUI `1989:28153` — 모바일 하단 바와 같은 버튼 줄). 공유는 포스터 왼쪽 위(#461) */}
           {(hasContacts || sellsTickets) && (
             <BuyButtons
               onContact={hasContacts ? openContacts : undefined}
@@ -316,12 +334,6 @@ export function EventDetailView({ eventId }: { eventId: string }) {
       )}
     </Container>
   );
-}
-
-/** 카카오맵 검색 링크(장소 ›) — 주소가 있으면 주소, 없으면 장소 이름으로 */
-function kakaoMapSearchHref(place: NonNullable<EventDetail['place']>) {
-  const q = place.address || place.name;
-  return q ? `https://map.kakao.com/link/search/${encodeURIComponent(q)}` : null;
 }
 
 /** 취소된 공연 안내 — 디자인 없음(Q125). 사유는 호스트가 입력한 값(1~100자) */
@@ -399,12 +411,12 @@ function WeekCalendar({ startAt }: { startAt: string | null }) {
   if (!week) return null;
   return (
     <div className={s.weekBox}>
-      {/* FIGMA-CUSTOM: 달력 머리(gui 1989:34364 "2026년 1월") 글자 스타일 없음(20 · 600) → 가장 가까운 Heading/md - emphasized. Figma 코멘트 2026-11-22.
-          "년" · "월"만 글자별 덮어쓰기 14/400 → Body/md(Ready 다시 2026-12-12 RF2-A1) */}
-      <Txt typography="headingMdEmphasized" color={colors.textPrimaryLabel}>
+      {/* 달력 머리(GUI `2301:34444` "2026년 1월") — DS 글자 스타일 `Title_number` 24(Design Sync #461 "달력 날짜 표기 디자인 시스템 적용").
+          "년" · "월"만 글자별 400 */}
+      <Txt typography="titleNumber24" color={colors.textPrimaryLabel}>
         {week.year}
-        <Txt typography="bodyMd">년</Txt> {week.month}
-        <Txt typography="bodyMd">월</Txt>
+        <span className={s.weekUnit}>년</span> {week.month}
+        <span className={s.weekUnit}>월</span>
       </Txt>
       <div className={s.week} aria-hidden>
         {week.days.map((d) => (

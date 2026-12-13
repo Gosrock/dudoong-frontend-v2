@@ -48,8 +48,6 @@ export const selectedList = style({
 });
 
 // FIGMA-CUSTOM: 고른 태그 칩 글자 · ✕ 색(gui 2168:5600 "정기공연" #b8b7b3) DS tag_v2 grey weak(글자 strong-border)를 덮어씀 → 화면대로 text/tertiary. Figma 코멘트 2026-11-29
-export const selectedChip = style({ color: vars.color.text.tertiary });
-
 // FIGMA-CUSTOM: 태그 글자 칸(gui 759:12054 "Frame 1707480345" 4열 격자) 커스텀 → 커스텀 TagPanel.css.ts. DS 후보(design-system §3)
 export const tags = style({
   display: 'grid',

@@ -101,12 +101,5 @@ export const mobileHeader = style({
   '@media': { [media.desktop]: { display: 'none' } },
 });
 
-/** 거절 완료 설명의 "호스트"(`1470:5905` 밑줄) — 글자 색은 설명 그대로 */
-export const inlineLink = style({
-  color: 'inherit',
-  textDecoration: 'underline',
-  textUnderlineOffset: 2,
-});
-
 /** 결과 화면 [Primary Large] 링크 — 밑줄 없이 */
 export const actionLink = style({ textDecoration: 'none' });
