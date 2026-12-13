@@ -64,7 +64,12 @@ export function TicketNoCheckIn({ eventId }: { eventId: string }) {
           className={s.ticketNoForm}
           onSubmit={(e) => {
             e.preventDefault();
-            if (ticketNo.submit(value)) setValue('');
+            const sent = value;
+            // 서버 결과를 받았을 때만 비운다 — 실패면 번호가 남아 [입장 처리]로 다시 보낸다(`ticketNoCard` 주석).
+            // 기다리는 동안 칸을 고쳤으면 그 값은 둔다
+            void ticketNo.submit(sent).then((answered) => {
+              if (answered) setValue((cur) => (cur === sent ? '' : cur));
+            });
           }}
           noValidate
         >
