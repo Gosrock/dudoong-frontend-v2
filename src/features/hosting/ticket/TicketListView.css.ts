@@ -8,7 +8,8 @@ import { textOf } from './ui/text-style';
 
 /**
  * 티켓 관리 목록 — 모바일(GUI `767:50048`): 좌우 24 · 위아래 12, 안내 + "티켓 옵션이란?" 아래 16, 카드 사이 12.
- * PC(`767:46943`): 위 28(→ 24) · 좌우 24, 제목 `Heading/lg-emphasized` + 안내(간격 4) + "티켓 옵션이란?"(간격 12) + 아래 24,
+ * PC(`767:46943`): 위 28(→ 24) · 좌우 24, 제목 `Heading/lg-emphasized` + 안내(간격 4, 두 줄은 한 글자 상자라 줄 사이 0) +
+ * "티켓 옵션이란?"(간격 12 — RF2-B1 2026-12-13) + 아래 24,
  * 카드 두 열(554 | 16 | 554 — 1440 기준, 좁으면 같은 비율로 준다). 두 열은 따로 쌓인다(아래 `columnsOn`)
  */
 export const page = style({
@@ -22,14 +23,28 @@ export const page = style({
   },
 });
 
-export const head = style({ display: 'flex', flexDirection: 'column', gap: vars.space[4] });
+export const head = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[4],
+  '@media': { [media.desktop]: { gap: vars.space[3] } },
+});
 
-export const intro = style({ display: 'flex', flexDirection: 'column', gap: vars.space[1] });
+/** 모바일은 안내 두 줄 사이 4. PC는 두 줄이 한 글자 상자(`821:23556` 44 = 22 × 2)라 사이 0 — 제목 아래 4는 `desktopTitle`이 맡는다 */
+export const intro = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[1],
+  '@media': { [media.desktop]: { gap: 0 } },
+});
 
 /** PC 안내 두 줄은 `Body/lg`(GUI `767:46943` · `821:26240`), 모바일은 `Body/md`(Figma 전수조사 2026-11-07) */
 globalStyle(`${intro} > p`, { '@media': { [media.desktop]: textOf('bodyLg') } });
 
-/** PC만 — 모바일은 공연 헤더 제목("티켓 관리 ▾")이 대신한다 */
+/**
+ * PC만 — 모바일은 공연 헤더 제목("티켓 관리 ▾")이 대신한다. PC는 flex로 글자 상자 높이(31, `821:23533`)만 차지하게 한다 —
+ * 블록이면 h1 기본 글자 크기의 줄 상자(38)가 잡혀 카드가 7 내려간다(RF2-B1 2026-12-13)
+ */
 export const desktopTitle = style({
   margin: 0,
   position: 'absolute',
@@ -44,6 +59,8 @@ export const desktopTitle = style({
       height: 'auto',
       overflow: 'visible',
       clip: 'auto',
+      display: 'flex',
+      marginBottom: vars.space[1],
     },
   },
 });

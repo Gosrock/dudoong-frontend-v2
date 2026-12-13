@@ -48,10 +48,11 @@ export const count = style({
   },
 });
 
-/** 1280~ 가격 | 판매 수량 두 칸 한 줄(`821:25116`) */
+/** 모바일 가격 · 판매 수량 사이 16(`767:46571`), 1280~ 가격 | 판매 수량 두 칸 한 줄(`821:25116`) */
 export const priceSupply = style({
   display: 'flex',
   flexDirection: 'column',
+  gap: vars.space[4],
   '@media': {
     [media.desktopS]: {
       display: 'grid',
