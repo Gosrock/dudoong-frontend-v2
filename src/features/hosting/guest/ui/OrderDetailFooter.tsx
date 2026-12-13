@@ -163,14 +163,20 @@ function ActionFooter({
             disabled={!refund.enabled || busy}
             onClick={async () => {
               // 되돌릴 수 없는 처리 — 확인 팝업(#106 §5, GUI에 없음 — 🤖 유지). 계좌가 없으면 버튼이 비활성(GUI `1029:8117`)
-              const ok = await openConfirm({
+              // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채, 표의 코드(`'reread'`)는 닫고 안내만 — 토스트는 성공일 때만
+              let refunded = false;
+              await openConfirm({
                 ...refundConfirmCopy({
                   buyerName: state.detail?.order.buyerName ?? null,
                   hasAccount: true,
                 }),
-                onConfirm: () => state.completeRefund(),
+                onConfirm: async () => {
+                  const result = await state.completeRefund();
+                  refunded = result === true;
+                  return result !== false;
+                },
               });
-              after(ok, '환불 완료로 표시했어요.');
+              after(refunded, '환불 완료로 표시했어요.');
             }}
           >
             환불 완료

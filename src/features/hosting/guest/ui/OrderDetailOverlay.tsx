@@ -29,6 +29,13 @@ import { CancelStep, RefuseStep } from './OrderReasonSteps';
  */
 // FIGMA-CUSTOM: 주문 상세 모달 · 시트(gui 1029:6888 "모달_주문 상세" · 994:1154 "바텀시트_주문 상세") Figma대로 — ResponsiveOverlay(Modal md 흰 판 · 24,
 // 시트 flat 위 모서리 16 · 막대 · ✕), 제목 18 · 설명 Body/md(2026-11-08 fm-ds-overlays O1~O3 · O6~O11 · O13). Figma 코멘트 2026-11-03 · 고침 2026-11-08
+/** 사유 단계의 제목(상세 단계는 주문 제목) */
+const STEP_TITLE: Record<OrderDetailStep, string | null> = {
+  detail: null,
+  refuse: '거절 사유를 선택해 주세요.',
+  cancel: '주문 취소 사유를 선택해 주세요.',
+};
+
 export function OrderDetailOverlay({
   state,
   onClose,
@@ -49,14 +56,12 @@ export function OrderDetailOverlay({
     setStep('detail');
   };
 
-  const title =
-    step === 'refuse' ? (
-      <StepTitle onBack={back}>거절 사유를 선택해 주세요.</StepTitle>
-    ) : step === 'cancel' ? (
-      <StepTitle onBack={back}>주문 취소 사유를 선택해 주세요.</StepTitle>
-    ) : (
-      <DetailTitle detail={detail} canSeeRefundAccount={state.canSeeRefundAccount} />
-    );
+  const stepTitle = STEP_TITLE[step];
+  const title = stepTitle ? (
+    <StepTitle onBack={back}>{stepTitle}</StepTitle>
+  ) : (
+    <DetailTitle detail={detail} canSeeRefundAccount={state.canSeeRefundAccount} />
+  );
 
   return (
     <ResponsiveOverlay

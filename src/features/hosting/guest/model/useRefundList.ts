@@ -109,7 +109,7 @@ export function useRefundList(eventId: string) {
     })),
     statusFilter: status,
     setStatus,
-    /** 검색 — 기준 · 입력(50자) · 적용 */
+    /** 검색 — 기준 · 입력(50자) · 적용 · 지우기 */
     search: {
       types: ORDER_SEARCH_TYPE_OPTIONS,
       type: searchType,
@@ -118,6 +118,7 @@ export function useRefundList(eventId: string) {
       setInput: table.setKeywordInput,
       max: table.keywordMax,
       submit: table.submitSearch,
+      clear: table.clearSearch,
       applied: applied.keyword,
       exactMatchHint: exactMatchHintOf(scope.role, searchType),
       emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType),
