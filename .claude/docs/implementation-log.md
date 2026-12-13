@@ -4697,4 +4697,6 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **범위 밖**: 대시보드 공연 칩 색(옛 DS 색 그대로) · 새 호스트 유형 placeholder 글자색(#141413 — DS dropdown 몫) · 기본 프로필 이미지 색.
 
+**코드 리뷰(tap-review)**: 지적 14건 중 70 이상 1건(`SelectableHost` 주석 자리) 고침 + 검색 ✕ 뒤 300ms 빈 화면(`clearKeyword`) 고침. 토스트 `id` · 600~1023 폭 · `FIGMA-CUSTOM` 주석 등은 70 미만으로 남김(PR 본문 표).
+
 **검사**: typecheck · eslint · vitest related 162 · `pnpm qa hosting-home` 20 · `hosting-event` 34(+수동 1 · 건너뜀 2) · `host-settings` 45 · e2e `hosting` · `hosting-event` · `hosting-host` 148. ego-browser 390 · 1440(검색 · 강조 · 호스트 탭 · PC 홈 · 새 호스트 · 호스트 선택 · 토스트 · 누름 · 공연 정보 · 호스트 설정).
