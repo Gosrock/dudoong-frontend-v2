@@ -1,24 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buyerInfoMaskedIn,
   CANCEL_CONFIRM,
   EXACT_MATCH_HINT,
-  exactMatchHintOf,
   GIFT_PENDING_CHECK_IN_MESSAGE,
   guestsHref,
   guestsSearch,
   hasCancelBlockingTicket,
   isDudoongOrder,
   isEventStarted,
+  isExpiredOptionAnswer,
   isGiftPending,
+  isMaskedValue,
+  MASKED_EXACT_MATCH_HINT,
   orderActionsOf,
   parseGuestTab,
   parseOrderParam,
+  PHONE_EXACT_PLACEHOLDER,
+  PHONE_SEARCH_HINT,
+  PHONE_SEARCH_PLACEHOLDER,
   refundConfirmCopy,
   REFUSE_ERRORS,
   SEARCH_EMPTY_EXACT_MESSAGE,
+  SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
   SEARCH_EMPTY_MESSAGE,
+  SEARCH_EMPTY_PHONE_MESSAGE,
   searchEmptyMessageOf,
+  searchHintOf,
+  searchPlaceholderOf,
   showsDepositUnconfirmedNote,
   toCancelBody,
   toRefuseBody,
@@ -61,25 +71,77 @@ describe('탭 · 주소(?tab= · ?order=)', () => {
   });
 });
 
-describe('검색 안내 — 일반 멤버의 연락처·입금자명은 완전 일치(#846)', () => {
+describe('검색 안내 — 일반 멤버는 완전 일치(#846), 매니저 이상의 연락처는 뒤 4자리 또는 전체 번호(#485)', () => {
   it.each([
     ['GUEST', 'PHONE', EXACT_MATCH_HINT],
     ['GUEST', 'DEPOSITOR_NAME', EXACT_MATCH_HINT],
     ['GUEST', 'NAME', null],
-    ['MANAGER', 'PHONE', null],
+    ['MANAGER', 'PHONE', PHONE_SEARCH_HINT],
+    ['MASTER', 'PHONE', PHONE_SEARCH_HINT],
     ['MASTER', 'DEPOSITOR_NAME', null],
+    ['MANAGER', 'NAME', null],
     ['UNKNOWN', 'PHONE', EXACT_MATCH_HINT],
     // 주문 번호 · 티켓 번호는 개인정보가 아니라 부분 일치(#929 B36)
     ['GUEST', 'ORDER_NO', null],
     ['GUEST', 'TICKET_NO', null],
   ] as const)('%s · %s → %s', (role, type, hint) => {
-    expect(exactMatchHintOf(role, type)).toBe(hint);
+    expect(searchHintOf(role, type)).toBe(hint);
   });
 
-  it('결과가 없을 때 — 일반 멤버의 연락처·입금자명 검색이면 전체 값 안내', () => {
+  it('placeholder — 연락처만 바꾼다(전체 번호만 찾는 칸은 "전체 번호")', () => {
+    expect(searchPlaceholderOf('MANAGER', 'PHONE')).toBe(PHONE_SEARCH_PLACEHOLDER);
+    expect(searchPlaceholderOf('GUEST', 'PHONE')).toBe(PHONE_EXACT_PLACEHOLDER);
+    expect(searchPlaceholderOf('MANAGER', 'PHONE', true)).toBe(PHONE_EXACT_PLACEHOLDER);
+    expect(searchPlaceholderOf('MANAGER', 'NAME')).toBeUndefined();
+  });
+
+  it('가림 기간이 지난 공연(#447) — 이름 · 연락처 · 입금자명 모두 완전 일치, 주문 번호는 그대로 부분 일치', () => {
+    for (const role of ['MASTER', 'GUEST'] as const) {
+      expect(searchHintOf(role, 'NAME', true)).toBe(MASKED_EXACT_MATCH_HINT);
+      expect(searchHintOf(role, 'PHONE', true)).toBe(MASKED_EXACT_MATCH_HINT);
+      expect(searchHintOf(role, 'DEPOSITOR_NAME', true)).toBe(MASKED_EXACT_MATCH_HINT);
+      expect(searchHintOf(role, 'ORDER_NO', true)).toBeNull();
+      expect(searchEmptyMessageOf(role, 'NAME', true)).toBe(SEARCH_EMPTY_MASKED_EXACT_MESSAGE);
+    }
+  });
+
+  it('결과가 없을 때 — 완전 일치 칸이면 전체 값 안내, 매니저 이상 연락처면 뒤 4자리 안내', () => {
     expect(searchEmptyMessageOf('GUEST', 'PHONE')).toBe(SEARCH_EMPTY_EXACT_MESSAGE);
     expect(searchEmptyMessageOf('GUEST', 'ORDER_NO')).toBe(SEARCH_EMPTY_MESSAGE);
     expect(searchEmptyMessageOf('MANAGER', 'DEPOSITOR_NAME')).toBe(SEARCH_EMPTY_MESSAGE);
+    expect(searchEmptyMessageOf('MANAGER', 'PHONE')).toBe(SEARCH_EMPTY_PHONE_MESSAGE);
+  });
+});
+
+describe('구매자 정보 가림(#447 — 공연 종료 1주 뒤, 백엔드 #1013 · #1029 · #1028)', () => {
+  it.each([
+    ['010-****-5678', true],
+    ['ab***@x.com', true],
+    ['김*수', true],
+    ['********', true],
+    ['010-1234-5678', false],
+    ['', false],
+    [null, false],
+  ] as const)('가린 값 %j → %s', (v, expected) => {
+    expect(isMaskedValue(v)).toBe(expected);
+  });
+
+  it('만료 응답 문구만 만료로 본다', () => {
+    expect(isExpiredOptionAnswer('기간 만료로 가려짐')).toBe(true);
+    expect(isExpiredOptionAnswer('예')).toBe(false);
+    expect(isExpiredOptionAnswer(null)).toBe(false);
+  });
+
+  it('이름이 가려졌으면 어느 역할이든, 연락처는 매니저 이상일 때만 가림으로 본다(일반 멤버 연락처는 언제나 가린 값)', () => {
+    const maskedName = [{ names: ['김*수'], contacts: ['010-1234-5678'] }];
+    const maskedPhone = [{ names: ['김민수'], contacts: ['010-****-5678'] }];
+    const plain = [{ names: ['김민수'], contacts: ['010-1234-5678'] }];
+    expect(buyerInfoMaskedIn('GUEST', maskedName)).toBe(true);
+    expect(buyerInfoMaskedIn('MANAGER', maskedName)).toBe(true);
+    expect(buyerInfoMaskedIn('GUEST', maskedPhone)).toBe(false);
+    expect(buyerInfoMaskedIn('MASTER', maskedPhone)).toBe(true);
+    expect(buyerInfoMaskedIn('MASTER', plain)).toBe(false);
+    expect(buyerInfoMaskedIn('MASTER', [])).toBe(false);
   });
 });
 

@@ -718,6 +718,7 @@ useEffect(() => {
 | P4b | 로그인 콜백 | `USER_403_1` | 정지 계정. "이용이 제한된 계정이에요" 안내(재발급에서 오면 세션 상실, §5-1). 탈퇴한 사람은 이 코드가 아니라 가입 흐름(`canRegister=true`)으로 간다 |
 | P4b | 로그인 콜백 | `AUTH_400_1` | OAuth `state` 불일치. 로그인을 처음부터 다시 시작. 값 누락·쿠키 만료(10분)는 지금 통과하고 #776(state 필수)부터 이 코드가 된다 |
 | P4b | 가입 폼 | `USER_400_2` | 서버가 전화번호를 무효로 거절(#896 / 2.5.2 — 한국 번호는 유효 번호만, 빈 값은 null 저장). 서버 문구("두둥 관리자에게 문의주세요")를 쓰지 않고 **코드로 구분해 전화번호 칸 오류** `phoneInvalid` "전화번호를 확인해 주세요"(문구 잠정 — `PHONE_INVALID_MESSAGE`). 제출 실패(`error`)가 아니고, 거절된 번호를 고치거나 지울 때까지 제출을 막는다(`useRegisterForm`, `useKakaoCallback.test`). 프론트의 `010-1234-1234` 모양 검사(`phoneFormat`)는 그대로 먼저 돈다 |
+| P4b | 가입 폼 | `USER_400_9` | 카카오 id_token에 이메일이 없음(Backend #991 — 서버는 id_token 이메일만 저장, 본문 `email` 무시). 같은 토큰으로 다시 내도 같아 **제출 실패가 아니라 이메일 동의 상태** `emailConsentRequired`: 읽기 전용 이메일 칸 아래 "카카오 계정 이메일 제공에 동의해야 가입할 수 있어요."(`KAKAO_EMAIL_REQUIRED_MESSAGE`) + [카카오에서 이메일 동의하기](1 링크에 `scope=openid,account_email` — `kakao-email-consent.ts`), 가입 버튼 막힘. 카카오 프로필 이메일이 비면 보내기 전에 같은 상태(배포 전 서버의 빈 이메일 400 `BAD_REQUEST`도 피한다). 문구 · 버튼은 🤖 Q311 · Q313(`useKakaoCallback.test`, QA LOGIN-5) |
 | 공통 | 변경 요청 | `AUTH_403_3` | 허용되지 않은 출처. 백엔드가 enforce를 켜야 나고, 같은 출처 fetch는 Origin을 보내므로 정상 흐름에서는 생기지 않는다. 오면 일반 403 화면 |
 | P5a | 공연 리스트 | `Event_400_23` | 없는 태그. GE-11을 다시 받아 필터 초기화(§13) |
 | P7 | 체크아웃 | `Event_400_5` · `Event_400_6` | 오픈 전·시작 후. 구매 버튼 비활성 + 상세로 돌려보냄 |

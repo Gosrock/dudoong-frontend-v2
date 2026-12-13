@@ -7,8 +7,11 @@ import { agreementFields } from '@/api/shared/agreement';
  * 값은 카카오 프로필(`/oauth/kakao/info`)로 채운다. 카카오 콘솔(B8, 2026-10-31): 이메일·닉네임·프로필 사진·전화번호는 필수 동의,
  * 이름(`name`)은 **사용 안 함**. 서버 `KakaoInformationResponse.getName()`이 `kakao_account.name ?: properties.nickname`이라
  * 프로필의 `name`은 사실상 **카카오 닉네임**이다 — 그대로 이름 칸 초깃값으로 두고 사용자가 고친다(Claude 판단 2026-10-31).
- * 이메일은 필수 동의여도 카카오 계정에 없으면 빈다. 백엔드 검증은 `email`·`name`이 비지 않는 것(`@NotEmpty`, 비면 400 `BAD_REQUEST`)과
- * 전화번호(아래)다.
+ * **이메일은 읽기 전용 — 카카오 이메일 그대로**(Frontend #444 — Backend #991): 서버는 가입 때 카카오 id_token의 이메일만 저장하고 본문
+ * `email`은 무시한다. id_token에 이메일이 없으면(카카오 이메일 제공 동의를 안 함) 400 `USER_400_9` — 화면은 안내 + 카카오 동의 화면으로 다시
+ * (`kakao-email-consent.ts`). 카카오 프로필 이메일이 비었으면 보내지 않고 같은 안내를 먼저 보인다.
+ * 본문 `email`은 그대로 싣는다 — #991 배포 전 서버는 `email`·`name`이 비지 않는 것(`@NotEmpty`, 비면 400 `BAD_REQUEST`)을 본다.
+ * 그 밖의 서버 검증은 전화번호(아래)다.
  *
  * 전화번호(선택)는 **`010-1234-1234` 모양만 보낸다**(사용자 결정 2026-10-31). 입력은 숫자만 남겨 `010-XXXX-XXXX`로 하이픈을
  * 자동으로 넣고(`formatPhoneInput`), 카카오 값(`+82 10-…`)도 같은 모양으로 바꿔 채운다. 서버도 가입 때 검사한다(백엔드 #896 / 2.5.2 —
@@ -32,6 +35,8 @@ export type RegisterValues = {
   phoneNumber: string;
 };
 export type RegisterField = keyof RegisterValues;
+/** 사용자가 고칠 수 있는 칸 — 이메일은 카카오 값 그대로(읽기 전용, Frontend #444) */
+export type RegisterEditableField = Exclude<RegisterField, 'email'>;
 
 export type RegisterConsents = {
   /** [필수] 만 14세 이상 확인 — 칸은 `AGE_OVER_14_FIELD`(2026-11-01 켬) */
@@ -87,6 +92,14 @@ export const PHONE_INVALID_MESSAGE = '전화번호를 확인해 주세요';
 /** 가입 때 서버가 무효 전화번호로 거절하는 코드(백엔드 #896) */
 export const PHONE_INVALID_CODE = 'USER_400_2';
 
+/** 카카오 이메일 제공 동의가 없어 가입을 거절하는 코드(Backend #991 `USER_KAKAO_EMAIL_REQUIRED`) */
+export const KAKAO_EMAIL_REQUIRED_CODE = 'USER_400_9';
+/**
+ * 이메일 동의 안내(🤖 Claude 판단 Q311 — 디자인 없음). 서버 문구 "카카오 계정 이메일 제공에 동의해야 가입할 수 있습니다."를 해요체로.
+ * 화면 문구는 코드로 정한다(`reason`을 그대로 쓰지 않는다)
+ */
+export const KAKAO_EMAIL_REQUIRED_MESSAGE = '카카오 계정 이메일 제공에 동의해야 가입할 수 있어요.';
+
 /**
  * 입력 → `010-XXXX-XXXX` 모양으로 하이픈 자동 입력. 숫자만 남기고, 국가번호로 시작하면(`+82 10-…` — 카카오 프로필) `0`으로 바꾼다.
  * 11자리에서 자른다. 3자리까지는 그대로, 7자리까지 `010-1234`, 그 뒤 `010-1234-5678`. 빈 입력은 빈 문자열
@@ -110,7 +123,10 @@ export function initialRegisterValues(profile: KakaoProfile): RegisterValues {
   };
 }
 
-/** 칸 오류. 이름·이메일은 공백만 있어도 비었다고 본다. 전화번호는 선택 — 적었으면 `010-1234-1234` 모양이어야 한다 */
+/**
+ * 칸 오류. 이름·이메일은 공백만 있어도 비었다고 본다(이메일은 카카오 값이라 비면 이메일 동의 안내 — 화면이 칸 오류 대신 보인다).
+ * 전화번호는 선택 — 적었으면 `010-1234-1234` 모양이어야 한다
+ */
 export function validateRegister(values: RegisterValues): RegisterErrors {
   const errors: RegisterErrors = {};
   if (values.name.trim() === '') errors.name = 'required';

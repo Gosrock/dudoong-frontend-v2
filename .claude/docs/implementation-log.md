@@ -4757,3 +4757,43 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - Figma 코멘트: `1525:13546` [개발 · 디자인 없음] 이미지 업로드 — 10MB 검사 시점 · 저장 때 서버 거절 문구(2045069651).
 
 **서버 배포 전 호환**: 응답 모양은 같고, 옛 서버(key 그대로 저장)든 새 서버(새 key로 옮김)든 화면은 응답 url만 쓴다. `FILE_400_*`는 옛 서버에서 오지 않을 뿐이다. 줄이기는 서버와 무관(발급 extension · PUT Content-Type만 맞춘다).
+
+## 백엔드 변경 반영 — 회원가입 이메일 · 대기 초대 가린 이름 · PH-7 정리(2026-12-14, `be-auth-host-1212` #526 — Frontend #444 · #445 · #448)
+
+근거: Backend #991(`214dad9`) · #999(`a6c5e68`) · #1019(`9338e79`) — 모두 2026-12-12 dev 머지, 배포 버전 댓글 없음(배포 전으로 본다).
+
+**고친 것**
+- #444 가입 이메일: 이메일 칸 `readOnly` + 도움말(카카오 값 그대로), `setValue`는 이름 · 전화번호만(`RegisterEditableField`). 카카오 프로필 이메일이 비었거나 서버 `USER_400_9`면 `emailConsentRequired` — 칸 아래 안내 + [카카오에서 이메일 동의하기](`kakao-email-consent.ts` — 1 링크에 `scope=openid,account_email`을 달아 하드 이동, 링크 실패면 `reconsent: 'failed'`), 가입 버튼 막힘. 본문 `email`은 계속 싣는다(배포 전 서버 `@NotEmpty`). mock 가입은 #991 순서(이름 → 전화번호 → id_token 이메일 `USER_400_9` → 이미 가입), 배포 전 서버는 `authHandlers.registerBeforeKakaoEmail`. `errors.kakaoEmailRequired`.
+- #445 H-17: mock `inviteeNickname`을 `maskName`(백엔드 `PrivacyMasker.maskName`)으로. 대기 이름 줄에 이메일 한 줄(이름 → 이메일 → 역할). 화면은 받은 값을 그대로 보인다(원문 · 가린 값 모두).
+- #448 PH-7: `addHostMembersMutation` · `AddHostMembersRequestSchema` · mock POST `/members`(`readAddMembers`) · api 테스트 2개 삭제. `HOST_MEMBERS_INVITE_MAX`는 H-16 초대 줄 한도로 남김(설명 고침). 알림 `HOST_MEMBER_ADDED` 그리기는 그대로. 주석 · 문서(api-contract · plan · storyboard · directory-structure)의 PH-7 정리.
+
+**결정**
+- 🤖 Claude 판단 — 이메일 칸을 없애지 않고 읽기 전용 + 도움말(Q311) / 근거: 가입 창 디자인 없음(Q25), 되돌리기 쉬움 / 되돌리려면 `RegisterOverlay` 이메일 `Input`.
+- 🤖 Claude 판단 — 재동의는 서버 링크에 카카오 `scope=openid,account_email`을 덧붙임(Q313) / 근거: 그냥 다시 로그인하면 카카오가 동의 화면 없이 돌려보낼 수 있고, OIDC라 `openid`가 있어야 id_token이 나온다. 서버에 재동의 링크 API가 없다 / 되돌리려면 `startKakaoEmailConsent`에서 `withEmailConsentScope`를 뺀다.
+- 🤖 Claude 판단 — 안내 문구는 서버 문구의 해요체 "카카오 계정 이메일 제공에 동의해야 가입할 수 있어요."(`KAKAO_EMAIL_REQUIRED_MESSAGE`), 버튼 "카카오에서 이메일 동의하기"(Q313).
+- 🤖 Claude 판단 — 대기 줄 이름 아래 이메일(Q312, 이슈 기본안) / 되돌리려면 `HostMembersView` `PendingInvitations`의 이메일 `Txt`. Figma 코멘트 `1476:7882`(2045065082).
+- PH-7을 mock에서 405로 흉내 내지 않고 핸들러를 지웠다(부르는 곳이 없다).
+
+**코드 리뷰(tap-review)**: 지적 7건(중복 합침) 중 70 이상 1건 — 재동의 뒤 bfcache 복원 때 버튼이 `starting`에 굳음(80) → `pageshow`(persisted)에서 `idle`로(`useKakaoLogin`과 같은 패턴) + 테스트. 나머지(쓰지 않는 `field` 인자 50 · 죽은 `emailConsent` 문구 35 · 빈 이메일 판단 두 곳 20 · scope 덮어씀 20 · `FIGMA-CUSTOM` 없음 15 · 이동하면 입력 사라짐 10)는 남김.
+
+**서버 배포 전 호환**: 가입 본문은 그대로(카카오 이메일을 `email`로 실음 — 배포 전 서버 통과, 뒤 서버는 무시). 빈 이메일은 보내지 않는다(배포 전 400 `BAD_REQUEST`, 뒤 `USER_400_9` — 둘 다 같은 안내). `USER_400_9`는 배포 전엔 오지 않을 뿐. H-17은 문자열 그대로 보여 원문 · 가린 값 모두 된다. PH-7은 부르는 곳이 없어 배포 시점과 무관.
+
+## 백엔드 변경 반영 — 예매자 관리 가린 값 · 연락처 검색(2026-12-14, `be-guests-1212` — 프론트 #447 · #485)
+
+**상태**: done (2026-12-14)
+**근거**: 이슈 #447 본문 + 댓글 3개(최종 — 백엔드 PR #1018 · #1034 · #1033, dev 머지 2026-12-12), #485(백엔드 PR #1047, dev 머지 2026-12-12). 백엔드 `HostPrivacyPolicy` · `PrivacyMasker` · `ContactSearch`(dev) 코드를 읽고 맞췄다. **이슈 제목 · 본문의 "6개월"은 댓글 · PR #1034로 "공연 종료 1주"로 바뀌었다** — 1주 기준으로 반영.
+**변경**:
+- 계약: `BUYER_INFO_EXPIRED_ANSWER = '기간 만료로 가려짐'`(`api/order/schema.ts`), 스키마 모양은 그대로(값만). api-contract §2 권한 표 + "가림 기간이 지난 공연" 절, §6 "연락처 검색" 줄.
+- 규칙(`guest-rules.ts`): `searchHintOf` · `searchPlaceholderOf` · `searchEmptyMessageOf(role, type, masked)` — 일반 멤버 연락처 · 입금자명 완전 일치(#846), 매니저 이상 연락처는 뒤 4자리 또는 전체 번호(#485), 가린 공연은 이름까지 완전 일치. `isMaskedValue` · `isExpiredOptionAnswer` · `buyerInfoMaskedIn`(응답에 가림 표시 칸이 없어 값으로 짐작) · `BUYER_INFO_MASKED_NOTICE`. 옛 `exactMatchHintOf` → `searchHintOf`, 훅 필드 `exactMatchHint` → `hint` · `placeholder` · `maskedNotice`.
+- 훅: `useBuyerInfoMasked`(한 번 보이면 같은 공연 · 역할인 동안 유지 — 0건 검색에도 안내 유지, 공연 · 역할이 바뀌면 버림 — tap-review). 주문 · 발급된 티켓 · 환불 탭 훅에 연결.
+- 화면: 검색 칸 placeholder(연락처만), 검색 안내 testid `exact-hint` → `search-hint`, 표 위 회색 안내 한 줄(`masked-notice`), 가린 계좌번호(`*` 포함)는 [복사] 없음, "기간 만료로 가려짐" 응답은 `text/tertiary`.
+- mock: `buyerAccessOf` · `accessForOrder`(서버 `BuyerInfoAccess` · `forOrder` — 환불 요청 중 유료 주문 예외), 이름 · 입금자명 · 이메일 · 계좌(`********`) · 응답 가림, 변경 응답도 같은 규칙, 이름 완전 일치 검색, 매니저 이상 연락처 검색 `phoneContactMatch`(숫자 4개 = 뒤 4자리). 가림은 날짜가 아니라 `setBuyerInfoExpiredScenario([id])` · `MOCK_BUYER_INFO_EXPIRED=101`로만 켠다(fixture 날짜가 고정이라 기존 시나리오가 흔들리지 않게).
+**서버 배포 전 호환**: 응답 모양이 같아 스키마는 그대로. 가림 판단은 값(`*` · 만료 문구)으로만 하므로 배포 전(가림 없음)에는 안내 · 회색 · 복사 막기가 나오지 않는다. 연락처 안내("뒤 4자리 또는 전체 번호")는 배포 전 서버(부분 일치)에서도 찾아지는 입력이라 틀리지 않는다.
+**완료 기준**: vitest related 2930+ 통과(새: 검색 안내 · 가림 판정 · mock 검색 · 가림 · 훅 시나리오), e2e `hosting-guests` 32 통과(새 2 × 2), `pnpm qa hosting-guests`(새 HG-24 · HG-25).
+**결정**(🤖):
+- 안내 위치 · 모양: 표 바로 위 회색 `Body/md` 한 줄(노란 NoticeBox보다 되돌리기 쉬움). 되돌리려면 탭의 `notice` prop을 빼면 된다 — Q317.
+- 연락처 placeholder · 안내는 이슈 예시 문구 — Q318. 결과 0건 문구 "검색 결과가 없어요. 휴대전화번호는 뒤 4자리 또는 전체 번호로 찾아 주세요."
+- 만료 응답 회색(`text/tertiary`) — Q319.
+- 상세 오버레이 안에는 안내를 따로 두지 않음(목록 안내로 충분 — 가린 값이 그대로 보인다).
+- SUPER_ADMIN(`myRole` null)의 검색 안내는 지금처럼 완전 일치 안내(`can(null, …)` false — 바꾸지 않음).
+**범위 밖**: 엑셀 옵션 칸(서버가 채움), v1 화면, 관객 O-3 `maskedAccountNumber`(뒤 4자리 그대로 — #1033 정정), 개인정보 처리방침 "6개월" 문구(백엔드 판단).

@@ -46,7 +46,8 @@ export function canCreateInvitation(
 
 /**
  * 대기 초대 줄. 초대 이메일로 가입한 계정의 닉네임이 있으면(H-17 `inviteeNickname` — Api 2.5.16, #348 B71) 이름 줄
- * (`name` · `profileImageUrl` — GUI `1476:7882` 아바타 + 이름 + 역할), 없으면 이메일 줄(`1452:57010` 이메일 + "역할 · 만료까지")
+ * (`name` · `profileImageUrl` — GUI `1476:7882` 아바타 + 이름 + 역할), 없으면 이메일 줄(`1452:57010` 이메일 + "역할 · 만료까지").
+ * 닉네임은 서버가 가린 이름(`박*타` — Backend #999, Frontend #445)이다. 원문이 와도(배포 전 서버) 받은 그대로 보인다 — 화면은 가리지 않는다
  */
 export function invitationRowsOf(
   list: readonly HostInvitation[],

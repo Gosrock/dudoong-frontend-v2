@@ -570,12 +570,16 @@ scenario(
         await expect(page.getByText('초대장을 보냈어요')).toBeVisible();
       },
     );
-    await step('멤버는 4명 그대로, "초대 대기"에 아바타 + "박기타" + 일반 줄', async () => {
-      await expect(page.getByTestId('member-row')).toHaveCount(4);
-      const named = page.getByTestId('invitation-row').filter({ hasText: '박기타' });
-      await expect(named).toHaveAttribute('data-kind', 'name');
-      await expect(named).toContainText('일반');
-    });
+    await step(
+      '멤버는 4명 그대로, "초대 대기"에 아바타 + 가린 이름 "박*타" + 이메일 + 일반 줄(Backend #999)',
+      async () => {
+        await expect(page.getByTestId('member-row')).toHaveCount(4);
+        const named = page.getByTestId('invitation-row').filter({ hasText: '박*타' });
+        await expect(named).toHaveAttribute('data-kind', 'name');
+        await expect(named).toContainText('guitar@example.com');
+        await expect(named).toContainText('일반');
+      },
+    );
   },
 );
 
