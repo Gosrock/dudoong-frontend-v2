@@ -9,7 +9,7 @@ import { actAsRole, membersOf } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { errors, ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
-import { MOCK_S3_ORIGIN } from '@/api/__mocks__/upload-handlers';
+import { fileError, MOCK_S3_ORIGIN } from '@/api/__mocks__/upload-handlers';
 import { hostDetailQuery, hostViewerQuery, MY_HOSTS_KEY } from '@/api/host/queries';
 import { UpdateHostRequestSchema } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
@@ -254,9 +254,12 @@ describe('호스트 이미지 — PH-15 발급 → S3 PUT → PH-4', () => {
     expect(patch.body).toEqual({
       profileImageKey: expect.stringMatching(/^host\/11\/[0-9a-f-]{36}\.png$/),
     });
-    expect(result.current.host.profileImageUrl).toContain(
+    // 서버는 확인한 이미지를 새 key로 옮겨 저장한다(#1014) — 새 기준은 올린 key가 아닌 응답 주소
+    expect(result.current.host.profileImageUrl).toMatch(/\/host\/11\/[0-9a-f-]{36}\.png$/);
+    expect(result.current.host.profileImageUrl).not.toContain(
       (patch.body as { profileImageKey: string }).profileImageKey,
     );
+    expect(result.current.images.PROFILE.url).toBe(result.current.host.profileImageUrl);
     expect(result.current.images.PROFILE.changed).toBe(false);
   });
 
@@ -334,6 +337,59 @@ describe('호스트 이미지 — PH-15 발급 → S3 PUT → PH-4', () => {
     // 다른 칸 변경은 남는다
     expect(result.current.values.name).toBe('새 이름');
     expect(errorToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['FILE_400_2', '업로드한 이미지를 찾을 수 없어요. 다시 올려 주세요.'],
+    ['FILE_400_3', '10MB 이하의 사진만 올릴 수 있어요.'],
+    ['FILE_400_4', 'JPG, JPEG, PNG 파일만 올릴 수 있어요.'],
+  ] as const)(
+    '에러 분기 %s(서버가 올린 파일을 확인하고 거절 — #1014) → 새로 올린 자리만 버리고 코드별 문구, 토스트 없음',
+    async (code, message) => {
+      server.use(
+        http.patch('*/api/v2/hosts/11', ({ request }) => fileError(request, code), { once: true }),
+      );
+      const sent = recordRequests();
+      const { result } = setup();
+      await loaded(result);
+      const before = result.current.images.PROFILE.url;
+      await act(() => result.current.images.PROFILE.change(png()));
+      act(() => result.current.images.COVER.reset());
+      await act(() => result.current.save());
+      expect(result.current.images.PROFILE).toMatchObject({
+        url: before,
+        changed: false,
+        error: message,
+      });
+      // 지운 자리(`''`)는 남는다 — 그 자리에는 오류를 달지 않는다
+      expect(result.current.images.COVER).toMatchObject({ url: null, changed: true, error: null });
+      expect(errorToast).not.toHaveBeenCalled();
+      // 서버가 지운 key는 다시 보내지 않는다 — 다시 저장하면 커버만
+      await act(() => result.current.save());
+      const patches = (await writes(sent)).filter((r) => r.method === 'PATCH');
+      expect(patches.at(-1)!.body).toEqual({ coverImageKey: '' });
+    },
+  );
+
+  it('mock: 이미 저장한 업로드 key를 다시 보내면 FILE_400_2(서버가 새 key로 옮기고 원본을 지운다 — #1014)', async () => {
+    const issue = await fetch('http://localhost:8080/api/v2/hosts/11/images', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ purpose: 'PROFILE', extension: 'PNG' }),
+    });
+    const { key } = ((await issue.json()) as { data: { key: string } }).data;
+    const patch = () =>
+      fetch('http://localhost:8080/api/v2/hosts/11', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ profileImageKey: key }),
+      }).then((r) => r.json() as Promise<{ data?: { profileImageUrl: string }; code?: string }>);
+    const first = await patch();
+    expect(first.data!.profileImageUrl).toMatch(/\/host\/11\/[0-9a-f-]{36}\.png$/);
+    expect(first.data!.profileImageUrl).not.toContain(key);
+    expect(await patch()).toMatchObject({ code: 'FILE_400_2' });
   });
 
   it('mock도 다른 호스트에 발급한 key는 HOST_400_17로 막는다', async () => {

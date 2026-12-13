@@ -97,7 +97,7 @@ export function PosterSection({
                 <Txt typography="bodySm" color={colors.textDangerLabel}>
                   {poster.error}
                 </Txt>
-                {!readOnly && (
+                {!readOnly && poster.canRetry && (
                   <Button variant="secondary" size="sm" onClick={poster.retry}>
                     다시 시도
                   </Button>

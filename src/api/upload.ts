@@ -11,6 +11,9 @@ import { api } from './http';
  * - presigned URL은 **3분** 유효하다. 발급 직후 바로 올린다. PUT이 실패하면 발급부터 다시 한다(이 함수를 다시 부른다).
  * - 발급은 **사용자당 분당 30회**(백엔드 `PresignedUrlRateLimitAop`, 넘으면 429 `GLOBAL_429_1`). 화면에서 반복·자동 재시도하지 않는다.
  * - 확장자는 JPEG·JPG·PNG만 받는다. JPG로 보내도 key는 `.jpeg`로 발급된다.
+ * - 파일은 10MB 이하(백엔드 저장 확인 `FILE_400_3` — #1014). 화면은 브라우저에서 줄인 뒤의 파일을 넘긴다
+ *   (`features/shared/image-upload` `uploadShrunkImage` — #465). 발급 `extension`과 PUT `Content-Type`은 넘긴 파일의 형식으로 정한다.
+ * - 저장 API는 새 key를 S3에서 확인하고 서버만 아는 새 key로 옮긴다 — 저장 뒤에는 저장 응답의 key·url만 쓴다(api-contract §1).
  */
 
 // ─── 발급 요청·응답 (백엔드 V2HostImageUploadRequest · V2EventImageUploadRequest · V2MeImageUploadRequest) ───
@@ -58,7 +61,11 @@ export function imageExtensionOf(file: Pick<File, 'type' | 'name'>): ImageFileEx
 const CONTENT_TYPE: Record<ImageFileExtension, string> = { JPEG: 'image/jpeg', PNG: 'image/png' };
 
 export const UPLOAD_INVALID_EXTENSION = 'UPLOAD_INVALID_EXTENSION';
+export const UPLOAD_TOO_LARGE = 'UPLOAD_TOO_LARGE';
 export const UPLOAD_PUT_FAILED = 'UPLOAD_PUT_FAILED';
+
+/** 올릴 수 있는 파일 크기 상한 — 서버 저장 확인과 같다(`FILE_400_3` "10MB 이하의 이미지만 올릴 수 있어요.", 백엔드 #1014) */
+export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 /** S3 PUT 시간 제한. presigned URL 수명(3분)보다 짧게 */
 const PUT_TIMEOUT_MS = 60_000;
@@ -83,6 +90,7 @@ function issueBody(target: UploadTarget, extension: ImageFileExtension) {
 /**
  * 이미지 하나를 올리고 `{ key, url }`을 돌려준다. 실패는 모두 `ApiError`라 `getErrorCode`·전역 토스트가 그대로 다룬다.
  * - 확장자가 JPEG·JPG·PNG가 아니면 발급 전에 `ApiError(0, 'UPLOAD_INVALID_EXTENSION')`(요청을 보내지 않는다)
+ * - 10MB를 넘으면 발급 전에 `ApiError(0, 'UPLOAD_TOO_LARGE')`(요청을 보내지 않는다)
  * - 발급 실패는 백엔드 에러 그대로(권한 403, 429 `GLOBAL_429_1` 등)
  * - S3 PUT이 2xx가 아니면 `ApiError(S3 상태, 'UPLOAD_PUT_FAILED')`(만료 3분이 지나면 S3가 403), 연결 실패는 `NETWORK`·`TIMEOUT`
  *
@@ -100,6 +108,9 @@ export async function uploadImage({
   const extension = imageExtensionOf(file);
   if (!extension) {
     throw new ApiError(0, UPLOAD_INVALID_EXTENSION, 'JPG·PNG 이미지만 올릴 수 있어요.', 'upload');
+  }
+  if (file.size > IMAGE_MAX_BYTES) {
+    throw new ApiError(0, UPLOAD_TOO_LARGE, '10MB 이하의 이미지만 올릴 수 있어요.', 'upload');
   }
 
   const issued = await api.post(

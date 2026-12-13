@@ -27,6 +27,7 @@ import {
   readPageParams,
   requireAuth,
 } from './respond';
+import { acceptUploadedKey, fileError } from './upload-handlers';
 
 // ─── 저장소(P9 — 프로필 수정·팔로우 해제가 다음 조회에 보이게) ──────────
 
@@ -86,12 +87,20 @@ async function updateProfile(request: Request) {
       return userError(request, 'USER_400_5');
     }
   }
+  // 새 key는 S3에서 확인하고 새 key로 옮긴다(#1014) — 응답 주소는 옮긴 key
+  let savedImageKey = profileImageKey;
+  if (typeof profileImageKey === 'string' && profileImageKey !== '') {
+    const accepted = acceptUploadedKey(profileImageKey);
+    if ('error' in accepted) return fileError(request, accepted.error);
+    accepted.commit();
+    savedImageKey = accepted.key;
+  }
   profile = {
     ...profile,
     ...(typeof name === 'string' && { name }),
     ...(typeof marketingAgree === 'boolean' && { marketingAgree }),
-    ...(typeof profileImageKey === 'string' && {
-      profileImageUrl: profileImageKey === '' ? null : `${MOCK_IMAGE_ORIGIN}/${profileImageKey}`,
+    ...(typeof savedImageKey === 'string' && {
+      profileImageUrl: savedImageKey === '' ? null : `${MOCK_IMAGE_ORIGIN}/${savedImageKey}`,
     }),
   };
   return ok(profile);

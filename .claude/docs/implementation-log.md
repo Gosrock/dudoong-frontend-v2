@@ -4736,6 +4736,28 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 162 · `pnpm qa hosting-home` 20 · `hosting-event` 34(+수동 1 · 건너뜀 2) · `host-settings` 45 · e2e `hosting` · `hosting-event` · `hosting-host` 148. ego-browser 390 · 1440(검색 · 강조 · 호스트 탭 · PC 홈 · 새 호스트 · 호스트 선택 · 토스트 · 누름 · 공연 정보 · 호스트 설정).
 
+## 백엔드 변경 반영 — 이미지 업로드: 저장 에러 · 브라우저에서 줄이기(2026-12-14, `be-image-1212` — 프론트 #446 · #465, 백엔드 #1014)
+
+근거: 프론트 이슈 #446(백엔드 PR Gosrock/DuDoong-Backend#1014 — 2026-12-12 머지, 댓글 "저장 API가 새 key로 복사") · #465(올리기 전 줄이기). 계약은 api-contract §1 "이미지 업로드"에 적었다.
+
+**고친 것**
+- `features/shared/image-upload/shrink-image.ts`(새): 긴 변 2000 초과면 2000(비율 · 확대 없음), `createImageBitmap(file, { imageOrientation: 'from-image' })`로 EXIF 회전 반영, 불투명 → JPEG 0.8, 실제 투명 픽셀 있는 PNG만 PNG, 결과가 원본보다 크면 원본(원본이 JPEG · PNG가 아니면 결과), 못 읽으면 원본. 브라우저 쪽(`ShrinkCodec`)은 주입 — 단위 테스트는 가짜.
+- `uploadShrunkImage`(같은 폴더 `upload.ts`) = 줄이기 → `uploadImage`. 호스트 설정 · 포스터 · 섹션 본문 · 프로필 네 곳이 같이 쓴다. 발급 `extension` · PUT `Content-Type`은 줄인 파일의 `type`에서 정해지므로 PNG → JPEG면 `JPEG` 발급 + `image/jpeg` PUT이 저절로 맞는다.
+- `src/api/upload.ts`: 10MB(`IMAGE_MAX_BYTES`) 넘으면 발급 전에 `UPLOAD_TOO_LARGE` — 줄인 뒤 크기로 본다. 호스트 칸 `hostImagePickOf`는 크기를 보지 않는다(자르기 전 검사 뺌 — Q314). 자르기 시트는 JPEG 품질을 0.8로 맞추고(줄이기가 다시 담아도 커지지 않아 그대로 올라감), 못 그리는 원본이면 시트 안 "자르지 못했어요".
+- 저장 `FILE_400_2`·`3`·`4`: 호스트 설정은 `HOST_400_17`과 같은 처리(`dropNewImages` — 이번에 새로 올린 자리 버림 + 칸 아래 문구 `HOST_IMAGE_SAVE_ERROR`), 포스터는 `Event_400_22`와 같은 처리 + `poster.canRetry`, 프로필은 이미지 경고 + `image.canRetry`. `3`·`4`면 [다시 시도] · [다시 올리기] 감춤(`canRetrySameFile`).
+- 저장 뒤에는 응답의 key · url만 쓴다 — 세 훅 모두 성공하면 폼을 응답으로 `reset`(올린 key를 다시 보내지 않음). 저장은 S3 PUT이 2xx로 끝난 뒤에만(업로드 중 저장 막힘) — 바꿀 것 없음을 확인.
+- mock: `acceptUploadedKey`(upload-handlers) — 발급한 key를 저장하면 같은 경로의 새 UUID key로 옮기고 저장이 성공한 뒤 원본을 지운다. 같은 업로드 key를 다시 보내면 `FILE_400_2`. PH-4 · PE-4 · PM-2에 붙임(백엔드 순서: 소유 확인 → S3 확인 → 도메인 검증).
+- 테스트: `shrink-image.test.ts` · `upload.test.ts`(10MB) · 세 훅 `FILE_400_*` · mock 두 번 저장. QA HS-23(저장 `FILE_400_3`) · HS-20 10MB 단계 바꿈 · HS-2 저장 뒤 새 주소. e2e `mypage`(불투명 PNG 2600 → JPEG 2000×1000 · 투명 PNG 그대로).
+
+**결정**
+- 🤖 Claude 판단 — 10MB는 자르고 줄인 뒤 크기로 본다(GUI `1525:13546` "원본 선택 기준, 자르기 전"과 다름 — #465 요청) / 되돌리려면 `hostImagePickOf`에 크기 검사. Q314.
+- 🤖 Claude 판단 — 저장 거절 문구: `3`·`4`는 업로드 전 검사와 같은 말, `2`는 서버 문구 / `HOST_IMAGE_SAVE_ERROR` · `SAVED_IMAGE_ERROR_MESSAGE`. Q315.
+- 🤖 Claude 판단 — `3`·`4`면 같은 파일 다시 올리기 버튼 감춤 / `canRetrySameFile`. Q316.
+- 🤖 Claude 판단 — 섹션 본문 이미지도 줄인다(#465 본문은 포스터 · 호스트 · 프로필, GUI `1525:13546`은 "상세 이미지도 같은 규칙") — 서버 Lambda가 어차피 모든 업로드를 줄인다.
+- Figma 코멘트: `1525:13546` [개발 · 디자인 없음] 이미지 업로드 — 10MB 검사 시점 · 저장 때 서버 거절 문구(2045069651).
+
+**서버 배포 전 호환**: 응답 모양은 같고, 옛 서버(key 그대로 저장)든 새 서버(새 key로 옮김)든 화면은 응답 url만 쓴다. `FILE_400_*`는 옛 서버에서 오지 않을 뿐이다. 줄이기는 서버와 무관(발급 extension · PUT Content-Type만 맞춘다).
+
 ## 백엔드 변경 반영 — 회원가입 이메일 · 대기 초대 가린 이름 · PH-7 정리(2026-12-14, `be-auth-host-1212` #526 — Frontend #444 · #445 · #448)
 
 근거: Backend #991(`214dad9`) · #999(`a6c5e68`) · #1019(`9338e79`) — 모두 2026-12-12 dev 머지, 배포 버전 댓글 없음(배포 전으로 본다).

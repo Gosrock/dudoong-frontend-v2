@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { http } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +10,7 @@ import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { type EventErrorCode, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
+import { fileError } from '@/api/__mocks__/upload-handlers';
 import {
   eventChecklistQuery,
   eventDetailQuery,
@@ -416,6 +418,36 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     expect(result.current.poster.url).toBeNull();
     expect(result.current.poster.error).toBe('포스터를 다시 올려 주세요');
   });
+
+  it.each([
+    ['FILE_400_2', '업로드한 이미지를 찾을 수 없어요. 다시 올려 주세요', true],
+    ['FILE_400_3', '10MB 이하의 사진만 올릴 수 있어요', false],
+    ['FILE_400_4', 'JPG·PNG 이미지만 올릴 수 있어요', false],
+  ] as const)(
+    '%s(서버가 올린 포스터를 확인하고 거절 — #1014) → 올린 포스터를 버리고 코드별 문구, 3·4는 [다시 시도] 없음',
+    async (code, message, canRetry) => {
+      server.use(
+        http.patch('*/api/v2/events/140/basic', ({ request }) => fileError(request, code), {
+          once: true,
+        }),
+      );
+      const { result } = setup(PREPARING);
+      await loaded(result);
+      await act(() => result.current.poster.change(png()));
+      expect(result.current.poster.canRetry).toBe(true);
+      expect(await save(result)).toBe('shown');
+      expect(result.current.poster).toMatchObject({
+        changed: false,
+        url: null,
+        error: message,
+        canRetry,
+      });
+      expect(errorToast).not.toHaveBeenCalled();
+      // 다시 고르면 [다시 시도]도 돌아온다
+      await act(() => result.current.poster.change(png()));
+      expect(result.current.poster.canRetry).toBe(true);
+    },
+  );
 
   it('Event_400_17(정산중·지난 공연) → 화면 오류 + GE-3을 다시 읽는다', async () => {
     server.use(...hostingEventSets.basicFails(140, 'Event_400_17'));

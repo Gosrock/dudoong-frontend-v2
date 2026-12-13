@@ -145,26 +145,116 @@ scenario(
       await expect(img).toHaveAttribute('src', /\/host\/11\/[0-9a-f-]{36}\.png$/);
       await img.scrollIntoViewIfNeeded();
     });
-    await step('[저장]하면 PH-15 → PH-4, 새로 열어도 같은 이미지', async () => {
-      const src = await page
-        .getByTestId('image-PROFILE')
-        .getByRole('img', { name: '프로필 이미지' })
-        .getAttribute('src');
+    await step(
+      '[저장]하면 PH-15 → PH-4, 새로 열어도 같은 이미지(서버가 옮긴 새 주소 — #1014)',
+      async () => {
+        const uploaded = await page
+          .getByTestId('image-PROFILE')
+          .getByRole('img', { name: '프로필 이미지' })
+          .getAttribute('src');
+        await page.getByRole('button', { name: '저장' }).click();
+        await expect(page.getByText('저장했어요')).toBeVisible();
+        // 저장 뒤에는 응답 주소(서버가 확인하고 새 key로 옮긴 것)를 쓴다
+        const src = await page
+          .getByTestId('image-PROFILE')
+          .getByRole('img', { name: '프로필 이미지' })
+          .getAttribute('src');
+        expect(src).toMatch(/\/host\/11\/[0-9a-f-]{36}\.png$/);
+        expect(src).not.toBe(uploaded);
+        expect(
+          mockApi
+            .calls()
+            .filter((c) => c.method !== 'GET')
+            .map((c) => [c.method, c.path]),
+        ).toEqual([
+          ['POST', '/api/v2/hosts/11/images'],
+          ['PATCH', '/api/v2/hosts/11'],
+        ]);
+        await page.reload();
+        const img = page.getByTestId('image-PROFILE').getByRole('img', { name: '프로필 이미지' });
+        await expect(img).toHaveAttribute('src', src!);
+        await img.scrollIntoViewIfNeeded();
+      },
+    );
+  },
+);
+
+scenario(
+  'HS-23',
+  '설정 — 저장 때 서버가 올린 이미지를 거절하면(FILE_400_3 10MB 초과) 그 칸 이미지를 버리고 빨간 글, 다시 고르면 지운다',
+  {
+    kind: '에러',
+    summary:
+      '백엔드 #1014(2026-12-12) — PH-4가 새 key의 S3 파일을 확인해 10MB 초과면 FILE_400_3(파일은 서버가 지움). 올린 key를 버리고 저장 전 이미지로, 칸 아래 업로드 전 검사와 같은 GUI 문구(1525:13546). 다른 칸 변경은 남는다. 🤖 Q315',
+    basis: [
+      '프론트 이슈 #446 · api-contract §1 "저장 때 서버 확인"',
+      'GUI 1524:13380 실패(빨간 테두리 · 빨간 글) · 1525:13546 문구',
+      'patterns §24 P10b',
+    ],
+  },
+  async ({ page, mockApi, step }) => {
+    reset();
+    await page.route(
+      (url) =>
+        url.href.startsWith(MOCK_S3_ORIGIN) || /\/host\/11\/[0-9a-f-]{36}\.png$/.test(url.href),
+      (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG.buffer })
+          : route.fulfill({ status: 200, headers: S3_CORS, body: '' }),
+    );
+    // PH-4만 FILE_400_3으로 답한다(서버가 S3 파일 크기를 본다 — mock은 S3를 모른다)
+    await page.route('**/api/v2/hosts/11', (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              success: false,
+              status: 400,
+              code: 'FILE_400_3',
+              reason: '10MB 이하의 이미지만 올릴 수 있어요.',
+            }),
+          })
+        : route.continue(),
+    );
+    await setMockSession(page, 'loggedIn');
+    await step('프로필 이미지를 올리고 소개글도 고친 뒤 [저장]', async () => {
+      await page.goto(SETTINGS);
+      await page.getByLabel('소개글').fill('새 소개글');
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: '프로필 이미지 업로드' }).click();
+      await (await chooser).setFiles(PNG);
+      await page
+        .getByRole('dialog', { name: '이미지 위치 조정' })
+        .getByRole('button', { name: '적용' })
+        .click();
+      await expect(
+        page.getByTestId('image-PROFILE').getByRole('img', { name: '프로필 이미지' }),
+      ).toHaveAttribute('src', /\/host\/11\/[0-9a-f-]{36}\.png$/);
       await page.getByRole('button', { name: '저장' }).click();
-      await expect(page.getByText('저장했어요')).toBeVisible();
-      expect(
-        mockApi
-          .calls()
-          .filter((c) => c.method !== 'GET')
-          .map((c) => [c.method, c.path]),
-      ).toEqual([
-        ['POST', '/api/v2/hosts/11/images'],
-        ['PATCH', '/api/v2/hosts/11'],
-      ]);
-      await page.reload();
-      const img = page.getByTestId('image-PROFILE').getByRole('img', { name: '프로필 이미지' });
-      await expect(img).toHaveAttribute('src', src!);
-      await img.scrollIntoViewIfNeeded();
+    });
+    await step(
+      '프로필 칸은 저장 전 이미지로 돌아가고 "10MB 이하의 사진만 올릴 수 있어요." — 소개글 변경은 남는다',
+      async () => {
+        const field = page.getByTestId('image-PROFILE');
+        await expect(field.getByRole('alert')).toHaveText('10MB 이하의 사진만 올릴 수 있어요.');
+        // 올린 이미지(UUID key)는 버린다 — 저장 전 이미지(fixture `profile.png`)로
+        await expect(field.locator('img[src*="00000000-0000-4000"]')).toHaveCount(0);
+        await expect(page.getByLabel('소개글')).toHaveValue('새 소개글');
+        await expect(page.getByText('저장했어요')).toHaveCount(0);
+        await field.scrollIntoViewIfNeeded();
+      },
+    );
+    await step('다시 고르면 오류가 지워진다', async () => {
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: '프로필 이미지 업로드' }).click();
+      await (await chooser).setFiles(PNG);
+      await page
+        .getByRole('dialog', { name: '이미지 위치 조정' })
+        .getByRole('button', { name: '적용' })
+        .click();
+      await expect(page.getByTestId('image-PROFILE').getByRole('alert')).toHaveCount(0);
+      await expect.poll(() => mockApi.calls().filter((c) => c.method === 'POST').length).toBe(2);
     });
   },
 );
@@ -262,7 +352,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      'GUI 1525:13546 안내 · 오류 문구 · 1524:13380 실패(빨간 테두리 · 안내 자리에 빨간 글, 다시 고를 때는 상자 안 [이미지 업로드] — #278 3) · 1525:13517 안내(#292). 10MB는 원본 기준, 자르기 전에 막는다. PC 1440(1496:12683)은 가운데 960 · 커버 칸 960×171.',
+      'GUI 1525:13546 안내 · 오류 문구 · 1524:13380 실패(빨간 테두리 · 안내 자리에 빨간 글, 다시 고를 때는 상자 안 [이미지 업로드] — #278 3) · 1525:13517 안내(#292). 10MB는 자르고 줄인 뒤 크기로 본다(#465 — 큰 원본도 자르기로 간다, 🤖 Q314). PC 1440(1496:12683)은 가운데 960 · 커버 칸 960×171.',
     basis: [
       'GUI 1525:13546 · 1524:13380 · 1525:13517 · 1496:12683',
       'Design Sync #278 · #292 · #294',
@@ -300,21 +390,29 @@ scenario(
       );
       await expect(page.getByRole('dialog', { name: '이미지 위치 조정' })).toHaveCount(0);
     });
-    await step('10MB가 넘는 사진은 자르기 전에 "10MB 이하의 사진만 올릴 수 있어요."', async () => {
-      const chooser = page.waitForEvent('filechooser');
-      await page.getByRole('button', { name: '커버 이미지 업로드' }).click();
-      await (
-        await chooser
-      ).setFiles({
-        name: 'big.jpg',
-        mimeType: 'image/jpeg',
-        buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
-      });
-      await expect(page.getByTestId('image-COVER').getByRole('alert')).toHaveText(
-        '10MB 이하의 사진만 올릴 수 있어요.',
-      );
-      await expect(page.getByRole('dialog', { name: '이미지 위치 조정' })).toHaveCount(0);
-    });
+    await step(
+      '10MB가 넘는 원본도 막지 않고 자르기로 간다(#465 — 줄인 뒤 크기로 검사). 못 그리는 파일이면 시트 안 "자르지 못했어요"',
+      async () => {
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: '커버 이미지 업로드' }).click();
+        await (
+          await chooser
+        ).setFiles({
+          name: 'big.jpg',
+          mimeType: 'image/jpeg',
+          buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+        });
+        const sheet = page.getByRole('dialog', { name: '이미지 위치 조정' });
+        await expect(sheet).toBeVisible();
+        await expect(sheet.getByRole('alert')).toHaveText(
+          '이미지를 자르지 못했어요. 다른 이미지를 선택해 주세요.',
+        );
+        await expect(sheet.getByRole('button', { name: '적용' })).toBeDisabled();
+        await expect(page.getByTestId('image-COVER').getByRole('alert')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+      },
+    );
     await step(
       'S3 업로드가 실패하면 "이미지를 올리지 못했어요. 다시 시도해 주세요." — [다시 올리기] 없음',
       async () => {

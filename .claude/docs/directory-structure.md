@@ -182,7 +182,7 @@ src/features/
    ├─ notice/                  # P9c  서비스 공지(S9) — 관객·호스팅이 `audience`만 바꿔 쓴다. 최소 마크업 NoticeListView·NoticeDetailView·NoticeBannerView(셸에는 아직 안 붙음 — V). model/: notice-rules(경로 id·목록/상세 경로·행 값·본문 sanitize(section-viewer와 같은 허용 목록)·배너 종료 판정), banner-dismissal(닫은 배너 id — localStorage `dd:noticeBannerDismissed`, 최근 50개), useNoticeList(GA-1), useNoticeDetail(GA-2), useNoticeBanner(GA-3 + 닫기)
    ├─ notification/            # P9b · P10a  벨, 알림함, 타입 → 표시 매핑. 지금은 로직 연결 자리 NotificationInboxView. model/: notification-kind(17종 → 카테고리 3종·아이콘·받는 사람·이동 경로, PN-3 본문), useNotificationBell(GN-2 — P9b-L이 먼저 만들었다), useNotificationInbox(GN-1), useReadNotifications(PN-3 단건·전체)
    ├─ checkin-result/          # P8c · P13b  model/checkin-result — result → 화면(`'host' | 'self'`)
-   ├─ image-upload/            # (아직 없음 — ⑤ `pattern-structure` A10) `UPLOAD_ERROR_MESSAGE` + `useImageUpload(target)`. 지금은 호스트 설정·공연 기본 정보·섹션·프로필이 각자 업로드 흐름을 둔다. 호출은 src/api/upload
+   ├─ image-upload/            # 이미지 업로드 공용(A10 · #465) — `upload-errors.ts`(업로드 · 저장 `FILE_400_*` 문구), `shrink-image.ts`(올리기 전 브라우저에서 줄이기), `upload.ts`(`uploadShrunkImage` = 줄이기 → src/api/upload). 호스트 설정 · 포스터 · 섹션 · 프로필이 같이 쓴다
    ├─ permission/              # P5c  model/can — can(role, action), HOST_ACTIONS(api-contract §2 표 — P10b-L이 `manageManagers` 추가)
    └─ kakao-share/             # P5b · P8b  model/: feed-template(공연과 무관 — 선물 링크도 쓴다), kakao-sdk(SDK 2.8.3 + SRI, 앱 키는 호출할 때 읽음)
 ```

@@ -7,9 +7,14 @@ import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateMeMutation } from '@/api/me/mutations';
 import { meQuery } from '@/api/me/queries';
 import type { Me } from '@/api/me/schema';
-import { uploadImage } from '@/api/upload';
 import { useSession } from '@/features/shared/auth/model/useSession';
-import { UPLOAD_ERROR_MESSAGE } from '@/features/shared/image-upload/upload-errors';
+import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
+import {
+  canRetrySameFile,
+  SAVED_IMAGE_ERROR_MESSAGE,
+  type SavedImageErrorCode,
+  UPLOAD_ERROR_MESSAGE,
+} from '@/features/shared/image-upload/upload-errors';
 
 import { nicknameError, PROFILE_ERROR_MESSAGE } from './profile';
 
@@ -18,8 +23,9 @@ import { nicknameError, PROFILE_ERROR_MESSAGE } from './profile';
  * 성공 응답(`Me`, GM-1과 같은 모양)을 세션 키(`['me']`)에 바로 넣는다 — 헤더·햄버거가 같은 키를 읽는다(tech-decisions §4).
  *
  * - `name.save(값)` — 2~7자(앞뒤 공백 제거) 검증 뒤 PM-2 `{name}`. `USER_400_4`·400 `BAD_REQUEST` → 칸 오류
- * - `image.change(file)` — PM-3 발급 → S3 PUT → PM-2 `{profileImageKey}` 한 흐름(`src/api/upload.ts`). `USER_400_5`(본인 이미지가
- *   아님)·업로드 실패는 `image.error`, `image.retry()`가 같은 파일로 **발급부터 다시** 한다. 확장자가 틀리면 요청 없이 오류
+ * - `image.change(file)` — 브라우저에서 줄이기(#465) → PM-3 발급 → S3 PUT → PM-2 `{profileImageKey}` 한 흐름(`uploadShrunkImage`). `USER_400_5`(본인 이미지가
+ *   아님)·업로드 실패는 `image.error`, `image.retry()`가 같은 파일로 **발급부터 다시** 한다. 확장자가 틀리거나 줄인 뒤 10MB를 넘으면 요청 없이 오류.
+ *   PM-2가 올린 파일을 S3에서 확인하고 거절하면(`FILE_400_2`·`3`·`4` — 백엔드 #1014) 코드별 오류. `3`·`4`는 파일 탓이라 `canRetry: false`(다시 고르게)
  * - `image.reset()` — PM-2 `{profileImageKey: ''}`(기본 이미지)
  */
 export function useProfileEdit() {
@@ -56,11 +62,13 @@ export function useProfileEdit() {
   // ─── 이미지 ───
   const [imageError, setImageError] = useState<string | null>(null);
   const lastFile = useRef<File | null>(null);
+  // [다시 올리기]로 같은 파일을 다시 올려도 되는지 — 서버가 파일 탓으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다
+  const [retryable, setRetryable] = useState(true);
   const imageMutation = useMutation({
     mutationKey: ['me', 'profile-image'],
     mutationFn: async (file: File | null, context) => {
       const profileImageKey =
-        file === null ? '' : (await uploadImage({ target: { kind: 'profile' }, file })).key;
+        file === null ? '' : (await uploadShrunkImage({ target: { kind: 'profile' }, file })).key;
       return updateMeMutation().mutationFn!({ profileImageKey }, context);
     },
     onSuccess: applyProfile,
@@ -69,6 +77,7 @@ export function useProfileEdit() {
     async (file: File | null) => {
       if (imageMutation.isPending) return;
       setImageError(null);
+      setRetryable(true);
       lastFile.current = file;
       try {
         await imageMutation.mutateAsync(file);
@@ -79,6 +88,10 @@ export function useProfileEdit() {
         handleError(e, {
           USER_400_5: show('USER_400_5'),
           ...handlersFrom(UPLOAD_ERROR_MESSAGE, (message) => setImageError(message)),
+          ...handlersFrom(SAVED_IMAGE_ERROR_MESSAGE, (message, code) => {
+            setImageError(message);
+            setRetryable(canRetrySameFile(code as SavedImageErrorCode));
+          }),
         });
       }
     },
@@ -91,10 +104,12 @@ export function useProfileEdit() {
     image: {
       change: (file: File) => runImage(file),
       reset: () => runImage(null),
-      /** 마지막으로 고른 파일로 발급부터 다시(`USER_400_5`·S3 실패 뒤) */
+      /** 마지막으로 고른 파일로 발급부터 다시(`USER_400_5`·S3 실패·`FILE_400_2` 뒤) */
       retry: () => (lastFile.current ? runImage(lastFile.current) : Promise.resolve()),
       pending: imageMutation.isPending,
       error: imageError,
+      /** 같은 파일로 [다시 올리기]해도 되는지 — 서버가 10MB 초과 · 형식으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다 */
+      canRetry: retryable,
     },
   };
 }

@@ -45,6 +45,9 @@
 | `PAYMENTS_INTERNAL_SERVER` | 500 | 관리자에게 연락부탁드려요. | `TOSS_PAYMENTS_UNHANDLED` |
 | `AOP_500_1` | 500 | 락의 키값이 잘못 세팅 되었습니다 | `BAD_LOCK_IDENTIFIER` |
 | `FILE_400_1` | 400 | 파일 확장자가 잘못 되었습니다. | `BAD_FILE_EXTENSION` |
+| `FILE_400_2` | 400 | 업로드한 이미지를 찾을 수 없어요. 다시 올려 주세요. (이미지 저장 — 백엔드 #1014, 2026-12-12) | `UPLOADED_IMAGE_NOT_FOUND` |
+| `FILE_400_3` | 400 | 10MB 이하의 이미지만 올릴 수 있어요. (이미지 저장 — #1014) | `UPLOADED_IMAGE_TOO_LARGE` |
+| `FILE_400_4` | 400 | JPG, JPEG, PNG 이미지만 올릴 수 있어요. (이미지 저장 — #1014) | `UPLOADED_FILE_NOT_IMAGE` |
 | `INFRA_500_1` | 500 | 토스페이먼츠 이넘값 관련 매칭 안된 문제입니다. | `TOSS_PAYMENTS_ENUM_NOT_MATCH` |
 | `GLOBAL_429_1` | 429 | 과도한 요청을 보내셨습니다. 잠시 기다려 주세요. | `TOO_MANY_REQUEST` |
 

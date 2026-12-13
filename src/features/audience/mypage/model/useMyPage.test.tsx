@@ -8,6 +8,7 @@ import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { meHandlers, resetMeStore, userError } from '@/api/__mocks__/me.handlers';
 import { errors, MOCK_IMAGE_ORIGIN } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
+import { fileError } from '@/api/__mocks__/upload-handlers';
 import { userHandlers } from '@/api/__mocks__/user.handlers';
 import { hostViewerQuery } from '@/api/host/queries';
 import { followingHostsQuery, meQuery } from '@/api/me/queries';
@@ -118,9 +119,10 @@ describe('프로필 — useProfileEdit(GM-1 · PM-2 · PM-3)', () => {
     const key = (list[2]!.body as { profileImageKey: string }).profileImageKey;
     expect(key).toMatch(/^user\/1\/.+\.png$/);
     expect(list[1]!.path).toContain(key);
-    expect(queryClient.getQueryData(meQuery().queryKey)?.profileImageUrl).toBe(
-      `${MOCK_IMAGE_ORIGIN}/${key}`,
-    );
+    // 서버는 확인한 이미지를 새 key로 옮겨 저장한다(#1014) — 세션 키는 올린 key가 아닌 응답 주소
+    const saved = queryClient.getQueryData(meQuery().queryKey)?.profileImageUrl;
+    expect(saved).toMatch(new RegExp(`^${MOCK_IMAGE_ORIGIN}/user/1/[0-9a-f-]{36}\\.png$`));
+    expect(saved).not.toBe(`${MOCK_IMAGE_ORIGIN}/${key}`);
   });
 
   it('에러 분기 USER_400_5(본인 이미지 아님) → 안내, retry()는 같은 파일로 PM-3 발급부터 다시', async () => {
@@ -147,6 +149,26 @@ describe('프로필 — useProfileEdit(GM-1 · PM-2 · PM-3)', () => {
     expect(result.current.image.error).toBeNull();
     expect(result.current.profile?.profileImageUrl).not.toBeNull();
   });
+
+  it.each([
+    ['FILE_400_2', '업로드한 이미지를 찾을 수 없어요. 다시 올려 주세요', true],
+    ['FILE_400_3', '10MB 이하의 사진만 올릴 수 있어요', false],
+    ['FILE_400_4', 'JPG·PNG 이미지만 올릴 수 있어요', false],
+  ] as const)(
+    '에러 분기 %s(PM-2가 올린 파일을 확인하고 거절 — #1014) → 코드별 안내, 3·4는 [다시 올리기] 없음(다시 고르게)',
+    async (code, message, canRetry) => {
+      server.use(
+        http.patch('*/api/v2/me', ({ request }) => fileError(request, code), { once: true }),
+      );
+      const { result } = await renderProfile();
+      const before = result.current.profile?.profileImageUrl;
+      await act(() => result.current.image.change(png()));
+      await waitFor(() => expect(result.current.image.error).toBe(message));
+      expect(result.current.image.canRetry).toBe(canRetry);
+      expect(result.current.profile?.profileImageUrl).toBe(before);
+      expect(errorToast).not.toHaveBeenCalled();
+    },
+  );
 
   it('JPG·PNG가 아니면 요청 없이 안내', async () => {
     const sent = recordRequests();
