@@ -299,6 +299,8 @@ function RoleChangeFields({
       <Dropdown
         className={s.roleChangeField}
         aria-label="바꿀 권한"
+        // 멤버 권한 변경 창은 목록이 칸 위로 열린다(GUI `1452:42791`) — 아래로 열면 [변경하기]를 가린다
+        side="top"
         options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: HOST_ROLE_LABEL[r] }))}
         value={role}
         onValueChange={(v) => {

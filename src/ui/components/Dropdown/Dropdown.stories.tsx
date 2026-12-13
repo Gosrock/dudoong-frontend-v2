@@ -64,12 +64,39 @@ export const Open: Story = {
   },
 };
 
+/** 목록 위로(`side="top"`) — 멤버 권한 변경 창(GUI `1452:42791`). 위 공간이 있으면 목록이 트리거 위에 붙는다 */
+export const OpenTop: Story = {
+  args: { defaultValue: 'phone', defaultOpen: true, side: 'top' },
+  decorators: [
+    (Story) => (
+      <div style={{ paddingTop: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', {
+      name: '연락처 종류',
+      hidden: true, // 열린 동안 Radix가 바깥을 aria-hidden으로 가린다
+    });
+    const list = await screen.findByRole('listbox');
+    await waitFor(() =>
+      expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        trigger.getBoundingClientRect().top,
+      ),
+    );
+  },
+};
+
 /** 키보드: Enter로 열고 ↓로 이동, Enter로 선택. disabled 항목은 건너뛴다. Esc로 닫힌다 */
 export const Keyboard: Story = {
   args: { placeholder: '선택' },
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement);
-    const trigger = c.getByRole('combobox', { name: '연락처 종류' });
+    const trigger = c.getByRole('combobox', {
+      name: '연락처 종류',
+      hidden: true, // 열린 동안 Radix가 바깥을 aria-hidden으로 가린다
+    });
     await expect(trigger).toHaveTextContent('선택');
     trigger.focus();
     await userEvent.keyboard('{Enter}');
@@ -116,7 +143,10 @@ export const ControlledReset: Story = {
   render: () => <Controlled />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    const trigger = c.getByRole('combobox', { name: '연락처 종류' });
+    const trigger = c.getByRole('combobox', {
+      name: '연락처 종류',
+      hidden: true, // 열린 동안 Radix가 바깥을 aria-hidden으로 가린다
+    });
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole('option', { name: '인스타그램' }));
     await expect(trigger).toHaveTextContent('인스타그램');

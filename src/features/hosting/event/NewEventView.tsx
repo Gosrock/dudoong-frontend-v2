@@ -144,7 +144,7 @@ function PickHostStep({ w }: { w: Wizard }) {
                       </Txt>
                     </span>
                     {chip && (
-                      <Chip size="lg" color={chip.color} theme={chip.theme}>
+                      <Chip color={chip.color} theme={chip.theme}>
                         {chip.label}
                       </Chip>
                     )}
