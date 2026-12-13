@@ -7,6 +7,8 @@ import { authHandlers, refreshed } from '@/api/__mocks__/auth.handlers';
 import { kakaoProfiles } from '@/api/__mocks__/fixtures/kakao';
 import { errors, EXPIRED_ACCESS_TOKEN, fail, FORGED_ACCESS_TOKEN } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
+import { registerWithKakao } from '@/api/auth/calls';
+import { getErrorCode } from '@/api/errors';
 import { readSessionFlag, resetSessionFlagStateForTest, startSession } from '@/api/session-flag';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -282,23 +284,93 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
   });
 
-  it('카카오 이메일이 없으면 칸 오류가 있고 제출할 수 없다. 적으면 제출된다', async () => {
+  it('카카오 이메일이 없으면 이메일 동의가 필요한 상태 — 보내지 않고, [카카오에서 이메일 동의하기]는 링크에 이메일 동의 scope를 달아 이동한다(#444)', async () => {
     const form = await untilRegister('code=mock-noEmail&state=s1');
     act(() => form().setAllConsents(true));
-    expect(form().errors).toEqual({ email: 'required' });
+    expect(form().emailConsentRequired).toBe(true);
     expect(form().canSubmit).toBe(false);
 
     const sent = recordRequests();
     await act(() => form().submit());
     expect(await sent.list()).toEqual([]);
 
-    act(() => form().setValue('email', 'typed@example.com'));
-    expect(form().canSubmit).toBe(true);
-    await act(() => form().submit());
-    expect((await sent.list())[0]?.body).toMatchObject({
-      email: 'typed@example.com',
-      phoneNumber: null,
+    await act(() => form().reconsentEmail());
+    expect(await sent.list()).toMatchObject([
+      { method: 'GET', path: '/api/v1/auth/oauth/kakao/link' },
+    ]);
+    expect(assign).toHaveBeenCalledTimes(1);
+    const to = new URL(assign.mock.calls[0]![0] as string);
+    expect(to.searchParams.get('scope')).toBe('openid,account_email');
+    // 서버 링크의 state · redirect_uri는 그대로
+    expect(to.searchParams.get('state')).toMatch(/^mock-state-/);
+    expect(to.searchParams.get('redirect_uri')).toMatch(/\/kakao\/callback$/);
+    expect(form().reconsent).toBe('starting');
+    // 돌아올 곳은 그대로 남아 있다 — 다시 동의하고 돌아와 가입하면 원래 화면으로
+    expect(readLoginRedirect()).toBe('/gate-check');
+  });
+
+  it('재동의로 카카오에 갔다가 뒤로 와 bfcache로 복원되면 reconsent가 idle로 돌아와 다시 누를 수 있다', async () => {
+    const form = await untilRegister('code=mock-noEmail&state=s1');
+    await act(() => form().reconsentEmail());
+    expect(form().reconsent).toBe('starting');
+    act(() => {
+      const e = new Event('pageshow') as PageTransitionEvent;
+      Object.defineProperty(e, 'persisted', { value: true });
+      window.dispatchEvent(e);
     });
+    expect(form().reconsent).toBe('idle');
+    await act(() => form().reconsentEmail());
+    expect(assign).toHaveBeenCalledTimes(2);
+  });
+
+  it('재동의 링크를 못 받으면(5xx) reconsent=failed — 다시 누를 수 있다', async () => {
+    const form = await untilRegister('code=mock-noEmail&state=s1');
+    server.use(...authHandlers.kakaoLinkServerError);
+    await act(() => form().reconsentEmail());
+    expect(form().reconsent).toBe('failed');
+    expect(assign).not.toHaveBeenCalled();
+    server.resetHandlers();
+    await act(() => form().reconsentEmail());
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('프로필엔 이메일이 있는데 서버가 USER_400_9(id_token에 이메일 없음 — Backend #991)면 emailConsent — 다시 낼 수 없고 재동의로', async () => {
+    const form = await untilRegister('code=mock-new&state=s1');
+    act(() => form().setAllConsents(true));
+    expect(form().emailConsentRequired).toBe(false);
+    server.use(
+      http.post('*/api/v1/auth/oauth/kakao/register', ({ request }) =>
+        errors.kakaoEmailRequired(request),
+      ),
+    );
+    await act(() => form().submit());
+    expect(form().error).toBe('emailConsent');
+    expect(form().emailConsentRequired).toBe(true);
+    expect(form().canSubmit).toBe(false);
+    expect(form().submitting).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('기본 mock(#991 뒤 서버)은 본문 email이 아니라 카카오 이메일로 판정 — 이메일 없는 카카오 계정은 USER_400_9', async () => {
+    // 본문 email이 남의 이메일이어도 서버는 보지 않는다
+    const failed = await registerWithKakao({
+      idToken: 'kakao-id-noEmail',
+      email: 'victim@x.com',
+      phoneNumber: null,
+      profileImage: null,
+      name: '이메일없음',
+      marketingAgree: false,
+    }).catch((e: unknown) => e);
+    expect(getErrorCode(failed)).toBe('USER_400_9');
+  });
+
+  it('#991 배포 전 서버(본문 email 필수)에도 카카오 이메일을 본문에 실어 가입된다', async () => {
+    server.use(...authHandlers.registerBeforeKakaoEmail);
+    const form = await untilRegister('code=mock-new&state=s1');
+    act(() => form().setAllConsents(true));
+    const sent = recordRequests();
+    await act(() => form().submit());
+    expect((await sent.list())[0]?.body).toMatchObject({ email: 'newbie@example.com' });
     expect(replace).toHaveBeenCalledWith('/gate-check');
   });
 
@@ -519,5 +591,32 @@ describe('콜백 화면 마크업(훅 상태를 그대로 보여 준다)', () =>
     expect(submit).toBeEnabled();
     await user.click(submit);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/gate-check'));
+  });
+
+  it('이메일 칸은 카카오 값 그대로 읽기 전용(#444)', async () => {
+    search.value = new URLSearchParams('code=mock-new&state=s1');
+    renderWithProviders(<KakaoCallbackView />);
+    const email = await screen.findByRole('textbox', { name: '이메일' });
+    expect(email).toHaveValue('newbie@example.com');
+    expect(email).toHaveAttribute('readonly');
+    expect(screen.getByText('카카오 계정 이메일로 가입해요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '카카오에서 이메일 동의하기' })).toBeNull();
+  });
+
+  it('카카오 이메일이 없으면 안내 + [카카오에서 이메일 동의하기], 가입 버튼은 막힌다(#444)', async () => {
+    search.value = new URLSearchParams('code=mock-noEmail&state=s1');
+    const { user } = renderWithProviders(<KakaoCallbackView />);
+    const again = await screen.findByRole('button', { name: '카카오에서 이메일 동의하기' });
+    expect(
+      screen.getByText('카카오 계정 이메일 제공에 동의해야 가입할 수 있어요.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '이메일' })).toHaveAttribute('aria-invalid', 'true');
+    await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+    expect(screen.getByRole('button', { name: '동의하고 시작하기' })).toBeDisabled();
+    await user.click(again);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(new URL(assign.mock.calls[0]![0] as string).searchParams.get('scope')).toBe(
+      'openid,account_email',
+    );
   });
 });
