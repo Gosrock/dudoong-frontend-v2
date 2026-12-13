@@ -19,6 +19,29 @@ import { colors } from '@/ui/theme/colors';
 import type { TicketDetailView } from '../model/useTicketDetail';
 
 type Sheet = 'send' | 'cancel' | 'return' | null;
+type GiftButtonMode = Exclude<Sheet, null> | 'none';
+
+/** 버튼 모양 — 대기 중 선물이 먼저, 그다음 반환 · 보내기(둘 다 uuid가 있어야) */
+function giftButtonMode(view: TicketDetailView | null, ticketUuid: string | null): GiftButtonMode {
+  if (view?.pendingGift) return 'cancel';
+  if (!ticketUuid) return 'none';
+  if (view?.canReturn) return 'return';
+  if (view?.canGift) return 'send';
+  return 'none';
+}
+
+const GIFT_BUTTON_ICON = {
+  cancel: 'gift-cancel',
+  return: 'gift-return',
+  send: 'gift',
+  none: 'gift',
+} as const satisfies Record<GiftButtonMode, string>;
+
+function giftButtonLabel(mode: GiftButtonMode, verb: string): string {
+  if (mode === 'cancel') return `선물 ${verb}`;
+  if (mode === 'return') return '선물 반환';
+  return '선물하기';
+}
 
 /** 선물 동작이 끝난 뒤 티켓탭이 띄울 결과 화면(GUI `908:13105` 링크 생성 완료 · `2301:72564` 취소 완료 · `2301:75256` 반송 완료) */
 export type GiftDone =
@@ -58,13 +81,7 @@ export function TicketGiftButton({
 
   const pending = view?.pendingGift ?? null;
   const ticketUuid = view?.detail.ticketUuid ?? null;
-  const mode: Exclude<Sheet, null> | 'none' = pending
-    ? 'cancel'
-    : view?.canReturn && ticketUuid
-      ? 'return'
-      : view?.canGift && ticketUuid
-        ? 'send'
-        : 'none';
+  const mode = giftButtonMode(view, ticketUuid);
   const verb = view?.detail.isGiftExpired ? '회수' : '취소';
   const onLinked = useCallback(
     (link: GiftLink) => {
@@ -74,15 +91,8 @@ export function TicketGiftButton({
     [sendTarget, onDone],
   );
 
-  const icon =
-    mode === 'cancel' ? (
-      <Icon name="gift-cancel" variant="filled" />
-    ) : mode === 'return' ? (
-      <Icon name="gift-return" variant="filled" />
-    ) : (
-      <Icon name="gift" variant="filled" />
-    );
-  const label = mode === 'cancel' ? `선물 ${verb}` : mode === 'return' ? '선물 반환' : '선물하기';
+  const icon = <Icon name={GIFT_BUTTON_ICON[mode]} variant="filled" />;
+  const label = giftButtonLabel(mode, verb);
 
   return (
     <>

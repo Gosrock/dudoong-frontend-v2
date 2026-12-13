@@ -35,6 +35,24 @@ export type GiftLandingState =
 
 const TICKETS_HREF = '/tickets';
 
+/** [선물받기]·[거절하기] 상태 — 받을 수 없으면 꺼짐, 익명이면 로그인 링크, 로그인 + viewer 확정 + 요청 없음이면 켜짐 */
+function giftReceiveMode({
+  available,
+  session,
+  viewerReady,
+  busy,
+}: {
+  available: boolean;
+  session: ReturnType<typeof useSession>['status'];
+  viewerReady: boolean;
+  busy: boolean;
+}): GiftButtonMode {
+  if (!available) return 'disabled';
+  if (session === 'anonymous') return 'login';
+  if (session === 'session' && viewerReady && !busy) return 'enabled';
+  return 'disabled';
+}
+
 /**
  * 선물 랜딩(`/gifts/[giftToken]`, plan P8b). 공개 값(GG-3, 서버 프리페치)과 사용자별 값(같은 API를 쿠키와 함께 — viewer)을 나눈다.
  *
@@ -116,13 +134,12 @@ export function useGiftLanding(giftToken: string) {
   const busy = accept.isPending || reject.isPending || cancel.pending || accepted;
   const available =
     state.status === 'ready' && state.screen.actions.includes('ACCEPT') && !forcedCanceled;
-  const receiveMode: GiftButtonMode = !available
-    ? 'disabled'
-    : session.status === 'anonymous'
-      ? 'login'
-      : session.status === 'session' && viewer.isSuccess && !busy
-        ? 'enabled'
-        : 'disabled';
+  const receiveMode = giftReceiveMode({
+    available,
+    session: session.status,
+    viewerReady: viewer.isSuccess,
+    busy,
+  });
 
   /**
    * 확인 창 계약(patterns §6)용 결과: `true` = 끝남(성공, 또는 표의 코드라 다시 읽은 상태 화면이 답이 됨) → 창을 닫는다,

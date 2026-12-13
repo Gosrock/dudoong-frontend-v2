@@ -44,6 +44,19 @@ export function TicketTabView() {
   );
 }
 
+const NOTICE_TEXT: Record<Exclude<TicketNoticeBar['kind'], 'DEFAULT' | 'PENDING'>, string> = {
+  REFUSED: '티켓 주문 승인이 거절되었습니다.',
+  APPROVED: '티켓 주문이 승인되었습니다!',
+  ONGOING: '공연이 시작되었습니다!',
+};
+
+/** 포스터 카드 접근 이름 — 옆 카드면 그 카드로 이동, 가운데 카드면 QR을 열 수 있을 때만 "입장 QR 보기" */
+function posterLabel(eventName: string, isActive: boolean, canOpen: boolean): string {
+  if (!isActive) return `${eventName} 카드로`;
+  if (canOpen) return '입장 QR 보기';
+  return `${eventName} 티켓`;
+}
+
 /**
  * 공지 바 한 줄(`noticeBar` — 거절 > 승인 > 공연 중 > 승인 대기 > 기본). 새 소식(NEW)만 `role="status"`.
  * GUI `2301:69519`(2026-12-12 Ready — 옅은 보라 바 · `tag_v2` large square violet, NEW는 fill · TIP/Notice는 border · 글자 Label/md · [티켓보기 →] 보라 굵게)
@@ -65,12 +78,7 @@ function NoticeBar({ bar, onShowTarget }: { bar: TicketNoticeBar; onShowTarget: 
       </div>
     );
   }
-  const text =
-    bar.kind === 'REFUSED'
-      ? '티켓 주문 승인이 거절되었습니다.'
-      : bar.kind === 'APPROVED'
-        ? '티켓 주문이 승인되었습니다!'
-        : '공연이 시작되었습니다!';
+  const text = NOTICE_TEXT[bar.kind];
   return (
     <div role="status" className={s.noticeBar} data-notice={bar.kind}>
       <Chip size="lg" color="violet" theme="fill">
@@ -193,13 +201,11 @@ function TicketTabContent() {
                     <PosterCard
                       group={g}
                       chip={cardChip(g.group, tab.selectedTicket(g.key))}
-                      label={
-                        !isActive
-                          ? `${g.group.event?.name ?? DELETED_EVENT} 카드로`
-                          : canOpen(i)
-                            ? '입장 QR 보기'
-                            : `${g.group.event?.name ?? DELETED_EVENT} 티켓`
-                      }
+                      label={posterLabel(
+                        g.group.event?.name ?? DELETED_EVENT,
+                        isActive,
+                        canOpen(i),
+                      )}
                       onPress={(el) => {
                         if (!isActive) return scrollTo(i);
                         if (!canOpen(i)) return;

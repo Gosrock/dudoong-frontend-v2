@@ -42,6 +42,13 @@ export type TicketDetailView = {
 
 const emptyKey = '';
 
+/** 읽음 처리를 한 번만 하려고 상세마다 붙이는 키 */
+function detailKey(target: TicketTarget | null): string | null {
+  if (target === null) return null;
+  if (target.kind === 'ticket') return `t:${target.ticketUuid}`;
+  return `g:${target.giftId}`;
+}
+
 /**
  * 카드를 눌러 연 티켓 상세(plan P8). `target`이 null이면 아무것도 부르지 않는다 — **열 때만** T-2(또는 선물 완료면 GG-7a)를 부른다.
  *
@@ -65,12 +72,7 @@ export function useTicketDetail(target: TicketTarget | null): TicketDetailState 
     throwOnError,
   });
   const q = target?.kind === 'sentGift' ? sent : ticket;
-  const key =
-    target === null
-      ? null
-      : target.kind === 'ticket'
-        ? `t:${target.ticketUuid}`
-        : `g:${target.giftId}`;
+  const key = detailKey(target);
   const gone = q.error !== null && isNotFound(q.error) && q.data === undefined;
 
   // 처음 받은 상세마다 공지 바·알림 무효화(한 번) — 읽음 동기화

@@ -129,14 +129,18 @@ export function TicketCard({
 
   /** 옵션 ✕ — 이 티켓에서 빼기(L detach). 확인 창 · 토스트는 GUI #54 `934:2034`·`934:2127` 문구 그대로 */
   const detachOption = async (optionId: number) => {
-    const done = await openConfirm({
+    // 그새 잠김 · 없음은 `'reread'` — 창을 닫아 카드 안내를 보이고 토스트는 성공(`true`)에만(patterns §6)
+    await openConfirm({
       intent: 'delete',
       title: '티켓 옵션을 삭제할까요?',
       description: '삭제한 옵션은 되돌릴 수 없어요.',
       confirmLabel: '삭제',
-      onConfirm: () => options.detach(optionId),
+      onConfirm: async () => {
+        const result = await options.detach(optionId);
+        if (result === true) toast('옵션을 삭제했어요.');
+        return result !== false;
+      },
     });
-    if (done) toast('옵션을 삭제했어요.');
   };
 
   return (

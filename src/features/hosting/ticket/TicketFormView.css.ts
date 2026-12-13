@@ -5,9 +5,11 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 새 티켓 만들기 · 티켓 수정 — 모바일(GUI `767:46560`·`767:46664`·`821:23712`): 좌우 24 · 위 12, 칸 묶음 위아래 16 · 사이 16.
- * PC(`821:25116`·`821:25649`): 위 28(→ 24) · 좌우 24, "< 티켓 관리" + 제목 `Heading/lg-emphasized`, 1280~ 두 열 — 왼쪽 칸 | 48 | 오른쪽 회색 판 557
- * (토글 넷 + 판매 기간, 모서리 20 · 채움 `surface/container`, 토글 사이 선). 1024~1279는 한 열(최대 600 — 기본 정보와 같음)
+ * 새 티켓 만들기 · 티켓 수정 — 모바일(GUI `767:46560`·`767:46664`·`821:23712`): 좌우 24 · 위 12, 칸 묶음 위아래 16 · 묶음 사이 16
+ * (`767:46571` 간격 16 — 왼쪽 칸 · 토글 · 환불 동의 모두, RF2-B1 2026-12-13).
+ * PC(`821:25116`·`821:25649`): 위 28(→ 24) · 좌우 24, "< 티켓 관리" + 제목 `Heading/lg-emphasized`, 1280~ 두 열 — 왼쪽 칸(사이 0) | 48 |
+ * 오른쪽 회색 판 557(토글 넷 + 판매 기간, 패딩 16 20 · 토글 사이 8 · 모서리 20 · 채움 `surface/container`, 토글 사이 선).
+ * 1024~1279는 한 열(최대 600 — 기본 정보와 같음, 묶음 사이는 모바일과 같은 16)
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
@@ -76,6 +78,7 @@ export const notices = style({
 export const columns = style({
   display: 'flex',
   flexDirection: 'column',
+  gap: vars.space[4],
   '@media': {
     [media.desktop]: { maxWidth: 600 },
     [media.desktopS]: {
@@ -84,25 +87,37 @@ export const columns = style({
       gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 557px)',
       // 2행은 환불 의무 동의(왼쪽 열 계좌 아래 — GUI `821:25116`). 남는 높이는 2행이 받아 1행(왼쪽 칸)이 늘지 않는다
       gridTemplateRows: 'auto 1fr',
+      rowGap: 0,
       columnGap: vars.space[7],
       alignItems: 'start',
     },
   },
 });
 
-export const left = style({ display: 'flex', flexDirection: 'column', minWidth: 0 });
+export const left = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[4],
+  minWidth: 0,
+  '@media': { [media.desktopS]: { gap: 0 } },
+});
 
-/** 오른쪽 판 — 모바일은 배경 없이 칸 묶음, 1280~ 회색 판(패딩 20 → 24 · 모서리 20) */
+/**
+ * 오른쪽 판 — 모바일은 배경 없이 칸 묶음(사이 16), 1280~ 회색 판(`821:25148` 패딩 16 20 · 토글 사이 8 · 모서리 20).
+ * 좌우 20은 간격 토큰에 없는 값 그대로(Figma 값)
+ */
 export const right = style({
   display: 'flex',
   flexDirection: 'column',
+  gap: vars.space[4],
   minWidth: 0,
   '@media': {
     [media.desktopS]: {
       gridColumn: '2',
       gridRow: '1 / span 2',
       alignSelf: 'start',
-      padding: `${vars.space[2]} ${vars.space[5]}`,
+      gap: vars.space[2],
+      padding: `${vars.space[4]} 20px`,
       borderRadius: vars.radius[6],
       background: vars.color.surface.container,
     },

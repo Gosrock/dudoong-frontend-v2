@@ -73,7 +73,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
       TICKET_UUID.approved,
       TICKET_UUID.received,
     ]);
-    act(() => result.current.select(TICKET_UUID.received));
+    await act(() => result.current.select(TICKET_UUID.received));
     await waitFor(() => expect(result.current.state.status).toBe('result'));
     expect(result.current.state).toMatchObject({ view: { result: 'ENTERED' } });
     expect((await posts(sent)).map((r) => r.body)).toEqual([
@@ -86,7 +86,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
     const sent = recordRequests();
     const { result } = open(CHECK_IN_TOKEN.multi);
     await waitFor(() => expect(result.current.state.status).toBe('select'));
-    act(() => result.current.select(TICKET_UUID.othersInSameEvent));
+    await act(() => result.current.select(TICKET_UUID.othersInSameEvent));
     expect(result.current.state.status).toBe('select');
     expect(await posts(sent)).toHaveLength(1);
   });
@@ -95,7 +95,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
     const { result } = open(CHECK_IN_TOKEN.multi);
     await waitFor(() => expect(result.current.state.status).toBe('select'));
     server.use(...checkInHandlers.fails('IssuedTicket_400_1'));
-    act(() => result.current.select(TICKET_UUID.approved));
+    await act(() => result.current.select(TICKET_UUID.approved));
     await waitFor(() =>
       expect(result.current.state).toMatchObject({
         status: 'select',

@@ -66,7 +66,7 @@ function SelectTicket({
   candidates: CheckInTicket[];
   error: SelfCheckInErrorView | null;
   submitting: boolean;
-  onSelect: (ticketUuid: string) => void;
+  onSelect: (ticketUuid: string) => Promise<void>;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   // 고른 티켓을 한 번 더 확인한다 — 입장 처리는 되돌릴 수 없다(이슈 #106 §6, 디자인 없음 → DS EasyOverlay confirm)
@@ -74,7 +74,7 @@ function SelectTicket({
     const ticket = candidates.find((c) => c.ticketUuid === picked);
     if (!picked || !ticket) return;
     const name = [ticket.ticketName ?? '티켓', ticket.issuedTicketNo].filter(Boolean).join(' · ');
-    const ok = await openConfirm({
+    await openConfirm({
       title: '이 티켓으로 입장할까요?',
       description: (
         <>
@@ -84,8 +84,9 @@ function SelectTicket({
         </>
       ),
       confirmLabel: '입장하기',
+      // 확인 창 계약(patterns §6) — 요청은 창이 열린 채 보내고, 결과·실패는 본문이 그리므로 끝나면 닫힌다
+      onConfirm: () => onSelect(picked),
     });
-    if (ok) onSelect(picked);
   };
   return (
     <section aria-label="티켓 고르기">
