@@ -16,7 +16,7 @@ import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useOptionEditor } from './useOptionEditor';
-import { useTicketOptions } from './useTicketOptions';
+import { TICKET_OPTION_ERRORS, useTicketOptions } from './useTicketOptions';
 
 let restore: () => void;
 beforeEach(() => {
@@ -86,6 +86,35 @@ describe('티켓 옵션 — 붙이기 · 떼기(P10/O-5)', () => {
     expect((await writes(sent))[0]!.body).toEqual({ optionIds: [] });
     await waitFor(() => expect(result.current.attached).toEqual([]));
     await waitFor(() => expect(result.current.attachable.map((o) => o.optionId)).toEqual([702]));
+  });
+
+  it("떼기 중 그새 잠김(Item_Option_Group_400_2)이면 'reread' — 안내 + 목록 다시 읽기, 확인 창은 닫힌다(patterns §6)", async () => {
+    const { result, queryClient } = setupOptions('101', 503);
+    await poolLoaded(result);
+    await act(() => result.current.attach(702));
+    await waitFor(() => expect(result.current.attached).toHaveLength(1));
+    server.use(...hostingTicketSets.replaceOptionsFails(101, 'Item_Option_Group_400_2'));
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    expect(await act(() => result.current.detach(702))).toBe('reread');
+    expect(result.current.error).toBe(TICKET_OPTION_ERRORS.Item_Option_Group_400_2);
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it('떼기가 다시 읽어도 답이 아닌 실패(5xx)면 false — 확인 창은 열린 채', async () => {
+    const { result } = setupOptions('101', 503);
+    await poolLoaded(result);
+    await act(() => result.current.attach(702));
+    await waitFor(() => expect(result.current.attached).toHaveLength(1));
+    server.use(...hostingTicketSets.replaceOptionsFails(101, 'serverError'));
+    expect(await act(() => result.current.detach(702))).toBe(false);
+  });
+
+  it("붙이기는 'reread'도 성공이 아니다 — attach는 false", async () => {
+    server.use(...hostingTicketSets.replaceOptionsFails(101, 'Option_Group_404_1'));
+    const { result } = setupOptions('101', 503);
+    await poolLoaded(result);
+    expect(await act(() => result.current.attach(702))).toBe(false);
+    expect(result.current.error).toBe(TICKET_OPTION_ERRORS.Option_Group_404_1);
   });
 
   it('잠긴 티켓(501)은 붙이기·떼기를 하지 않는다', async () => {

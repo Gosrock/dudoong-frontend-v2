@@ -42,6 +42,21 @@ export const TICKET_OPTION_ERRORS = {
   partial: '옵션은 만들어졌지만 티켓에 붙이지 못했어요. 다시 붙여 주세요',
 } as const;
 
+/**
+ * 붙이기 · 떼기(O-5) 결과 — 성공 `true`, 표의 코드 중 안내 + 다시 읽은 화면이 답인 것(잠김 · 없음 · 끝난 공연)은 `'reread'`,
+ * 그 밖 실패는 `false`. 확인 창은 `false`에만 열린 채 둔다(patterns §6 확인 창 계약 — `useTicketList`의 `TicketActionResult`와 같은 규칙)
+ */
+export type TicketOptionsResult = boolean | 'reread';
+
+/** 다시 읽기로 끝나는 코드(유료 옵션 → 무료 티켓 `Item_Option_Group_400_4`는 다시 읽어도 답이 아니라 `false`) */
+const REREAD_CODES = new Set<string>([
+  'Item_Option_Group_400_2',
+  'Option_Group_400_1',
+  'Option_Group_404_1',
+  'Ticket_Item_404_1',
+  'Event_400_17',
+]);
+
 /** 새 옵션 만들기 + 붙이기 결과 */
 export type CreateAndAttachResult = 'attached' | 'createdOnly' | 'failed';
 
@@ -110,8 +125,8 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     onSuccess: (o) => applyCreatedOption(queryClient, eventId, o),
   });
 
-  /** 지금 붙은 목록을 `next`로 바꾼다(O-5). 끝나면 `true` */
-  const replace = async (next: number[]) => {
+  /** 지금 붙은 목록을 `next`로 바꾼다(O-5). 끝나면 `true`, 다시 읽은 화면이 답이면 `'reread'`(`TicketOptionsResult`) */
+  const replace = async (next: number[]): Promise<TicketOptionsResult> => {
     if (!ticket || !canChange || inflight.current) return false;
     inflight.current = true;
     setError(null);
@@ -122,8 +137,18 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
       });
       return true;
     } catch (e) {
-      handleError(e, replaceCodes);
-      return false;
+      let result: TicketOptionsResult = false;
+      const codes = Object.fromEntries(
+        Object.entries(replaceCodes).map(([code, handle]) => [
+          code,
+          () => {
+            handle();
+            if (REREAD_CODES.has(code)) result = 'reread';
+          },
+        ]),
+      );
+      handleError(e, codes);
+      return result;
     } finally {
       inflight.current = false;
     }
@@ -136,7 +161,7 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     if (!canAttachMore || !attachable.some((o) => o.optionId === optionId)) {
       return Promise.resolve(false);
     }
-    return replace([...attachedIds, optionId]);
+    return replace([...attachedIds, optionId]).then((r) => r === true);
   };
 
   /**
@@ -148,15 +173,18 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     if (ids.length === 0 || attachedIds.length + ids.length > TICKET_OPTIONS_MAX) {
       return Promise.resolve(false);
     }
-    return replace([...attachedIds, ...ids]);
+    return replace([...attachedIds, ...ids]).then((r) => r === true);
   };
 
-  /** 이 티켓에서만 떼기(옵션은 풀에 남는다) */
-  const detach = async (optionId: number) => {
+  /**
+   * 이 티켓에서만 떼기(옵션은 풀에 남는다). 확인 창에서 부르므로 `TicketOptionsResult` 그대로 — 그새 잠긴 티켓 등은 `'reread'`라
+   * 창이 닫히고 카드의 안내 · 다시 읽은 목록이 보인다(창이 열린 채면 안내가 가려진다)
+   */
+  const detach = async (optionId: number): Promise<TicketOptionsResult> => {
     if (!attachedIds.includes(optionId)) return false;
-    const ok = await replace(attachedIds.filter((id) => id !== optionId));
-    if (ok && partial?.optionId === optionId) setPartial(null);
-    return ok;
+    const result = await replace(attachedIds.filter((id) => id !== optionId));
+    if (result === true && partial?.optionId === optionId) setPartial(null);
+    return result;
   };
 
   /** 새 옵션 만들기(O-2) + 이 티켓에 붙이기(O-5) — 한 동작 */
@@ -197,7 +225,7 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
   /** 만들고 붙이지 못한 옵션을 다시 붙인다 */
   const retryAttach = async () => {
     if (!partial) return false;
-    const ok = await replace([...attachedIds, partial.optionId]);
+    const ok = (await replace([...attachedIds, partial.optionId])) === true;
     if (ok) setPartial(null);
     return ok;
   };
