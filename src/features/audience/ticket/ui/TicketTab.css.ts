@@ -4,7 +4,7 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 티켓탭 — GUI 섹션 `908:3276`(모바일 390). 수치는 `908:11275`(티켓 카드) · `908:11335`(입장 QR)에서 읽었다.
+ * 티켓탭 — GUI 섹션 `908:3276`(모바일 390). 수치는 `2301:69515`(티켓 카드) · `2301:70415`(입장 QR)에서 읽었다.
  * 카드 294×416 · 이웃 카드 200×284(= 0.68배) · 카드 사이 24 · 모서리 16.
  */
 
@@ -23,20 +23,20 @@ export const page = style({
   alignItems: 'center',
   width: '100%',
   paddingBottom: vars.space[9],
-  '@media': { [media.desktop]: { paddingTop: vars.space[5] } },
+  // PC 위 여백은 공지 바 영역이 준다(48)
 });
 
-// ─── 공지 바(`939:29784` "Frame 1707480432") ─────────────────────
+// ─── 공지 바(`2301:69519` "Frame 1707480432" — 2026-12-12 Ready) ─────
 
 export const noticeWrap = style({
   width: '100%',
-  // 모바일 폭 그대로. PC는 가운데 390(디자인 없음 — implementation-log P8-V)
+  // 모바일 342 + 좌우 24. PC는 가운데 410(`2322:88728`) · 위 48(`2322:88727` 공지 바 영역)
   maxWidth: 390,
   padding: `${vars.space[2]} ${vars.space[5]}`,
+  '@media': {
+    [media.desktop]: { maxWidth: `calc(410px + ${vars.space[5]} * 2)`, paddingTop: vars.space[8] },
+  },
 });
-
-/** 공지 바 바탕(`939:29784` 외 같은 바 14곳 — #202020 직접 값, 변수 없음). 토큰(Neutral 700 #232220)과 달라 Figma 값 그대로(figma-deviations-2026-11-07 U14) */
-const NOTICE_BG = '#202020';
 
 export const noticeBar = style({
   display: 'flex',
@@ -44,8 +44,8 @@ export const noticeBar = style({
   gap: vars.space[2],
   padding: vars.space[3],
   borderRadius: vars.radius[5],
-  // FIGMA-CUSTOM: 공지 바(gui 939:29784, 변수 없는 직접 값) → Figma대로 #202020. 2단계 후보(figma-deviations §5)
-  background: NOTICE_BG,
+  // 옅은 보라(Figma 변수 — Violet 50 #F2EEFF)
+  background: vars.color.brand.primarySubtle,
   minWidth: 0,
 });
 
@@ -53,12 +53,12 @@ export const noticeText = style({ flex: '1 1 auto', minWidth: 0 });
 
 export const noticeLink = style({
   flexShrink: 0,
-  color: vars.color.brand.accent,
+  color: vars.color.brand.primary,
   textDecoration: 'none',
   selectors: { '&:hover': { textDecoration: 'underline' } },
 });
 
-// ─── 카드 캐러셀(`908:11286` "Frame 1707480434") ──────────────────
+// ─── 카드 캐러셀(`2301:69515` "Frame 1707480434") ──────────────────
 
 export const hint = style({ paddingTop: vars.space[4], minHeight: 17 + 16 });
 
@@ -91,7 +91,7 @@ export const item = style({
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
-/** 카드 + 겹친 카드(한 주문 2장 이상 — `908:11332` 회전 4.7°, 포스터 위 검정 40%) */
+/** 카드 + 겹친 카드(한 주문 2장 이상 — `2301:69515` 회전 4.7°, 포스터 위 검정 40%) */
 export const cardFrame = style({
   position: 'relative',
   display: 'block',
@@ -145,7 +145,7 @@ export const posterImage = style({
   objectFit: 'cover',
 });
 
-/** 카드 오른쪽 위 상태 칩 자리(`908:11275` — 칩 하나) */
+/** 카드 오른쪽 위 상태 칩 자리(`2301:69515` — 칩 하나) */
 export const chipSlot = style({
   position: 'absolute',
   top: vars.space[3],
@@ -153,7 +153,7 @@ export const chipSlot = style({
   display: 'flex',
 });
 
-/** 카드 아래 공연명 · 일시 · 티켓 이름 · [주문상세](`908:11290`) */
+/** 카드 아래 공연명 · 일시 · 티켓 이름 · [주문상세](`2301:69515`) */
 export const info = style({
   display: 'flex',
   flexDirection: 'column',
@@ -165,7 +165,7 @@ export const info = style({
   textAlign: 'center',
 });
 
-// ─── 입장 QR 층(`908:11335`) ────────────────────────────────────
+// ─── 입장 QR 층(`2301:70415`) ────────────────────────────────────
 
 export const layerOverlay = style({
   position: 'fixed',
@@ -207,7 +207,41 @@ export const layerGift = style({ position: 'absolute', left: 0, top: 0 });
 
 export const layerCarousel = style([carousel, { paddingBlock: vars.space[3] }]);
 
-/** 카드 뒷면(`908:11563` "Frame 1707480443" — #F7F7F6 · 모서리 16) */
+/** 층 캐러셀 + PC 좌우 넘김 버튼 자리 */
+export const layerCarouselWrap = style({ position: 'relative', width: '100%' });
+
+/**
+ * 층 안 칸 — PC는 이웃 카드와 가운데 카드 사이에 넘김 버튼 자리를 둔다(GUI `2322:89404`: 카드 · 24 · 버튼 56 · 24 · 이웃 = 눈에 104)
+ */
+export const layerItem = style([
+  item,
+  {
+    '@media': {
+      [media.desktop]: {
+        marginRight: `calc(${vars.space[5]} * 2 + 56px - ${cardWidth} * ${(1 - NEIGHBOR_SCALE) / 2})`,
+      },
+    },
+  },
+]);
+
+/** PC 좌우 넘김(56 원형) — 카드에서 24 떨어져 카드 세로 가운데(`2322:89431` · `2322:89440`). 모바일은 숨김 */
+export const layerArrow = style({
+  position: 'absolute',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'inline-flex' } },
+});
+
+export const layerArrowPrev = style({
+  right: `calc(50% + ${cardWidth} / 2 + ${vars.space[5]})`,
+});
+
+export const layerArrowNext = style({
+  left: `calc(50% + ${cardWidth} / 2 + ${vars.space[5]})`,
+});
+
+/** 카드 뒷면(`2301:70415` "Frame 1707480443" — #F7F7F6 · 모서리 16) */
 export const back = style({
   display: 'flex',
   alignItems: 'center',
@@ -221,12 +255,12 @@ export const back = style({
   padding: 0,
   cursor: 'default',
   selectors: {
-    // 이웃 티켓(`908:11562` — #DDDCDA, Figma도 변수에 묶임 = interaction/disabled-bg)
+    // 이웃 티켓(`2301:70415` — #DDDCDA, Figma도 변수에 묶임 = interaction/disabled-bg)
     '&[data-active="false"]': { background: vars.color.interaction.disabled, cursor: 'pointer' },
   },
 });
 
-/** 뒷면 내용(`908:11564` — 폭 220, 간격 24) */
+/** 뒷면 내용(`2301:70415` — 폭 220, 간격 24) */
 export const backBody = style({
   display: 'flex',
   flexDirection: 'column',
@@ -236,11 +270,16 @@ export const backBody = style({
   textAlign: 'center',
 });
 
-export const backArt = style({ width: '100%', aspectRatio: '1 / 1' });
+export const backArt = style({
+  width: '100%',
+  aspectRatio: '1 / 1',
+  // 그림(선물중 · 입장 완료)은 170 = QR 220의 170/220
+  selectors: { '&[data-art="illustration"]': { width: `${(170 / 220) * 100}%` } },
+});
 
 globalStyle(`${backArt} > img`, { width: '100%', height: '100%' });
 
-/** 티켓 번호(`908:11579` — 120×30 검정, 입장 완료는 #DDDCDA `908:16754`) */
+/** 티켓 번호(`2301:70415` — 120×30 검정, 입장 완료는 #DDDCDA `2301:72670`) */
 export const ticketNo = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -254,7 +293,7 @@ export const ticketNo = style({
 
 export const layerInfo = style([info, { paddingTop: vars.space[3] }]);
 
-/** 빈 상태(`908:3137`) — 그림 · 문구는 가운데, [공연 둘러보기](Primary Large)는 아래 */
+/** 빈 상태(`2301:69913`) — 그림 · 문구는 가운데, [공연 둘러보기](Primary Large)는 아래 */
 export const empty = style({
   flex: '1 0 auto',
   display: 'flex',

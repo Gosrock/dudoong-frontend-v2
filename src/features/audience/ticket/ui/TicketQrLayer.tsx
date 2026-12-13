@@ -8,9 +8,11 @@ import { type MouseEvent, useEffect } from 'react';
 import { isSessionLost } from '@/api/errors';
 import type { MyTicketElement } from '@/api/my-ticket/schema';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
+import { Fab } from '@/ui/components/Fab/Fab';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { QrCode } from '@/ui/components/QrCode/QrCode';
 import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
+import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -24,7 +26,7 @@ import * as s from './TicketTab.css';
 import { useSnapCarousel } from './useSnapCarousel';
 
 /**
- * 입장 QR 층(QR 전체화면) — GUI `908:11335`. 카드를 누르면 화면 전체를 어둡게 덮고, 그 자리에 카드 뒷면(QR)을 띄운다.
+ * 입장 QR 층(QR 전체화면) — GUI `2301:70415`(모바일) · `2322:89142` · `2322:89404`(PC 1440 — 여러 장이면 좌우 넘김 버튼). 카드를 누르면 화면 전체를 어둡게 덮고, 그 자리에 카드 뒷면(QR)을 띄운다.
  * 묶음 안 티켓은 좌우로 넘긴다(`(1/3)` 페이저). **지금 칸의 티켓만** T-2를 부른다(plan P8 — 열 때만).
  * 바깥(카드·버튼이 아닌 곳)을 누르거나 Esc·뒤로가기로 닫는다(patterns §6).
  */
@@ -130,37 +132,65 @@ function QrLayerBody({
           바깥을 탭하여 QR 끄기
         </Txt>
       </div>
-      <div ref={carouselRef} className={s.layerCarousel} aria-label="티켓">
-        {tickets.map((t, i) => {
-          const active = i === activeIndex;
-          return (
-            <div
-              key={t.ticketUuid ?? `${t.issuedTicketNo}-${i}`}
-              className={s.item}
-              data-carousel-item
-              data-active={active}
-            >
-              {active ? (
-                <BackFace view={view} ticket={t} pager={pagerLabel(i, tickets.length)} />
-              ) : (
-                <button
-                  type="button"
-                  className={s.back}
-                  data-active="false"
-                  data-keep-open
-                  aria-label={`${i + 1}번째 티켓으로`}
-                  onClick={() => scrollTo(i)}
-                />
-              )}
-            </div>
-          );
-        })}
+      <div className={s.layerCarouselWrap}>
+        <div ref={carouselRef} className={s.layerCarousel} aria-label="티켓">
+          {tickets.map((t, i) => {
+            const active = i === activeIndex;
+            return (
+              <div
+                key={t.ticketUuid ?? `${t.issuedTicketNo}-${i}`}
+                className={s.layerItem}
+                data-carousel-item
+                data-active={active}
+              >
+                {active ? (
+                  <BackFace view={view} ticket={t} pager={pagerLabel(i, tickets.length)} />
+                ) : (
+                  <button
+                    type="button"
+                    className={s.back}
+                    data-active="false"
+                    data-keep-open
+                    aria-label={`${i + 1}번째 티켓으로`}
+                    onClick={() => scrollTo(i)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {tickets.length > 1 && (
+          // PC(1024~) 카드 양옆 넘김 — GUI `2322:89404`(DS Button round: 이전 Disabled `2322:89431` · 다음 Secondary `2322:89440`).
+          // 이웃 카드는 PC에서 보이지 않는다(같은 프레임). 모바일은 밀어서 넘긴다
+          <>
+            <Fab
+              tone="secondary"
+              floating={false}
+              className={`${s.layerArrow} ${s.layerArrowPrev}`}
+              aria-label="이전 티켓"
+              icon={<Icon name="chevron-left" />}
+              disabled={activeIndex <= 0}
+              data-keep-open
+              onClick={() => scrollTo(activeIndex - 1)}
+            />
+            <Fab
+              tone="secondary"
+              floating={false}
+              className={`${s.layerArrow} ${s.layerArrowNext}`}
+              aria-label="다음 티켓"
+              icon={<Icon name="chevron-right" />}
+              disabled={activeIndex >= tickets.length - 1}
+              data-keep-open
+              onClick={() => scrollTo(activeIndex + 1)}
+            />
+          </>
+        )}
       </div>
     </>
   );
 }
 
-/** 카드 뒷면 — QR(`908:11563`) · 선물중(`908:16587`) · 입장 완료(`908:16750`) · 그 밖 안내 */
+/** 카드 뒷면 — QR(`2313:1689`) · 선물중(`2301:72366`) · 입장 완료(`2301:72700`) · 그 밖 안내(2026-12-12 Ready) */
 function BackFace({
   view,
   ticket,
@@ -172,7 +202,7 @@ function BackFace({
 }) {
   const ticketNo = view?.detail.issuedTicketNo ?? ticket.issuedTicketNo;
   const state = view?.detail.state ?? ticket.state;
-  // FIGMA-CUSTOM: 카드 뒷면(gui 908:11563 "Frame 1707480443") · 티켓 번호(gui 908:11579 "Frame 1707480444") 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3)
+  // FIGMA-CUSTOM: 카드 뒷면(gui 2301:70415 "Frame 1707480443") · 티켓 번호(gui 2301:70415 "Frame 1707480444") 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3)
   return (
     <div
       className={s.back}
@@ -192,10 +222,11 @@ function BackFace({
             </Txt>
           )}
           <BackArt view={view} />
-          {ticketNo && (
+          {(state === 'GIFT_PENDING' || ticketNo) && (
             <span className={s.ticketNo} data-dim={state === 'ENTERED'}>
               <Txt typography="labelMd" color={colors.white}>
-                {ticketNo}
+                {/* 선물중은 티켓 번호 대신 'GIFT SENT'(GUI `2301:72371`, #474) */}
+                {state === 'GIFT_PENDING' ? 'GIFT SENT' : ticketNo}
               </Txt>
             </span>
           )}
@@ -208,15 +239,16 @@ function BackFace({
 
 function BackArt({ view }: { view: TicketDetailView }) {
   const { detail, entryQr } = view;
-  // 입장 완료는 QR 값이 와도 Figma(`908:16734`)대로 회색 티켓 그림
+  // 입장 완료는 QR 값이 와도 Figma(`2301:72670`)대로 회색 티켓 그림
   if (detail.state !== 'ENTERED' && entryQr.kind === 'qr')
     return <QrCode value={entryQr.value} size={440} label="입장 QR" data-testid="qr-value" />;
   const gift =
     detail.state === 'GIFT_PENDING' ||
     detail.state === 'GIFT_EXPIRED' ||
     detail.state === 'GIFT_SENT';
+  // 그림은 170(GUI 선물중 `2301:72417` · 입장완료 `2301:72703`) — QR 220보다 작다
   return (
-    <span className={s.backArt}>
+    <span className={s.backArt} data-art="illustration">
       <Illustration name={gift ? 'gift' : 'no-ticket'} />
     </span>
   );
@@ -230,7 +262,7 @@ function BackMessage({ view }: { view: TicketDetailView }) {
         {detail.state === 'ENTERED' ? '입장 완료 티켓' : '입장 QR을 찍어주세요'}
       </Txt>
     );
-  // 선물중은 Figma 문구(`908:16587`), 그 밖(만료·선물 완료·취소·환불·삭제된 공연)은 GUI가 없어 P8-L 안내 문구
+  // 선물중은 Figma 문구(`2301:72336`), 그 밖(만료·선물 완료·취소·환불·삭제된 공연)은 GUI가 없어 P8-L 안내 문구
   return (
     <p data-testid="qr-notice" data-reason={entryQr.reason}>
       {detail.state === 'GIFT_PENDING' ? (

@@ -140,7 +140,7 @@ export function kstWeekOf(now: Date) {
   return { month: `${pad(k.getUTCFullYear() % 100)}년 ${k.getUTCMonth() + 1}월`, days };
 }
 
-/** `'2026.01.01 18:00'`(KST) → `'2026.01.01.목 18:00'` — 티켓탭 카드 아래 공연 일시(GUI `908:11292`, P8-V) */
+/** `'2026.01.01 18:00'`(KST) → `'2026.01.01.목 18:00'` — 티켓탭 카드 아래 공연 일시(GUI `2301:69515`, P8-V) */
 export function formatKstDotDateWeekdayTime(value: string): string {
   const p = readParts(value);
   if (!p) throw new RangeError('날짜 형식이 yyyy.MM.dd HH:mm이 아니다');

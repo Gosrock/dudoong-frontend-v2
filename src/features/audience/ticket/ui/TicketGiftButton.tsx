@@ -20,18 +20,18 @@ import type { TicketDetailView } from '../model/useTicketDetail';
 
 type Sheet = 'send' | 'cancel' | 'return' | null;
 
-/** 선물 동작이 끝난 뒤 티켓탭이 띄울 결과 화면(GUI `908:13105` 링크 생성 완료 · `908:21359` 취소 완료 · `908:23165` 반송 완료) */
+/** 선물 동작이 끝난 뒤 티켓탭이 띄울 결과 화면(GUI `908:13105` 링크 생성 완료 · `2301:72564` 취소 완료 · `2301:75256` 반송 완료) */
 export type GiftDone =
   | { kind: 'linked'; link: GiftLink; detail: MyTicketDetail }
   | { kind: 'canceled'; verb: string }
   | { kind: 'returned' };
 
 /**
- * 입장 QR 층 왼쪽 위 선물 버튼(GUI `908:12013` 등 — DS Button Secondary medium 아이콘만).
- * - `canGift` → 선물(`908:11335`) → 선물하기 시트(`908:12032`, #19) → 링크가 생기면 `onDone({ kind: 'linked' })`
- * - 대기 중 선물 → 선물 취소(`908:16571`) → 확인 시트(`908:21252`). 공연이 끝난 선물은 "회수"
- * - `canReturn` → 선물 반환(`908:23011`) → 확인 시트(`908:23087`)
- * - 그 밖(입장 완료·취소·불러오는 중) → 꺼진 선물 버튼(`908:16734` — Interaction=Disabled)
+ * 입장 QR 층 왼쪽 위 선물 버튼(GUI `2301:70415` 등 — DS Button Secondary medium 아이콘만).
+ * - `canGift` → 선물(`2301:70415`) → 선물하기 시트(`2316:1871`, #19) → 링크가 생기면 `onDone({ kind: 'linked' })`
+ * - 대기 중 선물 → 선물 취소(`2301:72336`) → 확인 시트(`2301:72442`). 공연이 끝난 선물은 "회수"
+ * - `canReturn` → 선물 반환(`2301:70074`) → 확인 시트(`2301:75077`)
+ * - 그 밖(입장 완료·취소·불러오는 중) → 꺼진 선물 버튼(`2301:72670` — Interaction=Disabled)
  *
  * 시트는 버튼 모양이 바뀌어도(보낸 뒤 T-2가 다시 와서 "선물 취소"가 됨) 열린 채 남는다 — 링크가 올 때까지.
  * 취소·반환이 끝나면 `onDone`으로 결과 화면을 띄운다(층은 연 쪽이 닫는다).
@@ -190,38 +190,25 @@ function CancelGiftSheet({
       onDone();
     }
   }, [cancel.done, onClose, onDone]);
-  // FIGMA-CUSTOM: 선물 취소 확인 시트(gui 908:21340 "Frame 1707480354") Figma대로 — BottomSheet raised(막대 · 제목 24 · 설명 가운데 ·
-  // 버튼 사이 12 · 구분선 없음, 2026-11-08 fm-ds-overlays O11 · O15 · O16). Figma 코멘트 2026-11-01 · 고침 2026-11-08
+  // 선물 취소 확인 시트 — GUI `2301:72552`(2026-12-12 Ready, #475): DS Bottom sheet raised · [선물 취소하기] 하나(바깥 · 막대로 닫음).
+  // 옛 판에 이슈 #106 §1로 더했던 [아니요](🤖 Q81)는 Ready 판이 버튼 하나라 뺐다
   return (
     <BottomSheet
       variant="raised"
       open={open}
       onOpenChange={(next) => !next && !cancel.pending && onClose()}
-      title={`선물을 ${verb}하시겠습니까?`}
-      description={`확인을 누르시면 해당 티켓 선물이 ${verb}됩니다.`}
+      title={`선물을 ${verb}할까요?`}
+      description={`확인을 누르시면 해당 티켓 선물이 ${verb}돼요.`}
       footer={
-        // FIGMA-CUSTOM: GUI 908:21252는 [선물 취소하기] 하나 + X — 이슈 #106 §1로 [아니요]를 더했다(선물 랜딩 거절 시트 939:26914의 두 버튼 배치). 🤖 Q81
-        // 버튼 사이 12는 시트 버튼 줄이 준다(raised)
-        <>
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            disabled={cancel.pending}
-            onClick={onClose}
-          >
-            아니요
-          </Button>
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            loading={cancel.pending}
-            onClick={() => void cancel.cancel()}
-          >
-            {`선물 ${verb}하기`}
-          </Button>
-        </>
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={cancel.pending}
+          onClick={() => void cancel.cancel()}
+        >
+          {`선물 ${verb}하기`}
+        </Button>
       }
     >
       {/* 대기 중 선물의 링크·메모를 다시 볼 곳(이슈 #106 §1 ⭐ — 링크 화면을 벗어나면 되찾을 수 없었다). 디자인 없음 → DS Button. 🤖 Q80 */}
@@ -275,15 +262,14 @@ function ReturnGiftSheet({
       onDone(giveBack.done);
     }
   }, [giveBack.done, giveBack.gone, onClose, onDone]);
-  // FIGMA-CUSTOM: 선물 반환 확인 시트(gui 908:23151 "Frame 1707480354") Figma대로 — BottomSheet raised(막대 · 제목 24 · 설명 가운데 ·
-  // 구분선 없음, 2026-11-08 fm-ds-overlays O11 · O15 · O16). Figma 코멘트 2026-11-01 · 고침 2026-11-08
+  // 선물 반환 확인 시트 — GUI `2301:75244`(2026-12-12 Ready, #480): DS Bottom sheet raised · [선물 돌려주기] 하나
   return (
     <BottomSheet
       variant="raised"
       open={open}
       onOpenChange={(next) => !next && !giveBack.pending && onClose()}
-      title="선물을 돌려주시겠습니까?"
-      description="아래 버튼을 누르면 해당 티켓 선물이 되돌아갑니다."
+      title="선물을 돌려주시겠어요?"
+      description="아래 버튼을 누르면 해당 티켓 선물이 되돌아가요."
       footer={
         <Button
           variant="primary"
