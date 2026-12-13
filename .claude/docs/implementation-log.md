@@ -4671,7 +4671,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related(이 화면 · 훅 · 규칙). ego-browser 390(Step1 · 새 호스트 · Step2 빈 폼/입력 · 완료 → 대시보드 토스트) · 1440(Step2).
 
-## Design Sync 2026-12-12~13 — 관객 공연 리스트 태그 · 공연 상세 · 체크아웃 · 호스트 연락처(2026-12-13, `ds-audience-event-1212` #PR)
+## Design Sync 2026-12-12~13 — 관객 공연 리스트 태그 · 공연 상세 · 체크아웃 · 호스트 연락처(2026-12-13, `ds-audience-event-1212` #523)
 
 **상태**: done (2026-12-13)
 **변경**: 이슈 10개(#455~#464) — 지금 Figma에서 모두 Ready for dev라 전부 구현. 고른 태그 칩 violet(DS `tag_v2 - removable`) · Badge `color` 축(violet) · PC 고른 태그 줄 [초기화] 오른쪽 끝 · 호스트 연락처 시트 `raised`(DS `Bottom sheet - profile`) · 인스타그램 연락처 팝업(공연 상세만) · 공연 상세 PC [호스트홈으로] · [지도보기] · 포스터 위 공유 · 달력 머리 `Title_number` 24 · 체크아웃 PC 전체 동의 · 공연 요약 링크 · 옵션 글자 `Label/md` · 무료 PC 금액 "무료". Figma 코멘트 답 둘: PC 상단 바 메뉴 색(공연 리스트만 "공연 준비하기" 회색, 나머지 둘 다 검정) · 초대 거절 완료 "호스트" 밑줄 걷음. B99(확인 창 입금 전 고지) 기록만.
