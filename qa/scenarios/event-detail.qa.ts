@@ -45,7 +45,7 @@ scenario(
     });
     await step('티켓 옵션에 가격·잔여·매진이 보인다(GP-5는 브라우저만 부른다)', async () => {
       const tickets = page.getByRole('list', { name: '티켓 옵션' }).locator('visible=true');
-      await expect(tickets.getByText('15,000원')).toBeVisible();
+      await expect(tickets.getByText('15,000 원')).toBeVisible();
       await expect(tickets.getByText('잔여 42매')).toBeVisible();
       await expect(tickets.getByText('매진')).toBeVisible();
       const gp5 = mockApi.calls().filter((c) => c.path.endsWith('/events/101/ticket-items'));

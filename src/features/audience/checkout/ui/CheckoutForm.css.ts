@@ -87,6 +87,9 @@ export const bottomBarSpace = style({
 /** 주문 완료하기 확인 창 본문(카드 둘 + 두둥 확인 체크) — 아래 판 덮기의 표식 */
 export const depositBody = style({});
 
+/** 입금 확인 창 설명 — 바깥 설명 Txt(`Label/md`)의 줄 높이를 따르지 않게 블록으로 */
+export const depositDescription = style({ display: 'block' });
+
 // FIGMA-CUSTOM: 입금 확인 창 판(gui 567:9468 `Modal` 2251:13526 — 흰 판 · 안쪽 24 · 묶음 사이 24, 카드만 판 끝에서 16(310))
 // 공용 Popup `summary` 판(회색 surface/container · 안쪽 16 · 간격 8 — 옛 567:9756)을 덮어씀 → 이 창만 화면대로. 카드를 음수 여백으로
 // 넓히면 본문 스크롤 칸에 잘리므로 판 좌우를 16으로 두고 머리 · 버튼 줄만 8 더 들인다. 공용 `Modal` summary 판은 이 창만 쓰므로

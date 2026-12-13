@@ -125,6 +125,14 @@ export function useEventList() {
     setKeywordInput: (value: string) => setKeywordInputState(clampKeyword(value)),
     /** 기다리지 않고 바로 적용(엔터·검색 버튼) */
     submitKeyword: () => applyKeyword(keywordInput),
+    /**
+     * 검색칸 ✕ — 입력칸과 주소의 검색어를 바로 비운다. `submitKeyword`를 쓰면 같은 클릭 안의 `onChange('')`가 아직
+     * 렌더되지 않아 지우기 전 값을 적용한다(디바운스 300ms 뒤에야 비워짐 — 라우트 tap-review 2026-12-12)
+     */
+    clearKeyword: () => {
+      setKeywordInputState('');
+      applyKeyword('');
+    },
     toggleTag: (tagId: number) => update({ tagIds: toggleTagId(currentFilter().tagIds, tagId) }),
     /** 칩 ✕ — 그 태그만 뺀다(#395 · #396) */
     removeTag: (tagId: number) =>

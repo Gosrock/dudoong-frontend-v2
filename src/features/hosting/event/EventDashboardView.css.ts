@@ -316,7 +316,7 @@ export const factValue = style({ margin: 0, opacity: 0.8 });
 
 /**
  * 체크리스트 불러오는 중 — 행 자리(높이 28 · 위아래 4)에 스켈레톤 160×20 모서리 6 #DDDCDA(GUI `1929:7153`).
- * 모바일은 줄 끝에 ›(GUI `1913:40061` — Ready 전수조사 2026-12-06 #15 · Q278 기본안 "Ready 그대로"), PC는 없다(`1929:7153`)
+ * 모바일 · PC 모두 › 없음(모바일 `1913:40061` — Design Sync #515로 › 삭제, 2026-12-13)
  */
 export const checkSkeleton = style({
   display: 'flex',
@@ -325,10 +325,6 @@ export const checkSkeleton = style({
   height: 28,
 });
 
-export const checkSkeletonChevron = style([
-  checkChevron,
-  { '@media': { [media.desktop]: { display: 'none' } } },
-]);
 globalStyle(`${checkSkeleton} > span:first-child`, {
   borderRadius: 6,
   backgroundColor: vars.color.surface.defaultBorder,

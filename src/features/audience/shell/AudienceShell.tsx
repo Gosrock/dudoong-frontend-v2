@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { LoginRequiredLink } from '@/features/shared/auth/LoginRequiredLink';
 import { NoticeBannerView } from '@/features/shared/notice/NoticeBannerView';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { barSpace } from '@/features/shared/shell/shell.css';
@@ -100,10 +101,12 @@ function AudienceAccount() {
   if (state.status === 'error') return <ShellRetry state={state} />;
   if (state.status === 'pending') return <span className={s.accountPending} aria-hidden />;
   if (state.menu.kind === 'anonymous') {
+    // 셸은 레이아웃이라 이동해도 다시 그려지지 않는다 — `menu.login.href`는 처음 그린 주소로 굳으므로
+    // 누를 때 주소를 다시 읽는 `LoginRequiredLink`로 간다(라우트 tap-review 2026-12-12)
     return (
-      <Link href={state.menu.login.href} className={button({ variant: 'secondary', size: 'sm' })}>
+      <LoginRequiredLink className={button({ variant: 'secondary', size: 'sm' })}>
         로그인
-      </Link>
+      </LoginRequiredLink>
     );
   }
   return (

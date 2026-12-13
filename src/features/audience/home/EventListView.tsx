@@ -74,7 +74,7 @@ export function EventListView() {
           enterKeyHint="search"
           value={list.keywordInput}
           onChange={(e) => list.setKeywordInput(e.target.value)}
-          onClear={list.submitKeyword}
+          onClear={list.clearKeyword}
         />
       </form>
 

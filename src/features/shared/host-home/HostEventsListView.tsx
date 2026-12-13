@@ -17,8 +17,7 @@ import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 
 import * as s from './HostEventsListView.css';
-import { HOST_EVENTS_EMPTY } from './HostHomeView';
-import { hostManageActions } from './model/host-home-rules';
+import { HOST_EVENTS_EMPTY, hostManageActions } from './model/host-home-rules';
 import { useHostEvents, useHostViewer } from './model/useHostEvents';
 import { HostEventCard } from './ui/HostEventCard';
 

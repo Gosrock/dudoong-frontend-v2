@@ -39,6 +39,8 @@ export type DropdownProps = {
   onOpenChange?: (open: boolean) => void;
   'aria-label'?: string;
   className?: string;
+  /** 목록이 열리는 쪽(Radix Select `side`). 기본 아래 — 공간이 모자라면 Radix가 반대쪽으로 뒤집는다 */
+  side?: 'top' | 'bottom';
 };
 
 /**
@@ -65,6 +67,7 @@ export function Dropdown({
   onOpenChange,
   'aria-label': ariaLabel,
   className,
+  side = 'bottom',
 }: DropdownProps) {
   const controlId = useControlId(id);
   const { helperId, errorId } = fieldIds(controlId);
@@ -109,6 +112,7 @@ export function Dropdown({
           <Select.Content
             className={`${dropdownSurface} ${s.content}`}
             position="popper"
+            side={side}
             sideOffset={4}
           >
             <Select.Viewport className={s.viewport}>

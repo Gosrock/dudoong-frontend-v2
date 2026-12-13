@@ -5,9 +5,8 @@ import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
-import { formatPrice } from '@/utils/money';
 
-import { canListTickets } from '../model/ticket-list';
+import { canListTickets, formatTicketPrice } from '../model/ticket-list';
 import type { TicketSelection } from '../model/useTicketSelection';
 import { TicketListFallback, TicketRowContent } from './TicketOptionList';
 import * as s from './TicketSelector.css';
@@ -120,7 +119,7 @@ export function PickedTicket({
             <Icon name="close" />
           </button>
           <Txt typography="labelLgEmphasized" color={colors.textPrimaryLabel}>
-            {formatPrice(selection.amount)}
+            {formatTicketPrice(selection.amount)}
           </Txt>
         </Flex>
       </Flex>

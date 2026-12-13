@@ -66,14 +66,14 @@ scenario(
       },
     );
     await step(
-      '일반 예매(두둥 티켓)를 누르면 시트가 바로 닫히며 아래 고른 티켓 줄(수량 1 · 15,000원)과 두둥 티켓 안내 3줄이 나온다',
+      '일반 예매(두둥 티켓)를 누르면 시트가 바로 닫히며 아래 고른 티켓 줄(수량 1 · 15,000 원)과 두둥 티켓 안내 3줄이 나온다',
       async () => {
         await row(sheet(page), /일반 예매/).click();
         await expect(sheet(page)).toBeHidden();
         await expect(picked(page).getByRole('group', { name: '일반 예매 수량' })).toContainText(
           '1',
         );
-        await expect(picked(page).getByText('15,000원')).toBeVisible();
+        await expect(picked(page).getByText('15,000 원')).toBeVisible();
         // legal-copy A-4 원문
         await expect(
           picked(page).getByText('호스트 계좌로 입금하면, 호스트가 확인한 뒤 티켓이 발급돼요.'),
@@ -88,11 +88,11 @@ scenario(
         ).toBeVisible();
       },
     );
-    await step('+를 눌러 상한(인당 4매)까지 올리면 60,000원이고 +가 잠긴다', async () => {
+    await step('+를 눌러 상한(인당 4매)까지 올리면 60,000 원이고 +가 잠긴다', async () => {
       const plus = picked(page).getByRole('button', { name: '일반 예매 수량 늘리기' });
       for (let i = 0; i < 3; i++) await plus.click();
       await expect(picked(page).getByRole('group', { name: '일반 예매 수량' })).toContainText('4');
-      await expect(picked(page).getByText('60,000원')).toBeVisible();
+      await expect(picked(page).getByText('60,000 원')).toBeVisible();
       await expect(plus).toBeDisabled();
     });
     await step('[티켓 구매하기]를 누르면 시트 없이 체크아웃 주소(티켓·수량)로 간다', async () => {
@@ -217,11 +217,11 @@ scenario(
         await expect(page).toHaveURL(new RegExp(`${EVENT}$`));
       },
     );
-    await step('일반 예매를 고르고 +를 한 번 누르면 2매 · 30,000원이다', async () => {
+    await step('일반 예매를 고르고 +를 한 번 누르면 2매 · 30,000 원이다', async () => {
       await row(aside, /일반 예매/).click();
       await aside.getByRole('button', { name: '일반 예매 수량 늘리기' }).click();
       await expect(aside.getByRole('group', { name: '일반 예매 수량' })).toContainText('2');
-      await expect(aside.getByText('30,000원')).toBeVisible();
+      await expect(aside.getByText('30,000 원')).toBeVisible();
     });
     await step(
       '두둥 티켓(일반 예매)을 골라도 PC 오른쪽 패널에는 두둥 티켓 안내(legal-copy A-4)가 없다 — 사용자 지시 2026-11-22, 모바일 고른 티켓 줄은 유지(TKS-1)',

@@ -406,12 +406,13 @@ function OrderConfirmPopup({
       variant="summary"
       title="주문 완료하기"
       // 설명 · 버튼 이름은 GUI `567:9814` · `567:9810` 글자 그대로(Design Sync #353, 2026-11-22). 버튼이 주문을 만든다(B23 — 주문 먼저)
+      // FIGMA-CUSTOM: 설명 글자(gui 567:9468 `2251:13532` — `Label/sm` 12/500 보조색 한 문단). 공용 Popup `summary`는 설명을
+      // `Label/md` 진한색으로 그리고 글자 prop을 넘기지 않아 이 창만 안쪽 Txt로 덮는다(Ready 다시 2026-12-12 RF2-A4)
       description={
-        <>
-          아래 버튼을 누르면 즉시 호스트에게 주문이 전달됩니다.
-          <br />
-          화면에서 안내하는 계좌로 입금해주세요.
-        </>
+        <Txt typography="labelSm" color={colors.textSecondary} className={s.depositDescription}>
+          아래 버튼을 누르면 즉시 호스트에게 주문이 전달됩니다. 화면에서 안내하는 계좌로
+          입금해주세요.
+        </Txt>
       }
       confirmLabel="입금완료"
       onConfirm={onConfirm}
