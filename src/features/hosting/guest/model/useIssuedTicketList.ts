@@ -63,6 +63,7 @@ export function useIssuedTicketList(eventId: string) {
   useClampPage(page, data?.tickets.totalPages ?? null, table.setPage);
   const rows = data?.tickets.content ?? [];
   const masked = useBuyerInfoMasked(
+    eventId,
     scope.role,
     rows.map((t) => ({ names: [t.buyerName, t.ownerName] })),
   );

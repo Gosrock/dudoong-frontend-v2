@@ -13,6 +13,7 @@ import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
 import { server } from '@/api/__mocks__/server';
+import type { ActorRole } from '@/features/shared/permission/model/can';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -29,6 +30,7 @@ import {
   SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
   TICKET_MISSING_MESSAGE,
 } from './guest-rules';
+import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useIssuedTicketList } from './useIssuedTicketList';
 import { useOrderList } from './useOrderList';
 import { useRefundList } from './useRefundList';
@@ -383,5 +385,31 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
     const { result } = setup(() => useRefundList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.maskedNotice).toBeNull();
+  });
+});
+
+describe('가림 판정은 공연 · 역할마다(tap-review 2026-12-14)', () => {
+  const masked = [{ names: ['김*수'] }];
+  const plain = [{ names: ['김민수'] }];
+
+  it('같은 공연에서는 0건이 돼도 유지, 다른 공연 · 역할로 바뀌면 버린다', () => {
+    const { result, rerender } = renderHook(
+      ({ scope, role, rows }) => useBuyerInfoMasked(scope, role, rows),
+      {
+        initialProps: {
+          scope: '101',
+          role: 'MANAGER' as ActorRole,
+          rows: masked as readonly { names: string[] }[],
+        },
+      },
+    );
+    expect(result.current).toBe(true);
+    rerender({ scope: '101', role: 'MANAGER', rows: [] });
+    expect(result.current).toBe(true);
+    rerender({ scope: '102', role: 'MANAGER', rows: plain });
+    expect(result.current).toBe(false);
+    rerender({ scope: '102', role: 'MANAGER', rows: masked });
+    rerender({ scope: '102', role: 'GUEST', rows: [] });
+    expect(result.current).toBe(false);
   });
 });

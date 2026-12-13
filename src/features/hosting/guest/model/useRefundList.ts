@@ -67,6 +67,7 @@ export function useRefundList(eventId: string) {
   });
 
   const masked = useBuyerInfoMasked(
+    eventId,
     scope.role,
     (query.data?.content ?? []).map((r) => ({
       names: [r.buyerName],

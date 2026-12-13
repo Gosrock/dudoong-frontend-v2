@@ -137,15 +137,11 @@ type SearchType = OrderSearchType | IssuedTicketSearchType;
  * `exactSearch`·`exactNameSearch`. 일반 멤버는 언제나(#846), 매니저 이상은 구매자 정보를 가린 공연(#447 — 공연 종료 1주 뒤,
  * 백엔드 #1013 · #1029)에서. 가림 여부는 응답 값으로 짐작한다(`buyerInfoMaskedIn` — 응답에 가림 표시 칸이 없다)
  */
-const exactFieldsOf = (
-  role: ActorRole | null | undefined,
-  masked: boolean,
-): readonly SearchType[] =>
-  masked
-    ? ['NAME', 'PHONE', 'DEPOSITOR_NAME']
-    : !can(role, 'viewRefundAccount')
-      ? ['PHONE', 'DEPOSITOR_NAME']
-      : [];
+function exactFieldsOf(role: ActorRole | null | undefined, masked: boolean): readonly SearchType[] {
+  if (masked) return ['NAME', 'PHONE', 'DEPOSITOR_NAME'];
+  if (!can(role, 'viewRefundAccount')) return ['PHONE', 'DEPOSITOR_NAME'];
+  return [];
+}
 const isExactMatchSearch = (
   role: ActorRole | null | undefined,
   searchType: SearchType,

@@ -45,6 +45,7 @@ export function useOrderList(eventId: string) {
   useClampPage(page, data?.orders.totalPages ?? null, table.setPage);
   const rows = data?.orders.content ?? [];
   const masked = useBuyerInfoMasked(
+    eventId,
     scope.role,
     rows.map((o) => ({ names: [o.buyerName], contacts: [o.buyerPhone, o.depositorName] })),
   );
