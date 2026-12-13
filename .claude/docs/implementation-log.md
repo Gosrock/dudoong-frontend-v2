@@ -4736,7 +4736,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **검사**: typecheck · eslint · vitest related 162 · `pnpm qa hosting-home` 20 · `hosting-event` 34(+수동 1 · 건너뜀 2) · `host-settings` 45 · e2e `hosting` · `hosting-event` · `hosting-host` 148. ego-browser 390 · 1440(검색 · 강조 · 호스트 탭 · PC 홈 · 새 호스트 · 호스트 선택 · 토스트 · 누름 · 공연 정보 · 호스트 설정).
 
-## 백엔드 변경 반영 — 회원가입 이메일 · 대기 초대 가린 이름 · PH-7 정리(2026-12-14, `be-auth-host-1212` — Frontend #444 · #445 · #448)
+## 백엔드 변경 반영 — 회원가입 이메일 · 대기 초대 가린 이름 · PH-7 정리(2026-12-14, `be-auth-host-1212` #526 — Frontend #444 · #445 · #448)
 
 근거: Backend #991(`214dad9`) · #999(`a6c5e68`) · #1019(`9338e79`) — 모두 2026-12-12 dev 머지, 배포 버전 댓글 없음(배포 전으로 본다).
 
