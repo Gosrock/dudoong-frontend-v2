@@ -250,7 +250,7 @@ test.describe('프로필 이미지 — 올리기 전 브라우저에서 줄이�
         img.data[i] = (i * 7919) % 251;
         img.data[i + 1] = (i * 104729) % 241;
         img.data[i + 2] = (i * 15485863) % 239;
-        img.data[i + 3] = o.transparent && i % 40 === 3 ? 0 : 255;
+        img.data[i + 3] = o.transparent && (i / 4) % 10 === 0 ? 0 : 255;
       }
       ctx.putImageData(img, 0, 0);
       const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/png'));

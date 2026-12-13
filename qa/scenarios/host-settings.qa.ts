@@ -254,7 +254,7 @@ scenario(
         .getByRole('button', { name: '적용' })
         .click();
       await expect(page.getByTestId('image-PROFILE').getByRole('alert')).toHaveCount(0);
-      expect(mockApi.calls().filter((c) => c.method === 'POST')).toHaveLength(2);
+      await expect.poll(() => mockApi.calls().filter((c) => c.method === 'POST').length).toBe(2);
     });
   },
 );
