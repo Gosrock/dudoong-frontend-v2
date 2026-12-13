@@ -17,11 +17,11 @@ import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
 import { fab } from '@/ui/components/Fab/Fab.css';
 import { FAB_ATTR } from '@/ui/components/Fab/fab-attrs';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
+import { Input } from '@/ui/components/Input/Input';
 import {
   LoadMoreSentinel,
   type LoadMoreState,
 } from '@/ui/components/LoadMoreSentinel/LoadMoreSentinel';
-import { SearchField } from '@/ui/components/SearchField/SearchField';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
@@ -33,6 +33,7 @@ import { colors } from '@/ui/theme/colors';
 
 import * as s from './HostingHomeView.css';
 import {
+  HOSTING_SEARCH_PLACEHOLDER,
   type HostingEmptyKind,
   type HostingHomeTab,
   HOSTS_EMPTY_TITLE,
@@ -58,8 +59,11 @@ const CREATE = {
  * - 모바일 **GUI 근거**(Design Sync #426, 2026-12-07 Ready): `2257:51614` 공연있음 · `39:1503` 호스트있음 · `2260:55771` 공연없음 ·
  *   `37:758` 호스트없음. 셸 로고 헤더(`host title`) 아래 DS `tab`(342 · 아래 선) → 16 → 목록(DS `Card list` · `List`) · 오른쪽 아래 DS Button
  *   round Primary [+](보라 — 지금 탭의 새 … 만들기). 빈 상태는 `img_검색 결과 없음` + "… 없어요" + DS Button Primary [+ 새 … 만들기].
- * - 검색(🔍 — 탭 줄 오른쪽)은 GUI에 없다. 와이어(`529:35358`~`531:12470`) 동작을 그대로 둔다(🤖 Figma 코멘트로 물음).
- * - PC(1024~)는 Ready가 없어 **와이어 근거** 그대로: 제목 "{닉네임}님의 공연 준비 홈" + 탭 줄 오른쪽 [+ 새 … 만들기](검정 md). 카드 모양은 모바일과 같은 DOM.
+ * - 검색(Design Sync #491 · #492 · #508 · #509, 2026-12-12 Ready): 탭 줄 오른쪽 🔍 → 탭 위에 검색 바(DS `input Field` Focus 300 + ✕ 44,
+ *   `2318:2564`). ✕를 누르면 검색어를 비우고 닫힌다. 결과 카드는 이름의 검색어 부분만 보라(`2331:61300` · `2331:61417`), 결과 없음은
+ *   "해당 … 찾을 수 없어요." + [+ 새 … 만들기](`2331:61047` · `2331:61206`). 목록이 비면 🔍 · [+]를 감춘다(`2260:55771` · `2331:61047`).
+ * - PC(1024~)는 **GUI 근거**(Design Sync #511 · #512 — 데스크탑1440 `2332:2726` · `2332:2883` · `2332:3368` · `2332:3563` · `2332:3048` ·
+ *   `2332:3209`): 가운데 960 · 위 96 · 제목 "{닉네임}님의 공연 준비 홈" → 24 → 탭 줄(탭 + 🔍 44 + 24 + DS Button Primary md [+ 새 … 만들기]).
  */
 export function HostingHomeView() {
   const home = useHostingHome();
@@ -70,7 +74,7 @@ export function HostingHomeView() {
   const create = CREATE[home.tab];
 
   const closeSearch = () => {
-    home.setKeywordInput('');
+    home.clearKeyword();
     setSearchOpen(false);
   };
 
@@ -88,12 +92,14 @@ export function HostingHomeView() {
   return (
     <main className={s.page}>
       <div className={s.desktopTitle}>
-        <Txt as="h1" typography="headingLgEmphasized" color={colors.textPrimaryLabel}>
+        {/* PC 제목 — 텍스트 스타일 Title 28(Kartrider, GUI `2332:2731`) */}
+        <Txt as="h1" typography="title" color={colors.textPrimaryLabel}>
           {me.data?.name ? `${me.data.name}님의 공연 준비 홈` : '공연 준비 홈'}
         </Txt>
       </div>
 
       {searchOpen && (
+        // 검색 바(GUI `2318:2564` — DS `input Field` Focus 300 + 8 + ✕ 44). ✕는 검색어를 비우고 닫는다(#492)
         <form
           role="search"
           className={s.searchRow}
@@ -102,22 +108,24 @@ export function HostingHomeView() {
             home.submitKeyword();
           }}
         >
+          <Input
+            type="search"
+            className={s.searchField}
+            aria-label="검색"
+            placeholder={HOSTING_SEARCH_PLACEHOLDER}
+            showCount={false}
+            autoFocus
+            value={home.keywordInput}
+            onChange={(e) => home.setKeywordInput(e.target.value)}
+          />
           <button
             type="button"
             className={s.iconButton}
             aria-label="검색 닫기"
             onClick={closeSearch}
           >
-            <Icon name="backward" />
+            <Icon name="close" />
           </button>
-          <SearchField
-            className={s.searchField}
-            aria-label="검색"
-            placeholder={home.tab === 'hosts' ? '내 호스트 검색' : '내 공연 검색'}
-            autoFocus
-            value={home.keywordInput}
-            onChange={(e) => home.setKeywordInput(e.target.value)}
-          />
         </form>
       )}
 
@@ -130,7 +138,7 @@ export function HostingHomeView() {
               </Tab>
             ))}
           </TabList>
-          {!searchOpen && (
+          {!searchOpen && list.status !== 'empty' && (
             <button
               type="button"
               className={s.iconButton}
@@ -140,24 +148,28 @@ export function HostingHomeView() {
               <Icon name="search" />
             </button>
           )}
-          {list.emptyKind !== 'none' && (
+          {list.status !== 'empty' && (
+            // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 134×46 보라, 옛 와이어 검정 md)
             <Link
               href={create.href}
-              className={`${button({ variant: 'dark', size: 'md' })} ${s.createAction}`}
+              className={`${button({ variant: 'primary', size: 'md', iconText: true })} ${s.createAction}`}
             >
-              <Icon name="add" />
+              <Icon name="add" className={s.createActionIcon} />
               {create.label}
             </Link>
           )}
         </Flex>
-        {list.emptyKind !== 'none' && <CreateFab href={create.href} label={create.label} />}
+        {list.status !== 'empty' && <CreateFab href={create.href} label={create.label} />}
 
         <TabPanel value="events" className={s.panel}>
           <ListArea
             list={home.events}
             empty={
               home.events.emptyKind === 'search' ? (
-                <Empty description={EVENTS_SEARCH_EMPTY_TITLE} />
+                <Empty
+                  description={EVENTS_SEARCH_EMPTY_TITLE}
+                  action={{ href: NEW_EVENT_PATH, label: CREATE.events.label }}
+                />
               ) : (
                 <Empty
                   description={EVENTS_EMPTY_TITLE}
@@ -166,13 +178,14 @@ export function HostingHomeView() {
               )
             }
           >
-            <ul className={cards.list} aria-label="내 공연">
+            <ul className={cards.list} aria-label="내 공연" data-kind="events">
               {home.events.items.map((event) => (
                 <MyEventCard
                   key={event.eventId}
                   event={event}
                   deleting={del.deletingId === event.eventId}
                   onDelete={confirmDelete}
+                  keyword={home.keyword}
                 />
               ))}
             </ul>
@@ -191,7 +204,10 @@ export function HostingHomeView() {
             list={home.hosts}
             empty={
               home.hosts.emptyKind === 'search' ? (
-                <Empty description={HOSTS_SEARCH_EMPTY_TITLE} />
+                <Empty
+                  description={HOSTS_SEARCH_EMPTY_TITLE}
+                  action={{ href: NEW_HOST_HREF, label: CREATE.hosts.label }}
+                />
               ) : (
                 <Empty
                   description={HOSTS_EMPTY_TITLE}
@@ -202,7 +218,7 @@ export function HostingHomeView() {
           >
             <ul className={cards.list} aria-label="내 호스트">
               {home.hosts.items.map((host) => (
-                <MyHostCard key={host.hostId} host={host} />
+                <MyHostCard key={host.hostId} host={host} keyword={home.keyword} />
               ))}
             </ul>
           </ListArea>
@@ -277,14 +293,14 @@ function CreateFab({ href, label }: { href: string; label: string }) {
 /**
  * 빈 상태(GUI `37:758` · `2260:55771` — 그림 170 + 4 + 문구 16 `interaction/inactive` + 18 + 버튼).
  * 버튼은 DS Button Primary Large 아이콘 + 글자(`2257:51569`) — 높이 48 · 좌우 20 · 아이콘 20은 화면이 덮어쓴 값(`s.emptyAction`).
- * 검색 결과 없음은 버튼 없이 문구만(와이어 `531:12470`)
+ * 검색 결과 없음도 같은 꼴 — 문구만 "해당 … 찾을 수 없어요."(GUI `2331:61047` · `2331:61206`)
  */
 function Empty({
   description,
   action,
 }: {
   description: string;
-  action?: { href: string; label: string };
+  action: { href: string; label: string };
 }) {
   return (
     <EmptyState
@@ -297,16 +313,14 @@ function Empty({
       }
       actionGap="sm"
       action={
-        action && (
-          // FIGMA-CUSTOM: 빈 상태 버튼(gui 2257:51569 "Button" Primary Large) 높이 48 · 좌우 20 덮어씀 → 커스텀 HostingHomeView.css.ts emptyAction
-          <Link
-            href={action.href}
-            className={`${button({ variant: 'primary', size: 'lg', iconText: true })} ${s.emptyAction}`}
-          >
-            <Icon name="add" className={s.emptyActionIcon} />
-            {action.label}
-          </Link>
-        )
+        // FIGMA-CUSTOM: 빈 상태 버튼(gui 2257:51569 "Button" Primary Large) 높이 48 · 좌우 20 덮어씀 → 커스텀 HostingHomeView.css.ts emptyAction
+        <Link
+          href={action.href}
+          className={`${button({ variant: 'primary', size: 'lg', iconText: true })} ${s.emptyAction}`}
+        >
+          <Icon name="add" className={s.emptyActionIcon} />
+          {action.label}
+        </Link>
       }
     />
   );

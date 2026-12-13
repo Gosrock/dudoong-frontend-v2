@@ -28,11 +28,11 @@ export type GiftLandingViewer = {
 };
 
 /**
- * 취소된 선물 랜딩 설명 — 이유별(이슈 #274 §1-3, 백엔드 #957). `SENDER`만 GUI `696:17554`(`939:27058`) 원문이고, 나머지는 디자인이 없어
+ * 취소된 선물 랜딩 설명 — 이유별(이슈 #274 §1-3, 백엔드 #957). `SENDER`만 GUI `2301:86907`(`2301:86880`) 원문이고, 나머지는 디자인이 없어
  * 🤖 문구(이유를 사실대로 · 정지 여부는 드러내지 않음). 모르는 값·이유 없음(2.5.14 이하 · 수락 중 취소 `Gift_400_6`)은 이슈 지정 문구
  */
 export const GIFT_CANCELED_REASON_TEXT: Record<Exclude<GiftCancelReason, 'UNKNOWN'>, string> = {
-  SENDER: '선물 보낸분이 선물을 취소했습니다.',
+  SENDER: '선물 보낸분이 선물을 취소했어요.', // GUI `2301:86907`(2026-12-12 Ready, #490)
   ORDER_CANCELED: '선물한 티켓의 주문이 취소되어 선물이 취소되었어요.',
   SENDER_WITHDRAWN: '선물 보낸분이 두둥을 더 이상 이용할 수 없어 선물이 취소되었어요.',
   EVENT_REMOVED: '공연이 삭제되거나 비공개로 바뀌어 선물이 취소되었어요.',
@@ -46,7 +46,7 @@ export function giftCanceledText(reason: GiftCancelReason | null | undefined): s
 }
 
 /**
- * 보낸 사람이 선물을 취소·회수한 뒤 완료 화면 설명(티켓탭 · 선물 랜딩 공통). GUI `908:21359`의 "선물 받는분에게 선물 취소 알림이
+ * 보낸 사람이 선물을 취소·회수한 뒤 완료 화면 설명(티켓탭 · 선물 랜딩 공통). GUI `2301:72564`의 "선물 받는분에게 선물 취소 알림이
  * 전달됩니다"는 쓰지 않는다 — 선물 취소 알림은 기획상 없다(이슈 #106 운영자 답 2026-11-01, 11 문서 8-2)
  */
 export const GIFT_CANCELED_DESCRIPTION =

@@ -73,6 +73,8 @@ test.describe('간편 공연 만들기', () => {
     // [다음] 없이 줄을 누르면 바로 Step2(GUI 41:1996) — 고를 수 없는 줄은 눌러도 그대로
     await expect(page.getByRole('button', { name: '다음' })).toHaveCount(0);
     await page.getByRole('button', { name: /소음공작소/ }).click({ force: true });
+    // 누르면 토스트로 까닭을 알린다(Design Sync #507 GUI 2331:55767)
+    await expect(page.getByText('마스터, 매니저인 호스트만 공연을 만들 수 있어요.')).toBeVisible();
     await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '1');
     await page.getByRole('button', { name: /고스락/ }).click();
     await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);

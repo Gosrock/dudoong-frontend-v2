@@ -12,11 +12,11 @@ import { TICKET_STATE_ORDER, ticketStateView, type TicketTone } from './my-ticke
 const KNOWN = new Set<string>(MY_TICKET_STATES);
 
 /**
- * 묶음 카드 오른쪽 위 칩 하나(GUI `908:11275` 한 주문 2장 이상도 칩 하나 · 개수 없음 — 사용자 결정 2026-11-08, 카드 `1262:286`).
+ * 묶음 카드 오른쪽 위 칩 하나(GUI `2301:69515` 한 주문 2장 이상도 칩 하나 · 개수 없음 — 사용자 결정 2026-11-08, 카드 `1262:286`).
  * - 티켓이 있으면 **지금 페이저로 보고 있는 티켓**(`selectedTicket`)의 상태. 섞인 주문에서 어느 칩을 보일지는 GUI에 없어
  *   정함(🤖 Claude 판단 2026-11-08 — 되돌리기 쉬운 쪽. Figma 코멘트 #1989727894 답글)
  * - 티켓 없는 승인 대기·거절 주문은 `counts`의 상태(정해진 순서 첫 번째, 모르는 키는 UNKNOWN)
- * - 공연 진행 중이면 승인완료 대신 "공연중 ON AIR"(`939:25755`)
+ * - 공연 진행 중이면 승인완료 대신 "공연중 ON AIR"(`2301:70352`)
  */
 export type CardChip =
   { kind: 'ON_AIR' } | { kind: 'STATE'; state: MyTicketState; label: string; tone: TicketTone };
@@ -89,22 +89,25 @@ export const clampIndex = (index: number, total: number) =>
   total <= 0 ? 0 : Math.min(Math.max(0, Math.trunc(index) || 0), total - 1);
 
 /**
- * 티켓탭 공지 바(GUI `908:3276` — 승인 `939:29784` · 승인거절 `939:25571` · 공연중 `939:25755`, design-requests Q55).
+ * 티켓탭 공지 바(GUI `908:3276` — 승인 `2301:69515` · 승인거절 `2301:70229` · 공연중 `2301:70352`, design-requests Q55).
  * - `REFUSED`: T-3 `refusedOrderUuids`(2.5.4~)가 있으면 "티켓 주문 승인이 거절되었습니다." + [티켓보기] → **O-3 주문 상세**
  *   (`refusedOrderUuids[0]`). O-3을 열어야 서버가 푼다(백엔드 #905 §2-2) — 티켓탭 묶음으로 넘기지 않는다
  * - `APPROVED`: `hasNew`면 "티켓 주문이 승인되었습니다!" + [티켓보기] → `orderUuids[0]`의 묶음(목록에 없으면 버튼 없이).
  *   티켓탭 진입만으로는 풀리지 않는다 — T-2를 열거나 알림을 읽어야 서버가 푼다
  * - `ONGOING`: 서버 값이 없다 — 티켓이 있는 묶음 중 공연이 진행 중이면(T-1 `event.displayStatus === 'ONGOING'`, 서버가 요청 시점에
  *   시작 ≤ 지금 < 종료로 계산 — T-1에는 종료 시각 필드가 없다) "공연이 시작되었습니다!"
- * - `DEFAULT`: 기본 Notice
+ * - `PENDING`: 승인 대기 주문(티켓 없이 `counts.PENDING_APPROVE` > 0)이 있으면 "티켓 주문이 완료되었습니다!"(GUI `2301:70290` 승인대기 —
+ *   Notice 테두리 칩, 버튼 없음. 서버 값이 없어 목록으로 판정 — 🤖 Claude 판단 2026-12-13, 되돌리려면 이 줄과 분기를 뺀다)
+ * - `DEFAULT`: 기본 TIP(`2301:69830`)
  *
- * 우선순위 거절 > 승인 > 공연 중 > 기본 — Figma에 없어 정함(🤖 Claude 판단 2026-11-01: 놓치면 안 되는 것 · 할 일이 있는 것 먼저.
+ * 우선순위 거절 > 승인 > 공연 중 > 승인 대기 > 기본 — Figma에 없어 정함(🤖 Claude 판단 2026-11-01: 놓치면 안 되는 것 · 할 일이 있는 것 먼저.
  * Figma 코멘트로 물음). T-3이 실패하거나 아직이면 승인·거절 없이 공연 중 · 기본만 본다.
  */
 export type TicketNoticeBar =
   | { kind: 'REFUSED'; orderHref: string }
   | { kind: 'APPROVED'; targetGroupKey: string | null }
   | { kind: 'ONGOING' }
+  | { kind: 'PENDING' }
   | { kind: 'DEFAULT' };
 
 /** T-3 응답. `refusedOrderUuids`는 2.5.4부터라 없을 수 있다(스키마는 빈 배열로 채운다) */
@@ -116,7 +119,8 @@ type NoticeInput = {
 
 export function noticeBar(
   notice: NoticeInput | undefined,
-  groups: readonly Pick<MyTicketGroup, 'groupKey' | 'orderUuid' | 'event' | 'tickets'>[],
+  groups: readonly (Pick<MyTicketGroup, 'groupKey' | 'orderUuid' | 'event' | 'tickets'> &
+    Partial<Pick<MyTicketGroup, 'counts'>>)[],
 ): TicketNoticeBar {
   const refused = notice?.refusedOrderUuids?.[0];
   if (refused) return { kind: 'REFUSED', orderHref: orderHref(refused) };
@@ -127,6 +131,9 @@ export function noticeBar(
   }
   if (groups.some((g) => g.tickets.length > 0 && g.event?.displayStatus === 'ONGOING')) {
     return { kind: 'ONGOING' };
+  }
+  if (groups.some((g) => g.tickets.length === 0 && (g.counts?.PENDING_APPROVE ?? 0) > 0)) {
+    return { kind: 'PENDING' };
   }
   return { kind: 'DEFAULT' };
 }

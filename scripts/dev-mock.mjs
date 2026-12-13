@@ -14,6 +14,7 @@
 //   /api/__mock/logout 비로그인. 공개 GET은 쿠키를 싣지 않으므로 계속 익명 값이다.
 //   /api/__mock/host-deletable?hostId=11&preparing=2 — 그 호스트를 마스터로 지울 수 있게(H-3 `deletable: true`, H-22 성공 — #348 B73).
 //   /api/__mock/home-with-past — 공연홈 근래 공연에 끝난 공연 2개를 섞는다(흐린 카드 확인, #356).
+//   /api/__mock/hosting-mixed-roles — 내 호스트에 일반 멤버(GUEST) 호스트를 섞는다(공연준비 홈 · 간편 공연 만들기 호스트 선택 흐림, #496).
 //   기본 고스락(11)은 등록한 공연이 있어 막힌다. dev 서버를 다시 띄우면 풀린다
 import './ts-import.mjs';
 
@@ -28,6 +29,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { startMockBackend } = await import('../e2e/support/mock-backend.ts');
 const { hostSets } = await import('../src/api/__mocks__/host.handlers.ts');
 const { eventBrowseSets } = await import('../src/api/__mocks__/event.handlers.ts');
+const { hostingSets } = await import('../src/api/__mocks__/hosting.handlers.ts');
 
 const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 4200);
 const APP_PORT = Number(process.env.PORT ?? 3000);
@@ -107,6 +109,11 @@ backend.use(
   // 공연홈 근래 공연에 끝난 공연을 섞는다(시작 전 1 + 지난 2 — 끝난 카드 흐림 #356 확인용). 되돌리려면 dev:mock을 다시 띄운다
   http.get('*/api/__mock/home-with-past', ({ request }) => {
     backend.use(...eventBrowseSets.homeWithPast);
+    return sessionPage(request, [], 'keep');
+  }),
+  // 내 호스트(GH-1)에 일반 멤버 호스트를 섞는다(호스트 선택 30% 흐림 · 토스트 확인, #496 · #507). 되돌리려면 dev:mock을 다시 띄운다
+  http.get('*/api/__mock/hosting-mixed-roles', ({ request }) => {
+    backend.use(...hostingSets.mixedRoles);
     return sessionPage(request, [], 'keep');
   }),
 );

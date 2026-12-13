@@ -24,6 +24,7 @@ export function FormSection({
   loose,
   children,
   testId,
+  className,
 }: {
   title: string;
   required?: boolean;
@@ -32,10 +33,16 @@ export function FormSection({
   loose?: boolean;
   children: ReactNode;
   testId?: string;
+  /** 화면별 간격 덮기(세기는 `'&&'`로 올린다) */
+  className?: string;
 }) {
   // 묶음 자체에는 이름을 달지 않는다 — 칸마다 같은 이름의 aria-label이 있어 겹친다
   return (
-    <div className={s.section} data-testid={testId} data-loose={loose ? '' : undefined}>
+    <div
+      className={className ? `${s.section} ${className}` : s.section}
+      data-testid={testId}
+      data-loose={loose ? '' : undefined}
+    >
       <Flex direction="column" gap={1}>
         <Txt as="h2" typography="headingMd2Emphasized">
           {title}

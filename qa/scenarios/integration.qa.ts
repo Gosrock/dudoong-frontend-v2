@@ -256,9 +256,7 @@ scenario(
       expect(gifted).not.toBe('');
       await layer.getByRole('button', { name: '선물하기' }).click();
       const sheet = page.getByRole('dialog', { name: '티켓을 선물할까요?' });
-      await sheet
-        .getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항을 확인했습니다.' })
-        .check();
+      await sheet.getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항 확인' }).check();
       await sheet.getByRole('button', { name: '티켓 선물하기' }).click();
       await expect(page.getByRole('heading', { name: '선물 링크 생성 완료!' })).toBeVisible();
     });

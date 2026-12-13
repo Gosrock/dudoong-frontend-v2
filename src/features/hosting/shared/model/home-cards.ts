@@ -53,6 +53,28 @@ export function eventChipOf(
   }
 }
 
+/**
+ * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 purple weak · D-day purple fill, PC `2332:2741` 준비중 purple weak).
+ * 디자이너 답(Figma 코멘트 2043454682, 2026-12-12): DS Concert state chip(초록 · 빨강)은 옛것이라 화면을 따른다. 대시보드는 아직 `eventChipOf`.
+ * 공연중(ONGOING)은 화면에 없어 D-day와 같은 purple fill(🤖). 지난 공연 · 취소됨은 grey weak 그대로(PC `2332:2751` 지난 공연)
+ */
+export function homeEventChipOf(
+  event: Pick<MyEvent, 'displayStatus' | 'dDay' | 'canceledAt'>,
+): ChipLook | null {
+  const base = eventChipOf(event);
+  if (!base || event.canceledAt) return base;
+  switch (event.displayStatus) {
+    case 'PREPARING':
+      return { ...base, color: 'purple', theme: 'weak' };
+    case 'UPCOMING':
+      return { ...base, color: 'purple', theme: event.dDay === 0 ? 'fill' : 'weak' };
+    case 'ONGOING':
+      return { ...base, color: 'purple', theme: 'fill' };
+    default:
+      return base;
+  }
+}
+
 /** 취소된 공연 칩·줄 글자(E-11 `canceledAt`) */
 export const EVENT_CANCELED_LABEL = '취소됨';
 
@@ -100,9 +122,9 @@ export function eventLinesOf(
 export const UNNAMED_HOST = '이름 없는 호스트';
 
 /**
- * 공연 탭 빈 상태(GUI `2260:55771` — 호스트 탭 "호스트가 없어요"와 같은 꼴, 🤖 Ready 프레임의 글자는 호스트 탭 것 그대로라 공연으로 바꿈) ·
- * 아래 검색 결과 없음 둘은 와이어(`531:12320`·`531:12470`)
+ * 공연 탭 빈 상태(GUI `2260:55771` — 버튼 [새 공연 만들기]는 Design Sync #493에서 바로잡음) ·
+ * 검색 결과 없음 둘은 GUI `2331:61047`(공연) · `2331:61206`(호스트) — Design Sync #508
  */
 export const EVENTS_EMPTY_TITLE = '공연이 없어요';
-export const EVENTS_SEARCH_EMPTY_TITLE = '두둥! 해당하는 공연이 없어요.';
-export const HOSTS_SEARCH_EMPTY_TITLE = '두둥! 해당하는 호스트가 없어요.';
+export const EVENTS_SEARCH_EMPTY_TITLE = '해당 공연을 찾을 수 없어요.';
+export const HOSTS_SEARCH_EMPTY_TITLE = '해당 호스트를 찾을 수 없어요.';

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GIFT_MEMO_MAX } from '@/api/gift/schema';
 import type { MyTicketDetail } from '@/api/my-ticket/schema';
 import { shareKakaoOrCopy } from '@/features/shared/kakao-share/model/kakao-sdk';
-import { BottomSheet } from '@/ui/components/BottomSheet/BottomSheet';
+import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { button } from '@/ui/components/Button/Button.css';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
@@ -24,7 +24,7 @@ import * as s from './ui/GiftSend.css';
 const COPIED = '링크가 클립보드에 복사되었습니다!';
 
 /**
- * 선물하기 확인 시트 — GUI `908:12032` "티켓 - 선물하기"(#19: 문구 + 유의사항 확인 체크).
+ * 선물하기 확인 — GUI 모바일 `2316:1871` 시트(2026-12-12 Ready, #471) · PC `2322:89973` 모달(#504 — 제목 왼쪽 · ✕).
  * 체크해야 [티켓 선물하기]가 눌린다(클라이언트 판정 — PG-1 본문은 그대로, 메모는 링크 생성 뒤 PG-8).
  * 링크가 생기면(`Gift_400_2` 기존 링크 포함) `onLinked`로 넘기고, 연 쪽이 링크 생성 완료 화면을 띄운다.
  */
@@ -49,11 +49,10 @@ export function SendGiftSheet({
     }
   }, [send.link, onLinked]);
 
-  // FIGMA-CUSTOM: 선물하기 시트(gui 908:12096 "Frame 1707480354") Figma대로 — BottomSheet raised(막대 · 제목 24 · 설명 가운데 ·
-  // 구분선 없음, 2026-11-08 fm-ds-overlays O11 · O15 · O16). Figma 코멘트 2026-11-01 · 고침 2026-11-08
+  // 모바일 DS Bottom sheet raised(`2301:71466` — 막대 · 제목 24 · 설명 가운데) · PC DS Modal(`2322:89973`)
   return (
-    <BottomSheet
-      variant="raised"
+    <ResponsiveOverlay
+      sheetVariant="raised"
       open={open}
       onOpenChange={(next) => !send.pending && onOpenChange(next)}
       dismissible={!send.pending}
@@ -73,14 +72,14 @@ export function SendGiftSheet({
       }
     >
       <Flex direction="column" gap={3}>
-        {/* FIGMA-CUSTOM: 유의사항 확인 상자(gui 908:12227 "Frame 1707480446") 커스텀 → 커스텀 GiftSend.css.ts. DS 후보(design-system §3) */}
+        {/* FIGMA-CUSTOM: 유의사항 확인 상자(gui 2301:71459 "본문 자리") 커스텀 → 커스텀 GiftSend.css.ts. DS 후보(design-system §3) */}
         <div className={s.notice}>
           <Checkbox
             checked={agreed}
             onCheckedChange={setAgreed}
             label={
               <Txt typography="labelMdEmphasized" color={colors.textPrimaryLabel}>
-                티켓 선물하기 관련 유의사항을 확인했습니다.
+                티켓 선물하기 관련 유의사항 확인
               </Txt>
             }
           />
@@ -107,7 +106,7 @@ export function SendGiftSheet({
           </p>
         )}
       </Flex>
-    </BottomSheet>
+    </ResponsiveOverlay>
   );
 }
 
@@ -151,7 +150,6 @@ export function GiftLinkView({
     <GiftResult
       as="section"
       aria-label="선물 링크 생성 완료"
-      tall
       illustration="gift"
       title="선물 링크 생성 완료!"
       description="버튼을 이용해 상대방에게 빠른 선물이 가능합니다."

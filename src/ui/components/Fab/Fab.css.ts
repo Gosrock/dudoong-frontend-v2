@@ -6,7 +6,7 @@ import { vars } from '../../theme/tokens.css';
  * Figma Button `Color=Primary, size=round`(`274:1244`) — 56 원형, 아이콘 24.
  * 2026-12-06 판(`2429839032906034019`): 채움이 검정 `text/primary` → **보라 `brand/Primary`**(#633ee7 `33:103`) · Hover #4b36c4(`33:104`) ·
  * Pressed #301891(`36:145`). Button Primary 상태 색과 같은 값이라 같은 토큰을 쓴다. Disabled `interaction/disabled-bg`(`650:1264`).
- * 흰 판 `Color=Secondary`(`651:321`)는 쓰는 화면이 생기면 변형으로 더한다(V).
+ * 옅은 판 `Color=Secondary`(`651:321`)는 `secondary` 변형(티켓탭 PC 입장 QR 좌우 넘김 `2322:89440`, 2026-12-13).
  */
 export const fab = style({
   display: 'inline-flex',
@@ -51,6 +51,15 @@ export const tone = styleVariants({
     selectors: {
       '&:hover:not(:disabled)': { background: vars.color.surface.inverseHover },
       '&:active:not(:disabled)': { background: vars.color.surface.inversePressed },
+    },
+  },
+  /** DS round Secondary(`651:321`) — 옅은 회색 판(#F7F7F6 `surface/container`) · 검정 아이콘. 꺼짐은 위 기본(Disabled) */
+  secondary: {
+    background: vars.color.surface.container,
+    color: vars.color.text.primary,
+    selectors: {
+      '&:hover:not(:disabled)': { background: vars.color.background.grey },
+      '&:active:not(:disabled)': { background: vars.color.interaction.disabled },
     },
   },
 });
