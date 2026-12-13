@@ -28,7 +28,7 @@ import posterPlaceholder from './poster-placeholder.svg';
  *   외부 참조(`href`·`url(` 중 `#`로 시작하지 않는 것)가 없는지 본다.
  * - `dashboard-*` 4종: GUI `illust_dashboard`(`14:1529`, 지금은 디자인 시스템 `ic_대시보드` `538:2072`).
  * - `gift-return`·`gift-canceled`(2026-11-01, P8b-V): GUI 화면 파일(`1Cn4WOu6TDaSajbFIuH6fO`)에만 있는 그림 —
- *   반송·취소 완료의 화살표 선물(`939:25480`, 직접 그린 벡터)과 취소된 선물 랜딩의 회색 선물(`939:27124`, DS `img_선물`의 색 덮어쓰기).
+ *   반송·취소 완료의 화살표 선물(`2301:72649`, 직접 그린 벡터)과 취소된 선물 랜딩의 회색 선물(`2301:87180`, DS `img_선물`의 색 덮어쓰기).
  *   다시 뽑기: `GET /v1/images/1Cn4WOu6TDaSajbFIuH6fO?ids=…&format=svg`.
  * - `map-unavailable`(2026-11-08, Design Sync #181): 디자인 시스템 `img_지도 못불러옴`(`image` 페이지 `834:369`, 91×70) —
  *   공연 기본 정보 지도 칸의 "지도 서비스를 불러오지 못했어요". REST 토큰이 403이라 Desktop Bridge `exportAsync({ format: 'SVG_STRING' })`로 뽑았다.

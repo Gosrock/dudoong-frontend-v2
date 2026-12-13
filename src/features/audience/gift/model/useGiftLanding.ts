@@ -175,7 +175,7 @@ export function useGiftLanding(giftToken: string) {
         setAccepted(true);
         router.push(TICKETS_HREF);
       }),
-    /** 거절 확인(`939:26858`)은 V가 `openConfirm({ onConfirm })`으로 열고 확인에서 부른다 — 결과는 `run` 주석 */
+    /** 거절 확인(`2301:71913`)은 V가 `openConfirm({ onConfirm })`으로 열고 확인에서 부른다 — 결과는 `run` 주석 */
     reject: () => run(reject),
     /** [선물 취소/회수] — 보낸 사람(`giftId`)의 OWN_LINK·EXPIRED. 결과는 `useCancelGift().cancel`과 같다 */
     cancelGift: cancel.cancel,

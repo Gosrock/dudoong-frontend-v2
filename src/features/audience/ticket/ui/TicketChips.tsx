@@ -7,9 +7,9 @@ import { STATE_TONE_COLOR } from './state-tone';
 import * as s from './TicketTab.css';
 
 /**
- * 묶음 카드 오른쪽 위 상태 칩 하나(GUI `908:11275` — 2장 이상 주문도 칩 하나 · 개수 없음, 사용자 결정 2026-11-08).
+ * 묶음 카드 오른쪽 위 상태 칩 하나(GUI `2301:69515` — 2장 이상 주문도 칩 하나 · 개수 없음, 사용자 결정 2026-11-08).
  * 무엇을 보일지는 `cardChip`(지금 페이저로 보는 티켓의 상태). 공연 진행 중이면 승인완료 대신 "공연중 ON AIR"
- * (`939:25755` — `tag_v2` violet fill).
+ * (`2301:70352` — `tag_v2` violet fill).
  */
 export function TicketStateChip({ chip }: { chip: CardChip | null }) {
   if (!chip) return null;
