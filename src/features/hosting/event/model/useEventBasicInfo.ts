@@ -241,9 +241,14 @@ export function useEventBasicInfo(
 
   const blocked = !canEdit || posterMutation.isPending || geocoding || saveMutation.isPending;
 
-  /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드·좌표 변환·저장 중이면 요청하지 않고 `false` */
-  const save = async () => {
+  /**
+   * 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드·좌표 변환·저장 중이면 요청하지 않고 `false`.
+   * 서버가 표의 코드(칸 오류 · 끝난 공연)로 거절하면 `'shown'` — 안내가 화면(칸 · 폼 오류)에 붙었으니 확인 창은 닫는다
+   * (patterns §6 "다시 읽은 화면이 답인 실패는 닫는다" — 열린 채면 창이 칸 오류를 가린다). 그 밖의 실패(공용 토스트)는 `false`
+   */
+  const save = async (): Promise<boolean | 'shown'> => {
     const wasRegistered = scope.registered;
+    let shown = false;
     const saved = await form.handleSubmit(async (valid) => {
       if (blocked || !dirty || inflight.current) return;
       inflight.current = true;
@@ -259,6 +264,7 @@ export function useEventBasicInfo(
         const field = (code: FieldCode) => () => {
           const { field: f, message } = BASIC_INFO_FIELD_ERRORS[code];
           form.setError(`root.${f}`, { message });
+          shown = true;
         };
         handleError(e, {
           Event_400_2: field('Event_400_2'),
@@ -275,17 +281,20 @@ export function useEventBasicInfo(
           // 정산중·지난 공연 — GE-3을 다시 읽으면 읽기 전용으로 바뀐다
           Event_400_17: () => {
             setFormError(EVENT_ENDED_MESSAGE);
+            shown = true;
             void invalidateEventStatus(queryClient, eventId);
           },
           // 등록 뒤 티켓 여부 변경 — GE-3을 다시 읽으면 토글이 잠긴다
           Event_400_18: () => {
             form.setError('root.hasTicket', { message: HAS_TICKET_LOCKED_ERROR });
+            shown = true;
             void invalidateEventStatus(queryClient, eventId);
           },
         });
       }
     })();
-    if (!saved) return false;
+    // `handleError`는 표의 처리를 동기로 부른다 — 여기서 `shown`이 정해져 있다
+    if (!saved) return shown ? 'shown' : false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 저장한 값이 새 기준 — 문의처를 비워 저장했으면 다시 채우지 않는다(Q76 "지우면 빈 채로")
     form.reset(basicInfoValuesOf(saved));

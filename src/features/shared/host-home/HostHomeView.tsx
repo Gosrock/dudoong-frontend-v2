@@ -26,6 +26,7 @@ import { colors } from '@/ui/theme/colors';
 import * as s from './HostHomeView.css';
 import {
   contactIconsOf,
+  HOST_EVENTS_EMPTY,
   hostContactTapOf,
   hostEventsHref,
   type HostManageKey,
@@ -42,9 +43,6 @@ import * as card from './ui/HostEventCard.css';
 import { HostCoverButtons, HostHomeTopBar } from './ui/HostHomeTopBar';
 import * as bar from './ui/HostHomeTopBar.css';
 import { HostIntroduce } from './ui/HostIntroduce';
-
-/** 공연 목록이 비었을 때(GUI `741:30970` "아직 등록한 공연이 없어요.") */
-export const HOST_EVENTS_EMPTY = '아직 등록한 공연이 없어요.';
 
 /**
  * 호스트 홈 `/hosts/[hostId]`(plan P5c V) — **GUI 근거**(Design Sync #257 · #261 · #262, 모바일 Ready만):

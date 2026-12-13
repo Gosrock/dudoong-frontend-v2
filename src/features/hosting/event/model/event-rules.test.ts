@@ -45,6 +45,7 @@ import {
   toUpdateSectionsBody,
   validateSections,
   withAddedSection,
+  withKeysKept,
   withMovedSection,
   withoutSection,
 } from './sections-form';
@@ -507,6 +508,21 @@ describe('상세 정보 섹션 — 전체 교체', () => {
     });
     expect(isSectionsDirty(start, filled)).toBe(true);
     expect(isSectionsDirty(start, start)).toBe(false);
+  });
+
+  it('저장 응답을 넣을 때 개수가 같으면 지금 키를 자리대로 잇고, 다르면 응답 키 그대로', () => {
+    const current = sectionInputsOf([]);
+    const saved = current.map((s, i) => ({
+      ...s,
+      key: `section-${i + 1}`,
+      content: `<p>${i}</p>`,
+    }));
+    const kept = withKeysKept(current, saved);
+    expect(kept.map((s) => s.key)).toEqual(current.map((s) => s.key));
+    expect(kept.map((s) => s.content)).toEqual(saved.map((s) => s.content));
+    expect(withKeysKept(current.slice(1), saved).map((s) => s.key)).toEqual(
+      saved.map((s) => s.key),
+    );
   });
 
   it('1~10개 — 10개면 더하지 않고 1개면 빼지 않는다', () => {

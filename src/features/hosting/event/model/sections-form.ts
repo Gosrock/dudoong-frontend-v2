@@ -46,6 +46,18 @@ export function sectionInputsOf(sections: readonly EventSection[]): SectionInput
     }));
 }
 
+/**
+ * 저장 응답을 폼에 넣을 때 지금 키를 자리대로 이어 쓴다 — PE-6은 보낸 순서 그대로 돌려주므로 개수가 같으면 같은 탭이다.
+ * 새 탭(`new-n`)이 `section-{id}`로 바뀌면 화면이 고른 탭(키)을 잃어 첫 탭으로 튀고 에디터가 다시 만들어진다. 개수가 다르면 응답 키 그대로
+ */
+export function withKeysKept(
+  current: readonly SectionInput[],
+  next: readonly SectionInput[],
+): SectionInput[] {
+  if (current.length !== next.length) return [...next];
+  return next.map((s, i) => ({ ...s, key: current[i]!.key }));
+}
+
 /** 태그를 지우고도 글자가 없고 이미지도 없으면 빈 본문(에디터의 빈 문단 `<p></p>`) */
 export const isEmptyContent = (html: string) =>
   !/<img\b/i.test(html) &&
