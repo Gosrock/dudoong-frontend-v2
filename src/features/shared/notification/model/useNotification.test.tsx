@@ -371,7 +371,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     ]);
   });
 
-  it('창을 열면 그 창의 안 읽은 알림만 PN-3 notificationIds로 읽고, 이번 방문 동안은 새 알림으로 둔다. 다른 창에는 빨간 점', async () => {
+  it('창을 열어도 자동으로 읽지 않는다(#535). [모두 읽음]은 그 창의 불러온 안 읽은 알림만 PN-3 notificationIds로 읽고 바로 흐려진다. 다른 창에는 빨간 점', async () => {
     loggedIn();
     const sent = recordRequests();
     const { wrapper, queryClient } = setup();
@@ -379,6 +379,17 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
       () => ({ ...useBoth(), notice: useQuery(newApprovedTicketsQuery()) }),
       { wrapper },
     );
+    await waitFor(() => expect(result.current?.inbox.items.length).toBeGreaterThan(0));
+    await waitFor(() => expect(result.current.notice.data?.hasNew).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    // 창을 연 것만으로는 PN-3을 보내지 않는다 — 안 읽은 행은 진하게, 원래 읽은 행은 흐리게
+    expect((await sent.list()).filter((r) => `${r.method} ${r.path}` === READ)).toEqual([]);
+    const item = (id: number) => result.current.inbox.items.find((i) => i.id === id)!;
+    expect(item(NOTIFICATION_ID.approved)).toMatchObject({ isRead: false, isNew: true });
+    expect(item(NOTIFICATION_ID.unknownTarget)).toMatchObject({ isRead: true, isNew: false });
+    expect(result.current.inbox.hasUnreadInTab).toBe(true);
+
+    act(() => result.current.inbox.readAllInTab());
     await waitFor(() =>
       expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toEqual({
         count: 1,
@@ -386,10 +397,9 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     );
     const reads = (await sent.list()).filter((r) => `${r.method} ${r.path}` === READ);
     expect(reads.map((r) => r.body)).toEqual([{ notificationIds: AUDIENCE_UNREAD }]);
-    const item = (id: number) => result.current.inbox.items.find((i) => i.id === id)!;
-    // 읽음이 됐지만 진하게(새 알림) 남는다 — 원래 읽은 행은 흐리게
-    expect(item(NOTIFICATION_ID.approved)).toMatchObject({ isRead: true, isNew: true });
-    expect(item(NOTIFICATION_ID.unknownTarget)).toMatchObject({ isRead: true, isNew: false });
+    // 읽은 행은 바로 흐려진다(옛: 이번 방문 동안 진하게)
+    expect(item(NOTIFICATION_ID.approved)).toMatchObject({ isRead: true, isNew: false });
+    expect(result.current.inbox.hasUnreadInTab).toBe(false);
     // 승인 알림을 읽어 티켓탭 공지 바가 풀린다
     await waitFor(() => expect(result.current.notice.data?.hasNew).toBe(false));
     // 호스트 창의 새 주문 알림은 아직 안 읽음 → 호스트 탭 빨간 점, 벨도 빨간 점
@@ -400,23 +410,27 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     expect(result.current.bell.hasUnread).toBe(true);
   });
 
-  it('호스트 창으로 바꾸면 주소 ?tab=host, 그 창의 새 알림을 읽어 벨이 꺼진다. 같은 알림을 두 번 보내지 않는다', async () => {
+  it('호스트 창으로 바꾸면 주소 ?tab=host. 그 창의 [모두 읽음]은 호스트 알림만 읽어 벨이 꺼지고, 읽을 것이 없으면 다시 보내지 않는다', async () => {
     loggedIn();
-    const { wrapper, queryClient } = setup();
+    const { wrapper } = setup();
     const { result } = renderHook(() => useBoth(), { wrapper });
-    await waitFor(() =>
-      expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toEqual({
-        count: 1,
-      }),
-    );
+    await waitFor(() => expect(result.current?.inbox.items.length).toBeGreaterThan(0));
+    // 관객 창을 먼저 비운다
+    act(() => result.current.inbox.readAllInTab());
+    await waitFor(() => expect(result.current.inbox.hasUnreadInTab).toBe(false));
     const sent = recordRequests();
     act(() => result.current.inbox.setTab('host'));
     expect(window.location.search).toBe('?tab=host');
     await waitFor(() => expect(result.current.inbox.tab).toBe('host'));
+    expect(
+      result.current.inbox.items.find((i) => i.id === NOTIFICATION_ID.hostPendingApprove),
+    ).toMatchObject({ isRead: false, isNew: true });
+    act(() => result.current.inbox.readAllInTab());
     await waitFor(() => expect(result.current.bell.hasUnread).toBe(false));
     expect(
       result.current.inbox.items.find((i) => i.id === NOTIFICATION_ID.hostPendingApprove),
-    ).toMatchObject({ isRead: true, isNew: true });
+    ).toMatchObject({ isRead: true, isNew: false });
+    act(() => result.current.inbox.readAllInTab());
     act(() => result.current.inbox.setTab('audience'));
     expect(window.location.search).toBe('');
     await new Promise((r) => setTimeout(r, 20));
@@ -461,21 +475,23 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     expect(href(NOTIFICATION_ID.memberAdded)).toBe('/hosts/11');
   });
 
-  it('이미 읽은 알림을 누르면 PN-3을 보내지 않는다', async () => {
+  it('이미 읽은 알림을 누르면 PN-3을 보내지 않고, 안 읽은 알림을 누르면 그 한 건만 읽는다', async () => {
     loggedIn();
-    const { wrapper, queryClient } = setup();
+    const { wrapper } = setup();
     const { result } = renderHook(() => useNotificationInbox(), { wrapper });
-    // 창을 열어 읽는 요청이 끝날 때까지
-    await waitFor(() =>
-      expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toEqual({
-        count: 1,
-      }),
-    );
+    await waitFor(() => expect(result.current?.items.length).toBeGreaterThan(0));
     const sent = recordRequests();
     act(() => result.current.open(NOTIFICATION_ID.unknownTarget));
-    act(() => result.current.open(NOTIFICATION_ID.approved));
     await new Promise((r) => setTimeout(r, 20));
     expect(await sent.lines()).toEqual([]);
+    act(() => result.current.open(NOTIFICATION_ID.approved));
+    await waitFor(async () => expect(await sent.lines()).toContain(READ));
+    const reads = (await sent.list()).filter((r) => `${r.method} ${r.path}` === READ);
+    expect(reads.map((r) => r.body)).toEqual([{ notificationIds: [NOTIFICATION_ID.approved] }]);
+    // 다시 눌러도(이미 읽음) 보내지 않는다
+    act(() => result.current.open(NOTIFICATION_ID.approved));
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await sent.list()).filter((r) => `${r.method} ${r.path}` === READ)).toHaveLength(1);
   });
 
   it('다음 페이지가 실패하면 기존 행을 지우지 않고 nextPageFailed → fetchNext로 다시', async () => {
@@ -493,7 +509,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     expect(result.current.nextPageFailed).toBe(false);
   });
 
-  it('알림이 없으면 빈 상태, 정렬은 최신순 고정', async () => {
+  it('알림이 없으면 빈 상태, [모두 읽음]으로 읽을 것도 없다. 정렬은 최신순 하나(오래된순 비활성)', async () => {
     loggedIn();
     server.use(...notificationHandlers.empty);
     const { wrapper } = setup();
@@ -501,5 +517,11 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     await waitFor(() => expect(result.current?.empty).toBe(true));
     expect(result.current.hasNext).toBe(false);
     expect(result.current.sortLabel).toBe('최신순');
+    expect(result.current.sort).toBe('LATEST');
+    expect(result.current.sortOptions).toEqual([
+      { value: 'LATEST', label: '최신순' },
+      { value: 'OLDEST', label: '오래된순', disabled: true },
+    ]);
+    expect(result.current.hasUnreadInTab).toBe(false);
   });
 });

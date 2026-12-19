@@ -7,10 +7,15 @@ import { isSessionLost } from '@/api/errors';
 import { formatKstRelative } from '@/api/shared/date';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { Badge } from '@/ui/components/Badge/Badge';
+import { Button } from '@/ui/components/Button/Button';
 import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
 import { LoadMoreSentinel } from '@/ui/components/LoadMoreSentinel/LoadMoreSentinel';
+import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
+import { SortButton } from '@/ui/components/SortButton/SortButton';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
+import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
@@ -42,14 +47,16 @@ function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }
 
 /**
  * 알림함(`/mypage/notifications`) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, 모바일 390 — #375 · #376).
- * 모바일: ← 알림함(셸 `AudienceSubHeader` = DS Top app bar) / [관객 | 호스트](DS tab, 다른 창에 새 알림이 있으면 DS Badge small) … 최신순 ▾
- * (DS SortButton) / 행: 아이콘 · 알림 이름 … 상대 시간 / 본문. 읽은 행은 흐리게. PC 프레임은 없어 가운데 한 열(🤖).
- * 관객·호스팅 센터 벨이 모두 여기로 온다. 창을 열면 그 창의 새 알림을 읽음 처리한다(`useNotificationInbox`).
+ * 2026-12-17 판(#535 · #536 · #540 · #541): [모두 읽음] · 읽은 행 회색 바탕(모바일) · 빈 상태 · PC `2370:1673`([WEB] 알림함 — 1440, 가운데 열 640).
+ * 모바일: ← 알림함(셸 `AudienceSubHeader` = DS Top app bar) / [관객 | 호스트](DS tab, 다른 창에 새 알림이 있으면 DS Badge small) …
+ * [모두 읽음] 최신순 ⌄(DS SortButton) / 행: 아이콘 · 알림 이름 … 상대 시간 / 본문. 읽은 행은 회색 글자(+ 모바일은 회색 바탕).
+ * 관객·호스팅 센터 벨이 모두 여기로 온다. 알림을 누르거나 [모두 읽음]을 누르면 읽음 처리한다(`useNotificationInbox`).
  */
 export function NotificationInboxView() {
   return (
     <main className={s.page}>
-      <Txt as="h1" typography="headingMdEmphasized" className={s.title}>
+      {/* PC 제목(gui `2370:1759` — Heading/lg-emphasized 24, #541). 모바일은 하위 헤더가 제목이라 숨김 */}
+      <Txt as="h1" typography="headingLgEmphasized" className={s.title}>
         알림함
       </Txt>
       <AsyncBoundary holdOn={isSessionLost}>
@@ -61,6 +68,7 @@ export function NotificationInboxView() {
 
 function NotificationInboxContent() {
   const inbox = useNotificationInbox();
+  const viewport = useMediaQueries();
   // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
   const now = new Date();
   return (
@@ -81,19 +89,34 @@ function NotificationInboxContent() {
             </Tab>
           ))}
         </TabList>
-        {/* DS SortButton(gui `1047:4204` · `2025:1476` — "최신순" + chevron-down 12). GN-1에 정렬이 없어(B75) 최신순 하나 — 고정 라벨,
-            누를 수 없다(주문내역 · 공연 리스트와 같게, design-system §3 SortButton). "오래된순"은 서버 답 뒤 — Figma 코멘트 */}
-        <span className={s.sort}>
-          <Txt typography="labelMd" color={colors.textPrimaryLabel}>
-            {inbox.sortLabel}
-          </Txt>
-          <Icon name="chevron-down" size={12} />
-        </span>
+        {/* 오른쪽 묶음(gui `2371:43607` — 간격 12): [모두 읽음](DS Button Secondary small, #535 · #536) · 정렬(DS SortButton).
+            빈 창(gui `2370:1544`)에는 [모두 읽음]이 없다. 안 읽은 알림이 없으면 누를 수 없다(🤖) */}
+        <div className={s.actions}>
+          {!inbox.empty && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!inbox.hasUnreadInTab}
+              onClick={inbox.readAllInTab}
+            >
+              모두 읽음
+            </Button>
+          )}
+          {/* GN-1에 정렬이 없어(B75-2) 최신순 하나 — 메뉴의 "오래된순"은 비활성(주문내역과 같게, 🤖) */}
+          <SortButton options={inbox.sortOptions} value={inbox.sort} onChange={() => {}} />
+        </div>
       </div>
       {inbox.tabs.map((t) => (
         <TabPanel key={t.key} value={t.key}>
           {inbox.empty ? (
-            <EmptyState className={s.empty} description="아직 받은 알림이 없어요" />
+            // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
+            <EmptyState
+              size="sm"
+              className={s.empty}
+              illustration={<Illustration name="map-search" width={100} alt="" />}
+              title="아직 받은 알림이 없어요"
+              description="새로운 소식이 생기면 여기에서 알려드릴게요"
+            />
           ) : (
             <ul aria-label="알림 목록" className={s.list}>
               {inbox.items.map((item) => (
@@ -117,6 +140,8 @@ function NotificationInboxContent() {
           />
         </TabPanel>
       ))}
+      {/* 맨 위로(gui `2371:43354` — [WEB] 알림함 #541에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
+      {viewport === 'desktop' && <ScrollTopButton className={s.scrollTop} />}
     </Tabs>
   );
 }

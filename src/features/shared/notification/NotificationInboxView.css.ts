@@ -8,7 +8,7 @@ import { vars } from '@/ui/theme/tokens.css';
  * 알림함 — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, 모바일 390).
  * 창 줄(`Frame 1707480466` — 위아래 12 · 좌우 24) / 행(`Frame 1707480419` — 위아래 16 · 좌우 24 · 간격 8) 사이 구분선 묶음
  * (`Frame 1707480422` — 위아래 4 + 선 `surface/default-border`)은 행의 아래 테두리 + 위아래 여백 4로 옮긴다.
- * PC 프레임은 없다 — 주문상세 · 마이페이지와 같은 가운데 640 한 열 + 위 제목(🤖 Claude 판단).
+ * PC는 [WEB] 알림함 `2370:1673`(#541, 2026-12-17 Ready) — 가운데 열 640(Figma 628) + 위 제목 24 + 맨 위로.
  */
 export const page = style({
   flex: '1 0 auto',
@@ -38,7 +38,8 @@ export const title = style({
       clip: 'auto',
       whiteSpace: 'normal',
       textAlign: 'center',
-      paddingBottom: vars.space[5],
+      // 제목 줄 39(글자 31 + 8) 뒤 창 줄(gui `2370:1760`)
+      paddingBottom: vars.space[2],
     },
   },
 });
@@ -62,11 +63,11 @@ export const tabDot = style({
   right: `calc(-1 * ${vars.space[2]})`,
 });
 
-/** DS SortButton — 라벨 + chevron-down 12, 간격 4 */
-export const sort = style({
-  display: 'inline-flex',
+/** [모두 읽음] · 정렬(GUI `2371:43607` — 간격 12) */
+export const actions = style({
+  display: 'flex',
   alignItems: 'center',
-  gap: vars.space[1],
+  gap: vars.space[3],
   flexShrink: 0,
 });
 
@@ -78,8 +79,8 @@ export const item = style({
 
 /**
  * 행 전체가 눌린다(링크 또는 버튼). 위아래 16 + 구분선 묶음 4.
- * 읽은 행: GUI는 행 전체 opacity 0.3 — 글자 · 아이콘을 `interaction/inactive`(#B8B7B3, 검정 30%와 거의 같은 색)로 바꿔 같은 모양을 낸다.
- * opacity는 시간 글자가 거의 안 보이고(#EAE9E8) 대비 검사가 색마다 갈려서(🤖 Claude 판단)
+ * 읽은 행(#535 — "회색 배경, 회색 글자로 읽음 처리"): 글자 · 아이콘 `interaction/inactive`(#B8B7B3), 모바일은 바탕 `surface/container`
+ * (gui `2371:43492` #F7F7F6). PC 프레임(`2370:1673`)은 읽은 행에 바탕이 없어 글자만 회색 — 화면대로
  */
 export const row = style({
   display: 'flex',
@@ -94,8 +95,16 @@ export const row = style({
   textDecoration: 'none',
   cursor: 'pointer',
   selectors: {
-    '[data-new="false"] > &': { color: vars.color.interaction.inactive },
+    '[data-new="false"] > &': {
+      color: vars.color.interaction.inactive,
+      background: vars.color.surface.container,
+    },
     '&:hover': { background: vars.color.surface.container },
+  },
+  '@media': {
+    [media.desktop]: {
+      selectors: { '[data-new="false"] > &:not(:hover)': { background: 'none' } },
+    },
   },
 });
 
@@ -124,4 +133,11 @@ export const time = style({ flexShrink: 0, whiteSpace: 'nowrap' });
 
 export const text = style({ overflowWrap: 'anywhere' });
 
-export const empty = style({ paddingTop: vars.space[9] });
+/** 빈 창 — GUI `2370:1544`는 창 줄 아래 약 165에 묶음(위 안쪽 40 포함)이 온다 → 위 여백 80 + 40(토큰 반올림) */
+export const empty = style({ paddingTop: `calc(${vars.space[10]} + ${vars.space[7]})` });
+
+/** 맨 위로 — 모바일 프레임에는 없다(PC `2370:1673`에만) */
+export const scrollTop = style({
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'inline-flex' } },
+});

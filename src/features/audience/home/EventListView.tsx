@@ -14,6 +14,7 @@ import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
 import { FilterChip } from '@/ui/components/FilterChip/FilterChip';
 import { LoadMoreSentinel } from '@/ui/components/LoadMoreSentinel/LoadMoreSentinel';
 import { Popover } from '@/ui/components/Popover/Popover';
+import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { SearchField } from '@/ui/components/SearchField/SearchField';
 import { Skeleton, SkeletonText } from '@/ui/components/Skeleton/Skeleton';
 import { Toggle } from '@/ui/components/Toggle/Toggle';
@@ -27,7 +28,6 @@ import * as s from './EventListView.css';
 import { concertCardDate } from './model/card-date';
 import { useEventList } from './model/useEventList';
 import { useRecommendedEvents } from './model/useRecommendedEvents';
-import { ScrollTopButton } from './ui/ScrollTopButton';
 import { SelectedTagBar } from './ui/SelectedTagBar';
 import { TagPanel } from './ui/TagPanel';
 

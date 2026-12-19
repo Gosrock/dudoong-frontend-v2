@@ -7,7 +7,8 @@ import { notificationHandlers } from '../../src/api/__mocks__/notification.handl
 import { envelope, expect, scenario } from '../scenario';
 
 /**
- * 알림함 · 벨 빨간 점(plan P9b 완료 기준 V) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, #375 · #376).
+ * 알림함 · 벨 빨간 점(plan P9b 완료 기준 V) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, #375 · #376),
+ * 2026-12-17 판(#535 · #536 [모두 읽음] · 읽은 행 회색 바탕, #540 빈 상태 `2370:1544`, #541 PC `2370:1673`).
  * mock 알림 25건(두 페이지)에 17종이 다 있다 — 호스트 창 5건(새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경)은 모두 첫 페이지.
  * 안 읽음은 관객 창 4건(승인 · 곧 시작 · 선물 도착 · 모르는 타입) + 호스트 창 1건(새 주문).
  * 브라우저 시계를 mock 알림 시각 근처(2026.10.25 21:30 KST)로 고정해 상대 시간이 "N분 전"·"N시간 전"으로 갈리게 한다.
@@ -55,7 +56,7 @@ async function bellName(page: Page, isMobile: boolean) {
 
 scenario(
   'NOTI-1',
-  '관객 창 — 알림 이름 · 아이콘 · 서버 본문, 정렬 "최신순" 고정, 호스트 탭에 빨간 점',
+  '관객 창 — 알림 이름 · 아이콘 · 서버 본문, [모두 읽음] · 정렬 "최신순"(오래된순 비활성), 호스트 탭에 빨간 점',
   {
     kind: '정상',
     summary:
@@ -67,21 +68,42 @@ scenario(
     ],
   },
   async ({ page, step }) => {
-    await step('알림함을 열면 관객 창 15건이 이름 · 본문으로, 오른쪽 위 "최신순"', async () => {
-      await open(page);
-      await expect(rows(page)).toHaveCount(15);
-      await expect(tab(page, '관객')).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByText('최신순', { exact: true })).toBeVisible();
-      await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toContainText('주문 승인');
-      await expect(row(page, '공연이 1시간 뒤에 시작됩니다!')).toContainText('공연 알림');
-      await expect(row(page, '님에게 받은')).toContainText('선물 도착 알림');
-      await expect(rows(page).first()).toContainText('30분 전');
-      await expect(page.locator('[data-testid=notification][data-tab=host]')).toHaveCount(0);
-    });
+    await step(
+      '알림함을 열면 관객 창 15건이 이름 · 본문으로, 오른쪽 위 [모두 읽음] · "최신순"',
+      async () => {
+        await open(page);
+        await expect(rows(page)).toHaveCount(15);
+        await expect(tab(page, '관객')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByRole('button', { name: '모두 읽음' })).toBeEnabled();
+        await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
+        await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toContainText('주문 승인');
+        await expect(row(page, '공연이 1시간 뒤에 시작됩니다!')).toContainText('공연 알림');
+        await expect(row(page, '님에게 받은')).toContainText('선물 도착 알림');
+        await expect(rows(page).first()).toContainText('30분 전');
+        await expect(page.locator('[data-testid=notification][data-tab=host]')).toHaveCount(0);
+      },
+    );
     await step('호스트 탭에는 새 알림 빨간 점이 있다', async () => {
       await expect(tab(page, '호스트')).toHaveAccessibleName('호스트 · 새 알림');
       await expect(tab(page, '관객')).toHaveAccessibleName('관객');
     });
+    await step(
+      '정렬을 누르면 메뉴 — 최신순 ✓, 오래된순은 서버 대기라 고를 수 없다(B75-2)',
+      async () => {
+        await page.getByRole('button', { name: '정렬: 최신순' }).click();
+        const menu = page.getByRole('menu');
+        await expect(menu.getByRole('menuitem', { name: '최신순' })).toHaveAttribute(
+          'data-selected',
+          'true',
+        );
+        await expect(menu.getByRole('menuitem', { name: '오래된순' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      },
+    );
     await step('모르는 타입은 깨지지 않고 "알림" + 서버 본문으로 보인다', async () => {
       const unknown = row(page, '프론트가 아직 모르는 알림이에요.');
       await unknown.scrollIntoViewIfNeeded();
@@ -98,37 +120,61 @@ scenario(
 
 scenario(
   'NOTI-2',
-  '창을 열면 그 창의 새 알림을 읽음 처리 — 이번에는 진하게, 다시 오면 흐리게',
+  '창을 열어도 읽지 않는다 — [모두 읽음]을 누르면 그 창의 새 알림을 읽어 회색 바탕 · 회색 글자',
   {
     kind: '정상',
     summary:
-      '관객 창을 열면 PN-3 notificationIds = 관객 창 안 읽은 4건(호스트 창 새 주문은 빼고). 읽음이 됐어도 이번 방문 동안은 진한 글자, 다시 들어오면 흐린 글자(비활성 회색).',
-    basis: ['GUI 1047:4070 "창 열면 모든 신규 알림이 읽음처리"(#375)', 'patterns §21'],
+      '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 notificationIds = 관객 창 안 읽은 4건(호스트 창 새 주문은 빼고), 행은 바로 회색 글자 + (모바일) 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
+    basis: [
+      'GUI 1047:4070 알림함 - 관객(#535 — 모두 읽음 · 회색 배경 · 회색 글자)',
+      'GUI 2370:1673 [WEB] 알림함 - 관객(#541 — PC는 읽은 행 바탕 없음)',
+      'patterns §21',
+      'backend-questions B75-1(창 한정 readAll 없음)',
+    ],
   },
-  async ({ page, step, note }) => {
-    await step('열자마자 관객 창의 안 읽은 4건만 PN-3로 읽는다', async () => {
-      resetTicketStore();
-      resetNotificationStore();
-      await page.clock.setFixedTime(NOW);
-      await setMockSession(page, 'loggedIn');
-      const body = readBody(page);
-      await page.goto(PATH);
-      expect(await body).toEqual({ notificationIds: [125, 124, 123, 120] });
-      await expect(rows(page).first()).toHaveAttribute('data-read', 'true');
-      await expect(rows(page).first()).toHaveAttribute('data-new', 'true');
-    });
-    await step('새 알림은 진한 글자, 원래 읽은 알림은 비활성 회색', async () => {
-      const color = async (text: string) =>
-        row(page, text)
-          .getByText(text)
-          .evaluate((el) => getComputedStyle(el).color);
-      const fresh = await color('공연이 1시간 뒤에 시작됩니다!');
-      const old = await color('모르는 대상으로 온 알림이에요.');
-      await note(`새 알림 ${fresh} · 읽은 알림 ${old}`);
-      expect(fresh).toBe('rgb(20, 20, 19)');
-      expect(old).toBe('rgb(184, 183, 179)');
-    });
-    await step('다시 들어오면 관객 창은 모두 흐리게, 호스트 탭 빨간 점은 그대로', async () => {
+  async ({ page, step, note, testInfo }) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const style = async (text: string) =>
+      row(page, text).evaluate((li) => {
+        const el = li.firstElementChild as HTMLElement;
+        return {
+          color: getComputedStyle(el).color,
+          background: getComputedStyle(el).backgroundColor,
+        };
+      });
+    await step(
+      '열어도 PN-3을 보내지 않는다 — 새 알림은 진한 글자, 원래 읽은 알림은 회색',
+      async () => {
+        const reads: unknown[] = [];
+        page.on('request', (r) => {
+          if (r.method() === 'POST' && r.url().endsWith('/me/notifications/read')) reads.push(r);
+        });
+        await open(page);
+        await page.waitForTimeout(500);
+        expect(reads).toHaveLength(0);
+        await expect(rows(page).first()).toHaveAttribute('data-read', 'false');
+        await expect(rows(page).first()).toHaveAttribute('data-new', 'true');
+        const fresh = await style('공연이 1시간 뒤에 시작됩니다!');
+        const old = await style('모르는 대상으로 온 알림이에요.');
+        await note(`새 알림 ${JSON.stringify(fresh)} · 읽은 알림 ${JSON.stringify(old)}`);
+        expect(fresh.color).toBe('rgb(20, 20, 19)');
+        expect(old.color).toBe('rgb(184, 183, 179)');
+        // 모바일은 회색 바탕(#F7F7F6), PC 프레임은 바탕 없음
+        expect(old.background).toBe(isMobile ? 'rgb(247, 247, 246)' : 'rgba(0, 0, 0, 0)');
+      },
+    );
+    await step(
+      '[모두 읽음]을 누르면 관객 창의 안 읽은 4건만 PN-3로 읽고 바로 회색, 버튼은 비활성',
+      async () => {
+        const body = readBody(page);
+        await page.getByRole('button', { name: '모두 읽음' }).click();
+        expect(await body).toEqual({ notificationIds: [125, 124, 123, 120] });
+        await expect(page.locator('[data-testid=notification][data-new=true]')).toHaveCount(0);
+        expect((await style('공연이 1시간 뒤에 시작됩니다!')).color).toBe('rgb(184, 183, 179)');
+        await expect(page.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
+      },
+    );
+    await step('다시 들어와도 관객 창은 모두 회색, 호스트 탭 빨간 점은 그대로', async () => {
       await page.reload();
       await expect(rows(page).first()).toBeVisible();
       await expect(page.locator('[data-testid=notification][data-new=true]')).toHaveCount(0);
@@ -139,39 +185,54 @@ scenario(
 
 scenario(
   'NOTI-3',
-  '호스트 창 — 주문 알림 · 멤버 추가, 열면 읽음 처리하고 벨 빨간 점이 꺼진다',
+  '호스트 창 — 주문 알림 · 멤버 추가, [모두 읽음]으로 읽으면 벨 빨간 점이 꺼진다',
   {
     kind: '정상',
     summary:
-      '[호스트] 탭 → 주소 ?tab=host, 신규 주문 알림 · 호스트 멤버 추가 · 주문 취소 요청 · 주문 취소 알림 · 환불 계좌 변경(아이콘 outline). 새 주문 1건을 PN-3로 읽어 벨의 빨간 점이 사라진다.',
+      '[호스트] 탭 → 주소 ?tab=host, 신규 주문 알림 · 호스트 멤버 추가 · 주문 취소 요청 · 주문 취소 알림 · 환불 계좌 변경(아이콘 outline). 관객 · 호스트 창을 [모두 읽음]으로 읽으면(호스트 창은 새 주문 1건) 벨의 빨간 점이 사라진다(#536).',
     basis: [
-      'GUI 2025:1471 알림함 - 호스트(#376)',
+      'GUI 2025:1471 알림함 - 호스트(#376 · #536)',
       'plan P9b 완료 기준 V 벨 빨간 점',
       'gui-screens §2 Top bar_Host 벨',
     ],
   },
   async ({ page, step, testInfo }) => {
     const isMobile = testInfo.project.name === 'mobile';
-    await step('관객 창을 본 뒤에도 호스트 창 새 알림이 남아 벨에 빨간 점이 있다', async () => {
-      const done = page.waitForResponse((r) => r.url().endsWith('/me/notifications/read'));
-      await open(page);
-      await done;
-      const bell = await bellName(page, isMobile);
-      await expect(bell).toHaveAccessibleName('알림(새 알림 있음)');
-    });
-    await step('[호스트] 탭을 누르면 호스트 창 5건, 새 주문 1건을 읽는다', async () => {
+    await step(
+      '관객 창을 [모두 읽음]으로 읽어도 호스트 창 새 알림이 남아 벨에 빨간 점이 있다',
+      async () => {
+        await open(page);
+        const done = page.waitForResponse((r) => r.url().endsWith('/me/notifications/read'));
+        await page.getByRole('button', { name: '모두 읽음' }).click();
+        await done;
+        const bell = await bellName(page, isMobile);
+        await expect(bell).toHaveAccessibleName('알림(새 알림 있음)');
+      },
+    );
+    await step('[호스트] 탭을 누르면 호스트 창 5건 — 열기만으로는 읽지 않는다', async () => {
       await page.goto(PATH);
       await expect(rows(page).first()).toBeVisible();
-      const body = readBody(page);
       await tab(page, '호스트').click();
       await expect(page).toHaveURL(`${PATH}?tab=host`);
       await expect(rows(page)).toHaveCount(5);
-      expect(await body).toEqual({ notificationIds: [122] });
+      await expect(row(page, '주문(R3000101)이 접수되었습니다')).toHaveAttribute(
+        'data-new',
+        'true',
+      );
       await expect(row(page, '주문(R3000101)이 접수되었습니다')).toContainText('신규 주문 알림');
       await expect(row(page, '매니저(으)로 추가되었습니다')).toContainText('호스트 멤버 추가');
       await expect(row(page, '환불 요청이 들어왔습니다')).toContainText('주문 취소 요청');
       await expect(row(page, '주문자에 의해 취소되었습니다')).toContainText('주문 취소 알림');
       await expect(row(page, '환불 계좌가 변경되었습니다')).toContainText('환불 계좌 변경');
+    });
+    await step('호스트 창 [모두 읽음] — 새 주문 1건만 PN-3로 읽는다', async () => {
+      const body = readBody(page);
+      await page.getByRole('button', { name: '모두 읽음' }).click();
+      expect(await body).toEqual({ notificationIds: [122] });
+      await expect(row(page, '주문(R3000101)이 접수되었습니다')).toHaveAttribute(
+        'data-new',
+        'false',
+      );
     });
     await step('벨의 빨간 점이 사라진다', async () => {
       const bell = await bellName(page, isMobile);
@@ -209,12 +270,12 @@ scenario(
 
 scenario(
   'NOTI-5',
-  '알림이 없으면 빈 상태 문구',
+  '알림이 없으면 빈 상태 — 돋보기 그림 · 제목 · 설명, [모두 읽음] 없음',
   {
     kind: '빈 상태',
     summary:
-      'GUI에 빈 창이 없다(Figma 코멘트 2026-11-22) — 지금은 "아직 받은 알림이 없어요" 한 줄. 두 창 모두.',
-    basis: ['GUI 1047:4341 코멘트(빈 창 · PC)', 'implementation-log DS-375 결정'],
+      'GUI 2370:1544 알림함 - 빈 상태(#540, 2026-12-17) — DS Empty state small: 돋보기 그림 · "아직 받은 알림이 없어요" · "새로운 소식이 생기면 여기에서 알려드릴게요". 빈 창에는 [모두 읽음]이 없다. 두 창 모두.',
+    basis: ['GUI 2370:1544 알림함 - 빈 상태(#540)'],
     mocks: notificationHandlers.empty,
   },
   async ({ page, step }) => {
@@ -223,6 +284,9 @@ scenario(
       await setMockSession(page, 'loggedIn');
       await page.goto(PATH);
       await expect(page.getByText('아직 받은 알림이 없어요')).toBeVisible();
+      await expect(page.getByText('새로운 소식이 생기면 여기에서 알려드릴게요')).toBeVisible();
+      await expect(page.getByRole('button', { name: '모두 읽음' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
       await expect(tab(page, '호스트')).toHaveAccessibleName('호스트');
     });
     await step('호스트 창도 빈 상태', async () => {

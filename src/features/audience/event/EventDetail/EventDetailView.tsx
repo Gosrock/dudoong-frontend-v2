@@ -6,11 +6,11 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 import { isEventCanceled } from '@/api/event/schema';
 import { eventWeek } from '@/features/audience/event/model/week-calendar';
-import { ScrollTopButton } from '@/features/audience/home/ui/ScrollTopButton';
 import { hostHref } from '@/features/shared/routes';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
+import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
 import { toast } from '@/ui/components/Toast/Toast';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
