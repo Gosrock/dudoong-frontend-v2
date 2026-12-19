@@ -4,6 +4,16 @@ import { fail } from './respond';
 
 /** 가짜 S3. 실제 presigned URL처럼 다른 출처다 */
 export const MOCK_S3_ORIGIN = 'https://s3.mock.dudoong.test';
+
+/**
+ * presigned URL에 쓰는 S3 출처. 기본은 `MOCK_S3_ORIGIN`(테스트 · e2e가 가로챈다).
+ * `pnpm dev:mock`은 브라우저가 가짜 도메인에 닿지 못해 업로드가 늘 실패하므로(직접 써 보기 2026-12-19) 같은 출처 경로
+ * (`/api/__mock/s3` — dev rewrite로 가짜 백엔드)로 바꾼다. 그 경로의 PUT은 `scripts/dev-mock.mjs`가 받는다
+ */
+let s3Origin = MOCK_S3_ORIGIN;
+export const setMockS3Origin = (origin: string) => {
+  s3Origin = origin;
+};
 const MOCK_IMAGE_ORIGIN = 'https://image.mock.dudoong.test';
 
 const ok = <T>(data: T) => HttpResponse.json({ success: true, status: 200, data, timeStamp: '' });
@@ -23,7 +33,7 @@ function issue(prefix: string, extension: unknown) {
   const key = `${prefix}/${uuidOf()}.${ext}`;
   uploads.set(key, { moved: false });
   return {
-    presignedUrl: `${MOCK_S3_ORIGIN}/${key}?X-Amz-Expires=180&X-Amz-Signature=mock`,
+    presignedUrl: `${s3Origin}/${key}?X-Amz-Expires=180&X-Amz-Signature=mock`,
     key,
     url: `${MOCK_IMAGE_ORIGIN}/${key}`,
   };

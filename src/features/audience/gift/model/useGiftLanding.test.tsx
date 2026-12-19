@@ -215,3 +215,31 @@ describe('viewer 실패', () => {
     expect(result.current.receiveMode).toBe('disabled');
   });
 });
+
+describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
+  it('[선물받기] — PG-4 한 번', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    const sent = recordRequests();
+    const accept = result.current.accept;
+    await act(async () => {
+      await Promise.all([accept(), accept()]);
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+  });
+
+  it('[거절하기] 확인 — PG-5 한 번, 둘째는 false', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    const sent = recordRequests();
+    const reject = result.current.reject;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([reject(), reject()]);
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+});

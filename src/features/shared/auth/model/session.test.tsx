@@ -278,6 +278,20 @@ describe('로그아웃', () => {
     },
   );
 
+  it('두 번 빨리 눌러도(같은 틱 — 다시 그리기 전) 로그아웃 요청 · 이동은 한 번(직접 써 보기 2026-12-19)', async () => {
+    startSession();
+    server.use(...authHandlers.byCookie);
+    const qc = createTestQueryClient();
+    const { result } = renderHook(() => useLogout(), {
+      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+    });
+    const logout = result.current.logout;
+    await act(async () => {
+      await Promise.all([logout(), logout()]);
+    });
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
   it('진행 중인 변경이 있으면 disabled', async () => {
     const qc = createTestQueryClient();
     let release: () => void = () => {};

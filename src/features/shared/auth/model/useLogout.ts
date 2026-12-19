@@ -1,7 +1,7 @@
 'use client';
 
 import { type QueryClient, useIsMutating, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { requestLogout } from '@/api/auth/calls';
 import { isApiError } from '@/api/errors';
@@ -34,10 +34,14 @@ export function useLogout() {
   const queryClient = useQueryClient();
   const mutating = useIsMutating();
   const [pending, setPending] = useState(false);
+  // 막기는 ref로 — state는 다시 그린 뒤에야 보여 같은 틱의 둘째 누름이 로그아웃 · 이동을 또 했다(직접 써 보기 2026-12-19).
+  // 하드 이동하므로 풀지 않는다
+  const started = useRef(false);
   const logout = useCallback(async () => {
-    if (pending) return;
+    if (started.current) return;
+    started.current = true;
     setPending(true);
     await logoutAndLeave(queryClient);
-  }, [pending, queryClient]);
+  }, [queryClient]);
   return { logout, pending, disabled: pending || mutating > 0 };
 }

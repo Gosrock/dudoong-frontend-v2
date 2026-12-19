@@ -63,6 +63,8 @@ export function OptionFields({
                   <SelectButton
                     ref={field.ref}
                     aria-labelledby={titleId}
+                    // 빈 제출 때 화면 순서로 첫 오류를 찾는 표시(`focusFirstError`)
+                    aria-invalid={error ? true : undefined}
                     value={field.value ?? ''}
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}

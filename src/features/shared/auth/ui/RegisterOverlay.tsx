@@ -14,6 +14,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { AUTH_FAILURE_MESSAGE } from '../model/auth-outcome';
+import { isLeavingAfterLogin } from '../model/finish-login';
 import {
   KAKAO_EMAIL_REQUIRED_MESSAGE,
   PHONE_FORMAT_MESSAGE,
@@ -52,7 +53,7 @@ function fieldErrorMessage(field: RegisterField, error: RegisterFieldError | und
 
 export type RegisterOverlayProps = {
   form: RegisterForm;
-  /** 가입을 그만둠(닫기 버튼·Esc·뒤로가기). 제출 중에는 닫히지 않는다 */
+  /** 가입을 그만둠(닫기 버튼·Esc·뒤로가기). 제출 중에는 버튼·Esc로 닫히지 않는다(뒤로가기는 그만둠 — 성공 뒤 `finishLogin`의 뒤로는 빼고) */
   onCancel: () => void;
 };
 
@@ -85,7 +86,9 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
     <ResponsiveOverlay
       open
       onOpenChange={(open) => {
-        if (!open) onCancel();
+        // 가입 성공 뒤 `finishLogin`이 오버레이 기록을 뒤로 소비하는 popstate는 그만두기가 아니다. 사용자의 뒤로가기는
+        // 제출 중에도 그만두기 — 막으면 기록만 빠진 채 창이 남아, 가입이 실패한 뒤 뒤로가기가 창을 닫지 못한다(tap-review #549)
+        if (!open && !isLeavingAfterLogin()) onCancel();
       }}
       dismissible={!form.submitting}
       title="회원가입"

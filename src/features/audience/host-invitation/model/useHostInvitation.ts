@@ -117,14 +117,18 @@ export function useHostInvitation(routeToken: string | null) {
   const [rejected, setRejected] = useState<HostInvitationReject | null>(null);
   const rejectMutation = useMutation(rejectHostInvitationMutation(token ?? ''));
 
+  // 수락 · 거절 중 하나만 — `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19). 성공하면 결과 화면이라 풀지 않는다
+  const busy = useRef(false);
   const reject = useCallback(async () => {
-    if (rejectMutation.isPending || mutation.isPending || !token || accepted || rejected) {
+    if (busy.current || !token || accepted || rejected) {
       return false;
     }
+    busy.current = true;
     try {
       setRejected(await rejectMutation.mutateAsync());
       return true;
     } catch (e) {
+      busy.current = false;
       const invalid = invalidOf(e);
       if (!invalid) {
         handleError(e);
@@ -133,20 +137,22 @@ export function useHostInvitation(routeToken: string | null) {
       setAcceptInvalid(invalid);
       return true;
     }
-  }, [accepted, mutation.isPending, rejectMutation, rejected, token]);
+  }, [accepted, rejectMutation, rejected, token]);
 
   const accept = useCallback(async () => {
-    if (mutation.isPending || rejectMutation.isPending || !token || accepted) return false;
+    if (busy.current || !token || accepted) return false;
+    busy.current = true;
     try {
       setAccepted(await mutation.mutateAsync());
       return true;
     } catch (e) {
+      busy.current = false;
       const invalid = invalidOf(e);
       if (invalid) setAcceptInvalid(invalid);
       else handleError(e);
       return false;
     }
-  }, [accepted, mutation, rejectMutation.isPending, token]);
+  }, [accepted, mutation, token]);
 
   // 이미 멤버면 화면은 바로 "이미 멤버" 결과(GUI `1427:4836`)지만, 수락(H-20)은 한 번 불러 초대를 소비한다 — 안 부르면 초대 대기
   // 줄이 남고, 링크 소지가 자격이라 만료 전까지 다른 사람이 쓸 수 있다(api-contract H-20, tap-review #271). 역할은 그대로(백엔드 #928)

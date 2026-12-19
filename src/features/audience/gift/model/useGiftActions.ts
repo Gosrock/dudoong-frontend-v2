@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { getErrorCode } from '@/api/errors';
 import {
@@ -22,6 +22,7 @@ import { giftShare } from './gift-share';
 /**
  * 티켓 상세에서 하는 선물 동작(plan P8b). 버튼 노출은 T-2의 `canGift`·`canReturn`(`useTicketDetail`)이 정한다.
  * 확인 팝업(EasyOverlay)은 V가 열고, 확인에서 이 훅의 동작을 부른다 — 요청 중에는 `pending`으로 버튼을 잠근다.
+ * 두 번 보내기 막기는 `useRef`(`busy`) — `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다(직접 써 보기 2026-12-19).
  */
 
 export type GiftActionError = { message: string; field?: 'memo' };
@@ -106,15 +107,17 @@ export function useSendGift(ticketUuid: string) {
     },
   });
 
+  const busy = useRef(false);
   const send = useCallback(
     async (memo?: string | null) => {
-      if (mutation.isPending || link) return;
+      if (busy.current || link) return;
       setError(null);
       const memoError = giftMemoError(memo);
       if (memoError) {
         setError({ message: memoError, field: 'memo' });
         return;
       }
+      busy.current = true;
       try {
         const created = await mutation.mutateAsync(createGiftBody(memo));
         setLink({
@@ -125,6 +128,8 @@ export function useSendGift(ticketUuid: string) {
         });
       } catch (e) {
         handleError(e, codes);
+      } finally {
+        busy.current = false;
       }
     },
     [mutation, link, codes],
@@ -191,15 +196,17 @@ export function useGiftLink(input: UseGiftLinkInput) {
     },
   });
 
+  const busy = useRef(false);
   const saveMemo = useCallback(
     async (next: string) => {
-      if (mutation.isPending || closed) return false;
+      if (busy.current || closed) return false;
       setError(null);
       const memoError = giftMemoError(next);
       if (memoError) {
         setError({ message: memoError, field: 'memo' });
         return false;
       }
+      busy.current = true;
       try {
         const saved = await mutation.mutateAsync(changeMemoBody(next));
         setMemo(saved.memo);
@@ -207,6 +214,8 @@ export function useGiftLink(input: UseGiftLinkInput) {
       } catch (e) {
         handleError(e, codes);
         return false;
+      } finally {
+        busy.current = false;
       }
     },
     [mutation, closed, codes],
@@ -237,13 +246,17 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
   });
 
   const done = mutation.isSuccess;
+  // 성공하면 다시 보내지 않는다(`done`) — ref는 풀지 않는다. 실패면 풀어 다시 누를 수 있다
+  const busy = useRef(false);
   const cancel = useCallback(async (): Promise<boolean> => {
-    if (giftId === null || mutation.isPending || done) return false;
+    if (giftId === null || busy.current || done) return false;
+    busy.current = true;
     setError(null);
     try {
       await mutation.mutateAsync();
       return true;
     } catch (e) {
+      busy.current = false;
       handleError(e, codes);
       return Object.hasOwn(codes, getErrorCode(e) ?? '');
     }
@@ -281,12 +294,16 @@ export function useReturnGift(ticketUuid: string) {
     },
   });
 
+  // 성공하면 이 티켓은 내 것이 아니다 — ref는 풀지 않는다. 실패면 풀어 다시 누를 수 있다
+  const busy = useRef(false);
   const giveBack = useCallback(async () => {
-    if (mutation.isPending || done) return;
+    if (busy.current || done) return;
+    busy.current = true;
     setError(null);
     try {
       await mutation.mutateAsync();
     } catch (e) {
+      busy.current = false;
       handleError(e, codes);
     }
   }, [mutation, done, codes]);

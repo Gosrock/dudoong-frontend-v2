@@ -201,7 +201,8 @@ describe('선물 취소·회수 — useCancelGift(DG-2)', () => {
       },
     );
     await act(() => result.current.cancel());
-    expect(result.current.done).toBe(true);
+    // `done`은 mutation `isSuccess` — 알림이 다음 틱이라 기다린다(가끔 실패하던 것, 2026-12-19)
+    await waitFor(() => expect(result.current.done).toBe(true));
     expect(await writes(sent)).toMatchObject([
       { method: 'DELETE', path: `/api/v2/me/gifts/${PENDING_GIFT_ID}` },
     ]);
@@ -288,5 +289,65 @@ describe('선물 반환 — useReturnGift(PG-6)', () => {
     const { result } = renderHook(() => useReturnGift(TICKET_UUID.approved), { wrapper });
     await act(() => result.current.giveBack());
     expect(errorToast).toHaveBeenCalledWith(expect.any(String), 'mutation:Gift_400_1');
+  });
+});
+
+describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
+  const memoInput = {
+    giftId: PENDING_GIFT_ID,
+    linkPath: `/gifts/${GIFT_TOKEN.mine}`,
+    memo: '동생',
+    eventName: '고스락 제37회 정기공연',
+    posterImageUrl: null,
+    ticketName: '일반 예매',
+    ticketUuid: TICKET_UUID.giftPending,
+  };
+
+  it('[선물하기] — 선물 링크 POST 한 번', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSendGift(TICKET_UUID.approved), { wrapper });
+    const send = result.current.send;
+    await act(async () => {
+      await Promise.all([send('동생'), send('동생')]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+
+  it('선물 메모 [저장] — PATCH 한 번, 둘째는 false', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useGiftLink(memoInput), { wrapper });
+    const save = result.current.saveMemo;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([save('언니'), save('언니')]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+
+  it('[선물 취소] — DELETE 한 번, 둘째는 false(확인 창은 첫 결과로 닫힌다)', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCancelGift(PENDING_GIFT_ID), { wrapper });
+    const cancel = result.current.cancel;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([cancel(), cancel()]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+
+  it('[선물 반환] — POST 한 번', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useReturnGift(TICKET_UUID.received), { wrapper });
+    const giveBack = result.current.giveBack;
+    await act(async () => {
+      await Promise.all([giveBack(), giveBack()]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
   });
 });

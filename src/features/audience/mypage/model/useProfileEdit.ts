@@ -7,6 +7,7 @@ import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateMeMutation } from '@/api/me/mutations';
 import { meQuery } from '@/api/me/queries';
 import type { Me } from '@/api/me/schema';
+import { UPLOAD_PUT_FAILED } from '@/api/upload';
 import { useSession } from '@/features/shared/auth/model/useSession';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import {
@@ -41,11 +42,14 @@ export function useProfileEdit() {
   const [nameError, setNameError] = useState<string | null>(null);
   // 세션 키 반영은 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const nameMutation = useMutation({ ...updateMeMutation(), onSuccess: applyProfile });
+  // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
+  const nameBusy = useRef(false);
   const saveName = useCallback(
     async (raw: string) => {
       const local = nicknameError(raw);
       setNameError(local);
-      if (local || nameMutation.isPending) return;
+      if (local || nameBusy.current) return;
+      nameBusy.current = true;
       try {
         await nameMutation.mutateAsync({ name: raw.trim() });
       } catch (e) {
@@ -54,6 +58,8 @@ export function useProfileEdit() {
           // 닉네임만 보내므로 본문 검증 실패(공백만·길이 — #884 이후 공백만은 이 코드)는 닉네임 칸 오류다
           BAD_REQUEST: () => setNameError(PROFILE_ERROR_MESSAGE.USER_400_4),
         });
+      } finally {
+        nameBusy.current = false;
       }
     },
     [nameMutation],
@@ -73,9 +79,11 @@ export function useProfileEdit() {
     },
     onSuccess: applyProfile,
   });
+  const imageBusy = useRef(false);
   const runImage = useCallback(
     async (file: File | null) => {
-      if (imageMutation.isPending) return;
+      if (imageBusy.current) return;
+      imageBusy.current = true;
       setImageError(null);
       setRetryable(true);
       lastFile.current = file;
@@ -87,12 +95,18 @@ export function useProfileEdit() {
         // 표에 없는 실패(429·네트워크 등)는 공용 토스트
         handleError(e, {
           USER_400_5: show('USER_400_5'),
-          ...handlersFrom(UPLOAD_ERROR_MESSAGE, (message) => setImageError(message)),
+          // 업로드 전 검사(형식 · 10MB)는 파일 탓이라 같은 파일로 다시 올려도 또 막힌다 — 서버 `FILE_400_3`·`4`처럼 다시 고르게
+          ...handlersFrom(UPLOAD_ERROR_MESSAGE, (message, code) => {
+            setImageError(message);
+            setRetryable(code === UPLOAD_PUT_FAILED);
+          }),
           ...handlersFrom(SAVED_IMAGE_ERROR_MESSAGE, (message, code) => {
             setImageError(message);
             setRetryable(canRetrySameFile(code as SavedImageErrorCode));
           }),
         });
+      } finally {
+        imageBusy.current = false;
       }
     },
     [imageMutation],

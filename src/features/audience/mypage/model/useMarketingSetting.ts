@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { handleError } from '@/api/handle-error';
 import { updateMeMutation } from '@/api/me/mutations';
@@ -31,9 +31,12 @@ export function useMarketingSetting(now: () => Date = () => new Date()) {
     onSuccess: (me) => queryClient.setQueryData(meQuery().queryKey, me),
   });
 
+  // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
+  const busy = useRef(false);
   const set = useCallback(
     async (next: boolean) => {
-      if (mutation.isPending || value === undefined || next === value) return;
+      if (busy.current || value === undefined || next === value) return;
+      busy.current = true;
       setNotice(null);
       try {
         const me = await mutation.mutateAsync({ marketingAgree: next });
@@ -50,6 +53,8 @@ export function useMarketingSetting(now: () => Date = () => new Date()) {
             otherwise: () => setNotice({ tone: 'error', message: MARKETING_ERROR_MESSAGE }),
           },
         );
+      } finally {
+        busy.current = false;
       }
     },
     [mutation, value, now],
