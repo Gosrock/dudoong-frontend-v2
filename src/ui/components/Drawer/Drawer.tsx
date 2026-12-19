@@ -23,7 +23,7 @@ export type DrawerProps = {
   /** 닫힘 애니메이션 뒤. overlay-kit의 `unmount`를 넘긴다 */
   onExited?: () => void;
   /**
-   * 여백. `default` — 와이어 값(머리 줄 아이콘 쪽 8, 본문 위 8 · 좌우 24). `menu` — GUI 햄버거 `1047:19428` · `1174:15071`
+   * 여백. `default` — 와이어 값(머리 줄 아이콘 쪽 8, 본문 위 8 · 좌우 24). `menu` — GUI 햄버거 `1047:19428` · `2386:24102`(옛 `1174:15071`)
    * (Ready 2026-11-07): ✕ · 벨이 가장자리에서 24(Top app bar 패딩 16 + 슬롯 40), 본문 좌우 24 · 위 0
    */
   variant?: 'default' | 'menu';

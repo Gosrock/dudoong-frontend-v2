@@ -6,7 +6,7 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 로그인 · 세션 만료 · 카카오 콜백 대기/실패 안내 · 회원가입 오버레이(plan P4b 완료 기준 V).
- * 근거: 로그인은 **GUI** `1175:16950`("로그인", Ready 2026-11-07 — 캡처를 같은 폭 Figma PNG와 비교). 세션 만료·콜백·가입
+ * 근거: 로그인은 **GUI** `2386:24635`("로그인 화면", Ready 2026-12-19 #544 — 캡처를 같은 폭 Figma PNG와 비교). 세션 만료·콜백·가입
  * 오버레이는 **디자인 없음**(DS 컴포넌트로만, Figma 코멘트로 물음 — 세션 만료는 GUI 배치에 안내 문구만 바꿈, Q183).
  * 카카오는 가짜 인증 화면(`/api/__mock/kakao/authorize`)에서 사용자·실패를 고른다.
  *
@@ -31,11 +31,11 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 1175:16950 그대로 — DS img_login(170) + 안내 한 줄 + [카카오 로그인](폭 254 — 색 · 심볼 · 모서리는 카카오 로그인 가이드, 디자이너 요청 2026-11-15).',
+      'GUI 2386:24635 그대로 — DS img_login(170) + 16 + 안내 한 줄 + 32 + [카카오 로그인](폭 294 — 색 · 심볼 · 모서리는 카카오 로그인 가이드, 디자이너 요청 2026-11-15).',
     basis: [
       'plan P4b V 범위 · GUI',
       'gui-screens §0 로그인 줄',
-      'GUI 1175:16950(Ready 2026-11-07)',
+      'GUI 2386:24635(Ready 2026-12-19 #544)',
     ],
   },
   async ({ page, step }) => {
@@ -44,7 +44,7 @@ scenario(
       await page.goto('/login?redirect=%2Fevents');
       await expect(page.getByRole('heading', { name: '로그인' })).toBeAttached();
       await expect(
-        page.getByText('두둥에 로그인하고 다양한 공연을 즐겨보세요!').first(),
+        page.getByText('두둥에 로그인하여 다양한 공연을 즐겨보세요!').first(),
       ).toBeVisible();
       await expect(page.getByRole('button', KAKAO_BUTTON)).toBeEnabled();
       // 카카오 로그인 버튼(디자이너 요청 2026-11-15) — 노란 배경 · 심볼 · 모서리 10 · Bold 14(GUI `1516:55992`, 2026-11-16)
@@ -55,6 +55,8 @@ scenario(
       await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS('border-radius', '10px');
       await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS('font-size', '14px');
       await expect(page.getByRole('button', KAKAO_BUTTON).locator('svg')).toBeAttached();
+      // 버튼 폭 294(GUI 2386:24813, #544 — 전에는 254)
+      expect((await page.getByRole('button', KAKAO_BUTTON).boundingBox())?.width).toBe(294);
     });
     await step('버튼을 누르면 카카오 인증 화면으로 간다', async () => {
       await page.getByRole('button', KAKAO_BUTTON).click();
@@ -68,7 +70,7 @@ scenario(
   '세션 만료 화면은 같은 배치에 만료 문구가 보인다',
   {
     kind: '정상',
-    summary: 'GUI가 없어 로그인 화면(GUI 1175:16950) 배치에 안내 문구만 바꿨다(Q183).',
+    summary: 'GUI가 없어 로그인 화면(GUI 2386:24635) 배치에 안내 문구만 바꿨다(Q183).',
     basis: ['plan P4b V 범위', 'gui-screens §0 로그인 · 세션 만료 줄', 'patterns §5-1 세션 상실'],
   },
   async ({ page, step }) => {

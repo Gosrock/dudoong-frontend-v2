@@ -4,7 +4,7 @@ import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 햄버거 드로어 — GUI `1047:19428`(로그인) · `1174:15071`(미로그인), Ready 2026-11-07. 본문은 세로 한 줄(간격 16)이고
+ * 햄버거 드로어 — GUI `1047:19428`(로그인) · `2386:24102`(비로그인), Ready 2026-12-19(#542 · #543). 본문은 세로 한 줄(간격 16)이고
  * 줄마다 아이콘 24 + 간격 8 + 글자.
  */
 const reset = {
@@ -27,13 +27,6 @@ const reset = {
 /** 아이콘 24 + 간격 8 + 글자(`1047:31792` — 높이 24) */
 export const row = style({ ...reset, gap: vars.space[2], minHeight: 24, alignSelf: 'flex-start' });
 
-/**
- * 공지사항 · 로그아웃 글자 — GUI는 글자 스타일 없이 16 · 500 · 행간 120%(`1047:32325`). 가장 가까운 `labelLg`(16 · 400 · 120%)에 굵기만 500.
- * (메뉴 · 만들기 줄은 2026-11-22 판에서 글자 스타일 16 · 700이 걸려 `labelLgEmphasized`)
- * FIGMA-CUSTOM: 메뉴 글자(gui 1047:32325 "공지사항" 외) 스타일 없음 → labelLg + 굵기 500. Figma 코멘트 2026-11-07
- */
-export const itemLabel = style({ fontWeight: 500 });
-
 /** "공연 둘러보기 ↗" · "공연 준비 ↗"(`1047:32312` — 20 굵게 + 아이콘, 간격 8) */
 export const shortcut = style({ ...reset, gap: vars.space[2], alignSelf: 'flex-start' });
 
@@ -45,11 +38,11 @@ export const profile = style({
   padding: `${vars.space[3]} 0`,
 });
 
-/** 미로그인 "로그인 ›"(`1175:15438` — 간격 8) */
+/** 비로그인 "로그인 ›"(`2386:24108` — 간격 4, 화살표 DS `ic_chevron-right` 20) */
 export const loginLabel = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: vars.space[2],
+  gap: vars.space[1],
 });
 
 export const profileAvatar = style({ position: 'relative', display: 'inline-flex', flexShrink: 0 });

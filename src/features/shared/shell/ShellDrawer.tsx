@@ -46,9 +46,10 @@ function DrawerBell() {
 }
 
 /**
- * 드로어 메뉴 줄 — GUI 햄버거(`1047:19428` 로그인 · `1174:15071` 미로그인, Ready 2026-11-07)대로 주문내역 · 관심 호스트 ·
+ * 드로어 메뉴 줄 — GUI 햄버거(`1047:19428` 로그인 · `2386:24102` 비로그인, Ready 2026-12-19)대로 주문내역 · 관심 호스트 ·
  * 지난 관람 아카이빙. "티켓"은 GUI에 없다(로고 헤더의 티켓 아이콘이 입구 — Q131 · Q184). 미로그인도 같은 세 줄이고
  * 누르면 로그인으로 보낸다(Q16). PC 아바타 메뉴(DS `My`)는 `menu.items` 그대로 — 근거가 달라 묶지 않는다.
+ * 아이콘은 DS filled 24(`ic_order-detail` `1119:1167` · `ic_favorite` `791:2061` · `ic_archiving` `1128:1167`, 2026-12-19 #542 — 전에는 outline).
  */
 const DRAWER_ITEMS = [
   { key: 'orders', label: '주문내역', icon: 'order-detail' },
@@ -65,19 +66,28 @@ const DRAWER_HOSTING_LABEL = '공연 준비하기';
 const DRAWER_HOST_MAX = 4;
 /** GUI 빈 호스트 칸 글자(`1175:15424`, 마침표 없음). PC 아바타 메뉴는 `SHELL_HOSTS_EMPTY_TEXT` 그대로 */
 const DRAWER_HOSTS_EMPTY = '아직 두둥에서 호스트가 없어요';
-/** 새 호스트 · 새 공연 — DS `ic_add host`(`805:1168`) · `ic_add concert`(`805:1183`) */
+/** 새 호스트 · 새 공연 — DS `ic_add host` · `ic_add concert` filled 24(`1128:1173` · `1128:1176`, 2026-12-19 #542 — 전에는 outline) */
 const DRAWER_CREATE_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
-  newHost: <Icon name="add-host" />,
-  newEvent: <Icon name="add-concert" />,
+  newHost: <Icon name="add-host" variant="filled" />,
+  newEvent: <Icon name="add-concert" variant="filled" />,
 };
+/**
+ * 공지 목록 줄 — 프레임마다 다르다(2026-12-19 Ready): 로그인 `1047:32323` "공지사항" + DS `ic_settings` filled(#542),
+ * 비로그인 `2386:24164` "업데이트 노트" + DS `ic_update` filled(#543). 가는 곳은 같은 공지 목록.
+ * 🤖 Claude 판단(2026-12-19): 두 Ready 프레임을 그대로 따른다 — 하나로 맞출지는 Figma 코멘트로 물음. 되돌리려면 이 표만 바꾼다
+ */
+const DRAWER_NOTICES = {
+  session: { label: SHELL_NOTICES_LABEL, icon: <Icon name="settings" variant="filled" /> },
+  anonymous: { label: '업데이트 노트', icon: <Icon name="update" variant="filled" /> },
+} as const;
 
 /**
- * 드로어 본문 — GUI 햄버거 `1047:19428`(로그인) · `1174:15071`(미로그인), Ready 2026-11-07.
+ * 드로어 본문 — GUI 햄버거 `1047:19428`(로그인) · `2386:24102`(비로그인), Ready 2026-12-19(#542 · #543 — 옛 미로그인 `1174:15071`).
  * 프로필(또는 [로그인 ›]) / 주문내역 · 관심 호스트 · 지난 관람 아카이빙 / 공연 둘러보기 ↗ / 공연 준비하기 ↗ + 호스트 줄(최대 4, 없으면 회색 칸)
  * + 새 호스트 · 새 공연 만들기 / 공지사항 · 로그아웃.
  * 그리지 않는 것: "Buy me a coffee" 배너(`1175:15449` — 후원 링크 주소가 없다, Q181) · AD 칸(Q4 · Q131 — 광고 대기),
  * 미로그인 프레임의 로그아웃(익명에는 로그아웃이 없다, Q182). "공연 준비" 옆 말풍선은 GUI에서 빠졌다(Q184).
- * 메뉴 줄 · 만들기 줄 글자는 GUI 글자 스타일 16 · 700 · 140%(`labelLgEmphasized`, 2026-11-22 판), 공지사항 · 로그아웃은 16 · 500.
+ * 메뉴 줄 · 만들기 줄 글자는 GUI 글자 스타일 16 · 700 · 140%(`labelLgEmphasized`, 2026-11-22 판), 공지 · 로그아웃은 `Label/lg` 16 · 400(2026-12-19 #542).
  */
 export function ShellDrawerContent({
   onNavigateSame,
@@ -100,6 +110,7 @@ export function ShellDrawerContent({
 
   const { menu } = state;
   const loggedIn = menu.kind === 'session';
+  const notice = DRAWER_NOTICES[loggedIn ? 'session' : 'anonymous'];
   const browse = menu.shortcuts.find((l) => l.key === 'browse');
   const hosting = menu.shortcuts.find((l) => l.key === 'hosting');
   return (
@@ -132,7 +143,7 @@ export function ShellDrawerContent({
               <Avatar size={60} />
               <span className={s.loginLabel}>
                 <Txt typography="labelLgEmphasized">로그인</Txt>
-                <Icon name="chevron-right" />
+                <Icon name="chevron-right" size={20} />
               </span>
             </>,
             s.profile,
@@ -144,7 +155,7 @@ export function ShellDrawerContent({
             {go(
               shellLink(item.key, loggedIn),
               <>
-                <Icon name={item.icon} />
+                <Icon name={item.icon} variant="filled" />
                 <Txt typography="labelLgEmphasized">{item.label}</Txt>
               </>,
             )}
@@ -174,10 +185,8 @@ export function ShellDrawerContent({
         go(
           { key: 'notices', href: noticesHref },
           <>
-            <Icon name="settings" />
-            <Txt typography="labelLg" className={s.itemLabel}>
-              {SHELL_NOTICES_LABEL}
-            </Txt>
+            {notice.icon}
+            <Txt typography="labelLg">{notice.label}</Txt>
           </>,
         )}
 
@@ -189,9 +198,7 @@ export function ShellDrawerContent({
           disabled={state.logout.disabled}
         >
           <Icon name="log-out" />
-          <Txt typography="labelLg" className={s.itemLabel}>
-            로그아웃
-          </Txt>
+          <Txt typography="labelLg">로그아웃</Txt>
         </button>
       )}
     </Flex>
