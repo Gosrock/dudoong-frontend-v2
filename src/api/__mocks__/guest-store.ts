@@ -680,7 +680,6 @@ export function refuseGuestOrder(
   return { ok: next };
 }
 
-/** PR-5. 발급 티켓 취소·재고 복구, 유료면 환불 요청 */
 /**
  * 취소로 재고를 돌려받는다 — 공급량을 넘지 않게. 시드 주문(특히 무제한 초대권)은 재고를 빼지 않고 만들어져,
  * 그대로 더하면 판매 수(`supplyCount - quantity`)가 음수가 됐다(대시보드 "초대권 -1장", 직접 써 보기 2026-12-19)
@@ -689,6 +688,7 @@ function restoreStock(item: NonNullable<ReturnType<typeof storedTicket>>, quanti
   saveTicket({ ...item, quantity: Math.min(item.supplyCount, item.quantity + quantity) });
 }
 
+/** PR-5. 발급 티켓 취소·재고 복구, 유료면 환불 요청 */
 export function cancelGuestOrder(
   eventId: number,
   orderUuid: string,

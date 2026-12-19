@@ -199,9 +199,14 @@ export function useOrderDetail(
       running.current = true;
       setPending(key);
       setActionError(null);
-      const [, error] = await call(orderUuid);
-      running.current = false;
-      setPending(null);
+      let result: Result<unknown>;
+      try {
+        result = await call(orderUuid);
+      } finally {
+        running.current = false;
+        setPending(null);
+      }
+      const [, error] = result;
       if (!error) return true;
       // 표의 코드는 화면이, 그 밖은 공용 토스트
       handleError(error, codes);
