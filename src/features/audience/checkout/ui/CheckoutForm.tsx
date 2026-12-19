@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import type { Checkout } from '@/api/order/schema';
@@ -67,6 +67,7 @@ export function CheckoutForm({
 
   // PC 판매정보 패널 펼침(처음 펼침) — 동의 오류면 다시 펼쳐 칸이 보이고 포커스가 가게
   const [saleOpen, setSaleOpen] = useState(true);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const focusFirstError = () => {
     const { hostProvisionAgreed, agreeRefundPolicy } = c.form.formState.errors;
@@ -76,7 +77,20 @@ export function CheckoutForm({
       c.options.mode === 'individual' ? firstInvalidTicket(c.form.formState.errors) : null;
     const target = ticket ?? (c.form.formState.errors.options ? 0 : null);
     if (target !== null) setTicketOpen(target, true);
-    window.setTimeout(() => void c.form.trigger(undefined, { shouldFocus: true }), 0);
+    // 다음 틱에(펼친 칸이 그려진 뒤) **화면 순서로** 첫 오류 칸에 포커스한다. RHF의 `shouldFocus`는 칸이 등록된 순서를 따르는데,
+    // 주관식(`register`)이 예/아니오(`Controller`)보다 먼저 등록되고 개별 옵션 칸은 모드를 바꿀 때 결제방식보다 늦게 등록돼
+    // 화면 아래 칸으로 갔다(직접 써 보기 2026-12-19). 오류 칸은 모두 `aria-invalid`를 단다. 못 찾으면 RHF에 맡긴다
+    window.setTimeout(() => {
+      const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (!first) return void c.form.trigger(undefined, { shouldFocus: true });
+      // 예/아니오 · 결제방식 묶음은 고른 버튼(없으면 첫 버튼)으로
+      const radio =
+        first.getAttribute('role') === 'radiogroup'
+          ? (first.querySelector<HTMLElement>('[role="radio"][data-state="checked"]') ??
+            first.querySelector<HTMLElement>('[role="radio"]:not([disabled])'))
+          : null;
+      (radio ?? first).focus();
+    }, 0);
   };
 
   const onCta = async () => {
@@ -126,6 +140,7 @@ export function CheckoutForm({
 
   return (
     <form
+      ref={formRef}
       className={desktop ? s.formDesktop : s.form}
       onSubmit={(e) => {
         e.preventDefault();

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import { useMediaQueries } from '../../hooks/useMediaQueries';
@@ -37,7 +37,9 @@ export type ResponsiveOverlayProps = {
 /**
  * PC(≥1024) = Modal, 모바일 = BottomSheet. 오버레이는 열릴 때 마운트되므로 마운트 뒤 분기로 충분하다(patterns §1-3).
  * 판정 전(첫 렌더, `null`)에는 아무것도 그리지 않는다 — 한 프레임 뒤 열린다.
- * 뒤로가기 처리는 여기서 한 번만 한다(열린 채 화면 폭이 바뀌어 Modal ↔ Sheet가 바뀌어도 history 항목이 하나로 남게).
+ * 뒤로가기 처리는 여기서 한 번만 한다(history 항목이 하나로 남게).
+ * **열린 동안은 연 때의 모양을 유지한다** — 열린 채 폭이 1024를 넘나들면(태블릿 회전 · 창 크기) Modal ↔ Sheet가 바뀌며
+ * 안의 입력(환불 계좌 · 선물 메시지 등)이 새로 마운트돼 지워졌다(직접 써 보기 2026-12-19). 닫혀 있을 때는 지금 폭을 따른다.
  */
 export function ResponsiveOverlay({
   closeOnBack = true,
@@ -46,7 +48,11 @@ export function ResponsiveOverlay({
   showModalTitle = false,
   ...props
 }: ResponsiveOverlayProps) {
-  const viewport = useMediaQueries();
+  const live = useMediaQueries();
+  // 열린 동안은 처음 판정을 붙든다(렌더 중 파생 — 열려 있으면 아직 판정 전일 때만, 닫혀 있으면 지금 폭으로 맞춘다)
+  const [held, setHeld] = useState(live);
+  if (props.open ? held === null && live !== null : held !== live) setHeld(live);
+  const viewport = props.open ? held : live;
   useCloseOnBack(props.open, () => props.onOpenChange(false), { enabled: closeOnBack });
   if (viewport === null) return null;
   return viewport === 'desktop' ? (

@@ -7,6 +7,7 @@ import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateMeMutation } from '@/api/me/mutations';
 import { meQuery } from '@/api/me/queries';
 import type { Me } from '@/api/me/schema';
+import { UPLOAD_PUT_FAILED } from '@/api/upload';
 import { useSession } from '@/features/shared/auth/model/useSession';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import {
@@ -87,7 +88,11 @@ export function useProfileEdit() {
         // 표에 없는 실패(429·네트워크 등)는 공용 토스트
         handleError(e, {
           USER_400_5: show('USER_400_5'),
-          ...handlersFrom(UPLOAD_ERROR_MESSAGE, (message) => setImageError(message)),
+          // 업로드 전 검사(형식 · 10MB)는 파일 탓이라 같은 파일로 다시 올려도 또 막힌다 — 서버 `FILE_400_3`·`4`처럼 다시 고르게
+          ...handlersFrom(UPLOAD_ERROR_MESSAGE, (message, code) => {
+            setImageError(message);
+            setRetryable(code === UPLOAD_PUT_FAILED);
+          }),
           ...handlersFrom(SAVED_IMAGE_ERROR_MESSAGE, (message, code) => {
             setImageError(message);
             setRetryable(canRetrySameFile(code as SavedImageErrorCode));

@@ -30,6 +30,7 @@ const { startMockBackend } = await import('../e2e/support/mock-backend.ts');
 const { hostSets } = await import('../src/api/__mocks__/host.handlers.ts');
 const { eventBrowseSets } = await import('../src/api/__mocks__/event.handlers.ts');
 const { hostingSets } = await import('../src/api/__mocks__/hosting.handlers.ts');
+const { setMockS3Origin } = await import('../src/api/__mocks__/upload-handlers.ts');
 
 const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 4200);
 const APP_PORT = Number(process.env.PORT ?? 3000);
@@ -72,8 +73,12 @@ const sessionPage = (request, cookies, flag) => {
     { status: 200, headers },
   );
 };
+// 가짜 S3 — presigned URL을 같은 출처 상대 경로로(페이지가 localhost든 127.0.0.1이든 — 브라우저가 `s3.mock.dudoong.test`에 닿지 못한다). PUT은 아래 핸들러가 200
+setMockS3Origin('/api/__mock/s3');
+
 // reset()을 부르지 않으므로 계속 남는다
 backend.use(
+  http.put('*/api/__mock/s3/*', () => new HttpResponse(null, { status: 200 })),
   // 로그인: 유효한 액세스·리프레시 쿠키 + 새 세션 표시
   http.get('*/api/__mock/login', ({ request }) =>
     sessionPage(

@@ -85,7 +85,8 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
     <ResponsiveOverlay
       open
       onOpenChange={(open) => {
-        if (!open) onCancel();
+        // 제출 중(가입 성공 뒤 이동 포함)에는 그만두지 않는다 — 성공하면 `finishLogin`이 오버레이 기록을 뒤로 소비한다
+        if (!open && !form.submitting) onCancel();
       }}
       dismissible={!form.submitting}
       title="회원가입"

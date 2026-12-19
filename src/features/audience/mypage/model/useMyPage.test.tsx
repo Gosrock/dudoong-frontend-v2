@@ -178,6 +178,13 @@ describe('프로필 — useProfileEdit(GM-1 · PM-2 · PM-3)', () => {
     expect(result.current.image.error).toBe('JPG·PNG 이미지만 올릴 수 있어요');
   });
 
+  it('업로드 전 검사로 막힌 파일(형식 · 10MB)은 [다시 올리기] 없음 — 같은 파일은 또 막힌다(서버 FILE_400_3·4와 같게, 직접 써 보기 2026-12-19)', async () => {
+    const { result } = await renderProfile();
+    await act(() => result.current.image.change(new File(['x'], 'a.txt', { type: 'text/plain' })));
+    expect(result.current.image.error).toBe('JPG·PNG 이미지만 올릴 수 있어요');
+    expect(result.current.image.canRetry).toBe(false);
+  });
+
   it('기본 이미지로: PM-2 {profileImageKey: ""} → profileImageUrl null', async () => {
     const sent = recordRequests();
     const { result, queryClient } = await renderProfile();

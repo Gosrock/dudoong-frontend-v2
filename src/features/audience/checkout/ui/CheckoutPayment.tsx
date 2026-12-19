@@ -118,6 +118,7 @@ export function PaymentChannelField({ c }: { c: CheckoutState }) {
                 }
                 aria-labelledby={titleId}
                 aria-describedby={fieldState.error ? errorId : undefined}
+                aria-invalid={fieldState.error ? true : undefined}
                 value={field.value ?? ''}
                 onValueChange={(v) => field.onChange(v as PaymentChannel)}
                 onBlur={field.onBlur}
