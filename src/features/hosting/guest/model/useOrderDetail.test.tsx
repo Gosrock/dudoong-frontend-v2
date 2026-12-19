@@ -127,6 +127,19 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
     expect(actionKeys(result)).toEqual(['cancel:on']);
   });
 
+  it('[승인]을 두 번 빨리 눌러도(다시 그리기 전) PR-3은 한 번만(직접 써 보기 2026-12-19)', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    const sent = recordRequests();
+    const approve = result.current.detail.approve;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([approve(), approve()]);
+    });
+    expect((await sent.lines()).filter((l) => l.startsWith('POST'))).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+
   it.each([
     ['재고 부족', () => setTicketSold(501, 99), GUEST_ORDER.pendingTransfer, 'Ticket_Item_400_1'],
     [

@@ -1,7 +1,7 @@
 'use client';
 
 import { overlay } from 'overlay-kit';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import type { BottomSheetVariant } from '../BottomSheet/BottomSheet';
@@ -74,6 +74,8 @@ export function EasyOverlay({
   sheetVariant = 'raised',
 }: EasyOverlayProps) {
   const [pending, setPending] = useState(false);
+  // 두 번 빨리 누르면 버튼이 잠기기(다시 그리기) 전에 둘째 클릭이 들어올 수 있다 — state가 아니라 ref로 막는다(직접 써 보기 2026-12-19)
+  const running = useRef(false);
   const { release } = useCloseOnBack(open, () => onResult(false), { hold: pending });
 
   const handleOpenChange = (next: boolean) => {
@@ -81,7 +83,8 @@ export function EasyOverlay({
   };
 
   const handleConfirm = async () => {
-    if (pending) return;
+    if (running.current) return;
+    running.current = true;
     setPending(true);
     let result: unknown;
     try {
@@ -91,10 +94,12 @@ export function EasyOverlay({
     }
     if (result === false) {
       // 실패: 열린 채 둔다. 안내는 onConfirm이 맡는다(handleError)
+      running.current = false;
       setPending(false);
       return;
     }
     await release();
+    // 성공하면 닫히므로 running은 그대로 둔다(닫히는 동안 다시 눌러도 부르지 않게)
     setPending(false);
     onResult(true);
   };
