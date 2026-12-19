@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, type UseMutationOptions, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import type { Downloaded } from '@/api/client';
 import { getErrorCode } from '@/api/errors';
@@ -28,11 +28,14 @@ export function useGuestExport<P>(
   const [error, setError] = useState<string | null>(null);
   const m = useMutation(mutation);
   const canExport = can(myRole, 'downloadExcel');
+  // 두 번 빨리 누르면 `isPending`이 바뀌기(다시 그리기) 전에 둘째 요청이 가 파일이 두 번 저장됐다(직접 써 보기 2026-12-19)
+  const busy = useRef(false);
 
   /** 저장했으면 `true`. 권한이 없거나 받는 중이면 요청하지 않는다 */
   const download = useCallback(
     async (params: P) => {
-      if (!canExport || m.isPending) return false;
+      if (!canExport || busy.current) return false;
+      busy.current = true;
       setError(null);
       try {
         const data = await m.mutateAsync(params);
@@ -48,6 +51,8 @@ export function useGuestExport<P>(
           IssuedTicket_400_7: () => setError(EXPORT_TOO_MANY_MESSAGE),
         });
         return false;
+      } finally {
+        busy.current = false;
       }
     },
     [canExport, eventId, fallbackName, m, queryClient],

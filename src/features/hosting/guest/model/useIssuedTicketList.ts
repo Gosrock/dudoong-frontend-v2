@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { hostCheckInMutation } from '@/api/check-in/mutations';
 import { handleError } from '@/api/handle-error';
@@ -93,9 +93,13 @@ export function useIssuedTicketList(eventId: string) {
   const [checkInResult, setCheckInResult] = useState<CheckInResultView | null>(null);
   const checkInBlock = hostScanBlockOf(scope.event.status);
   const canManualCheckIn = can(scope.role, 'checkIn');
+  // 확인 없이 바로 보내는 버튼이라 두 번 빨리 누르면 `isPending`이 바뀌기(다시 그리기) 전에 둘째 요청이 갔다
+  // ("이미 입장한 티켓이에요" 토스트가 겹침 — 직접 써 보기 2026-12-19). ref로 막는다
+  const checkInBusy = useRef(false);
   const manualCheckIn = useCallback(
     async (ticketUuid: string) => {
-      if (!canManualCheckIn || checkInBlock !== null || checkInM.isPending) return null;
+      if (!canManualCheckIn || checkInBlock !== null || checkInBusy.current) return null;
+      checkInBusy.current = true;
       setCheckInResult(null);
       try {
         const res = await checkInM.mutateAsync({ ticketUuid });
@@ -111,6 +115,8 @@ export function useIssuedTicketList(eventId: string) {
           },
         });
         return null;
+      } finally {
+        checkInBusy.current = false;
       }
     },
     [canManualCheckIn, checkInBlock, checkInM, eventId, queryClient],

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -69,5 +69,33 @@ describe('EasyOverlay 확인 창 계약(patterns §6 — 실패하면 열린 채
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(screen.getByText('결과: true')).toBeInTheDocument();
     expect(attempt).toBe(2);
+  });
+
+  it('두 번 빨리 눌러도(같은 틱 — 다시 그리기 전) onConfirm은 한 번만 부른다', async () => {
+    // 직접 써 보기 2026-12-19: 멤버 권한 변경 · 멤버 삭제를 더블클릭하면 PATCH · DELETE가 두 번 갔다
+    let calls = 0;
+    let resolve!: (v: boolean) => void;
+    const r = renderWithProviders(
+      <Harness
+        onConfirm={() => {
+          calls += 1;
+          return new Promise<boolean>((res) => {
+            resolve = res;
+          });
+        }}
+      />,
+    );
+    await r.user.click(screen.getByRole('button', { name: '열기' }));
+    const dialog = await screen.findByRole('alertdialog', { name: TITLE });
+    const confirm = within(dialog).getByRole('button', { name: '확인' });
+    // 두 클릭이 React가 버튼을 잠그기(다시 그리기) 전에 들어온 경우
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    expect(calls).toBe(1);
+    await act(async () => resolve(true));
+    await waitFor(() => expect(screen.getByText('결과: true')).toBeInTheDocument());
+    expect(calls).toBe(1);
   });
 });
