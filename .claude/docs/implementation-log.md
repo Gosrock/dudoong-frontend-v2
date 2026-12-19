@@ -4912,6 +4912,8 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - `useProfileEdit` — 업로드 전 검사 실패(`UPLOAD_INVALID_EXTENSION` · `UPLOAD_TOO_LARGE`)는 `canRetry: false`, S3 PUT 실패만 같은 파일로 다시.
 - `upload-handlers` `setMockS3Origin` + `scripts/dev-mock.mjs` — dev:mock은 presigned URL을 상대 경로 `/api/__mock/s3/…`(dev rewrite로 가짜 백엔드 PUT 200).
 
+- tap-review(#549, 신뢰도 70): 가입 창이 제출 중 닫힘을 무조건 무시하면, 요청 중 사용자 뒤로가기가 기록만 빼고 창을 남겨 실패 뒤 뒤로가기가 창을 닫지 못했다 → `finishLogin`이 자기 뒤로가기 동안만 `isLeavingAfterLogin()`을 켜고 가입 창은 그때만 무시(사용자 뒤로가기는 제출 중에도 그만두기). 테스트 `useKakaoCallback.test` "가입 요청 중 뒤로가기는 그만두기…".
+
 **재현 테스트**: "두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번" 묶음(`useGiftActions.test` 4 · `useGiftLanding.test` 2 · `useOrders.test` 2 · `useMyPage.test` 5 · `useSelfCheckIn.test` 1 · `useHostInvitation.test` 2 · `session.test` 로그아웃 1 — 모두 고치기 전 실패 확인) · `CheckoutForm.test.tsx` "빈 채로 [결제하기]를 누르면 첫 오류 칸…" · "개별 옵션(동일 적용 끔)에서도 첫 티켓의 첫 오류 칸으로…"(둘 다 고치기 전 실패 확인) · `ResponsiveOverlay.test.tsx` "모바일 시트에서 입력한 값이 폭이 PC로 바뀌어도 남는다" · `finish-login.test.ts` "가입 오버레이가 넣은 기록(ddOverlay)이 맨 위면…" · `useMyPage.test.tsx` "업로드 전 검사로 막힌 파일(형식 · 10MB)은 [다시 올리기] 없음…".
 
 **결정**
