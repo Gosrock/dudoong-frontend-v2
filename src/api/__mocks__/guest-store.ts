@@ -681,6 +681,14 @@ export function refuseGuestOrder(
 }
 
 /** PR-5. 발급 티켓 취소·재고 복구, 유료면 환불 요청 */
+/**
+ * 취소로 재고를 돌려받는다 — 공급량을 넘지 않게. 시드 주문(특히 무제한 초대권)은 재고를 빼지 않고 만들어져,
+ * 그대로 더하면 판매 수(`supplyCount - quantity`)가 음수가 됐다(대시보드 "초대권 -1장", 직접 써 보기 2026-12-19)
+ */
+function restoreStock(item: NonNullable<ReturnType<typeof storedTicket>>, quantity: number) {
+  saveTicket({ ...item, quantity: Math.min(item.supplyCount, item.quantity + quantity) });
+}
+
 export function cancelGuestOrder(
   eventId: number,
   orderUuid: string,
@@ -709,7 +717,7 @@ export function cancelGuestOrder(
     issuedTickets: o.issuedTickets.map((t) => ({ ...t, entrance: 'CANCELED' })),
   };
   const item = storedTicket(o.ticketItemId);
-  if (item) saveTicket({ ...item, quantity: item.quantity + o.quantity });
+  if (item) restoreStock(item, o.quantity);
   if (o.audience) recordHostCanceledOrder(orderUuid);
   orders.set(orderUuid, next);
   notify(next);
@@ -1219,7 +1227,7 @@ export function withdrawGuestOrdersForEventCancel(
     };
     if (!pending) {
       const item = storedTicket(o.ticketItemId);
-      if (item) saveTicket({ ...item, quantity: item.quantity + o.quantity });
+      if (item) restoreStock(item, o.quantity);
       if (o.audience) recordHostCanceledOrder(o.orderUuid);
     }
     orders.set(o.orderUuid, next);
