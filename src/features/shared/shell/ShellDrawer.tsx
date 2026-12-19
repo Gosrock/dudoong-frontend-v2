@@ -110,6 +110,7 @@ export function ShellDrawerContent({
 
   const { menu } = state;
   const loggedIn = menu.kind === 'session';
+  const notice = DRAWER_NOTICES[loggedIn ? 'session' : 'anonymous'];
   const browse = menu.shortcuts.find((l) => l.key === 'browse');
   const hosting = menu.shortcuts.find((l) => l.key === 'hosting');
   return (
@@ -184,10 +185,8 @@ export function ShellDrawerContent({
         go(
           { key: 'notices', href: noticesHref },
           <>
-            {DRAWER_NOTICES[menu.kind === 'session' ? 'session' : 'anonymous'].icon}
-            <Txt typography="labelLg">
-              {DRAWER_NOTICES[menu.kind === 'session' ? 'session' : 'anonymous'].label}
-            </Txt>
+            {notice.icon}
+            <Txt typography="labelLg">{notice.label}</Txt>
           </>,
         )}
 
