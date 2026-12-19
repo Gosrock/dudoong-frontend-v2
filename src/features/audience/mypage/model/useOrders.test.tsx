@@ -412,3 +412,25 @@ describe('주문상세 호스트 문의 — useOrderHostContacts(GP-3 viewer)', 
     expect((await sent.list()).filter((r) => r.path.startsWith('/api/v2/events'))).toEqual([]);
   });
 });
+
+describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
+  it('주문 취소 — O-4 한 번', async () => {
+    const sent = recordRequests();
+    const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
+    const cancel = result.current.cancel;
+    await act(async () => {
+      await Promise.all([cancel(validAccount), cancel(validAccount)]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+
+  it('환불 계좌 저장 — O-5 한 번', async () => {
+    const sent = recordRequests();
+    const { result } = await renderReady(() => useRefundAccount(P9_ORDER.refusedAmount));
+    const submit = result.current.submit;
+    await act(async () => {
+      await Promise.all([submit(validAccount), submit(validAccount)]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+});

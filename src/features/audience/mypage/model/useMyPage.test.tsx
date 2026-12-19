@@ -437,3 +437,68 @@ describe('회원 탈퇴 — useWithdraw(v1 DELETE /api/v1/auth/me)', () => {
     expect(errorToast).not.toHaveBeenCalled();
   });
 });
+
+describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
+  it('닉네임 [저장] — PM-2 한 번', async () => {
+    const sent = recordRequests();
+    const { result } = await renderProfile();
+    const save = result.current.name.save;
+    await act(async () => {
+      await Promise.all([save('새닉네임'), save('새닉네임')]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+
+  it('프로필 이미지 고르기 — 업로드 · PM-2 한 벌', async () => {
+    const sent = recordRequests();
+    const { result } = await renderProfile();
+    const reset = result.current.image.reset;
+    await act(async () => {
+      await Promise.all([reset(), reset()]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+
+  it('마케팅 수신 토글 — PM-2 한 번', async () => {
+    const sent = recordRequests();
+    const ctx = setup();
+    await ctx.queryClient.fetchQuery(meQuery());
+    const { result } = renderHook(() => useMarketingSetting(), { wrapper: ctx.wrapper });
+    await waitFor(() => expect(result.current.value).toBe(false));
+    const set = result.current.set;
+    await act(async () => {
+      await Promise.all([set(true), set(true)]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+
+  it('회원 탈퇴 — DELETE 한 번', async () => {
+    vi.spyOn(browserLocation, 'assign').mockImplementation(() => {});
+    startSession();
+    const sent = recordRequests();
+    const { wrapper, queryClient } = setup();
+    await queryClient.fetchQuery(meQuery());
+    const { result } = renderHook(() => useWithdraw(), { wrapper });
+    const withdraw = result.current.withdraw;
+    await act(async () => {
+      await Promise.all([withdraw(), withdraw()]);
+    });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+});
+
+describe('관심 호스트 해제 두 번 빨리(같은 틱) — DELETE 한 번(직접 써 보기 2026-12-19)', () => {
+  it('같은 행 [팔로잉] 두 번', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useFollowingHosts(), { wrapper });
+    await waitFor(() => expect(result.current.listStatus).toBe('success'));
+    const unfollow = result.current.unfollow;
+    act(() => {
+      unfollow(31);
+      unfollow(31);
+    });
+    await waitFor(() => expect(result.current.isUnfollowing(31)).toBe(false));
+    expect(await writes(sent)).toHaveLength(1);
+  });
+});

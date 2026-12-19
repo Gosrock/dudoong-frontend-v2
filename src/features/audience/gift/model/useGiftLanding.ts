@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { getErrorCode, isNotFound } from '@/api/errors';
 import { acceptGiftMutation, rejectGiftMutation } from '@/api/gift/mutations';
@@ -145,15 +145,19 @@ export function useGiftLanding(giftToken: string) {
    * 확인 창 계약(patterns §6)용 결과: `true` = 끝남(성공, 또는 표의 코드라 다시 읽은 상태 화면이 답이 됨) → 창을 닫는다,
    * `false` = 표에 없는 실패(공용 토스트) → 창을 연 채 다시 누를 수 있게
    */
+  // 받기 · 거절 중 하나만 — `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19). 성공하면 상태 화면이 바뀌므로 풀지 않는다
+  const running = useRef(false);
   const run = useCallback(
     async (m: typeof accept | typeof reject, onSuccess?: () => void): Promise<boolean> => {
-      if (receiveMode !== 'enabled') return false;
+      if (receiveMode !== 'enabled' || running.current) return false;
+      running.current = true;
       setActionError(null);
       try {
         await m.mutateAsync();
         onSuccess?.();
         return true;
       } catch (e) {
+        running.current = false;
         handleError(e, codes);
         return Object.hasOwn(codes, getErrorCode(e) ?? '');
       }

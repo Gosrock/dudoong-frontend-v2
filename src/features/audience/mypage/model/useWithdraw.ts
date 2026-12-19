@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { handleError } from '@/api/handle-error';
 import { clearSessionFlag } from '@/api/session-flag';
@@ -28,12 +28,16 @@ export function useWithdraw() {
       browserLocation.assign('/');
     },
   });
+  // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19) — 성공하면 이동하므로 풀지 않는다
+  const busy = useRef(false);
   const withdraw = useCallback(async () => {
-    if (mutation.isPending || mutation.isSuccess) return;
+    if (busy.current || mutation.isSuccess) return;
+    busy.current = true;
     setError(null);
     try {
       await mutation.mutateAsync();
     } catch (e) {
+      busy.current = false;
       handleError(e, { USER_400_6: () => setError(WITHDRAW_MASTER_MESSAGE) });
     }
   }, [mutation]);

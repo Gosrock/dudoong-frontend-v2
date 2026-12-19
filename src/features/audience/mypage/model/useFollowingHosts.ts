@@ -6,7 +6,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { handleError } from '@/api/handle-error';
 import { unfollowHostMutation } from '@/api/host/mutations';
@@ -72,10 +72,13 @@ export function useFollowingHosts() {
   // 행별 요청 중 — 누른 즉시 그 행을 잠가야 해서 useState로 든다. `useMutationState`는 MutationCache 알림이 다음 틱이라
   // 누른 직후 잠기지 않는다(테스트가 지킨다 — 코드 패턴 점검 A13 확인 결과, 그대로). finally로 풀어 굳지 않는다
   const [unfollowing, setUnfollowing] = useState<ReadonlySet<number>>(new Set());
+  // 막기는 ref로 — state는 다시 그린 뒤에야 보여 같은 틱의 둘째 누름이 DELETE를 또 보냈다(직접 써 보기 2026-12-19)
+  const sending = useRef(new Set<number>());
 
   const unfollow = useCallback(
     (hostId: number) => {
-      if (unfollowing.has(hostId)) return;
+      if (sending.current.has(hostId)) return;
+      sending.current.add(hostId);
       setUnfollowing((s) => new Set(s).add(hostId));
       void (async () => {
         try {
@@ -83,6 +86,7 @@ export function useFollowingHosts() {
         } catch (e) {
           handleError(e);
         } finally {
+          sending.current.delete(hostId);
           setUnfollowing((s) => {
             const next = new Set(s);
             next.delete(hostId);
@@ -91,7 +95,7 @@ export function useFollowingHosts() {
         }
       })();
     },
-    [mutateAsync, unfollowing],
+    [mutateAsync],
   );
 
   const hosts = useMemo(

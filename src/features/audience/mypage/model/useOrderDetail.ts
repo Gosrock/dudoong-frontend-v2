@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
 import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-error';
@@ -129,16 +129,21 @@ export function useCancelOrder(orderUuid: string) {
   });
 
   const requiresRefundAccount = isPaidOrder(order);
+  // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
+  const busy = useRef(false);
   const cancel = useCallback(
     async (refundAccount?: RefundAccountFormValues) => {
-      if (mutation.isPending) return;
+      if (busy.current) return;
       setError(null);
       setFieldErrors({});
       const send = async (body?: CancelMyOrderRequest) => {
+        busy.current = true;
         try {
           setResult(cancelResult(await mutation.mutateAsync(body)));
         } catch (e) {
           handleError(e, codes);
+        } finally {
+          busy.current = false;
         }
       };
       if (!requiresRefundAccount) {
@@ -195,9 +200,11 @@ export function useRefundAccount(orderUuid: string) {
     },
   });
 
+  // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
+  const busy = useRef(false);
   const submit = useCallback(
     async (values: RefundAccountFormValues) => {
-      if (mutation.isPending) return;
+      if (busy.current) return;
       setError(null);
       const checked = toRefundAccountBody(values, bankCodesOf(queryClient));
       if (!checked.ok) {
@@ -205,10 +212,13 @@ export function useRefundAccount(orderUuid: string) {
         return;
       }
       setFieldErrors({});
+      busy.current = true;
       try {
         await mutation.mutateAsync(checked.body);
       } catch (e) {
         handleError(e, codes);
+      } finally {
+        busy.current = false;
       }
     },
     [mutation, queryClient, codes],

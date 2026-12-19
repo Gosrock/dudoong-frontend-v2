@@ -164,3 +164,33 @@ describe('거절(H-21 — Api 2.5.16, #348 B72)', () => {
     expect(result.current.state).toEqual({ status: 'invalid', reason: 'used' });
   });
 });
+
+describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
+  it('[수락하기] — H-20 한 번, 둘째는 false', async () => {
+    restore = installLoggedInFetch();
+    const { result } = open(MOCK_INVITE_TOKEN.valid);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    const sent = recordRequests();
+    const accept = result.current.accept;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([accept(), accept()]);
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+
+  it('[거절하기] 확인 — 거절 한 번, 둘째는 false', async () => {
+    restore = installLoggedInFetch();
+    const { result } = open(MOCK_INVITE_TOKEN.valid);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    const sent = recordRequests();
+    const reject = result.current.reject;
+    let oks: boolean[] = [];
+    await act(async () => {
+      oks = await Promise.all([reject(), reject()]);
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(oks).toEqual([true, false]);
+  });
+});

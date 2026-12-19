@@ -47,8 +47,12 @@ export function useSelfCheckIn(token: string | null) {
   const mutation = useMutation(selfCheckInMutation());
   const { mutateAsync } = mutation;
 
+  // `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
+  const busy = useRef(false);
   const send = useCallback(
     async (body: SelfCheckInRequest) => {
+      if (busy.current) return;
+      busy.current = true;
       setState({ status: 'checking', candidates: candidatesRef.current });
       try {
         const view = checkInResultView(await mutateAsync(body), 'self');
@@ -75,6 +79,8 @@ export function useSelfCheckIn(token: string | null) {
             },
           },
         );
+      } finally {
+        busy.current = false;
       }
     },
     [mutateAsync],
