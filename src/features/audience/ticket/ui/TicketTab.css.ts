@@ -2,6 +2,9 @@ import { createVar, globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
+import { typography } from '@/ui/theme/typography.css';
+
+import { tabBody } from './TicketGiftDone.css';
 
 /**
  * 티켓탭 — GUI 섹션 `908:3276`(모바일 390). 수치는 `2301:69515`(티켓 카드) · `2301:70415`(입장 QR)에서 읽었다.
@@ -23,18 +26,61 @@ export const page = style({
   alignItems: 'center',
   width: '100%',
   paddingBottom: vars.space[9],
-  // PC 위 여백은 공지 바 영역이 준다(48)
+  // PC 위 여백은 페이지 제목이 준다(40)
 });
+
+/** 화면에서 숨기되 읽기 프로그램에는 남긴다(Radix VisuallyHidden과 같은 값) */
+const visuallyHidden = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const;
+
+/**
+ * 페이지 제목 "티켓 페이지" — PC만(`2371:43664` "제목": 가운데 열 628 · 좌우 24 · 아래 8, Body 위 40 — #537~#539).
+ * 모바일 Ready(`2301:69830` 외)에는 제목이 없어 숨긴다. 선물 결과 화면(`2322:90227` 외)에도 없어 그때도 숨긴다.
+ * PC 위 40은 토큰이 없다(space[7]은 PC에서 48) — 값으로.
+ */
+export const title = style([
+  typography.headingLgEmphasized,
+  {
+    ...visuallyHidden,
+    color: vars.color.text.primary,
+    '@media': {
+      [media.desktop]: {
+        position: 'static',
+        width: '100%',
+        height: 'auto',
+        margin: 0,
+        overflow: 'visible',
+        clip: 'auto',
+        whiteSpace: 'normal',
+        maxWidth: `calc(580px + ${vars.space[5]} * 2)`,
+        padding: `40px ${vars.space[5]} ${vars.space[2]}`,
+        textAlign: 'center',
+      },
+    },
+  },
+]);
+
+globalStyle(`${page}:has(${tabBody}[hidden]) ${title}`, visuallyHidden);
 
 // ─── 공지 바(`2301:69519` "Frame 1707480432" — 2026-12-12 Ready) ─────
 
 export const noticeWrap = style({
   width: '100%',
-  // 모바일 342 + 좌우 24. PC는 가운데 410(`2322:88728`) · 위 48(`2322:88727` 공지 바 영역)
+  // 모바일 342 + 좌우 24. PC는 가운데 410(`2371:43667`)
   maxWidth: 390,
   padding: `${vars.space[2]} ${vars.space[5]}`,
   '@media': {
-    [media.desktop]: { maxWidth: `calc(410px + ${vars.space[5]} * 2)`, paddingTop: vars.space[8] },
+    // PC 위 8 — 제목 아래 8과 합쳐 16(`2371:43666` 공지 바 영역, 2026-12-17 제목이 생기며 48 → 8)
+    [media.desktop]: { maxWidth: `calc(410px + ${vars.space[5]} * 2)` },
   },
 });
 

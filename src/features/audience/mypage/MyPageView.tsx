@@ -150,7 +150,8 @@ export function MyPageView() {
           {SHORTCUTS.map((l) => (
             <li key={l.href}>
               <Link href={l.href} className={p.menuRow}>
-                <Icon name={l.icon} />
+                {/* 이름이 셋 다 filled도 가져 기본값만으로는 타입이 하나로 좁혀지지 않는다 — 모양은 그대로 outline */}
+                <Icon name={l.icon} variant="outline" />
                 <Txt typography="labelLg">{l.label}</Txt>
               </Link>
             </li>

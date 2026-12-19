@@ -11,7 +11,7 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 레이아웃 셸(plan P4s 완료 기준 V). 호스팅 PC는 GUI Ready(`712:1646` 1440 · `669:2972` 1280 · `680:672` 1133)와,
- * 햄버거 드로어는 GUI(`1047:19428` 로그인 · `1174:15071` 미로그인, Ready 2026-11-07), 나머지(호스팅 모바일·공연 밖, 관객 헤더 · PC 상단 바)는 와이어(`128:738` · `626:19888` · `640:17991`)와 캡처를 비교한다.
+ * 햄버거 드로어는 GUI(`1047:19428` 로그인 · `2386:24102` 비로그인, Ready 2026-12-19 #542 · #543), 나머지(호스팅 모바일·공연 밖, 관객 헤더 · PC 상단 바)는 와이어(`128:738` · `626:19888` · `640:17991`)와 캡처를 비교한다.
  *
  * 범주 검토
  * - 에러: 404(셸 안, 상태 코드). 셸 메뉴(GM-1) 5xx는 useShellMenu 단위 테스트가 본다(셸은 [다시 시도]만)
@@ -196,7 +196,7 @@ scenario(
     basis: [
       'plan P4s 완료 기준 V 1·2·5',
       '와이어 128:738 · 626:19888',
-      'GUI 1174:15071 햄버거바 - 미로그인(Ready 2026-11-07)',
+      'GUI 2386:24102 햄버거바 - 비로그인(Ready 2026-12-19 #543)',
     ],
   },
   async ({ page, step, testInfo }) => {
@@ -225,7 +225,7 @@ scenario(
       async () => {
         const drawer = await openDrawer(page);
         await expect(drawer.getByRole('link', { name: /로그인/ })).toBeVisible();
-        // GUI 미로그인 햄버거(1174:15071) — 세 줄 모두 로그인으로 보낸다(Q16)
+        // GUI 비로그인 햄버거(2386:24102) — 세 줄 모두 로그인으로 보낸다(Q16)
         const rows: [string, string][] = [
           ['주문내역', '/orders'],
           ['관심 호스트', '/mypage/following'],
@@ -245,10 +245,12 @@ scenario(
         await expect(page.getByRole('tooltip')).toHaveCount(0);
         // 미로그인 프레임의 로그아웃 · Buy me a coffee · AD는 그리지 않는다(Q181 · Q182)
         await expect(drawer.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
-        await expect(drawer.getByRole('link', { name: '공지사항' })).toHaveAttribute(
+        // 비로그인 프레임은 공지 줄이 "업데이트 노트"(2386:24164 — 로그인 프레임은 "공지사항", 🤖 프레임 그대로)
+        await expect(drawer.getByRole('link', { name: '업데이트 노트' })).toHaveAttribute(
           'href',
           '/notices',
         );
+        await expect(drawer.getByRole('link', { name: '공지사항' })).toHaveCount(0);
       },
     );
   },
@@ -581,8 +583,8 @@ scenario(
   {
     kind: '반응형',
     summary:
-      '이슈 #95 — 전에는 말풍선이 포털 fixed라 캐릭터와 따로 놀았다. GUI 1175:16950(Ready 2026-11-07)에서 말풍선이 빠지고 일러스트 아래 안내 한 줄이 됐다 — 모두 흐름 안이라 스크롤해도 간격이 같고, 가로 모드(667×375)처럼 낮은 화면에서도 겹치지 않는다.',
-    basis: ['이슈 #95 §2', 'GUI 1175:16950', 'src/features/shared/auth/LoginView.tsx'],
+      '이슈 #95 — 전에는 말풍선이 포털 fixed라 캐릭터와 따로 놀았다. GUI 1175:16950(Ready 2026-11-07, 지금 판 2386:24635)에서 말풍선이 빠지고 일러스트 아래 안내 한 줄이 됐다 — 모두 흐름 안이라 스크롤해도 간격이 같고, 가로 모드(667×375)처럼 낮은 화면에서도 겹치지 않는다.',
+    basis: ['이슈 #95 §2', 'GUI 2386:24635', 'src/features/shared/auth/LoginView.tsx'],
   },
   async ({ page, step, note, testInfo }) => {
     resetStores();
@@ -595,7 +597,7 @@ scenario(
       '스크롤 전후로 일러스트 ↔ 안내 간격이 같고, 안내가 일러스트에 겹치지 않는다',
       async () => {
         await page.goto('/login');
-        const text = '두둥에 로그인하고 다양한 공연을 즐겨보세요!';
+        const text = '두둥에 로그인하여 다양한 공연을 즐겨보세요!';
         await expect(page.getByText(text)).toBeVisible();
         const gap = () =>
           page.evaluate((t) => {

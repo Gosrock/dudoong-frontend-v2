@@ -49,7 +49,8 @@ test('하위 헤더 화면(공지) → 뒤로(클라이언트 이동): 모바일
   await expect(logoMenu).toBeVisible();
 
   await logoMenu.click();
-  await page.getByRole('dialog').getByRole('link', { name: '공지사항' }).click();
+  // 비로그인 드로어의 공지 줄은 "업데이트 노트"(GUI 2386:24102 #543 — 로그인 드로어는 "공지사항")
+  await page.getByRole('dialog').getByRole('link', { name: '업데이트 노트' }).click();
   await expect(page).toHaveURL('/notices');
   await expect(logoMenu).toBeHidden();
 

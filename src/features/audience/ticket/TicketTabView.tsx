@@ -1,6 +1,5 @@
 'use client';
 
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -27,16 +26,16 @@ import * as s from './ui/TicketTab.css';
 import { useSnapCarousel } from './ui/useSnapCarousel';
 
 /**
- * 티켓탭(`/tickets`) — GUI 모바일 `2301:69830` 외(2026-12-12 Ready, 390) · PC `2322:88725` 외(1440 — 같은 캐러셀을 가운데에).
+ * 티켓탭(`/tickets`) — GUI 모바일 `2301:69830` 외(2026-12-12 Ready, 390) · PC `2322:88643` 1종 · `2322:88448` 2종 · `2322:88725` 3종 이상(1440 — 같은 캐러셀을 가운데에,
+ * 2026-12-17 페이지 제목 "티켓 페이지" 추가 #537~#539).
  * 공지 바(승인거절 · 승인 · 공연 중 · 기본 — Q55) → "탭하여 입장 QR 보기" → 묶음(주문) 카드 가로 캐러셀 → 지금 카드의 공연명·일시·티켓 이름·[주문상세].
  * 카드를 누르면 입장 QR 층(`TicketQrLayer`)이 뜬다. 정렬 라벨은 두지 않는다(#29 — "티켓 정렬 순서 삭제").
  */
 export function TicketTabView() {
   return (
     <main className={s.page}>
-      <VisuallyHidden asChild>
-        <h1>내 티켓</h1>
-      </VisuallyHidden>
+      {/* 페이지 제목 — PC만 보인다(GUI `2371:43665` "티켓 페이지" Heading/lg-emphasized, #537~#539). 모바일과 선물 결과 화면에서는 읽기 전용 */}
+      <h1 className={s.title}>티켓 페이지</h1>
       <AsyncBoundary holdOn={isSessionLost}>
         <TicketTabContent />
       </AsyncBoundary>
