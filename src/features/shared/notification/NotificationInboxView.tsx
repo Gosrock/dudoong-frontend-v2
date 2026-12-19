@@ -13,6 +13,7 @@ import { LoadMoreSentinel } from '@/ui/components/LoadMoreSentinel/LoadMoreSenti
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { SortButton } from '@/ui/components/SortButton/SortButton';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
@@ -67,6 +68,7 @@ export function NotificationInboxView() {
 
 function NotificationInboxContent() {
   const inbox = useNotificationInbox();
+  const viewport = useMediaQueries();
   // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
   const now = new Date();
   return (
@@ -138,8 +140,8 @@ function NotificationInboxContent() {
           />
         </TabPanel>
       ))}
-      {/* 맨 위로(gui `2371:43354` — [WEB] 알림함 #541에만, 모바일 프레임에는 없다) */}
-      <ScrollTopButton className={s.scrollTop} />
+      {/* 맨 위로(gui `2371:43354` — [WEB] 알림함 #541에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
+      {viewport === 'desktop' && <ScrollTopButton className={s.scrollTop} />}
     </Tabs>
   );
 }
