@@ -50,6 +50,10 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
    - 2026-11-15 판(#251)에서 `ic_link` 24(`760:2838`)의 안쪽 그림이 21.9 → 18로 줄었다(틀 24 그대로, 가운데) —
      같은 노드를 다시 내보내 `link-outline-24.svg`를 바꿨다.
    - 2026-11-15 판의 새 세트 `ic_youtube` filled 24(`946:1465`, 다색 — 빨강 · 흰색 고정)를 `youtube-filled-24.svg`로 넣었다(호스트 홈 연락처, `p5c-gui-host-home`).
+   - 2026-12-19 판(#542 · #543 햄버거바)에서 ic_v2 세트에 filled 24가 생겼다 — `ic_order-detail`(`1119:1167`) · `ic_favorite`(`791:2061`) ·
+     `ic_archiving`(`1128:1167`) · `ic_add host`(`1128:1173`) · `ic_add concert`(`1128:1176`) · `ic_update`(`1133:49`)를 `<key>-filled-24.svg`로 넣었다(단색).
+     **`settings-filled-24.svg`는 ic_v2 `ic_settings` filled(`740:1356` — 검정 톱니 단색)로 바꿨다** — 옛 ic 세트 `Settings` filled(회색 원 배경, 다색)는
+     코드에서 쓰는 곳이 없었고 GUI 햄버거바가 ic_v2 판을 쓴다. 다시 뽑을 때 ic 세트 것으로 덮어쓰지 않는다.
    - 세트 밖 낱개 `important` 24(`751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
 2. 파일을 `src/ui/icons/svg/`에 넣는다(같은 키의 기존 파일은 지운다).

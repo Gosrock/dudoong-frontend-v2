@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+<g clip-path="url(#archiving-filled-24-clip0_1128_1167)">
+<path d="M11 2V10.2929C11 11.1838 12.0771 11.63 12.7071 11L14 9.7071L15.2929 11C15.9229 11.63 17 11.1838 17 10.2929V2H19C20.6569 2 22 3.34315 22 5V19C22 20.6569 20.6569 22 19 22H5C3.34315 22 2 20.6569 2 19V5C2 3.34315 3.34315 2 5 2H11Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="archiving-filled-24-clip0_1128_1167">
+<rect width="24" height="24" fill="currentColor"/>
+</clipPath>
+</defs>
+</svg>

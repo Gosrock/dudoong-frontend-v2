@@ -567,6 +567,44 @@ scenario(
   },
 );
 
+scenario(
+  'TIX-9t',
+  'PC(1440)는 맨 위에 페이지 제목 "티켓 페이지", 모바일은 제목이 보이지 않는다',
+  {
+    kind: '반응형',
+    summary:
+      'GUI 2322:88643 · 2322:88448 · 2322:88725(#537~#539) — 제목 24 · 700 가운데, 위 40 · 공지 바까지 16. 모바일 Ready에는 제목이 없어 읽기 전용(h1).',
+    basis: ['GUI 2371:43664 제목', 'Design Sync #537 · #538 · #539'],
+  },
+  async ({ page, step, testInfo }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    if (testInfo.project.name === 'desktop')
+      await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(TAB);
+    const title = page.getByRole('heading', { level: 1, name: '티켓 페이지' });
+    await expect(title).toBeAttached();
+    if (testInfo.project.name !== 'desktop') {
+      await step('모바일은 제목이 화면에 없다(읽기 프로그램에만)', async () => {
+        expect((await title.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
+      });
+      return;
+    }
+    await step('제목이 공지 바 위 가운데에 24 · 700으로 보이고, 공지 바까지 16', async () => {
+      await expect(title).toBeVisible();
+      await expect(title).toHaveCSS('font-size', '24px');
+      await expect(title).toHaveCSS('font-weight', '700');
+      // 로딩 스피너도 status라 공지 바(data-notice)를 기다린다
+      const noticeBar = page.locator('[data-notice]');
+      await expect(noticeBar).toBeVisible();
+      const t = await title.boundingBox();
+      const bar = await noticeBar.boundingBox();
+      // 제목 상자 = 위 40 + 글자 + 아래 8, 공지 바 영역 위 8
+      expect(Math.round((bar?.y ?? 0) - ((t?.y ?? 0) + (t?.height ?? 0)))).toBe(8);
+    });
+  },
+);
+
 scenario.manual('TIX-10', '실제 폰에서 카드 스와이프 · QR 판독 · 화면 밝기', {
   kind: '반응형',
   basis: ['plan P8 V 범위', 'P13b QR-8(실기기 판독)'],

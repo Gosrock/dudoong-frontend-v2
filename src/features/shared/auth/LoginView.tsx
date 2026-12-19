@@ -14,17 +14,17 @@ import * as s from './LoginView.css';
 import { AUTH_FAILURE_MESSAGE } from './model/auth-outcome';
 import { useKakaoLogin } from './model/useKakaoLogin';
 
-/** 일러스트 아래 안내 — 로그인은 GUI `1175:16956` 글자 그대로. 세션 만료는 GUI가 없어 같은 자리에 문구만 바꾼다(Q183) */
+/** 일러스트 아래 안내 — 로그인은 GUI `2386:24662` 글자 그대로(2026-12-19 #544 — "로그인하고" → "로그인하여"). 세션 만료는 GUI가 없어 같은 자리에 문구만 바꾼다(Q183) */
 const DESCRIPTION = {
-  login: '두둥에 로그인하고 다양한 공연을 즐겨보세요!',
+  login: '두둥에 로그인하여 다양한 공연을 즐겨보세요!',
   expired: '로그인이 만료됐어요. 다시 로그인해 주세요.',
 } as const;
 
-/** 일러스트 표시 폭 — GUI 인스턴스 `1175:16954`(DS `img_login` 285×273을 170×163으로 줄여 씀) */
+/** 일러스트 표시 폭 — GUI 인스턴스 `2386:24756`(DS `img_login` 285×273을 170×162로 줄여 씀) */
 const ILLUSTRATION_WIDTH = 170;
 
 /**
- * 로그인(`/login`)·세션 만료 안내(`/login/expired`) — **GUI 근거** `1175:16950`("로그인", Ready 2026-11-07).
+ * 로그인(`/login`)·세션 만료 안내(`/login/expired`) — **GUI 근거** `2386:24635`("로그인 화면", Ready 2026-12-19 #544 — 옛 `1175:16950`).
  * 일러스트(DS `img_login`) + 안내 한 줄 + [카카오 로그인](카카오 로그인 버튼 — 노란 배경 · 심볼, 디자이너 요청 2026-11-15
  * "가이드대로" — GUI의 Primary 대신 카카오 가이드). 와이어의 말풍선은 GUI에서 빠졌다.
  * 둘 다 `?redirect=`로 돌아올 곳을 받는다 — 읽는 것은 말단 `KakaoLoginAction`(patterns §6).
@@ -56,7 +56,7 @@ function KakaoLoginAction() {
   const { state, start } = useKakaoLogin(redirect);
   return (
     <Flex direction="column" align="center" gap={3} fullWidth>
-      {/* GUI `1175:16958` 자리(폭 254) — 모양 · 문구는 카카오 공식 가이드 Figma `124:973`(GUI 코멘트 `2008666517` · 사용자 결정 2026-11-16) */}
+      {/* GUI `2386:24813` "카카오 로그인 버튼"(폭 294 · 45 · 모서리 10) — 카카오 공식 가이드 버튼(GUI 코멘트 `2008666517` · 사용자 결정 2026-11-16) */}
       <Button
         variant="kakao"
         size="lg"
