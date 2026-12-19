@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { type ErrorCodeHandlers, handleError } from '@/api/handle-error';
 import {
@@ -73,6 +73,8 @@ export function useOrderDetail(
   const [actionError, setActionError] = useState<string | null>(null);
   const [missingNotice, setMissingNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<OrderActionKey | null>(null);
+  // `pending`(state)은 다시 그린 뒤에야 바뀐다 — [승인]을 두 번 빨리 누르면 둘째 요청이 갔다(직접 써 보기 2026-12-19). ref로 막는다
+  const running = useRef(false);
   const [refuse, setRefuse] = useState<RefuseForm>(INITIAL_REFUSE);
   const [refuseAttempted, setRefuseAttempted] = useState(false);
   const [refuseServerError, setRefuseServerError] = useState<string | null>(null);
@@ -193,17 +195,24 @@ export function useOrderDetail(
       codes: ErrorCodeHandlers,
     ) => {
       const allowed = actions.some((a) => a.key === key && a.enabled);
-      if (!orderUuid || pending !== null || !allowed) return false;
+      if (!orderUuid || running.current || !allowed) return false;
+      running.current = true;
       setPending(key);
       setActionError(null);
-      const [, error] = await call(orderUuid);
-      setPending(null);
+      let result: Result<unknown>;
+      try {
+        result = await call(orderUuid);
+      } finally {
+        running.current = false;
+        setPending(null);
+      }
+      const [, error] = result;
       if (!error) return true;
       // 표의 코드는 화면이, 그 밖은 공용 토스트
       handleError(error, codes);
       return false;
     },
-    [orderUuid, pending, actions],
+    [orderUuid, actions],
   );
 
   const refuseErrors = refuseAttempted ? validateRefuse(refuse) : {};

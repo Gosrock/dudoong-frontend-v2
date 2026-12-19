@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { errorMessageOf } from '@/api/error-toast';
 import { getErrorCode, getErrorStatus, isSessionLost } from '@/api/errors';
@@ -221,6 +221,8 @@ export function useBulkOrderActions(eventId: string) {
   const approveM = useMutation(approveOrderMutation(eventId));
   const refuseM = useMutation(refuseOrderMutation(eventId));
   const [pending, setPending] = useState<BulkKind | null>(null);
+  // `pending`(state)은 다시 그린 뒤에야 바뀐다 — 두 번 빨리 누르면 둘째 요청이 갔다(직접 써 보기 2026-12-19). ref로 막는다
+  const running = useRef(false);
 
   const isSelectable = useCallback(
     (o: Pick<HostOrderElement, 'status' | 'refundStatus'>) =>
@@ -237,7 +239,8 @@ export function useBulkOrderActions(eventId: string) {
       send: Send,
       sendOne: SendOne,
     ): Promise<BulkResult | null> => {
-      if (pending !== null || orderUuids.length === 0) return null;
+      if (running.current || orderUuids.length === 0) return null;
+      running.current = true;
       setPending(kind);
       try {
         const out = await runBulkOrders(kind, orderUuids, send, sendOne);
@@ -252,10 +255,11 @@ export function useBulkOrderActions(eventId: string) {
         ]);
         return out?.result ?? null;
       } finally {
+        running.current = false;
         setPending(null);
       }
     },
-    [eventId, pending, queryClient],
+    [eventId, queryClient],
   );
 
   return {

@@ -30,6 +30,7 @@ import {
   SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
   TICKET_MISSING_MESSAGE,
 } from './guest-rules';
+import { useBulkOrderActions } from './useBulkOrderActions';
 import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useIssuedTicketList } from './useIssuedTicketList';
 import { useOrderList } from './useOrderList';
@@ -82,6 +83,25 @@ describe('주문 탭(GR-1)', () => {
     expect(result.current.pagination.page).toBe(0);
     expect((await sent.list()).map((r) => r.query)).toEqual([{ status: 'REFUSED' }]);
     expect(result.current.statusTabs[0]!.count).toBe(35);
+  });
+
+  it('[승인](행 · 일괄)을 두 번 빨리 눌러도(다시 그리기 전) 한 번만 보낸다(직접 써 보기 2026-12-19)', async () => {
+    const { result } = setup(() => ({
+      list: useOrderList('101'),
+      bulk: useBulkOrderActions('101'),
+    }));
+    await waitFor(() => expect(result.current?.list.status).toBe('success'));
+    const sent = recordRequests();
+    const approveMany = result.current.bulk.approveMany;
+    let outs: unknown[] = [];
+    await act(async () => {
+      outs = await Promise.all([
+        approveMany([GUEST_ORDER.pendingTransfer]),
+        approveMany([GUEST_ORDER.pendingTransfer]),
+      ]);
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(outs[1]).toBeNull();
   });
 
   it('검색: 적용해야 보내고, 기준·검색어가 요청에 실린다', async () => {
@@ -146,6 +166,18 @@ describe('주문 탭(GR-1)', () => {
     expect([ok, result.current.excel.error]).toEqual([false, EXPORT_TOO_MANY_MESSAGE]);
     expect(errorToast).not.toHaveBeenCalled();
   });
+  it('엑셀을 두 번 빨리 눌러도(다시 그리기 전) 한 번만 받는다(직접 써 보기 2026-12-19)', async () => {
+    const { result } = setup(() => useOrderList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    const sent = recordRequests();
+    const download = result.current.excel.download;
+    await act(async () => {
+      await Promise.all([download(), download()]);
+    });
+    expect((await sent.list()).filter((r) => r.path.endsWith('/export'))).toHaveLength(1);
+    expect(vi.mocked(saveBlob)).toHaveBeenCalledTimes(1);
+  });
+
   it('엑셀 403 HOST_400_1(화면을 연 뒤 일반 멤버가 됨) → GE-3 다시 읽기 → 엑셀 버튼이 사라진다(403은 공용 토스트)', async () => {
     const { result } = setup(() => useOrderList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
@@ -220,6 +252,22 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
       view = await result.current.checkIn.run(before.ticketUuid!);
     });
     expect(view).toMatchObject({ result: 'ALREADY_ENTERED' });
+  });
+
+  it('수동 입장 처리를 두 번 빨리 눌러도(다시 그리기 전) PQ-2는 한 번만 — 둘째는 null(직접 써 보기 2026-12-19)', async () => {
+    const { result } = setup(() => useIssuedTicketList('101'));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    const before = result.current.rows.find((t) => t.entrance === 'BEFORE')!;
+    const sent = recordRequests();
+    const run = result.current.checkIn.run;
+    let views: Awaited<ReturnType<typeof run>>[] = [];
+    await act(async () => {
+      views = await Promise.all([run(before.ticketUuid!), run(before.ticketUuid!)]);
+    });
+    const posts = (await sent.list()).filter((r) => r.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(views[0]).toMatchObject({ result: 'ENTERED' });
+    expect(views[1]).toBeNull();
   });
 
   it('입장 취소(Q-3): 성공 true, 이미 입장 전(IssuedTicket_400_9)이면 안내 + 다시 읽고 확인 창을 닫는 reread(patterns §6)', async () => {
