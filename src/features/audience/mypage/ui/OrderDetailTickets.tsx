@@ -89,8 +89,11 @@ export function OrderTickets({ detail }: { detail: OrderDetailState }) {
                       : state.label
                   }
                 />
-                {/* 선물할 때 쓴 메모(gui `1175:19358` "선물메모" — O-3 `giftMemo`, Api 2.5.16 · #348 B67). 선물 대기 · 완료 티켓만 값 */}
-                {t.giftMemo?.trim() && <InfoRow label="선물메모" value={t.giftMemo} />}
+                {/* 선물할 때 쓴 메모(gui `2360:20625` "선물메모" — O-3 `giftMemo`, Api 2.5.16 · #348 B67). 선물한 티켓(선물중 · 선물완료)에만
+                    줄을 두고, 메모가 없으면 "-"(Design Sync #530, 2026-12-17 — 옛: 메모가 없으면 줄을 뺐다) */}
+                {state.tone === 'gift' && (
+                  <InfoRow label="선물메모" value={t.giftMemo?.trim() ? t.giftMemo : '-'} />
+                )}
               </Accordion>
             );
           })

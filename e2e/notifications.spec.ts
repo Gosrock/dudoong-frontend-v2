@@ -49,16 +49,25 @@ test.describe('알림함', () => {
     ]);
   });
 
-  test('관객 창을 열면 그 창의 안 읽은 알림만 PN-3 notificationIds로 읽고, 티켓탭 공지 바가 풀린다', async ({
+  test('관객 창을 열어도 읽지 않고, [모두 읽음]은 그 창의 안 읽은 알림만 PN-3 notificationIds로 읽어 티켓탭 공지 바가 풀린다(#535)', async ({
     page,
+    mockApi,
   }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/tickets');
     await expect(page.getByRole('status')).toContainText('NEW 티켓 주문이 승인되었습니다!');
 
+    await page.goto(PATH);
+    await expect(page.getByTestId('notification')).toHaveCount(15);
+    await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toHaveAttribute(
+      'data-read',
+      'false',
+    );
+    expect(mockApi.calls().filter((c) => c.path === '/api/v2/me/notifications/read')).toEqual([]);
+
     const read = readRequest(page);
     const done = readDone(page);
-    await page.goto(PATH);
+    await page.getByRole('button', { name: '모두 읽음' }).click();
     // 승인 125 · 곧 시작 124 · 선물 도착 123 · 모르는 타입 120 — 호스트 창 새 주문(122)은 빼고
     expect((await read).postDataJSON()).toEqual({ notificationIds: [125, 124, 123, 120] });
     await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toHaveAttribute(
@@ -96,29 +105,35 @@ test.describe('알림함', () => {
     await expect(page).toHaveURL('/hosts/11');
   });
 
-  test('호스트 창(?tab=host)은 호스트 알림 5건, 열면 새 주문을 PN-3로 읽고 주문 알림은 예매자 관리 ?order= 링크', async ({
+  test('호스트 창(?tab=host)은 호스트 알림 5건, [모두 읽음]은 새 주문만 PN-3로 읽고 주문 알림은 예매자 관리 ?order= 링크', async ({
     page,
   }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(PATH);
     await expect(page.getByTestId('notification')).toHaveCount(15);
-    const read = readRequest(page);
     await page.getByRole('tab', { name: /^호스트/ }).click();
     await expect(page).toHaveURL(`${PATH}?tab=host`);
-    expect((await read).postDataJSON()).toEqual({ notificationIds: [122] });
     await expect(page.getByTestId('notification')).toHaveCount(5);
+    const read = readRequest(page);
+    await page.getByRole('button', { name: '모두 읽음' }).click();
+    expect((await read).postDataJSON()).toEqual({ notificationIds: [122] });
     await expect(row(page, '주문(R3000101)이 접수되었습니다').getByRole('link')).toHaveAttribute(
       'href',
       '/hosting/events/101/guests?order=mock-host-order-1',
     );
   });
 
-  test('두 창을 다 보면 다시 들어와도 모두 읽음', async ({ page }) => {
+  test('두 창 모두 [모두 읽음]을 누르면 다시 들어와도 모두 읽음', async ({ page }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(PATH);
     await expect(page.getByTestId('notification')).toHaveCount(15);
-    const done = readDone(page);
+    let done = readDone(page);
+    await page.getByRole('button', { name: '모두 읽음' }).click();
+    await done;
     await page.getByRole('tab', { name: /^호스트/ }).click();
+    await expect(page.getByTestId('notification')).toHaveCount(5);
+    done = readDone(page);
+    await page.getByRole('button', { name: '모두 읽음' }).click();
     await done;
     await page.goto(PATH);
     await expect(page.getByTestId('notification')).toHaveCount(15);

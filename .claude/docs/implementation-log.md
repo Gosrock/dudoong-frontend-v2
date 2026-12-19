@@ -4797,3 +4797,28 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 상세 오버레이 안에는 안내를 따로 두지 않음(목록 안내로 충분 — 가린 값이 그대로 보인다).
 - SUPER_ADMIN(`myRole` null)의 검색 안내는 지금처럼 완전 일치 안내(`can(null, …)` false — 바꾸지 않음).
 **범위 밖**: 엑셀 옵션 칸(서버가 채움), v1 화면, 관객 O-3 `maskedAccountNumber`(뒤 4자리 그대로 — #1033 정정), 개인정보 처리방침 "6개월" 문구(백엔드 판단).
+
+## Design Sync 반영 — 마이페이지 — 주문내역 · 관심 호스트 · 알림함(2026-12-19, `ds-mypage-1217` — #529~#536 · #540 · #541)
+
+근거: GUI 2026-12-17 판(버전 `2434652433346145637`, `lastModified` 2026-12-19T12:42:10Z) — 10개 노드 모두 Ready for dev: `2360:8336` 상세내역 · `2360:20625` 상세내역(선물) · `2360:20804` 승인거절 · `1047:32381` 주문내역 · `1175:20346` 관심호스트 · `2369:1149` 정렬 메뉴 펼침 · `1047:4070` 알림함 - 관객 · `2025:1471` 알림함 - 호스트 · `2370:1544` 빈 상태 · `2370:1673` [WEB] 알림함 - 관객(1440).
+
+**고친 것**
+- 공용 `src/ui/components/SortButton`(새): DS SortButton(라벨 + chevron 12, 열리면 위) + DS `dropdown`(고른 항목 ✓, 버튼 아래 8). `disabled` 항목은 보이되 고를 수 없다. 관심 호스트 · 주문내역 · 알림함이 같이 쓴다.
+- `ScrollTopButton`을 `features/audience/home/ui` → `src/ui/components/ScrollTopButton`으로 옮김(알림함 `features/shared`가 `features/audience`를 import할 수 없어서). 홈 · 공연 리스트 · 공연 상세 · 주문상세 import만 바뀜.
+- `EmptyState` `size="sm"`(DS Empty state small — 제목 `Heading/md2` regular · 설명 `Body/md` tertiary). 알림함 빈 상태.
+- 주문내역(#532): 카드 머리 [칩] 날짜 … 상세내역 ›, 본문 `OrderListSummary`(포스터 + 공연 이름 Kartrider 20 FIGMA-CUSTOM + 표 일자 · 티켓 · 금액). 정렬 메뉴 최신순 · 오래된순(비활성).
+- 주문상세(#529 · #530 · #531): 화면 아래 고정 바 `OrderDetailBar` — [💬](아이콘만, 호스트 문의) + [주문취소 요청하기](Secondary Large). 맨 위로는 바 위. 선물한 티켓의 선물메모가 비면 "-".
+- 관심 호스트(#533 · #534): 라벨 "공연임박순"(값 `LATEST_EVENT` 그대로) · 메뉴는 `SortButton`.
+- 알림함(#535 · #536 · #540 · #541): `useNotificationInbox`가 창을 열 때 읽던 것을 없애고 `readAllInTab`(지금 창의 받은 안 읽은 id를 `readMany` — PN-3, 100개씩) · `hasUnreadInTab` · 정렬 옵션. 행은 `isNew = !isRead`. 읽은 줄 회색 글자 + 회색 바탕(모바일). PC는 제목 24 · 맨 위로 FAB.
+- 테스트: `useNotification.test` 세 개를 새 동작으로(열어도 안 읽음 · [모두 읽음]은 그 창만 · 다시 눌러도 안 보냄), `useOrders.test` 정렬. 스토리 `SortButton` · `EmptyState/Small`. QA MY-4 · MY-6 · MY-11 · MY-14 · NOTI-1~3 · NOTI-5, e2e `notifications.spec` 세 개.
+
+**결정**
+- 🤖 Claude 판단 — 창을 열어도 읽지 않는다(옛 #375 "창 열면 읽음처리" · Q266). [모두 읽음]이 생긴 #535가 뒤 이슈라 이김 / 되돌리려면 `useNotificationInbox`에 `readSeen` effect를 되살림.
+- 🤖 Claude 판단 — [모두 읽음]은 지금 창의 받은 페이지 안 읽은 알림만(PN-3 창 한정 readAll 없음 — B75-1), 없으면 비활성 · 빈 창이면 숨김. Figma 코멘트 `2371:43609`.
+- 🤖 Claude 판단 — 주문내역 · 알림함 정렬 "오래된순"은 메뉴에 비활성(O-2 · GN-1 정렬 없음 — B75-3 · B75-2). Figma 코멘트 `1047:32385` · 답글 `2018351473`.
+- 🤖 Claude 판단 — 주문내역 카드 호스트 · 장소 줄 뺌(O-2에 값 없음 — B100). "일자"는 공연 시작일 + 요일. Figma 코멘트 `2367:21567`.
+- 🤖 Claude 판단 — 취소할 수 없는 주문의 바는 [💬 호스트 문의] 글자와 함께 전체 폭, 문의도 못 하면(삭제된 공연) 바 없음. [목록]은 본문 맨 아래 그대로(Q176). PC는 바 안쪽 640 가운데. Figma 코멘트 `2360:8752`.
+- 🤖 Claude 판단 — 읽은 줄 회색 바탕은 모바일만(PC 프레임 `2370:1673`은 바탕 없음, hover는 그대로). 빈 상태 위 여백 토큰 반올림(`space10 + space7`).
+- 🤖 Claude 판단 — 알림함 맨 위로 FAB은 PC만(모바일 프레임에 없음).
+
+**범위 밖**: 주문상세 요약 카드의 새 줄(호스트 · 일자 · 시간 · 장소 · 티켓 — `2360:8336`, 이슈 본문에 없음) · 관심 호스트 아바타 40 변형 · 관심 호스트 알림 종류(`ic_favorite`, 서버 type 없음 B75-4) · 알림 읽은 첫 줄 위 여백 20.

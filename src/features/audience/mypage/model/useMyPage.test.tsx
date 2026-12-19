@@ -267,7 +267,7 @@ describe('관심 호스트 — useFollowingHosts(GM-4 · PH-13 DELETE)', () => {
     const { result } = renderHook(() => useFollowingHosts(), { wrapper });
     await waitFor(() => expect(result.current.listStatus).toBe('success'));
     expect((await sent.list()).find((r) => r.path === '/api/v2/me/following-hosts')).toMatchObject({
-      // 화면 라벨 "최신공연순" — GM-4 sort=LATEST_EVENT(#348 B68)
+      // 화면 라벨 "공연임박순"(#533, 옛 "최신공연순") — GM-4 sort=LATEST_EVENT(#348 B68)
       query: { status: 'ALL', sort: 'LATEST_EVENT', page: '0' },
       credentials: 'include',
     });
@@ -279,7 +279,7 @@ describe('관심 호스트 — useFollowingHosts(GM-4 · PH-13 DELETE)', () => {
     expect(byId(32)).toMatchObject({ badge: null, eventHref: null });
   });
 
-  it('최신공연순(sort=LATEST_EVENT) — 다가오는 공연이 있는 호스트가 앞, 없는 호스트(종료 · 대표 공연 없음)는 뒤', async () => {
+  it('공연임박순(sort=LATEST_EVENT) — 다가오는 공연이 있는 호스트가 앞, 없는 호스트(종료 · 대표 공연 없음)는 뒤', async () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useFollowingHosts(), { wrapper });
     await waitFor(() => expect(result.current.listStatus).toBe('success'));

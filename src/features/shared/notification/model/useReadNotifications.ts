@@ -118,6 +118,13 @@ export function useReadNotifications() {
     },
     [send],
   );
+  /** 고른 여러 건(알림함 [모두 읽음] — 그 창의 불러온 안 읽은 알림) — 100개씩, 실패하면 공용 토스트 */
+  const readMany = useCallback(
+    (ids: readonly number[]) => {
+      for (const chunk of chunkReadIds(ids, READ_IDS_MAX)) void send(chunk);
+    },
+    [send],
+  );
 
-  return { read, readAll, readSeen, isPending };
+  return { read, readAll, readSeen, readMany, isPending };
 }

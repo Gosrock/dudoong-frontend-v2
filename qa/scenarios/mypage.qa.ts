@@ -166,14 +166,15 @@ scenario(
 
 scenario(
   'MY-4',
-  '주문내역 카드 — 날짜 · 포스터 · 금액 · 상태 칩, 누르면 주문상세',
+  '주문내역 카드 — 상태 칩 · 날짜 · 포스터 · 일자 · 티켓 · 금액 표, 정렬 메뉴, 누르면 주문상세',
   {
     kind: '정상',
     summary:
-      'GUI `1047:32381` 구성(정렬 라벨 "최신순" 글자만 고정 — ⌄ 없음 #381, 서버 정렬 없음 B75). 상태 칩은 tag_v2 round로 승인대기 · 승인완료 · 승인거절 3개만 — 취소 · 환불 주문 카드는 칩 없음, "환불 대기" / "환불 완료" 보조 칩 없음(#381, 2026-11-22 회의).',
+      'GUI `1047:32381` 2026-12-17 판(#532): 정렬 "최신순 ⌄" → 메뉴 최신순 · 오래된순(O-2 정렬 없음 B75-3 — 오래된순 비활성). 카드 머리 [상태 칩] 날짜 … 상세내역 ›, 본문 포스터 + 공연 이름 + 일자 · 티켓(이름 / n매) · 금액 표(호스트 · 장소는 O-2에 없음 — B100). 상태 칩은 tag_v2 round로 승인대기 · 승인완료 · 승인거절 3개만 — 취소 · 환불 주문 카드는 칩 없음, "환불 대기" / "환불 완료" 보조 칩 없음(#381).',
     basis: [
       'plan P9 V 범위 주문내역',
-      'GUI 1047:32381 주문내역(2026-11-07 Ready)',
+      'GUI 1047:32381 주문내역(Design Sync #532, 2026-12-17)',
+      'backend-questions B75-3 · B100',
       'P9-L order-status',
       'Frontend #381 주문 카드 칩 3개',
     ],
@@ -181,15 +182,28 @@ scenario(
   async ({ page, step }) => {
     reset();
     await setMockSession(page, 'loggedIn');
-    await step('주문내역을 열면 "최신순"과 주문 카드가 보인다', async () => {
+    await step('주문내역을 열면 "최신순 ⌄"과 주문 카드가 보인다', async () => {
       await page.goto('/orders');
-      await expect(page.getByText('최신순', { exact: true })).toBeVisible();
-      // 고를 것이 없어 ⌄ 없이 글자만(#381 결정 2) — 누를 수 있는 컨트롤도 아니다
-      const sort = page.getByText('최신순', { exact: true }).locator('..');
-      await expect(sort.locator('svg')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /최신순/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
       await expect(page.getByTestId('order-row').first()).toBeVisible();
     });
+    await step(
+      '정렬을 누르면 메뉴 — 최신순 ✓, 오래된순은 서버 대기라 고를 수 없다(B75-3)',
+      async () => {
+        await page.getByRole('button', { name: '정렬: 최신순' }).click();
+        const menu = page.getByRole('menu');
+        await expect(menu.getByRole('menuitem', { name: '최신순' })).toHaveAttribute(
+          'data-selected',
+          'true',
+        );
+        await expect(menu.getByRole('menuitem', { name: '오래된순' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      },
+    );
     const card = (uuid: string) =>
       page.getByTestId('order-row').filter({ has: page.locator(`a[href="/orders/${uuid}"]`) });
     await step(
@@ -216,6 +230,17 @@ scenario(
           await expect(row).not.toContainText(/환불 대기|환불 완료|환불요청|환불완료|주문취소완료/);
         }
         await card(P9_ORDER.refundCompleted).scrollIntoViewIfNeeded();
+      },
+    );
+    await step(
+      '카드 표 — 일자(공연 시작 · 요일) · 티켓(이름 / n매) · 금액, 칩은 날짜 앞',
+      async () => {
+        const row = card(P9_ORDER.approvedPaid);
+        await row.scrollIntoViewIfNeeded();
+        await expect(row.getByTestId('order-status')).toHaveText('승인완료');
+        await expect(row.locator('dt')).toHaveText(['일자', '티켓', '금액']);
+        await expect(row.locator('dd').first()).toHaveText(/^\d{4}\.\d{2}\.\d{2} .요일$/);
+        await expect(row.locator('dd').nth(1)).toHaveText(/ \/ 2매$/);
       },
     );
     await step('승인완료 카드를 누르면 그 주문상세', async () => {
@@ -315,6 +340,22 @@ scenario(
       await expect(notice).toContainText('두둥티켓은 호스트 계좌로 입금한 티켓이라');
       await expect(notice.getByText('아직 호스트가 승인하기 전이에요')).toBeVisible();
     });
+    await step(
+      '화면 아래 고정 바 — [💬](호스트 문의, 아이콘만) + [주문취소 요청하기](GUI 2360:8752, #529)',
+      async () => {
+        const cancel = page.getByRole('button', { name: '주문취소 요청하기' });
+        const inquiry = page.getByRole('button', { name: '호스트 문의', exact: true });
+        await expect(cancel).toBeInViewport();
+        await expect(inquiry).toBeInViewport();
+        await expect(inquiry).toHaveText('');
+        // 고정 바 — 맨 위로 올라가도 화면 아래에 그대로
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(cancel).toBeInViewport();
+        const box = await cancel.boundingBox();
+        const viewport = page.viewportSize()!;
+        expect(box!.y + box!.height).toBeGreaterThan(viewport.height - 40);
+      },
+    );
   },
 );
 
@@ -471,7 +512,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'patterns §20 조건에 맞는 주문만 [주문취소] 자리에 "선물을 먼저 취소하거나 돌려받아 주세요". 선물 중 티켓에는 선물할 때 쓴 메모(O-3 giftMemo — #348 B67, GUI 1175:19358).',
+      'patterns §20 조건에 맞는 주문만 [주문취소] 자리에 "선물을 먼저 취소하거나 돌려받아 주세요". 선물한 티켓(선물중 · 선물완료)에는 "선물메모" 줄 — 메모가 없으면 "-"(O-3 giftMemo — #348 B67, GUI 2360:20625 · Design Sync #530).',
     basis: [
       'plan P9 완료 기준 L 선물 안내 조건',
       '와이어 498:703',
@@ -495,6 +536,15 @@ scenario(
       await expect(info).toContainText('선물메모');
       await expect(info).toContainText('생일 축하해! 같이 보러 가자');
     });
+    await step(
+      '취소할 수 없어 아래 고정 바는 [💬 호스트 문의] 하나 — 글자와 함께 바 전체 폭(🤖)',
+      async () => {
+        const inquiry = page.getByRole('button', { name: '호스트 문의', exact: true });
+        await expect(inquiry).toBeInViewport();
+        await expect(inquiry).toHaveText('호스트 문의');
+        await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toHaveCount(0);
+      },
+    );
   },
 );
 
@@ -586,13 +636,14 @@ scenario(
 
 scenario(
   'MY-14',
-  '관심 호스트 — 정렬 메뉴(최신공연순 · 최근저장순) · 배지(D-n · 공연종료), 호스트 영역은 호스트 홈, ♥를 누르면 목록에서 빠진다',
+  '관심 호스트 — 정렬 메뉴(공연임박순 · 최근저장순) · 배지(D-n · 공연종료), 호스트 영역은 호스트 홈, ♥를 누르면 목록에서 빠진다',
   {
     kind: '정상',
     summary:
-      'GUI `1175:20346`(Design Sync #371) — 위 오른쪽 [최신공연순 ▾] → 메뉴 최신공연순(LATEST_EVENT) · 최근저장순(FOLLOWED), 이름순은 서버 대기(와이어 때 상태 필터는 GUI에 없어 뺐다, 디자인 Q180). 최신공연순 — 다가오는 공연의 시작이 가까운 호스트부터, 없는 호스트는 뒤. 배지는 tag_v2 round(예정 violet · 공연종료 grey). 행(아바타 · 이름 · 대표 공연 · 배지)은 호스트 홈 링크 하나, ♥ 해제는 PH-13 DELETE.',
+      'GUI `1175:20346`(Design Sync #371 · #533) · 펼친 메뉴 `2369:1149`(#534) — 위 오른쪽 [공연임박순 ⌄] → 메뉴(열리면 ⌃) 공연임박순(LATEST_EVENT) · 최근저장순(FOLLOWED), 이름순은 서버 대기 · 펼친 메뉴에도 없음(와이어 때 상태 필터는 GUI에 없어 뺐다, 디자인 Q180). 공연임박순 — 다가오는 공연의 시작이 가까운 호스트부터, 없는 호스트는 뒤. 배지는 tag_v2 round(예정 violet · 공연종료 grey). 행(아바타 · 이름 · 대표 공연 · 배지)은 호스트 홈 링크 하나, ♥ 해제는 PH-13 DELETE.',
     basis: [
-      'GUI 1175:20346 관심호스트(annotation 정렬 3가지, #371)',
+      'GUI 1175:20346 관심호스트(#371 · #533 정렬명)',
+      'GUI 2369:1149 관심호스트 - 정렬 메뉴 펼침(#534)',
       'P9-L representativeBadge',
       'Frontend #348 B68',
     ],
@@ -601,8 +652,8 @@ scenario(
     reset();
     await setMockSession(page, 'loggedIn');
     await page.goto('/mypage/following');
-    await step('정렬 [최신공연순 ▾]과 호스트 행이 보이고, 필터는 없다', async () => {
-      await expect(page.getByRole('button', { name: '정렬: 최신공연순' })).toBeVisible();
+    await step('정렬 [공연임박순 ⌄]과 호스트 행이 보이고, 필터는 없다', async () => {
+      await expect(page.getByRole('button', { name: '정렬: 공연임박순' })).toBeVisible();
       await expect(page.getByTestId('following-host').first()).toBeVisible();
       await expect(page.getByRole('combobox', { name: '관심 호스트 필터' })).toHaveCount(0);
     });
@@ -642,11 +693,15 @@ scenario(
       await expect(first.getByRole('link')).toHaveAttribute('href', /^\/hosts\/\d+$/);
     });
     await step(
-      '정렬을 열면 두 줄(고른 줄 ✓), "최근저장순"을 고르면 sort=FOLLOWED로 다시 읽는다',
+      '정렬을 열면 두 줄(공연임박순 ✓ · 최근저장순, 이름순 없음 — #534), "최근저장순"을 고르면 sort=FOLLOWED로 다시 읽는다',
       async () => {
-        await page.getByRole('button', { name: '정렬: 최신공연순' }).click();
+        await page.getByRole('button', { name: '정렬: 공연임박순' }).click();
         const menu = page.getByRole('menu');
-        await expect(menu.getByRole('menuitem')).toHaveCount(2);
+        await expect(menu.getByRole('menuitem')).toHaveText(['공연임박순', '최근저장순']);
+        await expect(menu.getByRole('menuitem', { name: '공연임박순' })).toHaveAttribute(
+          'data-selected',
+          'true',
+        );
         await menu.getByRole('menuitem', { name: '최근저장순' }).click();
         await expect(page.getByRole('button', { name: '정렬: 최근저장순' })).toBeVisible();
         await expect

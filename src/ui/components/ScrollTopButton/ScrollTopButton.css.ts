@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
-import { media } from '@/ui/theme/breakpoints';
-import { vars } from '@/ui/theme/tokens.css';
+import { media } from '../../theme/breakpoints';
+import { vars } from '../../theme/tokens.css';
 
 /**
  * 맨 위로(GUI `759:12102` · 공연홈 `1383:7765` — DS Button round Primary를 40으로, 화면 오른쪽 아래 24 · PC는 본문 오른쪽 끝).

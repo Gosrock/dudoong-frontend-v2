@@ -3,6 +3,7 @@
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
 
+import { formatKstDotDateWeekday, isKstDateTime } from '@/api/shared/date';
 import { STATE_TONE_COLOR } from '@/features/audience/ticket/ui/state-tone';
 import { DELETED_EVENT, UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { eventHref } from '@/features/shared/routes';
@@ -117,6 +118,66 @@ export function OrderSummaryCard({
           <Txt typography="headingMdEmphasized">{formatPrice(amount)}</Txt>
           {statusView && <OrderStatusChips view={statusView} />}
         </Flex>
+      </Flex>
+    </Flex>
+  );
+}
+
+/**
+ * 주문내역 카드 본문(GUI `1047:32381` `Card list` — Design Sync #532, 2026-12-17): 포스터 94×133 + 공연 이름(Kartrider 20 · 한 줄) +
+ * 이름 · 값 표(`Label/sm` — 이름 `text/primary` · 값 `text/secondary-label`, 열 사이 12 · 줄 사이 4).
+ * 표 줄은 GUI "호스트 · 일자 · 장소 · 티켓 · 금액" 중 O-2가 주는 일자(공연 시작 · 요일) · 티켓(이름 / 수량) · 금액만 —
+ * 호스트 · 장소는 O-2에 없다(B100 — 답이 오면 줄을 더한다). 상태 칩 · 주문 날짜는 카드 머리 줄(`OrdersView`)에 있다.
+ */
+export function OrderListSummary({
+  event,
+  ticketName,
+  quantity,
+  amount,
+}: {
+  event: { name: string | null; posterImageUrl: string | null; startAt: string | null } | null;
+  ticketName: string | null;
+  quantity: number;
+  amount: number;
+}) {
+  const rows: [string, string][] = [];
+  if (event?.startAt && isKstDateTime(event.startAt)) {
+    rows.push(['일자', formatKstDotDateWeekday(event.startAt)]);
+  }
+  rows.push(['티켓', `${ticketName ?? '—'} / ${quantity}매`]);
+  rows.push(['금액', formatPrice(amount)]);
+  return (
+    <Flex gap={4}>
+      <OrderPoster src={event?.posterImageUrl ?? null} />
+      <Flex direction="column" gap={2} className={p.listSummaryText}>
+        {event ? (
+          <Txt typography="headingMdEmphasized" lines={1} className={p.listTitle}>
+            {event.name ?? UNNAMED_EVENT}
+          </Txt>
+        ) : (
+          <span data-testid="event-removed">
+            <Txt
+              typography="headingMdEmphasized"
+              color={colors.textTertiaryLabel}
+              lines={1}
+              className={p.listTitle}
+            >
+              {DELETED_EVENT}
+            </Txt>
+          </span>
+        )}
+        <dl className={p.infoTable}>
+          {rows.map(([label, value]) => (
+            <div key={label} className={p.infoRow}>
+              <Txt as="dt" typography="labelSm" color={colors.textPrimary}>
+                {label}
+              </Txt>
+              <Txt as="dd" typography="labelSm" color={colors.textSecondaryLabel} lines={1}>
+                {value}
+              </Txt>
+            </div>
+          ))}
+        </dl>
       </Flex>
     </Flex>
   );

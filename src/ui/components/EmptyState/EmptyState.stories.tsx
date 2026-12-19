@@ -106,3 +106,18 @@ export const Medium: Story = {
     await expect(getComputedStyle(title).fontSize).toBe('18px');
   },
 };
+
+/** DS `Empty state size=small`(알림함 빈 상태 `2370:1544`, #540) — 그림 100 · 제목 18 regular · 설명 14 tertiary */
+export const Small: Story = {
+  args: {
+    size: 'sm',
+    illustration: <Illustration name="map-search" width={100} alt="" />,
+    title: '아직 받은 알림이 없어요',
+    description: '새로운 소식이 생기면 여기에서 알려드릴게요',
+  },
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByText('아직 받은 알림이 없어요');
+    await expect(getComputedStyle(title).fontSize).toBe('18px');
+    await expect(getComputedStyle(title).fontWeight).toBe('400');
+  },
+};

@@ -13,22 +13,6 @@ export const sortBar = style({
 /** 목록 위 여백 — 구분선 묶음(`Frame 1707480423` 8)의 아래 4 */
 export const hostList = style({ paddingTop: vars.space[1] });
 
-/** 정렬 버튼(DS SortButton — 라벨 + chevron-down 12, 간격 4) */
-export const sortButton = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: vars.space[1],
-  padding: 0,
-  border: 0,
-  background: 'transparent',
-  color: vars.color.text.primaryLabel,
-  cursor: 'pointer',
-  borderRadius: vars.radius[1],
-  selectors: {
-    '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
-  },
-});
-
 /** 호스트 행(gui `1175:21257` — 위아래 16 · 좌우 24). ♥가 아바타 기준으로 겹치도록 기준 상자 */
 export const hostRow = style({
   position: 'relative',

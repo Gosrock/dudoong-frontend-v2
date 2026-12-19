@@ -65,6 +65,12 @@ describe('주문내역 — useMyOrders(G11/O-2)', () => {
     expect(reqs).toMatchObject([{ method: 'GET', query: { page: '0' }, credentials: 'include' }]);
     expect(result.current.orders.length).toBeGreaterThan(10);
     expect(result.current.sortLabel).toBe('최신순');
+    // 정렬 메뉴(#532) — O-2에 정렬이 없어(B75-3) 오래된순은 비활성, 요청에 sort를 보내지 않는다
+    expect(result.current.sort).toBe('LATEST');
+    expect(result.current.sortOptions).toEqual([
+      { value: 'LATEST', label: '최신순' },
+      { value: 'OLDEST', label: '오래된순', disabled: true },
+    ]);
     for (const row of result.current.orders) {
       const detail = await queryClient.fetchQuery(myOrderQuery(row.orderUuid));
       expect(row.chip).toEqual(orderCardChip(detail.status));

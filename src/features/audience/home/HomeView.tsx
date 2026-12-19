@@ -8,6 +8,7 @@ import { homeRecentEventsQuery } from '@/api/event/queries';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { eventHref } from '@/features/shared/routes';
 import { ConcertCard } from '@/ui/components/ConcertCard/ConcertCard';
+import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { Icon } from '@/ui/icons/Icon';
 import { assetSrc } from '@/ui/illustrations/assetSrc';
 import { Txt } from '@/ui/primitives/Txt';
@@ -18,7 +19,6 @@ import heroLarge from './assets/home-hero-1170.jpg';
 import * as s from './HomeView.css';
 import { concertCardDate } from './model/card-date';
 import { LegalFooter } from './ui/LegalFooter';
-import { ScrollTopButton } from './ui/ScrollTopButton';
 
 /**
  * 공연홈(GUI `759:22391` · PC `1974:63985` 로그인 전 · `1960:2475` 로그인 후). 라우트가 `<Prefetch>`로 넘긴 캐시를 읽는다(`(public)`이라 Suspense 없음).

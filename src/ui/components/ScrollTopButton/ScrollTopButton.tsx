@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
-import { Fab } from '@/ui/components/Fab/Fab';
-import { FAB_HIDDEN_ATTR } from '@/ui/components/Fab/fab-attrs';
-import { Icon } from '@/ui/icons/Icon';
-
+import { Icon } from '../../icons/Icon';
+import { Fab } from '../Fab/Fab';
+import { FAB_HIDDEN_ATTR } from '../Fab/fab-attrs';
 import * as s from './ScrollTopButton.css';
 
 /** 화면 높이의 이 비율만큼 내려가면 보인다 */

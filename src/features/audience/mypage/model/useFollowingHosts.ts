@@ -18,15 +18,16 @@ import { eventHref, hostHref } from '@/features/shared/routes';
 
 import { FOLLOWING_TABS, representativeBadge } from './lists';
 
-/** 관심 호스트 기본 정렬 — 화면 라벨 "최신공연순" */
+/** 관심 호스트 기본 정렬 — 화면 라벨 "공연임박순"(Design Sync #533, 옛 "최신공연순") */
 export const FOLLOWING_SORT = 'LATEST_EVENT' as const;
 
 /**
  * 정렬 고르기(GUI `1175:20346` annotation "최근공연순 / 최근저장순 / 이름순(가-하, A-Z)", Design Sync #371). 서버(GM-4)가 주는
- * `LATEST_EVENT` · `FOLLOWED` 둘만 둔다 — 이름순은 서버 값이 없어 대기(PR "사용자 대기"). 라벨은 프레임 글자 "최신공연순" · annotation "최근저장순"
+ * `LATEST_EVENT` · `FOLLOWED` 둘만 둔다 — 이름순은 서버 값이 없어 대기(PR "사용자 대기"). 라벨은 #533(2026-12-17) "공연임박순" · "최근저장순" —
+ * 펼친 메뉴 GUI `2369:1149`(#534)도 두 줄뿐이라 이름순 자리가 없다(B74 답이 와도 디자인이 정할 때까지 넣지 않는다)
  */
 export const FOLLOWING_SORT_OPTIONS = [
-  { sort: 'LATEST_EVENT', label: '최신공연순' },
+  { sort: 'LATEST_EVENT', label: '공연임박순' },
   { sort: 'FOLLOWED', label: '최근저장순' },
 ] as const satisfies readonly { sort: FollowingHostSort; label: string }[];
 
@@ -50,7 +51,7 @@ const withoutHost = (data: FollowingPages | undefined, hostId: number) =>
 export function useFollowingHosts() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<FollowingHostFilter>('ALL');
-  // 처음은 "최신공연순"(GM-4 `sort=LATEST_EVENT`, #348 B68). 바꾸면 새 키의 첫 페이지부터 읽는다
+  // 처음은 "공연임박순"(GM-4 `sort=LATEST_EVENT`, #348 B68). 바꾸면 새 키의 첫 페이지부터 읽는다
   const [sort, setSort] = useState<FollowingHostSort>(FOLLOWING_SORT);
   const list = useInfiniteQuery(followingHostsQuery({ status, sort }));
 
