@@ -591,6 +591,35 @@ describe('콜백 화면 마크업(훅 상태를 그대로 보여 준다)', () =>
     expect(submit).toBeEnabled();
     await user.click(submit);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/gate-check'));
+    // 성공 뒤 `finishLogin`이 가입 창 기록을 뒤로 소비해도 그만두기(로그인으로)가 아니다
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('가입 요청 중 뒤로가기는 그만두기(로그인으로) — 기록만 빠진 채 창이 남지 않는다(tap-review #549)', async () => {
+    // Given: 가입 요청이 오래 걸린다
+    let release: () => void = () => {};
+    server.use(
+      http.post(
+        '*/api/v1/auth/oauth/kakao/register',
+        ({ request }) =>
+          new Promise<Response>(
+            (r) => (release = () => r(fail(request, 500, 'INTERNAL', 'x') as Response)),
+          ),
+      ),
+    );
+    search.value = new URLSearchParams('code=mock-new&state=s1');
+    const { user } = renderWithProviders(<KakaoCallbackView />);
+    const submit = await screen.findByRole('button', { name: '동의하고 시작하기' });
+    await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+    await user.click(submit);
+    await waitFor(() => expect(submit).toBeDisabled());
+
+    // When: 요청 중 브라우저 뒤로가기(가입 창 기록을 뺀다)
+    act(() => window.history.back());
+
+    // Then: 가입을 그만두고 로그인으로
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?redirect=%2Fgate-check'));
+    release();
   });
 
   it('이메일 칸은 카카오 값 그대로 읽기 전용(#444)', async () => {

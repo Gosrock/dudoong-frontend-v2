@@ -24,6 +24,10 @@ function leaveOverlayEntry(): Promise<void> {
   });
 }
 
+/** `finishLogin`이 오버레이 기록을 뒤로 소비하는 중인지 — 그 popstate는 사용자의 뒤로가기가 아니다(`RegisterOverlay`) */
+let leavingOverlay = false;
+export const isLeavingAfterLogin = () => leavingOverlay;
+
 /**
  * 로그인·가입 성공(두둥 토큰 쿠키가 세팅됨). `dd:session`을 새 값으로 세우고 돌아올 곳으로 **하드 이동**한다 —
  * 익명으로 캐시된 GM-1(`null`)·viewer 쿼리가 남지 않게(tech-decisions §4 인증 표 "로그인 콜백").
@@ -32,7 +36,7 @@ function leaveOverlayEntry(): Promise<void> {
  * `assign`이 아니라 `replace`다: 콜백 주소(이미 쓴 인가 코드)가 기록에 남으면 뒤로가기가 코드를 다시 교환하다 실패한다.
  * 가입 오버레이가 열려 있으면 그 오버레이가 넣은 기록(같은 콜백 주소)이 맨 위라, 그것만 바꾸면 아래 콜백 항목이 남아
  * 뒤로가기가 가입 창을 다시 연다(직접 써 보기 2026-12-19) — 오버레이 기록을 먼저 소비하고 콜백 항목을 바꾼다.
- * 가입 창은 제출(이동) 중에는 그 popstate로 닫히지 않는다(`RegisterOverlay`).
+ * 가입 창은 이 popstate를 그만두기로 받지 않는다(`isLeavingAfterLogin` — `RegisterOverlay`).
  */
 export function finishLogin() {
   const to = readLoginRedirect();
@@ -42,5 +46,9 @@ export function finishLogin() {
     browserLocation.replace(to);
     return;
   }
-  void leaveOverlayEntry().then(() => browserLocation.replace(to));
+  leavingOverlay = true;
+  void leaveOverlayEntry().then(() => {
+    browserLocation.replace(to);
+    leavingOverlay = false;
+  });
 }
