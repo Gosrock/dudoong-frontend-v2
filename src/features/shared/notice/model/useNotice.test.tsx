@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ import { server } from '@/api/__mocks__/server';
 import { shouldToastQueryError } from '@/api/query-client';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
+import { NOTICE_BANNER_MEASURED_VAR } from '@/ui/theme/bars';
 
 import { NoticeBannerView } from '../NoticeBannerView';
 import { NoticeDetailView } from '../NoticeDetailView';
@@ -235,7 +236,9 @@ describe('상단 배너 — useNoticeBanner', () => {
     );
   });
 
-  it('배너 뷰: [닫기]를 누르면 사라진다', async () => {
+  it('배너 뷰: [닫기]를 누르면 사라지고 배너 높이 변수가 0이 된다 — 다시 열어도(새로고침) 안 뜬다', async () => {
+    // 헤더 아래 고정(사용자 요청 2026-12-20) — 그려지는 동안 잰 높이를 문서에 건다. jsdom은 높이가 0이라 48로 둔다
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(48);
     server.use(
       http.get('*/api/v2/notices/banners', () =>
         Response.json({
@@ -251,7 +254,20 @@ describe('상단 배너 — useNoticeBanner', () => {
       'href',
       `/notices/${SANITIZE_NOTICE_ID}`,
     );
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue(NOTICE_BANNER_MEASURED_VAR)).toBe('48px');
     await user.click(screen.getByRole('button', { name: '배너 닫기' }));
     expect(screen.queryByTestId('notice-banner')).not.toBeInTheDocument();
+    expect(root.getPropertyValue(NOTICE_BANNER_MEASURED_VAR)).toBe('');
+    expect(JSON.parse(localStorage.getItem(BANNER_DISMISSED_KEY)!)).toEqual([SANITIZE_NOTICE_ID]);
+
+    // 새로고침 — 메모리 기록을 비우고 새 캐시로 다시 그려도 닫은 공지는 저장소 기록으로 뜨지 않는다
+    cleanup();
+    resetDismissedBannersMemory();
+    const sent = recordRequests();
+    renderWithProviders(<NoticeBannerView audience="USER" />);
+    await waitFor(async () => expect(await sent.list()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId('notice-banner')).not.toBeInTheDocument());
+    expect(root.getPropertyValue(NOTICE_BANNER_MEASURED_VAR)).toBe('');
   });
 });

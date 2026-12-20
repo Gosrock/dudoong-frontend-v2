@@ -88,7 +88,7 @@ export function AudienceShell({ children }: { children: ReactNode }) {
           </>
         }
       />
-      {/* 서비스 공지 상단 배너 한 줄(P9c-V) — 고정 바 아래 흐름 안. 스크롤하면 바 밑으로 사라진다(이슈 #95 — 바가 fixed라 위에 두면 가려진다) */}
+      {/* 서비스 공지 상단 배너 한 줄(P9c-V) — 고정 바 바로 아래에 고정, 흐름 안에는 배너 높이만큼 자리(사용자 요청 2026-12-20 — `NoticeBannerView`) */}
       <NoticeBannerView audience="USER" />
       <div className={s.body}>{children}</div>
     </div>

@@ -1,15 +1,37 @@
 import { globalStyle } from '@vanilla-extract/css';
 
-import { HEADER_HEIGHT, TOP_BAR_HEIGHT } from './bars';
-import { media } from './breakpoints';
+import { activeMarker } from '../hooks/activity-marker';
+import {
+  belowBars,
+  HEADER_HEIGHT,
+  NOTICE_BANNER_ATTR,
+  NOTICE_BANNER_MEASURED_VAR,
+  NOTICE_BANNER_VAR,
+  SHELL_IMMERSIVE_ATTR,
+  TOP_BAR_HEIGHT,
+} from './bars';
+import { breakpoints, media } from './breakpoints';
 import { vars } from './tokens.css';
 
 globalStyle('*, *::before, *::after', { boxSizing: 'border-box' });
 globalStyle('html, body', { margin: 0, padding: 0 });
 /** 상단 바가 고정이라(fix-qa-1101) 포커스 이동·앵커 스크롤이 바 아래로 오게 한다(가려지지 않게 — WCAG 2.4.11) */
 globalStyle('html', {
-  scrollPaddingTop: HEADER_HEIGHT,
-  '@media': { [media.desktop]: { scrollPaddingTop: TOP_BAR_HEIGHT } },
+  // 공지 배너도 헤더 아래 고정이라(사용자 요청 2026-12-20) 그 높이까지 — `belowBars`
+  scrollPaddingTop: belowBars(HEADER_HEIGHT),
+  '@media': { [media.desktop]: { scrollPaddingTop: belowBars(TOP_BAR_HEIGHT) } },
+  vars: { [NOTICE_BANNER_VAR]: `var(${NOTICE_BANNER_MEASURED_VAR}, 0px)` },
+});
+/**
+ * 모바일에서 셸 로고 헤더 없이 맨 위부터 그리는 화면(`SHELL_IMMERSIVE_ATTR` — 호스트 홈 · 호스트 설정 등)은 화면이 자기 머리를 그린다 —
+ * 배너를 고정하면 그 머리를 가려서, 전처럼 흐름 안 맨 위에 두고 스크롤과 같이 올라간다. 고정이 아니니 배너 높이 변수도 0(🤖)
+ */
+globalStyle(`html:has(${activeMarker(SHELL_IMMERSIVE_ATTR)})`, {
+  '@media': {
+    [`screen and (max-width: ${breakpoints.desktop - 1}px)`]: {
+      vars: { [NOTICE_BANNER_VAR]: '0px' },
+    },
+  },
 });
 globalStyle('body', {
   fontFamily: vars.font.body,
@@ -38,4 +60,10 @@ globalStyle('*, *::before, *::after', {
 globalStyle(':focus-visible', {
   outline: `2px solid ${vars.color.brand.primary}`,
   outlineOffset: 2,
+});
+
+globalStyle(`html:has(${activeMarker(SHELL_IMMERSIVE_ATTR)}) [${NOTICE_BANNER_ATTR}]`, {
+  '@media': {
+    [`screen and (max-width: ${breakpoints.desktop - 1}px)`]: { position: 'static' },
+  },
 });

@@ -5,7 +5,7 @@ import {
   HIDE_EVENT_HEADER_ATTR,
 } from '@/features/hosting/shared/ui/event-scope-attrs';
 import { fixedBar } from '@/features/shared/shell/shell.css';
-import { TOP_BAR_HEIGHT } from '@/ui/theme/bars';
+import { belowBars, NOTICE_BANNER_HEIGHT, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -27,7 +27,7 @@ export const sidebar = style({
 });
 
 /**
- * PC 사이드바 — 고정 상단 바 바로 아래에 붙고(sticky, fix-qa-1101), 칸(3단 왼쪽 열) 높이를 채우되 화면 높이 − 상단 바를 넘지 않는다.
+ * PC 사이드바 — 고정 상단 바(+ 공지 배너, 사용자 요청 2026-12-20) 바로 아래에 붙고(sticky, fix-qa-1101), 칸(3단 왼쪽 열) 높이를 채우되 화면 높이 − 상단 바를 넘지 않는다.
  * 넘치면 자체 스크롤. 높이를 `calc(100dvh - 58px)`로 못박지 않는다 — 배너가 있으면 내용 짧은 화면이 그만큼 넘쳤다
  */
 export const desktopSidebar = style({
@@ -36,11 +36,11 @@ export const desktopSidebar = style({
     [media.desktop]: {
       display: 'flex',
       position: 'sticky',
-      top: TOP_BAR_HEIGHT,
+      top: belowBars(TOP_BAR_HEIGHT),
       height: '100%',
       // 위 `sidebar`의 minHeight 100%(드로어용)가 maxHeight를 이기므로 푼다
       minHeight: 0,
-      maxHeight: `calc(100dvh - ${TOP_BAR_HEIGHT}px)`,
+      maxHeight: `calc(100dvh - ${TOP_BAR_HEIGHT}px - ${NOTICE_BANNER_HEIGHT})`,
       overflowY: 'auto',
     },
   },

@@ -129,6 +129,8 @@ export function useScrollSpy(ids: readonly string[], { offset }: ScrollSpyOption
 /**
  * 붙어 있는(sticky) 요소가 화면 위에서 가리는 높이 — CSS `top` + 요소 높이. `useScrollSpy`의 `offset`으로 쓴다.
  * 마운트 뒤에만 잰다(첫 렌더는 0 — 서버와 같은 DOM). 높이 · 화면 폭이 바뀌면 다시 잰다.
+ * `top`이 공지 배너 높이를 더하므로(`belowBars` — 사용자 요청 2026-12-20) 배너가 끼어들거나 닫혀 문서(`html`)의 인라인 변수가
+ * 바뀔 때도 다시 잰다(요소 크기는 그대로라 ResizeObserver로는 모른다).
  */
 export function useStickyOffset(ref: { readonly current: HTMLElement | null }) {
   const [offset, setOffset] = useState(0);
@@ -140,8 +142,12 @@ export function useStickyOffset(ref: { readonly current: HTMLElement | null }) {
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     resize?.observe(el);
     window.addEventListener('resize', measure);
+    const rootStyle =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
+    rootStyle?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     return () => {
       resize?.disconnect();
+      rootStyle?.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [ref]);

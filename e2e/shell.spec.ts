@@ -119,3 +119,71 @@ test.describe('모바일 로고 헤더 — 로고 → 홈', () => {
     });
   }
 });
+
+/**
+ * 상단 공지 배너 — 헤더 바로 아래 고정(사용자 요청 2026-12-20). 배너 높이는 문서 변수 `--notice-banner-h`로 셸 전체가 안다
+ * (문서 `scroll-padding-top` · sticky `top` · `useStickyOffset`). 닫으면 0, 닫은 공지는 새로고침해도 다시 뜨지 않는다(`dd:noticeBannerDismissed`).
+ */
+test.describe('공지 배너 — 헤더 아래 고정', () => {
+  for (const { width, height, barH } of [
+    { width: 390, height: 844, barH: 64 },
+    { width: 1440, height: 900, barH: 58 },
+  ]) {
+    for (const { path, session } of [
+      { path: '/', session: null },
+      { path: '/hosting', session: 'loggedIn' as const },
+    ]) {
+      test(`${width} ${path}: 스크롤 뒤에도 바로 아래 붙어 있고, 닫으면 변수가 0 · 새로고침해도 안 뜬다`, async ({
+        page,
+      }) => {
+        if (session) await setMockSession(page, session);
+        await page.setViewportSize({ width, height });
+        await page.goto(path);
+        const banner = page.getByTestId('notice-banner');
+        await expect(banner).toBeVisible();
+        const bannerVar = () =>
+          page.evaluate(() =>
+            getComputedStyle(document.documentElement).getPropertyValue('--notice-banner-h').trim(),
+          );
+        const bannerH = Math.round((await banner.boundingBox())!.height);
+        expect(bannerH).toBeGreaterThan(0);
+        await expect.poll(bannerVar).toBe(`${bannerH}px`);
+        expect(Math.round((await banner.boundingBox())!.y)).toBe(barH);
+        // 본문 첫 줄은 배너 밑에 가려지지 않는다
+        const mainTop = await page
+          .getByRole('main')
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(Math.round(mainTop)).toBeGreaterThanOrEqual(barH + bannerH);
+
+        // 스크롤해도 바로 아래 그대로(문서가 짧으면 키워서라도 스크롤한다)
+        await page.evaluate(() => {
+          document.body.style.paddingBottom = '2000px';
+          window.scrollTo(0, 600);
+        });
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await expect(banner).toBeInViewport();
+        expect(Math.round((await banner.boundingBox())!.y)).toBe(barH);
+        expect(await banner.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+
+        // 호스팅은 배너가 둘(ALL 30 · HOST 28) — 닫으면 다음 배너가 같은 자리에 뜬다. 다 닫으면 변수 0
+        await page.getByRole('button', { name: '배너 닫기' }).click();
+        if (session) {
+          await expect(banner).toContainText('[호스트]');
+          await page.getByRole('button', { name: '배너 닫기' }).click();
+        }
+        await expect(page.getByTestId('notice-banner')).toHaveCount(0);
+        await expect.poll(bannerVar).toBe('0px');
+
+        // 새로고침 — 배너 조회가 끝난 뒤에도 닫은 공지는 다시 뜨지 않는다
+        const bannersLoaded = page.waitForResponse((r) =>
+          r.url().includes('/api/v2/notices/banners'),
+        );
+        await page.reload();
+        await bannersLoaded;
+        await expect(page.getByRole('main')).toBeVisible();
+        await expect(page.getByTestId('notice-banner')).toHaveCount(0);
+        await expect.poll(bannerVar).toBe('0px');
+      });
+    }
+  }
+});

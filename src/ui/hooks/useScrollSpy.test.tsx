@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useScrollSpy } from './useScrollSpy';
+import { useScrollSpy, useStickyOffset } from './useScrollSpy';
 
 /** IntersectionObserver 흉내 — 만든 관찰자를 모아 두고 테스트가 직접 항목을 넘긴다 */
 class FakeObserver {
@@ -195,5 +195,36 @@ describe('useScrollSpy — 스크롤 따라 지금 섹션(공연 상세, 사용�
     rerender({ ids: ['a', 'b'], offset: 106 });
     expect(FakeObserver.all.length).toBe(before + 1);
     expect(latest().options?.rootMargin).toBe('-107px 0px -50% 0px');
+  });
+});
+
+describe('useStickyOffset — 붙어 있는 요소가 가리는 높이', () => {
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--notice-banner-measured');
+    vi.restoreAllMocks();
+  });
+
+  it('top + 높이, 공지 배너가 끼어들거나 닫혀 문서 변수가 바뀌면 다시 잰다(사용자 요청 2026-12-20)', async () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    Object.defineProperty(el, 'offsetHeight', { value: 44, configurable: true });
+    // jsdom은 calc(var())를 풀지 못한다 — 문서 변수가 있으면 배너 48을 더한 값을 돌려주게 흉내
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          top: document.documentElement.style.getPropertyValue('--notice-banner-measured')
+            ? '112px'
+            : '64px',
+        }) as CSSStyleDeclaration,
+    );
+    const ref = { current: el };
+    const { result } = renderHook(() => useStickyOffset(ref));
+    expect(result.current).toBe(108);
+
+    document.documentElement.style.setProperty('--notice-banner-measured', '48px');
+    await vi.waitFor(() => expect(result.current).toBe(156));
+    document.documentElement.style.removeProperty('--notice-banner-measured');
+    await vi.waitFor(() => expect(result.current).toBe(108));
+    el.remove();
   });
 });

@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { HEADER_HEIGHT, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
+import { belowBars, HEADER_HEIGHT, NOTICE_BANNER_HEIGHT, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { breakpoints, media } from '@/ui/theme/breakpoints';
 import { colors } from '@/ui/theme/colors';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
@@ -80,7 +80,8 @@ export const summary = style({ display: 'contents' });
  */
 export const posterWrap = style({
   position: 'sticky',
-  top: HEADER_HEIGHT,
+  // 머리 + 공지 배너(있으면, 사용자 요청 2026-12-20) 아래
+  top: belowBars(HEADER_HEIGHT),
   zIndex: 0,
   marginInline: -MOBILE_GUTTER,
   aspectRatio: '282 / 400',
@@ -317,10 +318,10 @@ export const aside = style([
         borderRadius: vars.radius[5],
         position: 'sticky',
         // 고정 상단 바(58) 아래 + space[5](fix-qa-1101)
-        top: `calc(${TOP_BAR_HEIGHT}px + ${vars.space[5]})`,
+        top: belowBars(TOP_BAR_HEIGHT, vars.space[5]),
         // 낮은 PC 화면(1024×600 등)에서 카드가 화면보다 길면 아래 [티켓 구매하기]가 페이지 끝까지 안 보였다 — 화면 안에 묶고
         // 넘치면 카드 안에서 스크롤(이슈 #95, EventScopeNav 사이드바와 같은 방식)
-        maxHeight: `calc(100dvh - ${TOP_BAR_HEIGHT}px - ${vars.space[5]} * 2)`,
+        maxHeight: `calc(100dvh - ${TOP_BAR_HEIGHT}px - ${NOTICE_BANNER_HEIGHT} - ${vars.space[5]} * 2)`,
         overflowY: 'auto',
         overscrollBehavior: 'contain',
       },
@@ -450,12 +451,13 @@ export const weekDay = style({
 export const tabList = style({
   // 스크롤하면 머리 아래 붙는다(GUI `1948:25129` "공연상세(스크롤)", #340) — 본문은 그 아래에서 스크롤
   position: 'sticky',
-  top: HEADER_HEIGHT,
+  // 공지 배너가 있으면 그 아래(사용자 요청 2026-12-20 — `belowBars`)
+  top: belowBars(HEADER_HEIGHT),
   zIndex: 2,
   background: vars.color.background.normal,
   // 모바일 탭 줄 아래 회색 선(GUI `759:13060` 342 — 아래 1 안쪽 #dddcda). 고른 탭 밑줄 2가 그 위에 겹친다. PC(`1989:28064`)는 선 없음
   boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
-  '@media': { [media.desktop]: { top: TOP_BAR_HEIGHT, boxShadow: 'none' } },
+  '@media': { [media.desktop]: { top: belowBars(TOP_BAR_HEIGHT), boxShadow: 'none' } },
 });
 
 /**
