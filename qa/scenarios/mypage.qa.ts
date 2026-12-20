@@ -238,7 +238,11 @@ scenario(
         const row = card(P9_ORDER.approvedPaid);
         await row.scrollIntoViewIfNeeded();
         await expect(row.getByTestId('order-status')).toHaveText('승인완료');
-        await expect(row.locator('dt')).toHaveText(['일자', '티켓', '금액']);
+        // PC(1024~)는 "금액"을 "결제금액"으로 쓴다(`2390:32994` — #552). 숨긴 칸은 빼고 보이는 글자로 비교
+        const amountLabel = page.viewportSize()!.width >= 1024 ? '결제금액' : '금액';
+        await expect(row.locator('dt')).toHaveText(['일자', '티켓', amountLabel], {
+          useInnerText: true,
+        });
         await expect(row.locator('dd').first()).toHaveText(/^\d{4}\.\d{2}\.\d{2} .요일$/);
         await expect(row.locator('dd').nth(1)).toHaveText(/ \/ 2매$/);
       },
@@ -315,7 +319,9 @@ scenario(
         await page.goto(href!);
         await expect(page.getByRole('button', { name: '주문취소' })).toBeVisible();
         await expect(page.getByRole('region', { name: '예매정보' })).not.toContainText('티켓번호');
-        await expect(page.getByRole('region', { name: '결제정보' })).toContainText('계좌이체');
+        await expect(page.getByRole('region', { name: '결제정보', exact: true })).toContainText(
+          '계좌이체',
+        );
         await expect(page.getByTestId('order-amount')).toHaveText('50,000원');
       },
     );
@@ -348,12 +354,21 @@ scenario(
         await expect(cancel).toBeInViewport();
         await expect(inquiry).toBeInViewport();
         await expect(inquiry).toHaveText('');
-        // 고정 바 — 맨 위로 올라가도 화면 아래에 그대로
+        // 모바일: 고정 바 — 맨 위로 올라가도 화면 아래에 그대로.
+        // PC(1024~): 바 대신 오른쪽 최종 결제정보 패널 안(GUI `2390:33233`, #553) — 맨 위로 올라가도 화면 안(붙는 열)
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(cancel).toBeInViewport();
-        const box = await cancel.boundingBox();
         const viewport = page.viewportSize()!;
-        expect(box!.y + box!.height).toBeGreaterThan(viewport.height - 40);
+        if (viewport.width >= 1024) {
+          const panel = page.getByRole('region', { name: '최종 결제정보' });
+          await expect(panel.getByRole('button', { name: '주문취소 요청하기' })).toBeVisible();
+          await expect(
+            panel.getByRole('button', { name: '호스트 문의', exact: true }),
+          ).toBeVisible();
+        } else {
+          const box = await cancel.boundingBox();
+          expect(box!.y + box!.height).toBeGreaterThan(viewport.height - 40);
+        }
       },
     );
   },
@@ -661,7 +676,7 @@ scenario(
     if (page.viewportSize()!.width < 1024) {
       await step('머리 제목은 붙여 쓴 "관심호스트"(Ready 1175:20346)', async () => {
         await expect(
-          page.getByText('관심호스트', { exact: true }).locator('visible=true'),
+          page.getByRole('banner').getByText('관심호스트', { exact: true }),
         ).toBeVisible();
       });
     }
@@ -855,6 +870,132 @@ scenario(
         page.getByText('설정을 바꾸지 못했어요. 잠시 후 다시 시도해주세요.'),
       ).toBeVisible();
       await expect(toggle).not.toBeChecked();
+    });
+  },
+);
+
+// ─── PC(2026-12-20 Design Sync #552~#555 · #557) ───
+
+/** 카드 두 장의 위치 · 테두리 — 같은 줄에 나란히(2열), 모서리 16 */
+async function twoColumns(page: Page, testId: string) {
+  const cards = page.getByTestId(testId);
+  const a = await cards.nth(0).boundingBox();
+  const b = await cards.nth(1).boundingBox();
+  expect(a && b).toBeTruthy();
+  expect(Math.round(a!.y)).toBe(Math.round(b!.y));
+  expect(b!.x).toBeGreaterThan(a!.x + a!.width);
+  const radius = await cards.nth(0).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+  expect(radius).toBe('16px');
+  return { a: a!, b: b! };
+}
+
+for (const width of [1440, 1024]) {
+  scenario(
+    `MY-21-${width}`,
+    `PC ${width} 주문내역 — 제목 24 · 정렬 오른쪽 · 카드 2열(테두리 · 모서리 16)`,
+    {
+      kind: '반응형',
+      summary:
+        '[WEB] 주문내역(#552 1440 · #555 1024): 본문 좌우 40(1024) · 80(1440), 최대 1280. 카드 2열 사이 24, 안쪽 24, 포스터 133 · 표 글자 16(이름 700 · 값 500), "금액" → "결제금액". 맨 위로가 있다.',
+      basis: [
+        width === 1440
+          ? 'GUI 2390:5365 [WEB] 주문내역(#552)'
+          : 'GUI 2404:2256 [WEB] 주문내역 (1024)(#555)',
+      ],
+      viewports: ['desktop'],
+    },
+    async ({ page, step }) => {
+      reset();
+      await setMockSession(page, 'loggedIn');
+      await page.setViewportSize({ width, height: 900 });
+      await step('카드 두 장이 한 줄에 나란히 — 본문 좌우 여백 · 포스터 133', async () => {
+        await page.goto('/orders');
+        await expect(page.getByRole('heading', { name: '주문내역', level: 1 })).toBeVisible();
+        const { a, b } = await twoColumns(page, 'order-row');
+        const margin = width >= 1440 ? 80 : 40;
+        expect(Math.round(a.x)).toBe(margin);
+        expect(Math.round(b.x + b.width)).toBe(width - margin);
+        const title = await page
+          .getByRole('heading', { name: '주문내역', level: 1 })
+          .evaluate((el) => getComputedStyle(el).fontSize);
+        expect(title).toBe('24px');
+        await expect(page.getByTestId('order-row').nth(1).getByText('결제금액')).toBeVisible();
+        // 맨 위로(PC 프레임에만) — 화면 절반을 내린 뒤에만 보이는 공용 버튼이라 있는지만 본다
+        await expect(
+          page.getByRole('button', { name: '맨 위로', includeHidden: true }),
+        ).toHaveCount(1);
+      });
+    },
+  );
+
+  scenario(
+    `MY-22-${width}`,
+    `PC ${width} 주문상세 — 두 열: 왼쪽 주문 · 예매 · 결제정보 | 오른쪽 최종 결제정보(+ 문의 · 주문취소) · 예매취소 안내`,
+    {
+      kind: '반응형',
+      summary:
+        '[WEB] 주문내역 - 상세내역(#553 1440 · #554 1024): 첫 줄 "주문일시", 요약 포스터 193 · 공연 이름 28 · 일자 · 시간 · 티켓 표(호스트 · 장소는 O-3에 없음 B104). 오른쪽 최종 결제정보 패널 안에 [💬] [주문취소 요청하기], 아래 회색 예매취소 안내 패널. 모바일 하단 고정 바는 없다.',
+      basis: [
+        width === 1440
+          ? 'GUI 2390:33002 [WEB] 주문내역 - 상세내역(#553)'
+          : 'GUI 2404:2427 [WEB] 주문내역 - 상세내역 (1024)(#554)',
+      ],
+      viewports: ['desktop'],
+    },
+    async ({ page, step }) => {
+      reset();
+      await setMockSession(page, 'loggedIn');
+      await page.setViewportSize({ width, height: 1200 });
+      await step('두 열 — 오른쪽 패널에 금액과 버튼, 그 아래 예매취소 안내', async () => {
+        await page.goto(detail(P9_ORDER.approvedPaid));
+        await expect(page.getByText('주문일시')).toBeVisible();
+        const panel = page.getByRole('region', { name: '최종 결제정보' });
+        await expect(panel.getByRole('heading', { name: '최종 결제정보' })).toBeVisible();
+        await expect(panel.getByTestId('order-amount')).toBeVisible();
+        await expect(panel.getByRole('button', { name: '주문취소 요청하기' })).toBeVisible();
+        await expect(panel.getByRole('button', { name: '호스트 문의' })).toBeVisible();
+        const notice = page.getByRole('region', { name: '예매취소 안내' });
+        await expect(notice).toBeVisible();
+        const p = await panel.boundingBox();
+        const n = await notice.boundingBox();
+        expect(n!.y).toBeGreaterThan(p!.y + p!.height);
+        const summary = await page.getByRole('region', { name: '공연' }).boundingBox();
+        expect(summary!.x + summary!.width).toBeLessThan(p!.x);
+        await expect(page.getByRole('region', { name: '공연' }).getByText('시간')).toBeVisible();
+      });
+      await step('[주문취소 요청하기]를 누르면 취소 창이 열린다', async () => {
+        await page
+          .getByRole('region', { name: '최종 결제정보' })
+          .getByRole('button', { name: '주문취소 요청하기' })
+          .click();
+        await expect(dialog(page)).toBeVisible();
+      });
+    },
+  );
+}
+
+scenario(
+  'MY-23',
+  'PC 관심호스트 — 카드 2열, 카드를 누르면 호스트 홈',
+  {
+    kind: '반응형',
+    summary:
+      '[WEB] 관심호스트(#557 1440): 제목 "관심호스트" 24 · 정렬 오른쪽 · 카드 2열(안쪽 24 · 테두리 · 모서리 16), 카드 = 호스트 홈 링크, ♥는 관심 해제 그대로.',
+    basis: ['GUI 2405:2157 [WEB] 관심호스트(#557 — "카드 선택시 호스트 홈으로 이동")'],
+    viewports: ['desktop'],
+  },
+  async ({ page, step }) => {
+    reset();
+    await setMockSession(page, 'loggedIn');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await step('카드 두 장이 한 줄에 나란히', async () => {
+      await page.goto('/mypage/following');
+      await expect(page.getByRole('heading', { name: '관심호스트', level: 1 })).toBeVisible();
+      await twoColumns(page, 'following-host');
+    });
+    await step('카드를 누르면 호스트 홈', async () => {
+      await page.getByTestId('following-host').first().getByRole('link').click();
+      await expect(page).toHaveURL(/\/hosts\//);
     });
   },
 );

@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { eventHref } from '@/features/shared/routes';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Divider } from '@/ui/primitives/Divider';
-import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import type { OrderDetailState } from '../model/useOrderDetail';
 import * as s from './mypage.css';
+import * as p from './OrderDetail.css';
 
 /**
  * 예매취소 안내 — legal-copy A-8 원문(두둥 / 무료). 두둥 ⑤-b(승인 대기)는 v1 문구를 쓰지 않고 백엔드 #897 확정 문구를
@@ -59,7 +59,7 @@ export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
         {detail.order.event?.startAt && (
           <InfoRow label="공연 시작" value={detail.order.event.startAt} />
         )}
-        <Flex paddingX={5} paddingY={3}>
+        <div className={p.cancelNoticeBody}>
           <ul className={s.noticeList}>
             {items.map((item, i) => (
               <li key={i}>
@@ -69,7 +69,7 @@ export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
               </li>
             ))}
           </ul>
-        </Flex>
+        </div>
       </section>
     </>
   );

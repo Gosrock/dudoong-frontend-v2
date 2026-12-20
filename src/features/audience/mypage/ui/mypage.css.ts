@@ -3,6 +3,7 @@ import { style } from '@vanilla-extract/css';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 마이페이지 · 주문내역 · 주문상세 · 관심 호스트 · 아카이빙 공용 배치(P9-V — 와이어 근거, DS 토큰만).
@@ -24,7 +25,103 @@ export const page = style({
   },
 });
 
-/** 좁은 한 열(마이페이지 · 주문상세) — PC에서도 640 */
+/**
+ * PC 카드 2열 화면(주문내역 · 관심 호스트 · 주문상세 — GUI `[WEB] 주문내역` `2390:5365` · `[WEB] 관심호스트` `2405:2157` ·
+ * `[WEB] 주문내역 - 상세내역` `2390:33002`, 1024판 `2404:*` — Design Sync #552~#555 · #557, 2026-12-20 Ready).
+ * "본문(좌우 여백 최소 80)" 위 40 · 좌우 40(1024~) → 80(1440~) · 최대 1280(공용 `Container`와 같은 그리드), 제목 · 정렬 · 목록 사이 24
+ */
+export const widePage = style([
+  page,
+  {
+    '@media': {
+      [media.desktop]: {
+        maxWidth: 1280 + 80 * 2,
+        // 그리드 값 그대로(공용 `Container` — 간격 토큰 `space[7]`은 PC에서 48로 바뀐다)
+        paddingTop: 40,
+        paddingInline: 40,
+        gap: vars.space[5],
+      },
+      [media.desktopL]: { paddingInline: 80 },
+    },
+  },
+]);
+
+/** PC 제목 `Heading/lg-emphasized` 24(GUI `2390:33001` 등 — 모바일은 하위 헤더가 제목이라 숨김), 아래 간격은 `widePage` gap 24 */
+export const wideTitle = style({
+  '@media': {
+    [media.desktop]: {
+      // 같은 파일의 `title` PC 아래 여백(24)을 이기도록 `h1&`
+      selectors: {
+        'h1&': {
+          fontSize: typographySpecs.headingLgEmphasized.size,
+          fontWeight: typographySpecs.headingLgEmphasized.weight,
+          lineHeight: typographySpecs.headingLgEmphasized.lineHeight,
+          paddingBottom: 0,
+        },
+      },
+    },
+  },
+});
+
+/** PC 카드 목록 — 2열 · 사이 24(GUI "목록 (2열 · 6열씩)") */
+export const cardGrid = style({
+  '@media': {
+    [media.desktop]: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: vars.space[5],
+    },
+  },
+});
+
+/** PC 카드 한 장 — 테두리 `surface/default-border` · 모서리 16(GUI `2405:2439`). 모바일은 그대로(선 없음) */
+export const cardBox = style({
+  '@media': {
+    [media.desktop]: {
+      border: `1px solid ${vars.color.surface.defaultBorder}`,
+      borderRadius: vars.radius[5],
+      overflow: 'hidden',
+    },
+  },
+});
+
+/** PC 카드 한 장(GUI "… 카드" `2390:5492` · `2394:2187`). 모바일은 아래 선 */
+export const cardRow = style({
+  borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  '@media': {
+    [media.desktop]: {
+      border: `1px solid ${vars.color.surface.defaultBorder}`,
+      borderRadius: vars.radius[5],
+      overflow: 'hidden',
+    },
+  },
+});
+
+/**
+ * 주문상세 — 모바일 한 열, PC는 두 열 틀(`widePage`와 같은 여백 · 최대 1280 — `[WEB] 주문내역 - 상세내역` `2390:33004`).
+ * PC 프레임에는 화면 제목이 없다 — h1은 `srOnly`로 화면 읽기에만
+ */
+export const detailPage = style([
+  page,
+  {
+    '@media': {
+      [media.desktop]: { maxWidth: 1280 + 80 * 2, paddingTop: 40, paddingInline: 40 },
+      [media.desktopL]: { paddingInline: 80 },
+    },
+  },
+]);
+
+/** 화면 읽기 전용 제목(모든 폭에서 숨김) */
+export const srOnly = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+});
+
+/** 좁은 한 열(마이페이지) — PC에서도 640 */
 export const narrowPage = style([page, { '@media': { [media.desktop]: { maxWidth: 640 } } }]);
 
 /** 화면 제목(h1). 모바일은 하위 헤더가 제목을 보이므로 숨기고(읽기 전용), PC는 가운데 제목(와이어 PC `668:5085`) */
