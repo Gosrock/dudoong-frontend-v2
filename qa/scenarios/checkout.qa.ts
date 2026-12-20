@@ -162,6 +162,12 @@ scenario(
       await expect(info.getByText('신한은행')).toBeVisible();
       await expect(info.getByText('110-123-456789')).toBeVisible();
       await expect(info.getByText('고스락')).toBeVisible();
+      // DS list third 라벨은 `Label/md` 500(GUI `1999:2832` · `564:4156`, Design Sync #559 2026-12-20 — 전에는 700)
+      await expect(info.getByText('입금자명', { exact: true })).toHaveCSS('font-weight', '500');
+      await expect(page.getByText('예매자명', { exact: true }).first()).toHaveCSS(
+        'font-weight',
+        '500',
+      );
       await expect(page.getByTestId('checkout-amount')).toHaveText('30,000 원');
     });
     await step(
