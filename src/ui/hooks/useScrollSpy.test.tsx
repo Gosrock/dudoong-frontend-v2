@@ -130,6 +130,36 @@ describe('useScrollSpy — 스크롤 따라 지금 섹션(공연 상세, 사용�
     expect(result.current.active).toBe('a');
   });
 
+  it('scrollend가 없어도 스크롤이 이어지는 동안은 붙잡고, 150ms 멈추면 푼다', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useScrollSpy(IDS, { offset: 100 }));
+    act(() => result.current.scrollTo('c'));
+    for (let i = 0; i < 10; i++) {
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        vi.advanceTimersByTime(140); // 1.4초 동안 부드러운 스크롤
+      });
+      act(() => latest().fire({ b: true }));
+      expect(result.current.active).toBe('c');
+    }
+    act(() => vi.advanceTimersByTime(150));
+    act(() => latest().fire({ a: true }));
+    expect(result.current.active).toBe('a');
+  });
+
+  it('맨 위로 한 번에 올라와 첫 섹션이 띠 아래에 있으면 첫 섹션', () => {
+    const { result } = renderHook(() => useScrollSpy(IDS, { offset: 100 }));
+    setScroll(2200);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(result.current.active).toBe('c');
+    setScroll(0);
+    document.getElementById('a')!.getBoundingClientRect = () => ({ top: 600 }) as DOMRect;
+    act(() => latest().fire({ c: false }));
+    expect(result.current.active).toBe('a');
+  });
+
   it('scrollend가 없으면 1초 뒤 풀린다', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useScrollSpy(IDS, { offset: 100 }));
