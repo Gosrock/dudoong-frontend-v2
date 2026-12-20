@@ -21,7 +21,10 @@
     "check:contract": "node scripts/check-contract.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "staging:login": "node staging/login.mjs",
+    "staging:scenario": "node staging/run.mjs",
+    "staging:ego": "node staging/ego-session.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.2",

@@ -63,3 +63,6 @@ storybook-static/
 
 # Claude Code 개인 설정(관제탑 허용 규칙 등)
 .claude/settings.local.json
+
+# 스테이징 시나리오 — 어드민 세션(pnpm staging:login). 커밋 금지
+/.auth/
