@@ -29,10 +29,14 @@ export const hierarchy = styleVariants({
   third: {},
 });
 
+/**
+ * 라벨. third는 `Label/md` 500 — DS `list` third 라벨이 `Label/md-emphasized` 700 → `Label/md` 500으로 바뀜
+ * (GUI `[WEB] 공연결제` `1999:2832` · 모바일 `564:4156` 인스턴스가 덮어쓰지 않은 값, Design Sync #559 2026-12-20)
+ */
 export const label = styleVariants({
   first: [typography.labelLgEmphasized, { color: vars.color.text.primaryLabel }],
   second: [typography.labelMd, { color: vars.color.text.secondaryLabel }],
-  third: [typography.labelMdEmphasized, { color: vars.color.text.secondaryLabel }],
+  third: [typography.labelMd, { color: vars.color.text.secondaryLabel }],
 });
 
 /** 값이 글자일 때. First는 보라(`text/brand-label`), 나머지는 회색 */
