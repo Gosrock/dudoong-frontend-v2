@@ -14,7 +14,7 @@ import path from 'node:path';
 
 import { chromium } from '@playwright/test';
 
-import { assertTestMember, redactSecrets, STAGING_ORIGIN } from './guard.ts';
+import { assertTestMember, DEFAULT_MEMBERS, redactSecrets, STAGING_ORIGIN } from './guard.ts';
 
 // 실패를 그대로 던지면 Node가 Playwright 호출 기록(쿠키 헤더 포함)을 찍는다 — 가려서 첫 몇 줄만 남긴다
 const quit = (e) => {
@@ -27,7 +27,6 @@ process.on('unhandledRejection', quit);
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const ADMIN_STATE = path.resolve(root, '..', '.auth', 'staging-admin.json');
-const DEFAULT_MEMBERS = { A: 85, B: 86, C: 90, D: 91 };
 
 const args = process.argv.slice(2);
 
@@ -92,6 +91,12 @@ try {
       timeout: 30_000,
     },
   );
+  // 실제로 로그인된 회원도 85~144번인지(요청 번호와 같은지) 본다
+  const me = await (
+    await context.request.get('/api/v2/me', { headers: { Origin: STAGING_ORIGIN } })
+  ).json();
+  if (me?.data?.userId !== no) throw new Error(`/me가 ${String(me?.data?.userId)}번 — 멈춘다`);
+  assertTestMember(me.data.userId);
   cookies = (await context.cookies(STAGING_ORIGIN))
     .filter((c) => c.name === 'accessToken' || c.name === 'refreshToken')
     .map(({ name, value, domain, path: p, expires, secure, sameSite }) => ({

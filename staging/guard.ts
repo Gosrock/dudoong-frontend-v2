@@ -8,6 +8,18 @@ export const STAGING_ORIGIN = 'https://staging.dudoong.com';
 export const TEST_MEMBER_MIN = 85;
 export const TEST_MEMBER_MAX = 144;
 
+/** 역할별 기본 테스트 회원(members.ts가 다시 내보낸다). 같은 번호를 두 역할에 쓰지 않는다 */
+export const DEFAULT_MEMBERS = {
+  /** 호스트 마스터 — 호스트 · 공연 · 티켓을 만들고 승인 · 입금 확인 · 체크인 */
+  A: 85,
+  /** 매니저로 초대받는 사람 */
+  B: 86,
+  /** 관객 — 무료 승인형 예매 · 체크인 · 선물 보냄 */
+  C: 90,
+  /** 관객 — 두둥티켓 예매 · 취소 · 선물 받음 */
+  D: 91,
+} as const;
+
 export function assertTestMember(n: number): number {
   if (!Number.isInteger(n) || n < TEST_MEMBER_MIN || n > TEST_MEMBER_MAX) {
     throw new Error(

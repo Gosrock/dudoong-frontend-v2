@@ -107,6 +107,15 @@ export function stagingScenario(
   body: (ctx: StagingContext) => Promise<void>,
 ) {
   test(`${id} ${title}`, async ({ browser }, testInfo) => {
+    // 단계 밖에서 난 오류(어드민 확인 · 로그인 · 정리)도 리포터가 콘솔 · 리포트에 원문을 찍는다 — 쿠키를 가려서 다시 던진다
+    try {
+      await run(browser, testInfo);
+    } catch (e) {
+      throw new Error(redactSecrets(e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  async function run(browser: Browser, testInfo: TestInfo) {
     const members = resolveMembers(process.env.STAGING_MEMBERS);
     testInfo.annotations.push({
       type: QA.meta,
@@ -307,7 +316,7 @@ export function stagingScenario(
         `실패 ${failed.length}단계 · 건너뜀 ${skipped.length}단계 — ${failed.map((s) => `#${s.index}`).join(', ')}`,
       );
     }
-  });
+  }
 }
 
 /** ego-browser로 사람 눈이 볼 항목 하나(스킬 "ego-browser 단계") */

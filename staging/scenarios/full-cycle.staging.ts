@@ -711,7 +711,8 @@ stagingScenario(
     // ─── 정리 ─────────────────────────────────────────────────
     await step(
       '[A] 정리 — 대시보드 [공연 취소하기] → 사유 · 확인 체크 → [취소하기](준비중이면 공연 · 호스트 삭제)',
-      { retry: true, needs: ['hostId'], shot: 'A' },
+      // 쓰기 단계라 retry를 켜지 않는다 — 끊긴 취소가 서버엔 반영됐을 수 있어 다시 들어오면 이미 취소된 공연이다
+      { needs: ['hostId'], shot: 'A' },
       async () => {
         if (process.env.STAGING_KEEP) {
           // --keep: ego-browser로 살아 있는 데이터를 본 뒤 ego 안에서 화면으로 정리한다(스킬 "ego-browser")
@@ -727,9 +728,28 @@ stagingScenario(
         }
         const a = await member('A');
         const hostId = data.hostId as number;
-        const status = data.eventId
-          ? (await a.api<{ status: string }>('GET', `events/${eventId()}/manage`)).status
+        const manage = data.eventId
+          ? await a.api<{ status: string; canceledAt?: string | null }>(
+              'GET',
+              `events/${eventId()}/manage`,
+            )
           : null;
+        const status = manage?.status ?? null;
+        const leftOpen = () => {
+          leftover(
+            `공연 ${eventId()} "${EVENT_NAME}" — 취소됨(삭제 불가: 등록 · 발급 티켓). 주문 · 티켓 · 알림 기록이 남는다`,
+          );
+          leftover(
+            `호스트 ${hostId} "${HOST_NAME}" — 등록한 공연이 있어 지울 수 없다(HOST_400_22)`,
+          );
+          if (data.bJoinedId) leftover(`호스트 ${hostId}의 매니저 멤버십(B)`);
+        };
+        if (manage?.canceledAt) {
+          // 이미 취소됨(앞 시도가 끊겼지만 서버엔 반영 등) — 다시 누르지 않고 남은 데이터만 적는다
+          await note(`공연 ${eventId()}은 이미 취소돼 있다`);
+          leftOpen();
+          return;
+        }
         if (status && status !== 'PREPARING') {
           await open(a.page, `/hosting/events/${eventId()}/dashboard`);
           await a.page.getByRole('button', { name: '공연 취소하기' }).click();
@@ -742,14 +762,8 @@ stagingScenario(
           await note(`공연 ${eventId()} 취소 — 남은 주문 ${r.remaining} · 실패 ${r.failed}`);
           await expect(a.page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
           // 취소가 끝나면 확인 창이 닫힌다(qa hosting-event) — 느린 취소(12초) 뒤 불러오는 중으로 남은 적이 있다
+          leftOpen();
           await expect(dialog).toHaveCount(0);
-          leftover(
-            `공연 ${eventId()} "${EVENT_NAME}" — 취소됨(삭제 불가: 등록 · 발급 티켓). 주문 · 티켓 · 알림 기록이 남는다`,
-          );
-          leftover(
-            `호스트 ${hostId} "${HOST_NAME}" — 등록한 공연이 있어 지울 수 없다(HOST_400_22)`,
-          );
-          if (data.bJoinedId) leftover(`호스트 ${hostId}의 매니저 멤버십(B)`);
           return;
         }
         if (status === 'PREPARING') {

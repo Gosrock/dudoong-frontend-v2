@@ -1,19 +1,11 @@
-import { assertTestMember } from './guard';
+import { assertTestMember, DEFAULT_MEMBERS } from './guard';
 
 /**
  * 시나리오 역할 → 스테이징 회원 번호. 바꾸려면 여기 기본값을 고치거나 실행 때 `--member A=87`.
  * 같은 번호를 두 역할에 쓰지 않는다(한 사람이 호스트이면서 관객이면 권한·알림 확인이 섞인다).
  */
-export const DEFAULT_MEMBERS = {
-  /** 호스트 마스터 — 호스트 · 공연 · 티켓을 만들고 승인 · 입금 확인 · 체크인 */
-  A: 85,
-  /** 매니저로 초대받는 사람 */
-  B: 86,
-  /** 관객 — 무료 승인형 예매 · 체크인 · 선물 보냄 */
-  C: 90,
-  /** 관객 — 두둥티켓 예매 · 취소 · 선물 받음 */
-  D: 91,
-} as const;
+// 값은 guard.ts에 둔다 — node 스크립트(ego-session.mjs)도 같은 값을 쓰게(guard.ts는 import가 없어 node가 바로 읽는다)
+export { DEFAULT_MEMBERS };
 
 export type Role = keyof typeof DEFAULT_MEMBERS;
 export type Members = Record<Role, number>;

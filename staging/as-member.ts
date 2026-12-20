@@ -9,7 +9,7 @@ import {
   type Page,
 } from '@playwright/test';
 
-import { assertStagingOrigin, assertTestMember, STAGING_ORIGIN } from './guard';
+import { assertStagingOrigin, assertTestMember, redactSecrets, STAGING_ORIGIN } from './guard';
 import type { Role } from './members';
 
 /**
@@ -41,16 +41,20 @@ export type MemberSession = {
 
 /** 어드민 세션 파일이 있는지, 스테이징인지 본다. 회원마다 이 브라우저에서 새 컨텍스트를 연다 */
 export async function adminContext(browser: Browser) {
-  assertStagingOrigin(STAGING_ORIGIN);
   if (!fs.existsSync(ADMIN_STATE)) {
     throw new Error('로그인 필요 — `pnpm staging:login` 창에서 어드민 로그인해 주세요');
   }
   // 한 번만 확인해 두면 회원마다 같은 확인을 하지 않아도 된다
   const probe = await browser.newContext({ storageState: ADMIN_STATE, baseURL: STAGING_ORIGIN });
   try {
-    const me = await probe.request.get('/internal-api/v1/auth/me', {
-      headers: { Origin: STAGING_ORIGIN },
-    });
+    // 요청 오류의 호출 기록에는 어드민 쿠키 헤더가 찍힌다 — 가려서 다시 던진다(단계 밖이라 리포터가 원문을 찍는다)
+    const me = await probe.request
+      .get('/internal-api/v1/auth/me', { headers: { Origin: STAGING_ORIGIN } })
+      .catch((e: unknown) => {
+        throw new Error(
+          `어드민 확인 요청 실패: ${redactSecrets(e instanceof Error ? e.message : String(e)).split('\n')[0]}`,
+        );
+      });
     if (me.status() === 401)
       throw new Error('어드민 세션 만료 — `pnpm staging:login`을 다시 해 주세요');
     if (me.status() === 403)
@@ -89,19 +93,22 @@ export async function asMember(
   options: { role?: Role; viewport?: { width: number; height: number }; isMobile?: boolean } = {},
 ): Promise<MemberSession> {
   assertTestMember(no);
-  const context = await admin.browser.newContext({
-    storageState: ADMIN_STATE,
-    baseURL: STAGING_ORIGIN,
-    viewport: options.viewport ?? { width: 1280, height: 900 },
-    isMobile: options.isMobile,
-    hasTouch: options.isMobile,
-    locale: 'ko-KR',
-    timezoneId: 'Asia/Seoul',
-    permissions: ['camera'],
-  });
-  assertStagingOrigin(STAGING_ORIGIN);
-  const page = await context.newPage();
-  // 스테이징 어드민이 느릴 때가 있다(첫 화면 15초+) — 한 번 더 해 본다
+  const open = () =>
+    admin.browser.newContext({
+      storageState: ADMIN_STATE,
+      baseURL: STAGING_ORIGIN,
+      viewport: options.viewport ?? { width: 1280, height: 900 },
+      isMobile: options.isMobile,
+      hasTouch: options.isMobile,
+      locale: 'ko-KR',
+      timezoneId: 'Asia/Seoul',
+      permissions: ['camera'],
+    });
+  // 스테이징 어드민이 느릴 때가 있다(첫 화면 15초+) — 한 번 더 해 본다.
+  // 시도마다 새 컨텍스트: 앞 시도가 [로그인]까지 눌렀다면 그 컨텍스트 쿠키는 이미 회원 것이라 어드민 화면이 안 열린다.
+  // 실패한 컨텍스트는 회원으로 바뀌었을 수 있으니 서버 로그아웃 뒤 닫는다(세션 상한 10개).
+  let context = await open();
+  let page = await context.newPage();
   for (let attempt = 1; ; attempt += 1) {
     try {
       await page.goto(`/internal-admin/users/${no}`);
@@ -115,12 +122,22 @@ export async function asMember(
         (u) => u.origin === STAGING_ORIGIN && !u.pathname.startsWith('/internal-admin'),
         { timeout: 30_000 },
       );
+      // 실제로 연 주소가 스테이징인지(상수가 아니라 이동한 결과를 본다)
+      assertStagingOrigin(page.url());
       break;
     } catch (e) {
-      const message = (e instanceof Error ? e.message.split('\n')[0] : undefined) ?? String(e);
-      if (attempt < 2 && !message.includes('만료')) continue;
+      const message = redactSecrets(
+        (e instanceof Error ? e.message.split('\n')[0] : undefined) ?? String(e),
+      );
+      await context.request
+        .post('/api/v1/auth/logout', { headers: { Origin: STAGING_ORIGIN } })
+        .catch(() => {});
       await context.close();
-      throw new Error(`회원 ${no}번으로 로그인하지 못했다: ${message}`);
+      if (attempt >= 2 || message.includes('만료')) {
+        throw new Error(`회원 ${no}번으로 로그인하지 못했다: ${message}`);
+      }
+      context = await open();
+      page = await context.newPage();
     }
   }
 
@@ -136,6 +153,15 @@ export async function asMember(
   };
 
   const me = await api<{ userId: number; name: string | null; email: string | null }>('GET', 'me');
+  // 번호 제한은 요청 값만이 아니라 **실제로 로그인된 회원**에도 건다 — 어긋나면 그 세션으로 아무것도 하지 않는다
+  if (me.userId !== no) {
+    await context.request
+      .post('/api/v1/auth/logout', { headers: { Origin: STAGING_ORIGIN } })
+      .catch(() => {});
+    await context.close();
+    throw new Error(`회원 ${no}번으로 로그인했는데 /me가 ${String(me.userId)}번 — 멈춘다`);
+  }
+  assertTestMember(me.userId);
   // 메인 사이트가 GM-1 성공 뒤 dd:session을 세운다 — 로그인으로 보이는지 확인
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('dd:session') !== null), {
