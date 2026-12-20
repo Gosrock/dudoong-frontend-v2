@@ -25,8 +25,8 @@ import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 /**
  * 최종 결제정보 패널(GUI `1999:3013` — 테두리 · 모서리 16 · 안쪽 24 · 사이 24): 제목 + 결제금액 줄들 + [결제하기].
  * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3013) → Figma대로 커스텀 CheckoutSidePanel.css.ts.
- * 무료는 같은 패널에 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464 — 전에는 🤖 CTA만). CTA 글자는 "신청하기" 그대로
- * (🤖 GUI는 [결제하기] — 결제가 없는 주문이라 서버 기준 글자를 둔다, Figma 코멘트 2026-12-13)
+ * 무료는 같은 패널에 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464 — 전에는 🤖 CTA만). CTA 글자는 [신청하기]
+ * (GUI `2301:45615` — Design Sync #561 2026-12-20, 2026-12-13 🤖 판단 · Figma 코멘트의 답. 코드는 원래 `ctaLabel` 그대로)
  */
 export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTransfer: boolean }) {
   return (

@@ -245,12 +245,12 @@ scenario(
         await expect(page.getByRole('tooltip')).toHaveCount(0);
         // 미로그인 프레임의 로그아웃 · Buy me a coffee · AD는 그리지 않는다(Q181 · Q182)
         await expect(drawer.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
-        // 비로그인 프레임은 공지 줄이 "업데이트 노트"(2386:24164 — 로그인 프레임은 "공지사항", 🤖 프레임 그대로)
-        await expect(drawer.getByRole('link', { name: '업데이트 노트' })).toHaveAttribute(
+        // 비로그인 프레임도 공지 줄은 "공지사항"(2386:24164 — Design Sync #563 2026-12-20, 옛 "업데이트 노트" 없음)
+        await expect(drawer.getByRole('link', { name: '공지사항' })).toHaveAttribute(
           'href',
           '/notices',
         );
-        await expect(drawer.getByRole('link', { name: '공지사항' })).toHaveCount(0);
+        await expect(drawer.getByText('업데이트 노트')).toHaveCount(0);
       },
     );
   },
