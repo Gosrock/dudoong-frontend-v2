@@ -13,7 +13,7 @@ export type HostDeletion =
   /** 지울 수 있음. 함께 지워질 준비중 공연 수 — 0이면 기본 확인 창(`1549:15221`), 1 이상이면 n개 안내(`1551:104649`) */
   | { kind: 'ready'; preparingEventCount: number };
 
-/** 막힌 사유 — 서버 `HOST_400_22` "등록한 공연이 있는 호스트는 삭제할 수 없습니다."를 화면 말투로 🤖(GUI에 막힌 상태가 없다) */
+/** 막힌 사유 — 서버 `HOST_400_22` "등록한 공연이 있는 호스트는 삭제할 수 없습니다."를 화면 말투로 — GUI `2429:15956` 문구와 같다(Design Sync #567) */
 export const DELETE_HOST_BLOCKED_MESSAGE = '등록한 공연이 있는 호스트는 삭제할 수 없어요.';
 
 /**

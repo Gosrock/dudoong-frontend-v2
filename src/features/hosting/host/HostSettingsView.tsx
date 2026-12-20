@@ -192,8 +192,8 @@ function HostSettingsHeader({ hostId }: { hostId: string }) {
 }
 
 /**
- * "호스트 삭제하기"(`741:31204` — 위 선 + 빨간 글자 버튼). 마스터가 아니면 없다. 막혔으면(`deletable: false` — 등록한 공연이 있음) 버튼을 막고
- * 아래에 사유(GUI에 막힌 상태가 없다 🤖). 누르면 확인 창(Warning 빨강 [삭제하기] — `1549:15221`, 준비중 공연이 있으면 n개 안내 `1551:104649`)
+ * "호스트 삭제하기"(`741:31204` — 위 선 + 빨간 글자 버튼). 마스터가 아니면 없다. 막혔으면(`deletable: false` — 등록한 공연이 있음) 버튼을
+ * 회색으로 막고 아래 4에 사유(GUI 모바일 `2429:15858` · PC `2429:15957` — Design Sync #567). 누르면 확인 창(Warning 빨강 [삭제하기] — `1549:15221`, 준비중 공연이 있으면 n개 안내 `1551:104649`)
  * → 성공 토스트 "호스트를 삭제했습니다."(#293 본문) + 공연 준비 홈(훅이 `replace`)
  */
 function DeleteHostSection({ hostId }: { hostId: string }) {
@@ -238,7 +238,8 @@ function DeleteHostSection({ hostId }: { hostId: string }) {
       </button>
       {blocked && (
         <p id="host-delete-blocked" className={s.note}>
-          <Txt typography="labelMd" color={colors.textTertiaryLabel}>
+          {/* 막힘 사유 Label/sm · 회색(GUI `2429:15956` · PC `2430:15856` — Design Sync #567) */}
+          <Txt typography="labelSm" color={colors.textTertiaryLabel}>
             {del.blockedMessage}
           </Txt>
         </p>

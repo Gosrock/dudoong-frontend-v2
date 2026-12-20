@@ -609,6 +609,10 @@ scenario(
         await expect(popup).toHaveCount(0);
         await expect(row(page, '이드럼').getByTestId('member-role')).toHaveText('매니저');
         await expect(page.getByText('멤버의 권한을 변경하였습니다.')).toBeVisible();
+        // 토스트 폭 DS 358(모바일 390에서 좌우 16) — GUI `1422:1164` · `1422:1419`(Design Sync #568, 342 → 358)
+        const toast = await page.locator('[data-sonner-toast]').boundingBox();
+        const width = page.viewportSize()!.width;
+        expect(Math.round(toast!.width)).toBe(width <= 600 ? width - 32 : 358);
       },
     );
   },

@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import * as field from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
 import { colors } from '@/ui/theme/colors';
 import { vars } from '@/ui/theme/tokens.css';
@@ -110,3 +111,21 @@ export const refundNotice = style({
 });
 
 globalStyle(`${refundNotice} > p`, { margin: 0 });
+
+/**
+ * 잠긴 칸(판매된 티켓의 이름 · 가격 · 예금주 · 계좌번호) — 읽기 전용(`readOnly`, 값은 읽힌다)이지만 모양은 DS `input Field` 비활성
+ * (GUI 티켓 수정 판매 발생 `2448:9735` · `2448:9749` · `2448:9774` — 채움 #EEEEED · 글자 Neutral 300), 글자 수는 40%(`2448:9736`).
+ * DS Input에 읽기 전용 변형이 없어 이 화면만 덮는다(Design Sync #570)
+ */
+export const lockedInput = style({});
+
+globalStyle(`${lockedInput} ${field.box}`, {
+  background: vars.color.interaction.disabledBg,
+  borderColor: vars.color.interaction.disabled,
+  color: vars.color.interaction.disabledText,
+});
+
+globalStyle(`${lockedInput} ${field.counter}`, { opacity: 0.4 });
+
+/** 잠긴 환불 의무 칸 — 안내 글 · 동의 문구 40%(GUI `2448:9830` · `2448:9833`), 노란 상자 바탕은 그대로 */
+export const dimmedText = style({ opacity: 0.4 });
