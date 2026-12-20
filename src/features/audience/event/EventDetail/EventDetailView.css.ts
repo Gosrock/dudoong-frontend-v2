@@ -12,7 +12,7 @@ import { typographySpecs } from '@/ui/theme/typography.css';
  * 서버 · 클라이언트가 같은 DOM을 그리고 모바일/PC에서 보일 것은 CSS가 정한다(patterns §1).
  *
  * 모바일 구조: 포스터가 머리 아래에 붙어 있고(sticky) 그 위로 흰 판이 스크롤해 올라온다. 흰 판은 한 덩어리가 아니라
- * 정보(`sheetTop`) · 티켓 · 탭 · 판매정보(`sheetPart`)가 각자 흰 바탕 + 화면 폭이라 사이로 포스터가 비치지 않는다
+ * 정보(`sheetTop`) · 티켓 · 섹션들(탭 줄 + 섹션 + 판매정보, `sheetPart`)가 각자 흰 바탕 + 화면 폭이라 사이로 포스터가 비치지 않는다
  * (PC 두 열 배치와 DOM을 같이 쓰려고). 포스터의 sticky 범위가 글 전체(`mainCol`)가 되게 모바일에서는 `summary`를 `contents`로 푼다.
  */
 
@@ -328,13 +328,23 @@ export const aside = style([
   },
 ]);
 
-/** 탭 본문 — 탭과 20, 머리 · 본문 16(GUI `759:13065`) */
-export const tabPanel = style({
+/** 섹션 묶음(사용자 요청 2026-12-20) — 탭 줄이 이 묶음 끝까지 붙어 있다 */
+export const sections = style({ display: 'flex', flexDirection: 'column' });
+
+/**
+ * 섹션 하나 — 탭 줄과 20, 머리 · 본문 16(GUI `759:13065` 탭 본문 그대로). 섹션 사이 40(🤖 — 이어 그리는 디자인 없음).
+ * 탭을 누르면 섹션 머리가 탭 줄 바로 아래에 오게 `scroll-margin-top` = 탭 줄 높이(44 · PC 48) — 셸 머리 높이는
+ * 문서의 `scroll-padding-top`(global.css)이 더한다. 포커스(탭으로 옮긴 뒤)는 테두리를 그리지 않는다(섹션 전체라 시끄럽다)
+ */
+export const section = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
   paddingTop: 20,
-  '@media': { [media.desktop]: { paddingTop: vars.space[5] } },
+  scrollMarginTop: 44,
+  outline: 'none',
+  selectors: { '& + &': { marginTop: vars.space[5] } },
+  '@media': { [media.desktop]: { paddingTop: vars.space[5], scrollMarginTop: 48 } },
 });
 
 /**
@@ -436,7 +446,7 @@ export const weekDay = style({
   },
 });
 
-/** 섹션이 많으면(서버 상한 10) 탭 줄만 가로로 스크롤한다 — 페이지가 옆으로 밀리지 않게. 스크롤하면 위에 붙는다 */
+/** 섹션이 많으면(서버 상한 10 + 판매정보) 탭 줄만 가로로 스크롤한다(`TabNav` 목록) — 페이지가 옆으로 밀리지 않게. 스크롤하면 위에 붙는다 */
 export const tabList = style({
   // 스크롤하면 머리 아래 붙는다(GUI `1948:25129` "공연상세(스크롤)", #340) — 본문은 그 아래에서 스크롤
   position: 'sticky',
@@ -446,10 +456,6 @@ export const tabList = style({
   // 모바일 탭 줄 아래 회색 선(GUI `759:13060` 342 — 아래 1 안쪽 #dddcda). 고른 탭 밑줄 2가 그 위에 겹친다. PC(`1989:28064`)는 선 없음
   boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
   '@media': { [media.desktop]: { top: TOP_BAR_HEIGHT, boxShadow: 'none' } },
-  overflowX: 'auto',
-  overflowY: 'hidden',
-  scrollbarWidth: 'none',
-  selectors: { '&::-webkit-scrollbar': { display: 'none' } },
 });
 
 /**

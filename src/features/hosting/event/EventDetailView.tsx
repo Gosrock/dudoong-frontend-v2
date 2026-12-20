@@ -9,6 +9,7 @@ import {
   FieldError,
   useLeaveGuard,
 } from '@/features/hosting/shared/ui/EditorParts';
+import { SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
 import { sanitizeSectionHtml } from '@/features/shared/section-viewer/model/sanitize-section-html';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
@@ -46,6 +47,9 @@ type Form = ReturnType<typeof useEventSections>;
  * [탭 삭제] → 확인 창(`1325:14881` · `1336:1073`, Warning) → 토스트 "탭을 삭제했어요."(`1325:15101` · `1336:1131`). 모든 탭을 고칠 수 있다.
  * 저장은 **전체 교체**(PE-6) — 지운 탭은 저장해야 공연 상세에서도 사라진다. 저장하지 않고 다른 화면으로 가면
  * "저장하지 않고 이동할까요?"(#194 · #195 — `useLeaveGuard`).
+ *
+ * 탭 줄 끝에는 **"판매정보" 고정 탭**(사용자 요청 2026-12-20 — 관객 공연 상세의 항상 마지막 섹션). 서버 섹션(PE 섹션 API)이 아니라
+ * 프론트가 덧붙이는 탭이라 저장 · 섹션 개수 한도에 들지 않고, 이름 바꾸기 · 삭제 · 내용 편집이 없다(누르면 메뉴 대신 읽기 전용 본문).
  */
 export function EventDetailView({ eventId }: { eventId: string }) {
   return (
@@ -63,6 +67,8 @@ function EventDetail({ eventId }: { eventId: string }) {
   const [active, setActive] = useState(form.sections[0]?.key ?? '');
   // 지운 탭이 고른 탭이었으면 첫 탭으로
   const current = form.sections.find((x) => x.key === active) ?? form.sections[0];
+  // 지금 고른 탭 — 고정 "판매정보"이거나 섹션 하나
+  const selectedKey = active === SALE_INFO_TAB ? SALE_INFO_TAB : current?.key;
   const { tabs, status } = form;
   useLeaveGuard(form.canEdit && status.dirty);
 
@@ -147,7 +153,7 @@ function EventDetail({ eventId }: { eventId: string }) {
 
   const onTabClick = (e: MouseEvent<HTMLButtonElement>, key: string, title: string) => {
     // 키보드(Enter · Space)로 누르면 포커스된 탭이 곧 고른 탭이다(automatic activation)
-    const wasSelected = e.detail === 0 ? key === current?.key : pressedSelected.current;
+    const wasSelected = e.detail === 0 ? key === selectedKey : pressedSelected.current;
     pressedSelected.current = false;
     if (wasSelected) openMenu(key, title);
   };
@@ -179,7 +185,7 @@ function EventDetail({ eventId }: { eventId: string }) {
           }}
         >
           {current && (
-            <Tabs value={current.key} onValueChange={setActive}>
+            <Tabs value={selectedKey} onValueChange={setActive}>
               <div className={s.tabRow}>
                 <TabList size="responsive" aria-label="상세 정보 탭" className={s.tabList}>
                   {form.sections.map((sec) => {
@@ -194,7 +200,7 @@ function EventDetail({ eventId }: { eventId: string }) {
                         />
                       );
                     }
-                    const selected = sec.key === current.key;
+                    const selected = sec.key === selectedKey;
                     const tab = (
                       <Tab
                         key={sec.key}
@@ -236,6 +242,11 @@ function EventDetail({ eventId }: { eventId: string }) {
                       </span>
                     );
                   })}
+                  {/* 고정 마지막 탭(사용자 요청 2026-12-20) — 메뉴 없음(이름 바꾸기 · 삭제 · 순서 없음). 잠금 아이콘은 두지 않고
+                      본문 위 안내 한 줄로 알린다(🤖 — DS에 자물쇠 아이콘 없음) */}
+                  <Tab value={SALE_INFO_TAB} data-testid="fixed-section" className={s.tab}>
+                    {SALE_INFO_TITLE}
+                  </Tab>
                 </TabList>
                 {tabs.canAdd && <NumberingButton icon="plus" aria-label="탭 추가" onClick={add} />}
               </div>
@@ -257,6 +268,14 @@ function EventDetail({ eventId }: { eventId: string }) {
                   </TabPanel>
                 );
               })}
+              <TabPanel value={SALE_INFO_TAB} className={s.panel}>
+                <Txt as="p" typography="bodyMd" color={colors.textTertiary}>
+                  {SALE_INFO_NOTE}
+                </Txt>
+                <div className={s.fixedPreview} data-testid="sale-info-preview">
+                  <SaleInfoContent />
+                </div>
+              </TabPanel>
             </Tabs>
           )}
           <FieldError>{form.image.error}</FieldError>
@@ -276,6 +295,13 @@ function EventDetail({ eventId }: { eventId: string }) {
   );
 }
 
+/** 고정 "판매정보" 탭 — 서버 섹션 키(`section-…`)와 겹치지 않는 값 */
+const SALE_INFO_TAB = 'fixed-sale-info';
+const SALE_INFO_TITLE = '판매정보';
+/** 🤖 문구(디자인 없음) */
+const SALE_INFO_NOTE =
+  '판매정보는 두둥이 모든 공연 상세의 마지막 탭에 넣는 안내예요. 이름을 바꾸거나 수정 · 삭제할 수 없어요.';
+
 /** [미리보기] — 관객 공연 상세의 섹션 뷰어(P5b `SectionViewer`)로 지금 탭들(저장 전)을 보여 준다. 저장할 수 있을 때만 열린다 */
 function openSectionsPreview(sections: Form['sections']) {
   overlay.open(({ isOpen, close, unmount }) => (
@@ -293,12 +319,16 @@ function openSectionsPreview(sections: Form['sections']) {
                 {sec.title}
               </Tab>
             ))}
+            <Tab value={SALE_INFO_TAB}>{SALE_INFO_TITLE}</Tab>
           </TabList>
           {sections.map((sec) => (
             <TabPanel key={sec.key} value={sec.key} className={s.panel}>
               <SectionViewer html={sec.content ? sanitizeSectionHtml(sec.content) : null} />
             </TabPanel>
           ))}
+          <TabPanel value={SALE_INFO_TAB} className={s.panel}>
+            <SaleInfoContent />
+          </TabPanel>
         </Tabs>
       </div>
     </ResponsiveOverlay>

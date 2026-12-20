@@ -2,14 +2,11 @@ import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 
-export const root = style({ marginTop: vars.space[6] });
-
+/** 소제목 · 문단 사이 12. 좌우 안쪽은 부르는 쪽 섹션이 정한다(접이식이던 때의 안쪽 24는 없앴다 — 2026-12-20) */
 export const body = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[3],
-  // 펼침 행 라벨과 같은 좌우 안쪽(Accordion 트리거 24)
-  padding: `${vars.space[2]} ${vars.space[5]} ${vars.space[4]}`,
 });
 
 export const list = style({

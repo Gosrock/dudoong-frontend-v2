@@ -114,3 +114,10 @@ export const menuTrigger = style({
 });
 
 export const preview = style({ minHeight: 240 });
+
+/** 고정 "판매정보" 탭 본문(읽기 전용) — 에디터 카드 자리에 연한 바탕 상자(🤖 — 디자인 없음) */
+export const fixedPreview = style({
+  padding: vars.space[5],
+  borderRadius: vars.radius[4],
+  background: vars.color.surface.container,
+});

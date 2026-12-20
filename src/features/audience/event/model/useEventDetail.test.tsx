@@ -86,17 +86,49 @@ describe('공연 상세 화면(EventDetailView)', () => {
   it('섹션 본문을 sanitize해서 넣는다 — XSS 페이로드가 실행되지 않는다', async () => {
     server.use(...eventDetailHandlers.xssSection(101));
     const { container } = renderWithProviders(<EventDetailView eventId="101" />);
-    const panel = await screen.findByRole('tabpanel', { name: '공연 소개' });
+    const panel = await screen.findByRole('region', { name: '공연 소개' });
     expect(within(panel).getByText('안전한 글')).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/onerror|<script/i);
     expect((window as { __xss?: unknown }).__xss).toBeUndefined();
   });
 
-  it('섹션 10개를 모두 탭으로 그린다', async () => {
+  it('섹션 10개를 모두 이어 그리고 탭(섹션 이동 링크) 끝에 판매정보를 붙인다(사용자 요청 2026-12-20)', async () => {
     server.use(...eventDetailHandlers.tenSections(101));
     renderWithProviders(<EventDetailView eventId="101" />);
-    expect(await screen.findByRole('tab', { name: '섹션 10' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(10);
+    const nav = await screen.findByRole('navigation', { name: '공연 안내' });
+    const links = within(nav).getAllByRole('link');
+    expect(links).toHaveLength(11);
+    expect(links.map((a) => a.textContent)).toEqual([
+      ...Array.from({ length: 10 }, (_, i) => `섹션 ${i + 1}`),
+      '판매정보',
+    ]);
+    // 패널이 아니라 모두 그려진 섹션 — 링크는 그 섹션 머리로 간다
+    for (const a of links) {
+      const id = a.getAttribute('href')!.slice(1);
+      expect(document.getElementById(id)).toHaveAccessibleName(a.textContent!);
+    }
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
+    expect(links[0]).toHaveAttribute('aria-current', 'true');
+    expect(links.filter((a) => a.hasAttribute('aria-current'))).toHaveLength(1);
+    // 판매정보는 늘 펼쳐 보인다(접이식 버튼 없음)
+    expect(
+      within(screen.getByRole('region', { name: '판매정보' })).getByTestId('sale-info'),
+    ).toBeVisible();
+  });
+
+  it('탭을 누르면 그 섹션으로 옮기고 바로 고른다', async () => {
+    const { user } = renderWithProviders(<EventDetailView eventId="101" />);
+    const nav = await screen.findByRole('navigation', { name: '공연 안내' });
+    const sale = screen.getByRole('region', { name: '판매정보' });
+    const scrolled = vi.fn();
+    sale.scrollIntoView = scrolled; // jsdom에 없다
+    await user.click(within(nav).getByRole('link', { name: '판매정보' }));
+    expect(scrolled).toHaveBeenCalled();
+    expect(within(nav).getByRole('link', { name: '판매정보' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(sale).toHaveFocus();
   });
 
   it('재고(잔여)는 GP-3·GE-5가 아니라 브라우저의 GP-5로만 그린다', async () => {

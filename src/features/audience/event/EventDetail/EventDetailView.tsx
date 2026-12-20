@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { isEventCanceled } from '@/api/event/schema';
 import { eventWeek } from '@/features/audience/event/model/week-calendar';
 import { hostHref } from '@/features/shared/routes';
+import { SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
-import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
+import { TabNav } from '@/ui/components/Tabs/TabNav';
 import { toast } from '@/ui/components/Toast/Toast';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
+import { useScrollSpy, useStickyOffset } from '@/ui/hooks/useScrollSpy';
 import { Icon } from '@/ui/icons/Icon';
 import { Container } from '@/ui/primitives/Container';
 import { Flex } from '@/ui/primitives/Flex';
@@ -30,7 +32,6 @@ import {
 } from '../model/useTicketSelection';
 import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
-import { SaleInfo } from './SaleInfo';
 import { shareEvent } from './shareEvent';
 import { TicketOptionList } from './TicketOptionList';
 import { PickedTicket, TicketSelector } from './TicketSelector';
@@ -44,7 +45,11 @@ import { BuyButtons, TicketSheet } from './TicketSheet';
  *
  * 모바일(`759:12772`): 포스터(화면 폭, 머리 아래 고정 — 디자이너 메모 "포스터는 고정") 위로 흰 판(위 모서리 20 · 위로 그림자)이 올라온다.
  * 판 안: 제목(`Title`, 가운데) → 해시태그 칩 → 일시 · 장소 › · 호스트 › → 티켓 카드(누르면 고름) → 탭(스크롤하면 머리 아래 붙음, #340) →
- * 탭 본문 → 판매정보. 아래 고정: [고른 티켓 줄(`759:22015`)] + [문의][티켓 구매하기] + 맨 위로(↑).
+ * 섹션들(이어서) → 판매정보(고정 마지막 섹션).
+ *
+ * 섹션 탭(사용자 요청 2026-12-20): 탭마다 바꿔 그리던 것을 **모든 섹션을 차례로 이어 그리고**, 탭 줄은 섹션 이동 내비게이션
+ * (`TabNav` — `nav` + 링크, 지금 섹션 `aria-current`)으로 바꿨다. 스크롤하면 지금 보이는 섹션의 탭이 골라지고(`useScrollSpy`),
+ * 탭을 누르면 그 섹션 머리로 부드럽게 옮긴다. 판매정보(legal-copy A-2)는 접이식이 아니라 **항상 마지막 탭 · 섹션**(호스트가 고칠 수 없음). 아래 고정: [고른 티켓 줄(`759:22015`)] + [문의][티켓 구매하기] + 맨 위로(↑).
  * 모바일 하단 바와 PC 카드는 같은 DOM에 있고 CSS가 보일 것을 정한다(patterns §1).
  *
  * 재고(GP-5)는 브라우저에서만 읽는다(`useTicketSelection` — 응답 HTML에 재고 값이 없다).
@@ -55,7 +60,6 @@ import { BuyButtons, TicketSheet } from './TicketSheet';
 export function EventDetailView({ eventId }: { eventId: string }) {
   const { event, title, schedule, hashtags, tabs } = useEventDetail(eventId);
   const tickets = useTicketSelection(eventId, event.displayStatus);
-  const [tab, setTab] = useState(tabs[0]?.key ?? '');
   const hasContacts = event.contacts.length > 0;
   // 호스트가 취소한 공연(E-11 `canceledAt`)은 티켓 옵션 · [티켓 구매하기]를 그리지 않는다(이슈 #136 §7 — 상세는 열린다)
   const canceled = isEventCanceled(event);
@@ -98,6 +102,19 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   const buyFromPanel = () =>
     checkoutHref ? goCheckout() : toast(PICK_TICKET_FIRST, { id: 'pick-ticket-first' });
   const placeMapHref = event.place?.name ? kakaoMapSearchHref(event.place) : null;
+
+  // 섹션 이동 탭 — 호스트 섹션들 + 고정 마지막 "판매정보"
+  const navItems = useMemo(
+    () => [
+      ...tabs.map((t) => ({ id: sectionAnchor(t.key), label: t.title })),
+      { id: SALE_INFO_ANCHOR, label: SALE_INFO_TITLE },
+    ],
+    [tabs],
+  );
+  const navIds = useMemo(() => navItems.map((i) => i.id), [navItems]);
+  const navRef = useRef<HTMLElement>(null);
+  const navOffset = useStickyOffset(navRef);
+  const spy = useScrollSpy(navIds, { offset: navOffset });
 
   return (
     <Container as="main" className={s.page}>
@@ -244,35 +261,44 @@ export function EventDetailView({ eventId }: { eventId: string }) {
             </section>
           )}
 
-          {tabs.length > 0 && (
-            <Tabs value={tab} onValueChange={setTab} className={s.sheetPart}>
-              <TabList aria-label="공연 안내" size="responsive" className={s.tabList}>
-                {tabs.map((t) => (
-                  <Tab key={t.key} value={t.key}>
-                    {t.title}
-                  </Tab>
-                ))}
-              </TabList>
-              {tabs.map((t) => (
-                <TabPanel key={t.key} value={t.key} className={s.tabPanel}>
-                  {/* 탭 본문 머리(GUI `759:13066` "공연소개" — `Label/lg-emphasized`). PC GUI `1989:28100`에는 없어 모바일만 */}
-                  <Txt
-                    as="h2"
-                    typography="labelLgEmphasized"
-                    color={colors.textPrimary}
-                    className={s.mobileOnly}
-                  >
-                    {t.title}
-                  </Txt>
-                  <SectionViewer html={t.html} />
-                </TabPanel>
-              ))}
-            </Tabs>
-          )}
-
-          {/* 판매정보(legal-copy A-2 — 약관 제19조③ 굵은 문단 · 청약철회 제한). 탭은 호스트가 정한 섹션이라 그 아래 고정 */}
-          <div className={s.sheetPart}>
-            <SaleInfo />
+          {/* 섹션들(사용자 요청 2026-12-20) — 탭 줄은 이 묶음 안에서 머리 아래 붙고(#340), 섹션은 모두 이어서 그린다.
+              마지막은 판매정보(legal-copy A-2 — 약관 제19조③ 굵은 문단 · 청약철회 제한, 늘 펼쳐 보임 · 호스트가 고칠 수 없음) */}
+          <div className={`${s.sheetPart} ${s.sections}`}>
+            <TabNav
+              ref={navRef}
+              aria-label="공연 안내"
+              items={navItems}
+              active={spy.active}
+              onSelect={spy.scrollTo}
+              size="responsive"
+              className={s.tabList}
+            />
+            {tabs.map((t) => (
+              <section
+                key={t.key}
+                id={sectionAnchor(t.key)}
+                aria-label={t.title}
+                tabIndex={-1}
+                className={s.section}
+              >
+                {/* 섹션 머리(GUI `759:13066` "공연소개" — `Label/lg-emphasized`). 이어 그리므로 PC에도 둔다(🤖 — PC GUI `1989:28100`에는 없음) */}
+                <Txt as="h2" typography="labelLgEmphasized" color={colors.textPrimary}>
+                  {t.title}
+                </Txt>
+                <SectionViewer html={t.html} />
+              </section>
+            ))}
+            <section
+              id={SALE_INFO_ANCHOR}
+              aria-label={SALE_INFO_TITLE}
+              tabIndex={-1}
+              className={s.section}
+            >
+              <Txt as="h2" typography="labelLgEmphasized" color={colors.textPrimary}>
+                {SALE_INFO_TITLE}
+              </Txt>
+              <SaleInfoContent />
+            </section>
           </div>
           {/* 중개자 고지(legal-copy A-1) — 모바일 GUI에 자리가 없어 판매정보 아래. PC는 CSS grid로 요약 표 아래 구분선 밑
               "예매 안내 문구" 자리(GUI `1989:28333`)에 놓는다(같은 DOM 하나). 문구는 Figma 견본이 아니라 legal-copy A-1 원문 */}
@@ -335,6 +361,11 @@ export function EventDetailView({ eventId }: { eventId: string }) {
     </Container>
   );
 }
+
+/** 섹션 앵커 id — 탭 링크(`#…`)와 scroll-spy가 같이 쓴다 */
+const sectionAnchor = (key: string) => `event-${key}`;
+const SALE_INFO_ANCHOR = 'event-sale-info';
+const SALE_INFO_TITLE = '판매정보';
 
 /** 취소된 공연 안내 — 디자인 없음(Q125). 사유는 호스트가 입력한 값(1~100자) */
 function CanceledNotice({ reason }: { reason: string | null }) {

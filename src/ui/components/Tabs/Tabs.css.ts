@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { media } from '../../theme/breakpoints';
@@ -100,3 +100,21 @@ export const tab = recipe({
 });
 
 export const panel = style({ outline: 'none' });
+
+/** `TabNav` 링크 목록 — `list`와 같은 사이 24. 넘치면 목록만 가로로 스크롤(스크롤바 숨김) */
+export const navList = style([
+  list,
+  {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    scrollbarWidth: 'none',
+    selectors: { '&::-webkit-scrollbar': { display: 'none' } },
+  },
+]);
+
+/** 링크 탭은 줄지 않고 밑줄(글자 장식)을 쓰지 않는다 — 선택 밑줄은 `tab`의 아래 테두리 */
+export const navItem = style({ display: 'flex', flexShrink: 0 });
+globalStyle(`${navItem} > a`, { textDecoration: 'none' });
