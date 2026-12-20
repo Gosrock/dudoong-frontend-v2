@@ -40,7 +40,11 @@ scenario(
       await expect(
         page.getByRole('heading', { level: 1, name: '고스락 제37회 정기공연' }),
       ).toBeVisible();
-      await expect(page.getByRole('tab', { name: '공연 소개', selected: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole('navigation', { name: '공연 안내' })
+          .getByRole('link', { name: '공연 소개', exact: true }),
+      ).toHaveAttribute('aria-current', 'true');
       await expect(page.getByText('홍대 롤링홀').locator('visible=true').first()).toBeVisible();
     });
     await step('티켓 옵션에 가격·잔여·매진이 보인다(GP-5는 브라우저만 부른다)', async () => {
@@ -68,7 +72,7 @@ scenario(
           await expect(aside.getByRole('button', { name: '공유하기' })).toHaveCount(0);
           // 중개자 고지(legal-copy A-1)는 요약 표 아래(GUI "예매 안내 문구" 자리 `1989:28333`) — 탭보다 위
           const notice = page.getByText(/두둥은 통신판매중개자로서/);
-          const tabs = page.getByRole('tablist', { name: '공연 안내' });
+          const tabs = page.getByRole('navigation', { name: '공연 안내' });
           expect((await notice.boundingBox())!.y).toBeLessThan((await tabs.boundingBox())!.y);
           // 달력 아래 구분선은 연회색 #dddcda(GUI `1989:28146` — Ready 전수조사 2026-12-06)
           const weekLine = await aside.evaluate(
@@ -96,7 +100,7 @@ scenario(
         '탭 줄은 스크롤하면 머리(64) 아래에 붙고(#340 — sticky), 아래에 회색 선이 있다(`759:13060`)',
         async () => {
           const style = await page.evaluate(() => {
-            const cs = getComputedStyle(document.querySelector('[role=tablist]')!);
+            const cs = getComputedStyle(document.querySelector('nav[aria-label="공연 안내"]')!);
             return { position: cs.position, top: cs.top, line: cs.boxShadow };
           });
           expect(style).toEqual({
@@ -119,7 +123,7 @@ scenario(
 
 scenario(
   'EVT-2',
-  'v1 실데이터 본문(HTML·MARKDOWN)이 탭마다 정상 렌더된다',
+  'v1 실데이터 본문(HTML·MARKDOWN)이 섹션마다 정상 렌더된다 — 탭을 누르면 그 섹션으로 간다',
   {
     kind: '정상',
     summary:
@@ -129,17 +133,36 @@ scenario(
   },
   async ({ page, step }) => {
     await page.goto(EVENT);
-    await expect(page.getByRole('tab')).toHaveCount(10);
+    const nav = page.getByRole('navigation', { name: '공연 안내' });
+    // 섹션 10 + 고정 마지막 판매정보(사용자 요청 2026-12-20)
+    await expect(nav.getByRole('link')).toHaveCount(11);
     for (const i of [1, 2, 3, 4]) {
-      await step(`섹션 ${i} 탭을 누르면 본문이 보인다`, async () => {
-        await page.getByRole('tab', { name: `섹션 ${i}`, exact: true }).click();
-        const panel = page.getByRole('tabpanel', { name: `섹션 ${i}`, exact: true });
-        await expect(panel).toBeVisible();
+      await step(`섹션 ${i} 탭을 누르면 그 섹션으로 가고 탭이 골라진다`, async () => {
+        const link = nav.getByRole('link', { name: `섹션 ${i}`, exact: true });
+        await link.click();
+        const panel = page.getByRole('region', { name: `섹션 ${i}`, exact: true });
+        await expect(link).toHaveAttribute('aria-current', 'true');
+        await expect(panel).toBeInViewport();
         await expect(panel).not.toBeEmpty();
         expect(await panel.innerHTML()).not.toMatch(/<script|onerror=/i);
-        await panel.scrollIntoViewIfNeeded();
       });
     }
+    await step('직접 스크롤하면 그 자리 섹션의 탭으로 바뀐다(scroll-spy)', async () => {
+      await page
+        .getByRole('region', { name: '섹션 7', exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await expect(nav.getByRole('link', { name: '섹션 7', exact: true })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
+    await step('끝까지 내리면 마지막 탭 판매정보가 골라진다', async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(nav.getByRole('link', { name: '판매정보' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
   },
 );
 
@@ -293,13 +316,12 @@ scenario(
   async ({ page, step }) => {
     await page.goto('/events/103');
     await step('기본 4탭과 빈 본문 문구가 보인다', async () => {
-      await expect(page.getByRole('tab')).toHaveText([
-        '공연소개',
-        '예매안내',
-        '세트리스트',
-        '유의사항',
-      ]);
-      await expect(page.getByRole('tabpanel').getByText('아직 등록된 내용이 없어요')).toBeVisible();
+      await expect(
+        page.getByRole('navigation', { name: '공연 안내' }).getByRole('link'),
+      ).toHaveText(['공연소개', '예매안내', '세트리스트', '유의사항', '판매정보']);
+      await expect(
+        page.getByRole('region', { name: '공연소개' }).getByText('아직 등록된 내용이 없어요'),
+      ).toBeVisible();
     });
     await step('티켓이 없으면 안내 문구와 비활성 [티켓 구매하기], [문의하기]는 없다', async () => {
       await expect(page.getByText('판매 중인 티켓이 없어요').locator('visible=true')).toBeVisible();
@@ -442,11 +464,11 @@ scenario(
 
 scenario(
   'EVT-11',
-  '판매정보 — 섹션 탭 아래 접힌 행을 펼치면 티켓 종류 · 수령 · 환불 안내(굵은 문단 · 청약철회 제한)',
+  '판매정보 — 항상 마지막 탭 · 섹션, 늘 펼쳐 티켓 종류 · 수령 · 환불 안내(굵은 문단 · 청약철회 제한)',
   {
     kind: '정상',
     summary:
-      '약관 제19조③(호스트 환불 기준 우선 굵은 문단) · 제27조②(청약철회 제한). ⑤는 B18 확정본(2026-11-07 시행), 굵은 문단 끝 · ③ · 티켓탭은 B60 확정본, 유료(PG) 항목 없음. 디자인 없음(Q152).',
+      '약관 제19조③(호스트 환불 기준 우선 굵은 문단) · 제27조②(청약철회 제한). ⑤는 B18 확정본(2026-11-07 시행), 굵은 문단 끝 · ③ · 티켓탭은 B60 확정본, 유료(PG) 항목 없음. 디자인 없음(Q152). 2026-12-20 사용자 요청으로 접이식 → 고정 마지막 섹션.',
     basis: [
       'legal-copy A-2 · B18 · B60 확정 문구',
       'v1-additions C-4 · C-5',
@@ -456,15 +478,14 @@ scenario(
   async ({ page, step }) => {
     await page.goto('/events/101');
     const region = page.getByRole('region', { name: '판매정보' });
-    await step('처음에는 접혀 있다', async () => {
-      await region.scrollIntoViewIfNeeded();
-      await expect(region.getByRole('button', { name: '판매정보' })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
+    await step('마지막 탭 [판매정보]를 누르면 판매정보 섹션으로 간다(접는 버튼 없음)', async () => {
+      const nav = page.getByRole('navigation', { name: '공연 안내' });
+      await expect(nav.getByRole('link').last()).toHaveText('판매정보');
+      await nav.getByRole('link', { name: '판매정보' }).click();
+      await expect(region).toBeInViewport();
+      await expect(region.getByRole('button', { name: '판매정보' })).toHaveCount(0);
     });
-    await step('펼치면 소제목 세 개 · 굵은 문단 · ⑤ 승인 전 취소 안내', async () => {
-      await region.getByRole('button', { name: '판매정보' }).click();
+    await step('소제목 세 개 · 굵은 문단 · ⑤ 승인 전 취소 안내', async () => {
       for (const h of ['두둥 서비스 티켓 종류 안내', '티켓 수령 안내', '티켓 환불 안내']) {
         await expect(region.getByRole('heading', { name: h })).toBeVisible();
       }

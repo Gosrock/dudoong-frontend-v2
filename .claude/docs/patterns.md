@@ -499,7 +499,8 @@ infiniteQueryOptions({
 - 라우트 파일이 `<Prefetch queries={[eventDetailQuery(id), eventSectionsQuery(id)]}>`로 조회하고, 화면은 `useSuspenseQuery`로 같은 쿼리를 읽는다. 서버 캐시는 없다 — 요청마다 백엔드를 부른다. 서버에서는 토큰이 붙지 않는다. `export const instant = false`는 `(public)/layout.tsx`와 각 `page.tsx`에 둔다(tech-decisions §2).
 - 404(준비중·삭제·없음)는 `serverQuery`가 `notFound()`로 바꾼다. 이 라우트 위에 `<Suspense>`나 `loading.tsx`를 두지 않는다(경계 안에서 불리면 200이 된다). 5xx는 throw해서 `error.tsx`로 보낸다.
 - `generateMetadata`도 `serverQuery(eventDetailQuery(id))`를 쓴다(요청당 QueryClient가 같아 조회는 한 번).
-- **섹션 탭**: 서버 섹션이 있으면 그대로, 없으면 기본 4탭 라벨을 프론트가 그리고 빈 상태를 보여 준다.
+- **섹션 탭**: 서버 섹션이 있으면 그대로, 없으면 기본 4탭 라벨을 프론트가 그리고 빈 상태를 보여 준다. 끝에는 늘 고정 "판매정보"(legal-copy A-2) — 서버 섹션이 아니다(호스팅 상세 정보에도 고정 마지막 탭, 저장 · 개수 한도 밖).
+- **섹션은 이어 그리고 탭은 섹션 이동 내비게이션**(사용자 요청 2026-12-20): 탭 패널(Radix Tabs)이 아니라 `TabNav`(`src/ui/components/Tabs` — `nav` + 링크, 지금 섹션 `aria-current`, 모양은 `tab` 레시피) + `useScrollSpy`(`src/ui/hooks` — IntersectionObserver 띠 · 바닥이면 마지막 · 누른 뒤 `scrollend`까지 선택 고정 · 섹션으로 포커스) + `useStickyOffset`(붙은 탭 줄 높이). 섹션에는 `id` · `tabIndex={-1}` · `scroll-margin-top` = 탭 줄 높이(셸 머리는 문서 `scroll-padding-top`이 더함). 한 페이지에 이어진 긴 내용을 탭으로 오가는 다른 화면도 이 둘을 쓴다.
 - **섹션 뷰어**(`features/shared/section-viewer`): `contentFormat`으로 렌더러를 고른다(`HTML` → sanitize 후 렌더 / `MARKDOWN` → 마크다운 렌더 후 같은 sanitize). 클라이언트 컴포넌트다(`isomorphic-dompurify`는 서버 렌더와 브라우저 양쪽에서 돈다). 미리보기가 같은 컴포넌트를 쓴다.
 - 문의처는 GP-3이 준다(공연 문의처, 없으면 호스트 연락처). 연락처 `type` 6종 → 아이콘·링크 매핑은 한 곳에서(`contact-link.ts`).
 - **문의처는 사용자별 값이다**(백엔드 #846): 서버 조회(익명) 값은 전화·이메일이 가려져 있다. 연락처 시트는 `useEventContacts(eventId, {open})`로 읽는다 — 로그인 사용자는 시트를 열 때 `eventDetailViewerQuery`(쿠키)로 원문, 익명은 가린 값(§4-2). 가린 값은 링크로 만들지 않는다. 비로그인에게 가린 값을 그대로 보일지 "로그인하면 볼 수 있어요" 안내를 둘지는 design-requests Q41.

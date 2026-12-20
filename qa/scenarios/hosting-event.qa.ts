@@ -476,6 +476,22 @@ scenario(
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('sections-preview')).toHaveCount(0);
     });
+    await step(
+      '탭 줄 끝 고정 [판매정보] — 두 번 눌러도 메뉴 없이 읽기 전용 판매정보(사용자 요청 2026-12-20)',
+      async () => {
+        const fixed = page.getByRole('tab', { name: '판매정보' });
+        await expect(
+          page.getByRole('tablist', { name: '상세 정보 탭' }).getByRole('tab').last(),
+        ).toHaveText('판매정보');
+        await fixed.click();
+        await fixed.click();
+        await expect(tabMenuItem(page, testInfo, '이름 바꾸기')).toHaveCount(0);
+        const preview = page.getByTestId('sale-info-preview');
+        await expect(preview).toContainText('두둥 서비스 티켓 종류 안내');
+        await expect(preview.getByRole('textbox')).toHaveCount(0);
+        await expect(page.getByText('이름을 바꾸거나 수정 · 삭제할 수 없어요.')).toBeVisible();
+      },
+    );
     await step('다른 탭을 누르면 고르기만, 고른 탭을 한 번 더 누르면 탭 메뉴', async () => {
       await page.getByRole('tab', { name: '세트리스트' }).click();
       await expect(tabMenuItem(page, testInfo, '이름 바꾸기')).toHaveCount(0);
@@ -524,6 +540,7 @@ scenario(
       await page.getByRole('button', { name: '저장하기' }).click();
       const body = (await put).postDataJSON() as { sections: { title: string }[] };
       expect(body.sections.map((s) => s.title)).toEqual(['공연 소개', '예매안내', '유의사항']);
+      // 고정 판매정보는 서버 섹션이 아니다 — 저장 본문에 없다
       await expect(page.getByRole('alertdialog', { name: '저장했어요' })).toBeVisible();
     });
   },

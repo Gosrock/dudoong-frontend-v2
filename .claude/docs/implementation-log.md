@@ -5001,3 +5001,24 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 잠긴 칸은 `readOnly`를 유지하고 모양만 비활성(`disabled`로 바꾸면 포커스 · 값 읽기가 안 된다, e2e도 `readonly`를 본다) / 되돌리려면 `lockedInput` 클래스를 뺀다.
 
 **범위 밖**: 관리자 승인 토글 30%(Figma 인스턴스 opacity 0.3 — 새 티켓 만들기 Ready `767:46639` · `821:25584`에도 있던 것, 코드는 DS 비활성 색 그대로) · Figma 판매 발생 프레임은 무제한이라 판매 수량 라디오가 막혀 있음(코드는 L 규칙대로 수량 지정이면 무제한으로 바꿀 수 있어 열려 있다).
+
+
+## 사용자 요청 2026-12-20 — 공연 상세 이어지는 섹션 · scroll-spy 탭 · 판매정보 고정 마지막 탭(`event-detail-scrollspy`, #580)
+
+사용자 요청(원문 요지): 공연 상세 탭들을 별개 탭이 아니라 상세에 이어지는 섹션으로 — 스크롤하면 공연소개 → 예매안내처럼 탭이 바뀌고, 탭을 누르면 그 자리로 이동. 판매정보도 하나의 탭으로, 수정 · 삭제 불가 · 항상 마지막. **사용자 결정**이라 Figma(탭 패널)와 달라도 이 결정이 이긴다.
+
+- **관객 공연 상세**(`EventDetailView`) — `Tabs`/`TabPanel` → 모든 섹션을 `<section id aria-label tabIndex=-1>`으로 차례로 + 마지막 판매정보. 탭 줄은 `TabNav`(새 `src/ui/components/Tabs/TabNav.tsx` — `nav` + `ul` 링크, `aria-current="true"` + `data-state="active"`로 `tab` 레시피 재사용, 지금 탭이 탭 줄 안에서 가로로 보이게). 붙는 자리(sticky)는 그대로(섹션 묶음 안 — 묶음이 끝나면 같이 올라간다).
+- **scroll-spy**(`src/ui/hooks/useScrollSpy.ts`) — IntersectionObserver 하나, `rootMargin: -(탭 줄 아래 + 1)px 0 -50% 0`. 띠에 걸친 섹션 중 문서 순서 첫 번째 · 틈이면 앞의 값 · 스크롤한 뒤 바닥 4px 안이면 마지막. `offset`은 `useStickyOffset`(탭 줄 CSS `top` + 높이, 마운트 뒤 · ResizeObserver · resize). 누르면 바로 고르고 `scrollIntoView({behavior: smooth | 움직임 줄이기면 auto})` + 섹션 포커스, `scrollend`(없으면 1초)까지 관찰 결과 무시 — 끝난 뒤 다시 계산하지 않아 바닥 근처 짧은 섹션을 눌러도 마지막으로 튀지 않는다. 단위 테스트 8(IO 흉내).
+- **판매정보** — `SaleInfo`를 `features/shared/sale-info/SaleInfoContent`로 옮김(호스팅도 쓰므로). Accordion · 바깥 section만 빼고 **문구 · 굵게 · 링크는 한 글자도 그대로**(옮기기 전후 diff로 확인). `AGREEMENT_VERSION` 그대로(동의 문구 아님). 표시 의무: 접힌 행 → 늘 펼친 섹션 + 탭에서 바로 가는 링크라 노출이 늘었다(약관 제19조②③ · 제27조 · 제29조 표시 약속을 해치지 않음).
+- **호스팅 상세 정보**(`hosting/event/EventDetailView`) — 탭 줄 끝 고정 `Tab value="fixed-sale-info"`(메뉴 · `aria-haspopup` 없음 → 이름 바꾸기 · 삭제 불가, 섹션 목록 밖이라 순서 · 저장 · `canAddSection` 한도 밖). 패널은 안내 한 줄 + 회색 상자 안 `SaleInfoContent`. [미리보기]에도 마지막 탭.
+
+**결정**
+- 🤖 Claude 판단 — URL 해시를 쓰지 않는다(링크 `href="#…"`는 스크립트 전 대비, 누르면 `preventDefault`) / 되돌리려면 `scrollTo`에서 `history.replaceState`.
+- 🤖 Claude 판단 — 섹션 머리(h2)를 PC에도 보인다(이어 그리면 경계가 필요 — PC GUI `1989:28100`에는 없음) / 되돌리려면 머리에 `mobileOnly`.
+- 🤖 Claude 판단 — 섹션 사이 24 · 탭 누른 뒤 섹션 머리를 탭 줄 바로 아래(0)에.
+- 🤖 Claude 판단 — 호스팅 고정 탭에 자물쇠 아이콘을 두지 않는다(DS 아이콘에 없음) — 안내 문구 "판매정보는 두둥이 모든 공연 상세의 마지막 탭에 넣는 안내예요. 이름을 바꾸거나 수정 · 삭제할 수 없어요." / 되돌리려면 `SALE_INFO_NOTE`.
+- 🤖 Claude 판단 — 섹션 포커스 테두리는 그리지 않는다(섹션 전체가 테두리면 시끄럽다 — 포커스 이동은 읽기 위치용).
+
+**Figma 코멘트**: `759:13060`(`2053860477`) "[개발 · 사용자 요청으로 바꿈] 공연 상세 탭 → 이어지는 섹션" · `767:40044`(`2053860478`) "[개발 · 사용자 요청으로 바꿈] 상세 정보 — 고정 "판매정보" 탭".
+
+**검사**: typecheck · eslint(바꾼 파일) · vitest(관련 + 새 `useScrollSpy` 8 · `SaleInfo` 1 · 상세 2) · e2e `event-detail` · `hosting-event` · `legal` · `a11y` · `a11y-keyboard`(새 — Tab으로 [판매정보] → Enter → 섹션 포커스) · QA `event-detail`(21) · `hosting-event`(34) 통과. ego-browser 390 · 1440(관객 · 호스팅).
