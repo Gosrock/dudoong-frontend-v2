@@ -8,7 +8,8 @@ import { envelope, expect, scenario } from '../scenario';
 
 /**
  * 알림함 · 벨 빨간 점(plan P9b 완료 기준 V) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, #375 · #376),
- * 2026-12-17 판(#535 · #536 [모두 읽음] · 읽은 행 회색 바탕, #540 빈 상태 `2370:1544`, #541 PC `2370:1673`).
+ * 2026-12-17 판(#535 · #536 [모두 읽음] · 읽은 행 회색 바탕, #540 빈 상태 `2370:1544`). PC는 2026-12-20 판 카드 2열 `2394:1999`(1440) ·
+ * `2404:2142`(1024)(#551 · #556 — 옛 한 열 `2370:1673` #541은 #550으로 지워짐).
  * mock 알림 25건(두 페이지)에 17종이 다 있다 — 호스트 창 5건(새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경)은 모두 첫 페이지.
  * 안 읽음은 관객 창 4건(승인 · 곧 시작 · 선물 도착 · 모르는 타입) + 호스트 창 1건(새 주문).
  * 브라우저 시계를 mock 알림 시각 근처(2026.10.25 21:30 KST)로 고정해 상대 시간이 "N분 전"·"N시간 전"으로 갈리게 한다.
@@ -127,7 +128,7 @@ scenario(
       '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 notificationIds = 관객 창 안 읽은 4건(호스트 창 새 주문은 빼고), 행은 바로 회색 글자 + (모바일) 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
     basis: [
       'GUI 1047:4070 알림함 - 관객(#535 — 모두 읽음 · 회색 배경 · 회색 글자)',
-      'GUI 2370:1673 [WEB] 알림함 - 관객(#541 — PC는 읽은 행 바탕 없음)',
+      'GUI 2394:1999 [WEB] 알림함 - 관객 - 카드 2열(#551 — PC 카드는 읽은 행 바탕 없음)',
       'patterns §21',
       'backend-questions B75-1(창 한정 readAll 없음)',
     ],
@@ -350,3 +351,52 @@ scenario(
     });
   },
 );
+
+for (const width of [1440, 1024]) {
+  scenario(
+    `NOTI-PC-${width}`,
+    `PC ${width} — 제목 24 · 탭 줄 · 알림 카드 2열(테두리 · 모서리 16), 읽은 카드는 바탕 없이 회색 글자`,
+    {
+      kind: '반응형',
+      summary:
+        '[WEB] 알림함 - 관객 - 카드 2열(#551 1440 · #556 1024): 본문 좌우 40(1024) · 80(1440), 최대 1280. 카드 2열 사이 24, 안쪽 24, 읽은 카드는 회색 글자 · 바탕 없음. 맨 위로.',
+      basis: [
+        width === 1440
+          ? 'GUI 2394:1999 [WEB] 알림함 - 관객 - 카드 2열(#551)'
+          : 'GUI 2404:2142 [WEB] 알림함 - 관객 - 카드 2열 (1024)(#556)',
+      ],
+      viewports: ['desktop'],
+    },
+    async ({ page, step }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await step('카드 두 장이 한 줄에 나란히 — 좌우 여백 · 모서리 16', async () => {
+        await open(page);
+        const a = await rows(page).nth(0).boundingBox();
+        const b = await rows(page).nth(1).boundingBox();
+        expect(Math.round(a!.y)).toBe(Math.round(b!.y));
+        const margin = width >= 1440 ? 80 : 40;
+        expect(Math.round(a!.x)).toBe(margin);
+        expect(Math.round(b!.x + b!.width)).toBe(width - margin);
+        expect(
+          await rows(page)
+            .nth(0)
+            .evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+        ).toBe('16px');
+        // 맨 위로는 화면 절반을 내린 뒤에만 보인다(공용 ScrollTopButton #92-8)
+        await page.mouse.wheel(0, 1500);
+        await expect(page.getByRole('button', { name: '맨 위로' })).toBeVisible();
+      });
+      await step('읽은 카드는 바탕 없이 회색 글자', async () => {
+        const old = await row(page, '모르는 대상으로 온 알림이에요.').evaluate((li) => {
+          const el = li.firstElementChild as HTMLElement;
+          return {
+            color: getComputedStyle(el).color,
+            background: getComputedStyle(el).backgroundColor,
+          };
+        });
+        expect(old.color).toBe('rgb(184, 183, 179)');
+        expect(old.background).toBe('rgba(0, 0, 0, 0)');
+      });
+    },
+  );
+}

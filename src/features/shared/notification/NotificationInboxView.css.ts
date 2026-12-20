@@ -8,7 +8,8 @@ import { vars } from '@/ui/theme/tokens.css';
  * 알림함 — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, 모바일 390).
  * 창 줄(`Frame 1707480466` — 위아래 12 · 좌우 24) / 행(`Frame 1707480419` — 위아래 16 · 좌우 24 · 간격 8) 사이 구분선 묶음
  * (`Frame 1707480422` — 위아래 4 + 선 `surface/default-border`)은 행의 아래 테두리 + 위아래 여백 4로 옮긴다.
- * PC는 [WEB] 알림함 `2370:1673`(#541, 2026-12-17 Ready) — 가운데 열 640(Figma 628) + 위 제목 24 + 맨 위로.
+ * PC는 [WEB] 알림함 - 관객 - 카드 2열 `2394:1999`(1440) · `2404:2142`(1024)(#551 · #556, 2026-12-20 Ready — 옛 `2370:1673` 한 열 640은
+ * #550으로 지워졌다): 본문 위 40 · 좌우 40(1024~) → 80(1440~) · 최대 1280, 제목 24 → 24 → 탭 줄 → 24 → 카드 2열(사이 24) + 맨 위로.
  */
 export const page = style({
   flex: '1 0 auto',
@@ -17,7 +18,13 @@ export const page = style({
   width: '100%',
   paddingBottom: vars.space[7],
   '@media': {
-    [media.desktop]: { maxWidth: 640, margin: '0 auto', paddingTop: vars.space[7] },
+    [media.desktop]: {
+      maxWidth: 1280 + 80 * 2,
+      margin: '0 auto',
+      // 그리드 값 그대로(공용 `Container` 40 → 80 — 간격 토큰 `space[7]`은 PC에서 48로 바뀐다)
+      padding: 40,
+    },
+    [media.desktopL]: { paddingInline: 80 },
   },
 });
 
@@ -38,8 +45,8 @@ export const title = style({
       clip: 'auto',
       whiteSpace: 'normal',
       textAlign: 'center',
-      // 제목 줄 39(글자 31 + 8) 뒤 창 줄(gui `2370:1760`)
-      paddingBottom: vars.space[2],
+      // 제목 → 탭 줄 24(gui `2394:2002` 사이 24)
+      paddingBottom: vars.space[5],
     },
   },
 });
@@ -51,6 +58,8 @@ export const toolbar = style({
   justifyContent: 'space-between',
   gap: vars.space[3],
   padding: `${vars.space[3]} ${vars.space[5]}`,
+  // PC(`2394:2173` — 안쪽 여백 없이 본문 폭, 아래 목록까지 24)
+  '@media': { [media.desktop]: { padding: `0 0 ${vars.space[5]}` } },
 });
 
 /** 빨간 점 자리(탭 글자 오른쪽 위) */
@@ -71,16 +80,39 @@ export const actions = style({
   flexShrink: 0,
 });
 
-export const list = style([sprinkles({ listStyle: 'none' }), { margin: 0, padding: 0 }]);
+/** 목록 — 모바일 한 열, PC 카드 2열 · 사이 24(gui `2394:2006` "알림 목록 (2열 · 6열씩)") */
+export const list = style([
+  sprinkles({ listStyle: 'none' }),
+  {
+    margin: 0,
+    padding: 0,
+    '@media': {
+      [media.desktop]: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        gap: vars.space[5],
+      },
+    },
+  },
+]);
 
+/** 행 — 모바일은 아래 선, PC는 카드(gui `2394:2187` — 테두리 `surface/default-border` · 모서리 16, #551) */
 export const item = style({
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  '@media': {
+    [media.desktop]: {
+      border: `1px solid ${vars.color.surface.defaultBorder}`,
+      borderRadius: vars.radius[5],
+      overflow: 'hidden',
+    },
+  },
 });
 
 /**
  * 행 전체가 눌린다(링크 또는 버튼). 위아래 16 + 구분선 묶음 4.
  * 읽은 행(#535 — "회색 배경, 회색 글자로 읽음 처리"): 글자 · 아이콘 `interaction/inactive`(#B8B7B3), 모바일은 바탕 `surface/container`
- * (gui `2371:43492` #F7F7F6). PC 프레임(`2370:1673`)은 읽은 행에 바탕이 없어 글자만 회색 — 화면대로
+ * (gui `2371:43492` #F7F7F6). PC 카드(`2394:2202` "알림 카드 - 읽음")는 바탕 없이 글자 · 아이콘만 흐리게(불투명도 40%) — 같은
+ * 회색 토큰으로 둔다(🤖 #141413 40% ≈ #A1A19F, 토큰 `interaction/inactive` #B8B7B3 — 모바일과 같은 표현)
  */
 export const row = style({
   display: 'flex',
@@ -103,6 +135,9 @@ export const row = style({
   },
   '@media': {
     [media.desktop]: {
+      // 카드 안쪽 24 · 머리 ↔ 본문 8(gui `2394:2187`)
+      padding: vars.space[5],
+      height: '100%',
       selectors: { '[data-new="false"] > &:not(:hover)': { background: 'none' } },
     },
   },
@@ -136,7 +171,7 @@ export const text = style({ overflowWrap: 'anywhere' });
 /** 빈 창 — GUI `2370:1544`는 창 줄 아래 약 165에 묶음(위 안쪽 40 포함)이 온다 → 위 여백 80 + 40(토큰 반올림) */
 export const empty = style({ paddingTop: `calc(${vars.space[10]} + ${vars.space[7]})` });
 
-/** 맨 위로 — 모바일 프레임에는 없다(PC `2370:1673`에만) */
+/** 맨 위로 — 모바일 프레임에는 없다(PC `2394:2109` · `2404:2195`에만) */
 export const scrollTop = style({
   display: 'none',
   '@media': { [media.desktop]: { display: 'inline-flex' } },

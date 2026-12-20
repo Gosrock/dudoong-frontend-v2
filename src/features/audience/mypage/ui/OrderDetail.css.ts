@@ -1,5 +1,7 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
+import { TOP_BAR_HEIGHT } from '@/ui/theme/bars';
+import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
 
 /** 주문상세(`OrderDetailView`) 조각 모양 — GUI `1175:19046` · `1175:19358` · `1175:19628` */
@@ -51,6 +53,7 @@ export const bottomBar = style({
 export const bottomBarRow = style({
   display: 'flex',
   gap: vars.space[2],
+  width: '100%',
   maxWidth: 640,
   margin: '0 auto',
 });
@@ -73,3 +76,90 @@ export const scrollTop = style({
     },
   },
 });
+
+/*
+ * PC(1024~) — GUI `[WEB] 주문내역 - 상세내역` `2390:33002`(1440) · `2404:2427`(1024)(Design Sync #553 · #554, 2026-12-20 Ready).
+ * 결제 화면 PC(`CheckoutForm.css` — `1999:2892`)와 같은 두 열: 왼쪽 8열 845 | 24 | 오른쪽 4열 411(1024: 621 | 299).
+ */
+export const detailDesktop = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 845fr) minmax(0, 411fr)',
+  alignItems: 'start',
+  gap: vars.space[5],
+});
+
+/** 왼쪽 열 — 묶음 사이 32(`2390:33006`), 줄 좌우 0. 모바일의 회색 띠(`Divider section`)는 PC에 없다 */
+export const mainColumn = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[6],
+  minWidth: 0,
+  vars: { [rowInlinePadding]: '0' },
+});
+
+globalStyle(`${mainColumn} [data-variant="section"]`, { display: 'none' });
+
+/** 오른쪽 열 — 패널 사이 24(`2390:33068`), 스크롤해도 상단 바 아래에 붙는다(결제 화면과 같게 🤖 — GUI는 정지 화면) */
+export const sideColumn = style({
+  position: 'sticky',
+  top: `calc(${TOP_BAR_HEIGHT}px + ${vars.space[5]})`,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[5],
+  minWidth: 0,
+});
+
+/** 최종 결제정보 패널(`2390:33069` — 테두리 · 모서리 16 · 안쪽 24 · 사이 24, 금액 줄 좌우 0) */
+export const amountPanel = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[5],
+  padding: vars.space[5],
+  border: `1px solid ${vars.color.surface.defaultBorder}`,
+  borderRadius: vars.radius[5],
+  vars: { [rowInlinePadding]: '0' },
+});
+
+/** 패널 제목 "최종 결제정보"(`2390:33071` Heading/md-emphasized) ↔ 금액 줄 8 */
+export const panelTitle = style({ margin: 0, marginBottom: vars.space[2] });
+
+/** 예매취소 안내 패널(`2390:33078` — 회색 판 `surface/container` · 모서리 16 · 안쪽 24, 줄 좌우 0) */
+export const cancelPanel = style({
+  padding: vars.space[5],
+  borderRadius: vars.radius[5],
+  background: vars.color.surface.container,
+  vars: { [rowInlinePadding]: '0' },
+});
+
+globalStyle(`${cancelPanel} [data-variant="section"]`, { display: 'none' });
+
+/** 문의 · 주문취소 줄(`2390:33233` — [💬] 56 + [주문취소 요청하기] 남은 폭, 사이 8) */
+export const actionRow = style({ display: 'flex', gap: vars.space[2] });
+
+/** 예매취소 안내 글 묶음 — 줄 좌우 여백(모바일 24 · PC 패널 0)을 따른다 */
+export const cancelNoticeBody = style({ padding: `${vars.space[3]} ${rowInline}` });
+
+/** PC 주문 요약(`2390:33008` — 포스터 ↔ 글자 24) */
+export const summaryWide = style({ display: 'flex', gap: vars.space[5] });
+
+/** PC 요약 포스터 193×273 · 모서리 8(`2390:33009`). 공용 포스터의 PC 폭(120 — 다른 파일의 미디어 규칙)을 이기도록 `span&` */
+export const summaryWidePoster = style({
+  selectors: {
+    'span&': { width: 193, aspectRatio: '193 / 273', borderRadius: vars.radius[2] },
+  },
+});
+
+/** 글자 칸 — 포스터 옆 세로 가운데(`2390:33011`) */
+export const summaryWideText = style({ flex: 1, minWidth: 0, alignSelf: 'center' });
+
+/** 이름 · 값 표(`2390:33014` — 열 사이 12 · 줄 사이 4) */
+export const summaryWideTable = style({
+  display: 'grid',
+  gridTemplateColumns: 'auto minmax(0, 1fr)',
+  columnGap: vars.space[3],
+  rowGap: vars.space[1],
+  margin: 0,
+});
+
+export const summaryWideRow = style({ display: 'contents' });
+globalStyle(`${summaryWideTable} dd`, { margin: 0 });
