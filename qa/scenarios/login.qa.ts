@@ -6,7 +6,8 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 로그인 · 세션 만료 · 카카오 콜백 대기/실패 안내 · 회원가입 오버레이(plan P4b 완료 기준 V).
- * 근거: 로그인은 **GUI** `2386:24635`("로그인 화면", Ready 2026-12-19 #544 — 캡처를 같은 폭 Figma PNG와 비교). 세션 만료·콜백·가입
+ * 근거: 로그인은 **GUI** `2386:24635`("로그인 화면", Ready 2026-12-19 #544) · PC `2402:37557`("[WEB] 로그인 화면", Ready 2026-12-20 #558)
+ * — 캡처를 같은 폭 Figma PNG와 비교. 세션 만료·콜백·가입
  * 오버레이는 **디자인 없음**(DS 컴포넌트로만, Figma 코멘트로 물음 — 세션 만료는 GUI 배치에 안내 문구만 바꿈, Q183).
  * 카카오는 가짜 인증 화면(`/api/__mock/kakao/authorize`)에서 사용자·실패를 고른다.
  *
@@ -38,7 +39,7 @@ scenario(
       'GUI 2386:24635(Ready 2026-12-19 #544)',
     ],
   },
-  async ({ page, step }) => {
+  async ({ page, step, testInfo }) => {
     await setMockSession(page, 'anonymous');
     await step('/login 을 열면 안내 문구와 [카카오 로그인]가 보인다', async () => {
       await page.goto('/login?redirect=%2Fevents');
@@ -58,6 +59,28 @@ scenario(
       // 버튼 폭 294(GUI 2386:24813, #544 — 전에는 254)
       expect((await page.getByRole('button', KAKAO_BUTTON).boundingBox())?.width).toBe(294);
     });
+    if (testInfo.project.name === 'desktop') {
+      await step(
+        'PC 1440은 일러스트 ↔ 안내 24 · 안내 ↔ 버튼 40이고 묶음이 본문 가운데다(GUI 2402:37557, #558)',
+        async () => {
+          await page.setViewportSize({ width: 1440, height: 844 });
+          const main = await page.getByRole('main').boundingBox();
+          const img = await page.getByRole('main').locator('img, svg').first().boundingBox();
+          const text = await page
+            .getByText('두둥에 로그인하여 다양한 공연을 즐겨보세요!')
+            .first()
+            .boundingBox();
+          const btn = await page.getByRole('button', KAKAO_BUTTON).boundingBox();
+          if (!main || !img || !text || !btn) throw new Error('로그인 묶음을 찾지 못했어요');
+          expect(Math.round(text.y - (img.y + img.height))).toBe(24);
+          expect(Math.round(btn.y - (text.y + text.height))).toBe(40);
+          const above = img.y - main.y;
+          const below = main.y + main.height - (btn.y + btn.height);
+          // 위아래 여백이 같다(버튼 자리 아래 16 · 반올림 여유)
+          expect(Math.abs(above - (below - 16))).toBeLessThanOrEqual(4);
+        },
+      );
+    }
     await step('버튼을 누르면 카카오 인증 화면으로 간다', async () => {
       await page.getByRole('button', KAKAO_BUTTON).click();
       await expect(page.getByRole('heading', { name: '가짜 카카오 로그인' })).toBeVisible();
