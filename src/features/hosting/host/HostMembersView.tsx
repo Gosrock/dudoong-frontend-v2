@@ -24,7 +24,7 @@ import { Fab } from '@/ui/components/Fab/Fab';
 import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Input } from '@/ui/components/Input/Input';
-import { toast, ToastNarrowArea } from '@/ui/components/Toast/Toast';
+import { toast } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
@@ -97,8 +97,8 @@ function HostMembers({ hostId }: { hostId: string }) {
 
   return (
     <main className={page.page}>
-      {/* FIGMA-CUSTOM: 토스트 342 · 모바일 좌우 24(gui 1422:1164 · 1496:12051 등 — DS Toast popup 358을 덮어씀) */}
-      <ToastNarrowArea />
+      {/* 토스트는 DS Toast popup 358 · 모바일 좌우 16 그대로(gui `1422:1164` · `1422:1419` — Design Sync #568에서 342 → 358).
+          멤버 화면의 다른 Ready(`1422:1719` · `1452:56710` · `1476:8144` · PC `1496:12051` · `1496:10576`)는 아직 342 — 한 화면이라 358 하나로 🤖 */}
       <MembersHeader
         hostId={hostId}
         invite={

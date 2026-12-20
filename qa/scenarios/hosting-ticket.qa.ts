@@ -7,6 +7,7 @@ import { HOST_GOSROCK } from '../../src/api/__mocks__/fixtures/event';
 import { resetHostMockState } from '../../src/api/__mocks__/host.handlers';
 import { actAsRole } from '../../src/api/__mocks__/host-store';
 import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
+import { createTicket, NO_PURCHASE_LIMIT } from '../../src/api/__mocks__/ticket-store';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
@@ -15,7 +16,7 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
  * `924:1281`·`956:3157`, 옵션 추가 시트 `931:1291`·`931:1356`·`940:13011`·`956:3281`~`956:3647`, 새 옵션 `932:1544`·`932:1621`·`940:8060`·
  * `956:3753`~`956:4063`, 옵션 상세·수정 `943:2200`·`943:2398`·`933:1822`·`933:2015`·`944:2455`·`956:5804`~`956:6587`, 새 티켓
  * `767:46560`·`767:46664`·`821:23712`·`821:25116`·`821:25649`, 관리자 승인이란 `971:21949`. PC 캡처는 Figma 프레임과 같은 1440.
- * 티켓 수정·⋮ 메뉴·확인 창·판매 중단 칩은 디자인 없음(DS · Figma 코멘트).
+ * 티켓 수정 `2448:9394` · `2448:9708` · `2448:9984` · `2448:10424`(Design Sync #570). ⋮ 메뉴·확인 창·판매 중단 칩은 디자인 없음(DS · Figma 코멘트).
  *
  * 범주 검토
  * - 크롤러: 해당 없음 — 호스팅 센터(로그인 게이트 안, 서버 조회 없음)
@@ -414,20 +415,73 @@ scenario(
 
 scenario(
   'HT-10',
-  '티켓 수정(와이어) — 판매된 티켓은 노란 안내 · 이름·가격 잠금, [저장하기]',
+  '티켓 수정(GUI) — 판매된 티켓은 노란 안내 · 잠긴 칸 회색 · 제목 흐림 · 환불 의무 동의 체크된 채 잠김, [저장하기]',
   {
     kind: '정상',
-    summary: 'GUI에 수정 화면이 없어 새 티켓 폼을 그대로 쓰고 잠긴 칸은 서버 기준(L locks).',
-    basis: ['plan P12 V(티켓 수정 — 와이어)', 'gui-screens §0 티켓 수정'],
+    summary:
+      'GUI 티켓 수정_판매 발생 모바일 `2448:9708` · PC `2448:10424`(Design Sync #570). 잠긴 칸은 서버 기준(L locks) — 읽기 전용 + 비활성 모양, 제목 · 안내 40%. 안내 문구는 모바일 프레임(PC 프레임 문구는 옵션 문구라 🤖 모바일 하나로 — Figma 코멘트).',
+    basis: ['gui-screens §0 티켓 수정', 'Design Sync #570'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
     await step('판매된 티켓의 수정 화면', async () => {
       await page.goto('/hosting/events/101/tickets/501');
-      await expect(page.getByTestId('ticket-locked')).toBeVisible();
+      await expect(page.getByTestId('ticket-locked')).toHaveText(
+        '판매된 티켓이라 설명·판매 기간·재고 공개·매수 제한·수량 늘리기만 할 수 있어요.',
+      );
       await expect(page.getByLabel('티켓 이름')).toHaveAttribute('readonly', '');
       await expect(page.getByLabel('가격')).toHaveAttribute('readonly', '');
+      await expect(page.getByRole('radio', { name: '두둥 티켓' })).toBeDisabled();
+      const agreement = page.getByTestId('refund-obligation');
+      await expect(agreement.getByRole('checkbox')).toBeChecked();
+      await expect(agreement.getByRole('checkbox')).toBeDisabled();
       await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+    });
+  },
+);
+
+scenario(
+  'HT-10b',
+  '티켓 수정(GUI) — 판매 전 두둥 티켓은 칸이 열려 있고 환불 의무 동의는 체크된 채, 설명을 바꾸면 [저장하기]',
+  {
+    kind: '정상',
+    summary:
+      'GUI 티켓 수정_기본 모바일 `2448:9394` · PC `2448:9984`(Design Sync #570). 이미 두둥인 티켓은 서버가 동의를 다시 받지 않아 만들 때의 동의를 체크된 채 잠가 보인다(🤖 — Figma는 검정 체크, 코멘트).',
+    basis: ['gui-screens §0 티켓 수정', 'Design Sync #570', 'legal-copy C-1'],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    const t = createTicket({
+      eventId: 140,
+      payType: 'DUDOONG',
+      name: '후원티켓',
+      description: '해당 티켓은 후원 티켓으로 입장이 불가합니다.',
+      price: 15000,
+      supplyCount: 100,
+      quantity: 100,
+      purchaseLimit: NO_PURCHASE_LIMIT,
+      approvalRequired: true,
+      isQuantityPublic: true,
+      saleStartAt: null,
+      saleEndAt: null,
+      isSellable: true,
+      pendingApproveCount: 0,
+      account: { bankName: '신한은행', accountHolder: '고스락', accountNumber: '110-123-456789' },
+      optionIds: [],
+    });
+    await step('수정 화면 — 잠김 안내 없음, 이름 칸 열림, 동의 칸 체크된 채 잠김', async () => {
+      await page.goto(`/hosting/events/140/tickets/${t.ticketItemId}`);
+      await expect(page.getByLabel('티켓 이름')).toHaveValue('후원티켓');
+      await expect(page.getByTestId('ticket-locked')).toHaveCount(0);
+      await expect(page.getByLabel('티켓 이름')).not.toHaveAttribute('readonly', '');
+      const agreement = page.getByTestId('refund-obligation');
+      await expect(agreement.getByRole('checkbox')).toBeChecked();
+      await expect(agreement.getByRole('checkbox')).toBeDisabled();
+      await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+    });
+    await step('설명을 바꾸면 [저장하기]가 켜진다', async () => {
+      await page.getByLabel('티켓 설명').fill('입장 불가 후원 티켓');
+      await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
     });
   },
 );

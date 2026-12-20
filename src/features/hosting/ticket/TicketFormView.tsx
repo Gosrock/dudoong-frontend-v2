@@ -86,6 +86,13 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
     feedback.server[field] ?? (status.attempted ? feedback.errors[field] : undefined);
   const title = form.mode === 'create' ? '새 티켓 만들기' : '티켓 수정';
   const agreementMissing = agreement.field && agreement.required && !agreement.agreed;
+  // 이미 두둥인 티켓의 수정 — 만들 때 동의한 칸을 체크된 채 잠가 보인다(GUI `2448:9513` · 판매 발생 `2448:9708` 흐림, #570).
+  // 서버는 이 저장에 동의를 받지 않는다(`needsRefundObligation` false) — 본문에 싣지 않는다 🤖
+  const agreedBefore =
+    agreement.field &&
+    form.mode === 'edit' &&
+    form.values.payType === 'DUDOONG' &&
+    !agreement.required;
   const section = { form, readOnly, err };
 
   return (
@@ -120,9 +127,9 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
           )}
           {form.locks.locked && (
             <span data-testid="ticket-locked">
+              {/* GUI 모바일 `2448:9981` 문구(Design Sync #570). PC `2448:10795`의 "판매가 시작돼서 옵션 이름과 설명만…"은 옵션 문구라 모바일 하나로 🤖 */}
               <NoticeBox icon="important">
-                판매되었거나 승인 대기 주문이 있어 설명·판매 기간·재고 공개·매수 제한·수량 늘리기만
-                할 수 있어요
+                판매된 티켓이라 설명·판매 기간·재고 공개·매수 제한·수량 늘리기만 할 수 있어요.
               </NoticeBox>
             </span>
           )}
@@ -159,6 +166,15 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
               onAgreedChange={agreement.setAgreed}
               disabled={readOnly || status.saving}
               error={status.attempted && !agreement.agreed ? REFUND_OBLIGATION_ERROR : undefined}
+            />
+          )}
+          {agreedBefore && (
+            <RefundObligationField
+              agreed
+              onAgreedChange={() => {}}
+              disabled
+              dimmed={form.locks.locked}
+              error={undefined}
             />
           )}
         </form>

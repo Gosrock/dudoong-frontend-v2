@@ -146,7 +146,8 @@ export const deleteSection = style([
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
-    gap: vars.space[2],
+    // 버튼 ↔ 막힘 사유 4(GUI `2429:15910` · PC `2429:16009` gap 4 — Design Sync #567)
+    gap: vars.space[1],
     // 위아래 24(GUI `1452:40601` p24)
     padding: `${vars.space[5]} 24px`,
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
