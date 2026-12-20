@@ -47,7 +47,8 @@ function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }
 
 /**
  * 알림함(`/mypage/notifications`) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, 모바일 390 — #375 · #376).
- * 2026-12-17 판(#535 · #536 · #540 · #541): [모두 읽음] · 읽은 행 회색 바탕(모바일) · 빈 상태 · PC `2370:1673`([WEB] 알림함 — 1440, 가운데 열 640).
+ * 2026-12-17 판(#535 · #536 · #540): [모두 읽음] · 읽은 행 회색 바탕(모바일) · 빈 상태. PC는 2026-12-20 판 카드 2열 `2394:1999`(1440) ·
+ * `2404:2142`(1024)(#551 · #556 — 옛 한 열 `2370:1673` #541은 #550으로 지워짐).
  * 모바일: ← 알림함(셸 `AudienceSubHeader` = DS Top app bar) / [관객 | 호스트](DS tab, 다른 창에 새 알림이 있으면 DS Badge small) …
  * [모두 읽음] 최신순 ⌄(DS SortButton) / 행: 아이콘 · 알림 이름 … 상대 시간 / 본문. 읽은 행은 회색 글자(+ 모바일은 회색 바탕).
  * 관객·호스팅 센터 벨이 모두 여기로 온다. 알림을 누르거나 [모두 읽음]을 누르면 읽음 처리한다(`useNotificationInbox`).
@@ -55,7 +56,7 @@ function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }
 export function NotificationInboxView() {
   return (
     <main className={s.page}>
-      {/* PC 제목(gui `2370:1759` — Heading/lg-emphasized 24, #541). 모바일은 하위 헤더가 제목이라 숨김 */}
+      {/* PC 제목(gui `2394:2172` — Heading/lg-emphasized 24, #551). 모바일은 하위 헤더가 제목이라 숨김 */}
       <Txt as="h1" typography="headingLgEmphasized" className={s.title}>
         알림함
       </Txt>
@@ -140,7 +141,7 @@ function NotificationInboxContent() {
           />
         </TabPanel>
       ))}
-      {/* 맨 위로(gui `2371:43354` — [WEB] 알림함 #541에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
+      {/* 맨 위로(gui `2394:2109` — [WEB] 알림함 카드 2열 #551 · #556에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
       {viewport === 'desktop' && <ScrollTopButton className={s.scrollTop} />}
     </Tabs>
   );

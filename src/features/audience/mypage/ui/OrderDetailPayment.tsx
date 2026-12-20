@@ -39,7 +39,14 @@ export function OrderPaymentInfo({ order }: { order: MyOrderDetail }) {
 /** 금액 — 무료는 "무료"(티켓 · 총액), 옵션금액은 0이어도 "0원" */
 const ORDER_AMOUNT_FORMAT = { ticket: formatPrice, option: formatWon, total: formatPrice };
 
-export function OrderAmountInfo({ detail }: { detail: OrderDetailState }) {
+/** `divider` — 총액 위 선. PC 최종 결제정보 패널(`2390:33072`)에는 없다 */
+export function OrderAmountInfo({
+  detail,
+  divider = true,
+}: {
+  detail: OrderDetailState;
+  divider?: boolean;
+}) {
   if (!detail.amounts) return null;
   return (
     <AmountRows
@@ -48,6 +55,7 @@ export function OrderAmountInfo({ detail }: { detail: OrderDetailState }) {
       total={detail.amounts.totalAmount}
       format={ORDER_AMOUNT_FORMAT}
       totalTestId="order-amount"
+      divider={divider}
     />
   );
 }

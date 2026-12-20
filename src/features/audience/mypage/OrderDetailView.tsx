@@ -12,6 +12,7 @@ import { button } from '@/ui/components/Button/Button.css';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { NotFoundView } from '@/ui/components/NotFoundView/NotFoundView';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
@@ -22,7 +23,7 @@ import { useOrderDetail } from './model/useOrderDetail';
 import * as s from './ui/mypage.css';
 import { OrderCancelNotice } from './ui/OrderCancelNotice';
 import * as d from './ui/OrderDetail.css';
-import { OrderSummary, OrderTopLine } from './ui/OrderDetailHeader';
+import { OrderSummary, OrderSummaryWide, OrderTopLine } from './ui/OrderDetailHeader';
 import { CancelReason, RefundAccount, RefuseReason } from './ui/OrderDetailNotices';
 import { OrderAmountInfo, OrderPaymentInfo } from './ui/OrderDetailPayment';
 import { OrderOptionMode, OrderTickets } from './ui/OrderDetailTickets';
@@ -30,7 +31,9 @@ import { openCancelOrder, openHostInquiry } from './ui/OrderOverlays';
 
 /**
  * `/orders/[orderUuid]` 주문상세 — GUI(2026-11-07 Ready, 모바일 390) `1175:19046` 상세내역(승인대기) · `1175:19358` 상세내역(선물) ·
- * `1175:19628` 승인거절 → 2026-12-17 판 `2360:8336` · `2360:20625` · `2360:20804`(Design Sync #529 · #530 · #531 — 하단 바 · 선물메모 "-"). PC 프레임은 없어 PC는 와이어 때 가운데 좁은 열 그대로.
+ * `1175:19628` 승인거절 → 2026-12-17 판 `2360:8336` · `2360:20625` · `2360:20804`(Design Sync #529 · #530 · #531 — 하단 바 · 선물메모 "-").
+ * PC는 `[WEB] 주문내역 - 상세내역` `2390:33002`(1440) · `2404:2427`(1024)(#553 · #554, 2026-12-20 Ready): 제목 없이 두 열(결제 화면 PC와 같은 틀 —
+ * 마운트 뒤 `useMediaQueries`로 고른다. 데이터는 게이트 뒤 브라우저에서만 읽으므로 서버 DOM과 어긋나지 않는다).
  * 순서(GUI): 주문상세 + 주문 일시 / 주문 요약 / 승인거절사유 / 옵션 적용 / 예매정보(첫 아코디언만 펼침) / 결제정보 / 결제금액 / ↑.
  * GUI에 없는 지금 동작은 그대로 둔다(디자인 Q176): 선물 안내 · 취소 사유 · 환불 계좌 · 예매취소 안내(약관 A-8 — legal-copy 원문) ·
  * [목록]. [주문취소 요청하기] · [호스트 문의]는 하단 고정 바(#529, 2026-12-17 Ready `2360:8336` · `2360:20625` · `2360:20804`).
@@ -40,8 +43,8 @@ import { openCancelOrder, openHostInquiry } from './ui/OrderOverlays';
  */
 export function OrderDetailView({ orderUuid }: { orderUuid: string }) {
   return (
-    <main className={s.narrowPage}>
-      <Txt as="h1" typography="headingMdEmphasized" className={s.title}>
+    <main className={s.detailPage}>
+      <Txt as="h1" typography="headingMdEmphasized" className={s.srOnly}>
         주문상세
       </Txt>
       <AsyncBoundary holdOn={isSessionLost} rejected={Rejected}>
@@ -53,11 +56,18 @@ export function OrderDetailView({ orderUuid }: { orderUuid: string }) {
 
 function OrderDetail({ orderUuid }: { orderUuid: string }) {
   const detail = useOrderDetail(orderUuid);
+  const viewport = useMediaQueries();
+  const desktop = viewport === 'desktop';
   const { order, cancel, contactsEventId } = detail;
-  return (
+  const onCancel =
+    cancel.kind === 'cancel' && contactsEventId !== null
+      ? () => openCancelOrder(orderUuid, contactsEventId, cancel.refundAccount)
+      : null;
+  const onInquiry = contactsEventId !== null ? () => openHostInquiry(contactsEventId) : null;
+  const top = (
     <>
-      <OrderTopLine detail={detail} />
-      <OrderSummary detail={detail} />
+      <OrderTopLine detail={detail} desktop={desktop} />
+      {desktop ? <OrderSummaryWide detail={detail} /> : <OrderSummary detail={detail} />}
       {cancel.kind === 'giftNotice' && (
         <div className={s.warningNotice} role="status" data-testid="gift-blocks-cancel">
           <Txt typography="labelMd">{cancel.message}</Txt>
@@ -69,6 +79,55 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       <Divider variant="section" />
       <OrderOptionMode detail={detail} />
       <OrderTickets detail={detail} />
+    </>
+  );
+  // [목록]은 GUI에 없는 지금 동작이라 그대로 둔다(Q176 — PC 프레임에도 없어 왼쪽 열 맨 아래 🤖)
+  const listLink = (
+    <Flex direction="column" paddingX={desktop ? 0 : 5}>
+      <Link href="/orders" className={button({ variant: 'dark', size: 'lg', fullWidth: true })}>
+        목록
+      </Link>
+    </Flex>
+  );
+
+  // 폭을 알기 전(마운트 직후 한 번)에는 그리지 않는다 — PC에서 모바일 트리가 한 프레임 보였다 바뀌지 않게(tap-review)
+  if (viewport === null) return null;
+
+  if (desktop) {
+    // PC 두 열(GUI `2390:33005` — #553 · #554): 왼쪽 주문 · 예매 · 결제정보 | 오른쪽 최종 결제정보(+ 문의 · 주문취소) · 예매취소 안내
+    return (
+      <div className={d.detailDesktop}>
+        <div className={d.mainColumn}>
+          {top}
+          {order.payment && <OrderPaymentInfo order={order} />}
+          {listLink}
+        </div>
+        <div className={d.sideColumn}>
+          <section className={d.amountPanel} aria-label="최종 결제정보">
+            {detail.amounts && (
+              <div>
+                <Txt as="h2" typography="headingMdEmphasized" className={d.panelTitle}>
+                  최종 결제정보
+                </Txt>
+                <OrderAmountInfo detail={detail} divider={false} />
+              </div>
+            )}
+            {(onCancel || onInquiry) && <OrderActions onCancel={onCancel} onInquiry={onInquiry} />}
+          </section>
+          {cancel.kind !== 'none' && detail.cancelNotice && (
+            <div className={d.cancelPanel}>
+              <OrderCancelNotice detail={detail} />
+            </div>
+          )}
+        </div>
+        <ScrollTopButton />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {top}
       {order.payment && (
         <>
           <Divider variant="section" />
@@ -79,29 +138,58 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       )}
       {cancel.kind !== 'none' && <OrderCancelNotice detail={detail} />}
       <Spacing size={5} />
-      {/* [목록]은 GUI에 없는 지금 동작이라 그대로 둔다(Q176). [주문취소] · [호스트 문의]는 #529 하단 고정 바로 옮겼다 */}
-      <Flex direction="column" paddingX={5}>
-        <Link href="/orders" className={button({ variant: 'dark', size: 'lg', fullWidth: true })}>
-          목록
-        </Link>
-      </Flex>
-      <OrderDetailBar
-        onCancel={
-          cancel.kind === 'cancel' && contactsEventId !== null
-            ? () => openCancelOrder(orderUuid, contactsEventId, cancel.refundAccount)
-            : null
-        }
-        onInquiry={contactsEventId !== null ? () => openHostInquiry(contactsEventId) : null}
-      />
+      {listLink}
+      <OrderDetailBar onCancel={onCancel} onInquiry={onInquiry} />
     </>
   );
 }
 
 /**
- * 하단 고정 바(GUI `2360:8752` · `2360:20693` · `2360:20873` — Design Sync #529): [💬 호스트 문의](아이콘만) + [주문취소 요청하기].
- * 세 프레임(승인완료 · 선물 · 승인거절) 모두 두 버튼이지만 취소는 서버 `canCancel`(+ 선물 조건, patterns §20)일 때만 그린다 —
- * 취소할 수 없는 주문은 [호스트 문의]를 아이콘 + 글자로 바 전체 폭에(🤖 — 아이콘 버튼 하나만 남으면 무엇인지 알기 어렵다. 되돌리려면
- * `iconOnly` 조건만 바꾼다). 문의할 공연이 없으면(삭제된 공연) 바를 그리지 않고 맨 위로만 화면 오른쪽 아래.
+ * [💬 호스트 문의](아이콘만) + [주문취소 요청하기](DS Button Secondary Large) — 모바일 하단 고정 바(`2360:8752`) · PC 최종 결제정보 패널
+ * (`2390:33233`) 같은 줄. 취소는 서버 `canCancel`(+ 선물 조건, patterns §20)일 때만 그리고, 취소할 수 없는 주문은 [호스트 문의]를
+ * 아이콘 + 글자로 줄 전체 폭에(🤖 — 아이콘 버튼 하나만 남으면 무엇인지 알기 어렵다)
+ */
+function OrderActions({
+  onCancel,
+  onInquiry,
+}: {
+  onCancel: (() => void) | null;
+  onInquiry: (() => void) | null;
+}) {
+  return (
+    <div className={d.bottomBarRow}>
+      {onInquiry &&
+        (onCancel ? (
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<Icon name="chat" />}
+            aria-label="호스트 문의"
+            onClick={onInquiry}
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            icon={<Icon name="chat" />}
+            onClick={onInquiry}
+          >
+            호스트 문의
+          </Button>
+        ))}
+      {onCancel && (
+        <Button variant="secondary" size="lg" className={d.bottomBarGrow} onClick={onCancel}>
+          주문취소 요청하기
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 모바일 하단 고정 바(GUI `2360:8752` · `2360:20693` · `2360:20873` — Design Sync #529). 문의할 공연이 없으면(삭제된 공연) 바를 그리지
+ * 않고 맨 위로만 화면 오른쪽 아래. PC는 바 대신 최종 결제정보 패널 안에 같은 줄(#553)
  */
 function OrderDetailBar({
   onCancel,
@@ -119,33 +207,7 @@ function OrderDetailBar({
       <div className={d.bottomBarSpace} />
       <div className={d.bottomBar}>
         <ScrollTopButton className={d.scrollTop} />
-        <div className={d.bottomBarRow}>
-          {onInquiry &&
-            (onCancel ? (
-              <Button
-                variant="secondary"
-                size="lg"
-                icon={<Icon name="chat" />}
-                aria-label="호스트 문의"
-                onClick={onInquiry}
-              />
-            ) : (
-              <Button
-                variant="secondary"
-                size="lg"
-                fullWidth
-                icon={<Icon name="chat" />}
-                onClick={onInquiry}
-              >
-                호스트 문의
-              </Button>
-            ))}
-          {onCancel && (
-            <Button variant="secondary" size="lg" className={d.bottomBarGrow} onClick={onCancel}>
-              주문취소 요청하기
-            </Button>
-          )}
-        </div>
+        <OrderActions onCancel={onCancel} onInquiry={onInquiry} />
       </div>
     </>
   );

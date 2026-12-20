@@ -42,17 +42,26 @@ export function OrderStatusChips({ view }: { view: OrderStatusView }) {
  * 포스터 상자(DS `example poster` mobile 94×133). 포스터가 없거나 못 읽으면 빈 상자(Q26 기본안).
  * GUI에는 포스터 위 D-n · 공연종료 배지가 없다(와이어에만 있던 것 — GUI가 이긴다).
  */
-export function OrderPoster({ src }: { src: string | null }) {
+export function OrderPoster({
+  src,
+  className,
+  sizes = '(min-width: 1024px) 120px, 94px',
+}: {
+  src: string | null;
+  className?: string;
+  /** 이미지 후보 폭 힌트 — PC에서 더 크게 그리는 곳(목록 133 · 상세 요약 193)은 그 폭을 넘긴다 */
+  sizes?: string;
+}) {
   return (
-    <span className={p.poster}>
+    <span className={className ? `${p.poster} ${className}` : p.poster}>
       {src && (
-        // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 94 · PC 120(`OrderParts.css` `poster`)
+        // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 94 · PC 120(`OrderParts.css` `poster`) — 더 크게 그리는 곳은 `sizes`로 넘긴다
         <UploadedImage
           src={src}
           alt=""
           width={120}
           height={170}
-          sizes="(min-width: 1024px) 120px, 94px"
+          sizes={sizes}
           className={s.posterImage}
         />
       )}
@@ -128,6 +137,7 @@ export function OrderSummaryCard({
  * 이름 · 값 표(`Label/sm` — 이름 `text/primary` · 값 `text/secondary-label`, 열 사이 12 · 줄 사이 4).
  * 표 줄은 GUI "호스트 · 일자 · 장소 · 티켓 · 금액" 중 O-2가 주는 일자(공연 시작 · 요일) · 티켓(이름 / 수량) · 금액만 —
  * 호스트 · 장소는 O-2에 없다(B100 — 답이 오면 줄을 더한다). 상태 칩 · 주문 날짜는 카드 머리 줄(`OrdersView`)에 있다.
+ * PC(`[WEB] 주문내역` `2390:5500` — #552 · #555): 포스터 133×188 · 사이 24 · 글자 세로 가운데 · 이름 → 표 16 · 표 글자 16(이름 700 · 값 500 진한 글자).
  */
 export function OrderListSummary({
   event,
@@ -140,15 +150,20 @@ export function OrderListSummary({
   quantity: number;
   amount: number;
 }) {
-  const rows: [string, string][] = [];
+  // [이름, 값, PC 이름] — PC 프레임(`2390:32994`)은 "금액"을 "결제금액"으로 쓴다
+  const rows: [string, string, string?][] = [];
   if (event?.startAt && isKstDateTime(event.startAt)) {
     rows.push(['일자', formatKstDotDateWeekday(event.startAt)]);
   }
   rows.push(['티켓', `${ticketName ?? '—'} / ${quantity}매`]);
-  rows.push(['금액', formatPrice(amount)]);
+  rows.push(['금액', formatPrice(amount), '결제금액']);
   return (
-    <Flex gap={4}>
-      <OrderPoster src={event?.posterImageUrl ?? null} />
+    <Flex gap={4} className={p.listSummary}>
+      <OrderPoster
+        src={event?.posterImageUrl ?? null}
+        className={p.listPoster}
+        sizes="(min-width: 1024px) 133px, 94px"
+      />
       <Flex direction="column" gap={2} className={p.listSummaryText}>
         {event ? (
           <Txt typography="headingMdEmphasized" lines={1} className={p.listTitle}>
@@ -167,12 +182,19 @@ export function OrderListSummary({
           </span>
         )}
         <dl className={p.infoTable}>
-          {rows.map(([label, value]) => (
+          {rows.map(([label, value, desktopLabel]) => (
             <div key={label} className={p.infoRow}>
-              <Txt as="dt" typography="labelSm" color={colors.textPrimary}>
-                {label}
+              <Txt as="dt" typography="labelSm" color={colors.textPrimary} className={p.infoLabel}>
+                {desktopLabel ? (
+                  <>
+                    <span className={p.mobileOnly}>{label}</span>
+                    <span className={p.desktopOnly}>{desktopLabel}</span>
+                  </>
+                ) : (
+                  label
+                )}
               </Txt>
-              <Txt as="dd" typography="labelSm" color={colors.textSecondaryLabel} lines={1}>
+              <Txt as="dd" typography="labelSm" lines={1} className={p.infoValue}>
                 {value}
               </Txt>
             </div>

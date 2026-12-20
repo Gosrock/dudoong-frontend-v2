@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /** 정렬 라벨 줄(gui `1175:20349` — 위아래 10 · 좌우 24, 아래 구분선). 10은 토큰이 없어 12 */
@@ -8,15 +9,22 @@ export const sortBar = style({
   justifyContent: 'flex-end',
   padding: `${vars.space[3]} ${vars.space[5]}`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  // PC(`2407:2359` "정렬" — 선 · 안쪽 여백 없이 오른쪽 끝)
+  '@media': { [media.desktop]: { padding: 0, borderBottom: 'none' } },
 });
 
-/** 목록 위 여백 — 구분선 묶음(`Frame 1707480423` 8)의 아래 4 */
-export const hostList = style({ paddingTop: vars.space[1] });
+/** 목록 위 여백 — 구분선 묶음(`Frame 1707480423` 8)의 아래 4. PC는 정렬 ↔ 목록 24(`widePage` gap) */
+export const hostList = style({
+  paddingTop: vars.space[1],
+  '@media': { [media.desktop]: { paddingTop: 0 } },
+});
 
 /** 호스트 행(gui `1175:21257` — 위아래 16 · 좌우 24). ♥가 아바타 기준으로 겹치도록 기준 상자 */
 export const hostRow = style({
   position: 'relative',
   padding: `${vars.space[4]} ${vars.space[5]}`,
+  // PC 카드(`2405:2439` — 안쪽 24, 테두리 · 모서리 16은 공용 `cardBox`)
+  '@media': { [media.desktop]: { padding: vars.space[5] } },
 });
 
 /** 호스트 영역 링크 — 아바타 · 글자 · 배지(아바타와 글자 사이 16), 행 전체 */
@@ -41,6 +49,7 @@ export const heart = style({
   // 행 안쪽(좌 24 · 위 16) + 아바타 기준(44 · 36) − 누르는 칸 여백 10
   left: `calc(${vars.space[5]} + ${44 - 10}px)`,
   top: `calc(${vars.space[4]} + ${36 - 10}px)`,
+  '@media': { [media.desktop]: { top: `calc(${vars.space[5]} + ${36 - 10}px)` } },
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
