@@ -37,3 +37,4 @@ Next.js 동작은 설치된 버전의 문서(`node_modules/next/dist/docs/`)로 
 - 피처 화면을 만들면 `qa-scenario` 스킬(`.claude/skills/qa-scenario/SKILL.md`)로 시나리오를 쓰고 돌린다. 컴포넌트 테스트는 `renderWithProviders`(`src/test/render.tsx`)
 - 로컬 실행에는 `.env.local`에 `NEXT_PUBLIC_KAKAO_JS_KEY`가 필요하다(`.env.example`).
 - 백엔드 없이: `pnpm dev:mock`(MSW 가짜 백엔드 + next dev). 운영 공개 GET으로 스키마 확인: `pnpm check:contract`.
+- 스테이징 실제 백엔드로 회원을 바꿔 가며 전체 사이클: `pnpm staging:login`(어드민 세션, 사람이 로그인) → `pnpm staging:scenario [full-cycle]`(→ `qa/reports/staging/<이름>/latest/index.html`) · ego-browser에 회원 세션 `pnpm staging:ego <역할|번호>` — 스킬 `staging-scenario`. 테스트 회원 85~144번만

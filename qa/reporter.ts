@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 
+import { redactSecrets } from '../staging/guard';
 import { QA, type StepLog } from './scenario';
 
 /**
@@ -46,7 +47,8 @@ type Meta = {
 };
 
 const ANSI = /\u001b\[[0-9;]*m/g;
-const stripAnsi = (s: string) => s.replace(ANSI, '');
+/** ANSI 색 코드를 빼고 비밀 값(쿠키 헤더 · JWT)을 가린다 — 스테이징 시나리오 오류의 요청 기록에 쿠키가 찍힌다 */
+const stripAnsi = (s: string) => redactSecrets(s.replace(ANSI, ''));
 
 const esc = (s: string) =>
   s.replace(
@@ -68,6 +70,8 @@ class QaReporter implements Reporter {
   private readonly dir: string;
   private readonly feature: string;
   private readonly scenarios = new Map<string, Scenario>();
+  /** 앞 리포트에서 가져온 시나리오 id — 이번 실행에 같은 id가 있으면 통째로 바꾼다 */
+  private readonly carried = new Set<string>();
   private startedAt = new Date();
 
   constructor() {
@@ -80,6 +84,28 @@ class QaReporter implements Reporter {
   onBegin() {
     this.startedAt = new Date();
     fs.mkdirSync(path.join(this.dir, 'images'), { recursive: true });
+    this.carryOver();
+  }
+
+  /**
+   * `QA_MERGE_FROM`(앞 리포트 폴더)이 있으면 그 시나리오와 캡처를 가져와 이번 결과와 한 리포트로 낸다.
+   * 스테이징 시나리오가 콘솔 결과 뒤에 ego-browser 확인 결과를 더할 때 쓴다(staging/run.mjs `--ego`).
+   */
+  private carryOver() {
+    const from = process.env.QA_MERGE_FROM;
+    if (!from) return;
+    const results = path.join(from, 'results.json');
+    if (!fs.existsSync(results)) return;
+    const prev = JSON.parse(fs.readFileSync(results, 'utf8')) as {
+      summary?: { startedAt?: string };
+      scenarios: Scenario[];
+    };
+    if (prev.summary?.startedAt) this.startedAt = new Date(prev.summary.startedAt);
+    fs.cpSync(path.join(from, 'images'), path.join(this.dir, 'images'), { recursive: true });
+    for (const s of prev.scenarios) {
+      this.scenarios.set(s.id, s);
+      this.carried.add(s.id);
+    }
   }
 
   onTestEnd(test: TestCase, result: TestResult) {
@@ -91,6 +117,7 @@ class QaReporter implements Reporter {
     const skipReason = annotations.find((a) => a.type === 'skip')?.description;
     if (skipReason === 'viewport-excluded') return;
 
+    if (this.carried.delete(meta.id)) this.scenarios.delete(meta.id);
     const scenario =
       this.scenarios.get(meta.id) ??
       ({
@@ -136,10 +163,14 @@ class QaReporter implements Reporter {
       viewport,
       status,
       durationMs: result.duration,
-      steps: steps.map((s) => ({ ...s, image: s.shot ? shots.get(s.shot) : undefined })),
+      steps: steps.map((s) => ({
+        ...s,
+        error: s.error === undefined ? undefined : stripAnsi(s.error),
+        image: s.shot ? shots.get(s.shot) : undefined,
+      })),
       notes: result.attachments
         .filter((a) => a.name === QA.note && a.body)
-        .map((a) => a.body!.toString()),
+        .map((a) => redactSecrets(a.body!.toString())),
       error: result.error
         ? stripAnsi(result.error.message ?? String(result.error.value))
         : undefined,
@@ -200,7 +231,7 @@ function renderRun(run: Run) {
       <li class="step ${s.status}">
         <div class="step-head"><span class="num">${s.index}</span><span>${esc(s.title)}</span>
         <span class="badge ${s.status}">${STATUS_LABEL[s.status]}</span></div>
-        ${s.error ? `<pre class="err">${esc(stripAnsi(s.error))}</pre>` : ''}
+        ${s.error ? `<pre class="${s.status === 'failed' ? 'err' : ''}">${esc(stripAnsi(s.error))}</pre>` : ''}
         ${s.image ? `<a href="${s.image}" target="_blank"><img loading="lazy" src="${s.image}" alt="${esc(s.title)}"></a>` : ''}
       </li>`,
     )
@@ -241,7 +272,7 @@ function renderHtml(
   <article id="${esc(s.id)}" class="scenario ${st}">
     <header>
       <h3><span class="badge ${st}">${STATUS_LABEL[st]}</span> ${esc(s.id)} · ${esc(s.title)}</h3>
-      <p class="meta"><span class="kind">${esc(s.kind)}</span> · 근거: ${s.basis.map(esc).join(', ')} · 가짜 응답 ${s.mocks}개 · <code>${esc(s.file)}</code></p>
+      <p class="meta"><span class="kind">${esc(s.kind)}</span> · 근거: ${s.basis.map(esc).join(', ')}${s.kind === '스테이징' ? '' : ` · 가짜 응답 ${s.mocks}개`} · <code>${esc(s.file)}</code></p>
       ${s.summary ? `<p>${esc(s.summary)}</p>` : ''}
       ${s.manualHow ? `<p class="manual-how"><b>확인 방법</b> ${esc(s.manualHow)}</p>` : ''}
     </header>

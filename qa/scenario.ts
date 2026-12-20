@@ -55,7 +55,8 @@ export const QA = {
 export type StepLog = {
   index: number;
   title: string;
-  status: 'passed' | 'failed';
+  /** `skipped`는 스테이징 시나리오(staging/scenario.ts)만 — 앞 단계 결과에 기대는데 그 결과가 없을 때 */
+  status: 'passed' | 'failed' | 'skipped';
   error?: string;
   /** 캡처 첨부 이름 */
   shot?: string;
