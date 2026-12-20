@@ -133,9 +133,6 @@ export const cancelPanel = style({
 
 globalStyle(`${cancelPanel} [data-variant="section"]`, { display: 'none' });
 
-/** 문의 · 주문취소 줄(`2390:33233` — [💬] 56 + [주문취소 요청하기] 남은 폭, 사이 8) */
-export const actionRow = style({ display: 'flex', gap: vars.space[2] });
-
 /** 예매취소 안내 글 묶음 — 줄 좌우 여백(모바일 24 · PC 패널 0)을 따른다 */
 export const cancelNoticeBody = style({ padding: `${vars.space[3]} ${rowInline}` });
 

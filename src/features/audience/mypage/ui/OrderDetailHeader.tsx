@@ -87,7 +87,11 @@ export function OrderSummaryWide({ detail }: { detail: OrderDetailState }) {
   );
   return (
     <section aria-label="공연" className={p.summaryWide}>
-      <OrderPoster src={event?.posterImageUrl ?? null} className={p.summaryWidePoster} />
+      <OrderPoster
+        src={event?.posterImageUrl ?? null}
+        className={p.summaryWidePoster}
+        sizes="193px"
+      />
       <Flex direction="column" gap={4} className={p.summaryWideText}>
         {detail.statusView && (
           <span>

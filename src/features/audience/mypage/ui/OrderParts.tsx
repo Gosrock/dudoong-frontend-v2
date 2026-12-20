@@ -42,17 +42,26 @@ export function OrderStatusChips({ view }: { view: OrderStatusView }) {
  * 포스터 상자(DS `example poster` mobile 94×133). 포스터가 없거나 못 읽으면 빈 상자(Q26 기본안).
  * GUI에는 포스터 위 D-n · 공연종료 배지가 없다(와이어에만 있던 것 — GUI가 이긴다).
  */
-export function OrderPoster({ src, className }: { src: string | null; className?: string }) {
+export function OrderPoster({
+  src,
+  className,
+  sizes = '(min-width: 1024px) 120px, 94px',
+}: {
+  src: string | null;
+  className?: string;
+  /** 이미지 후보 폭 힌트 — PC에서 더 크게 그리는 곳(목록 133 · 상세 요약 193)은 그 폭을 넘긴다 */
+  sizes?: string;
+}) {
   return (
     <span className={className ? `${p.poster} ${className}` : p.poster}>
       {src && (
-        // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 94 · PC 120(`OrderParts.css` `poster`)
+        // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 94 · PC 120(`OrderParts.css` `poster`) — 더 크게 그리는 곳은 `sizes`로 넘긴다
         <UploadedImage
           src={src}
           alt=""
           width={120}
           height={170}
-          sizes="(min-width: 1024px) 120px, 94px"
+          sizes={sizes}
           className={s.posterImage}
         />
       )}
@@ -150,7 +159,11 @@ export function OrderListSummary({
   rows.push(['금액', formatPrice(amount), '결제금액']);
   return (
     <Flex gap={4} className={p.listSummary}>
-      <OrderPoster src={event?.posterImageUrl ?? null} className={p.listPoster} />
+      <OrderPoster
+        src={event?.posterImageUrl ?? null}
+        className={p.listPoster}
+        sizes="(min-width: 1024px) 133px, 94px"
+      />
       <Flex direction="column" gap={2} className={p.listSummaryText}>
         {event ? (
           <Txt typography="headingMdEmphasized" lines={1} className={p.listTitle}>

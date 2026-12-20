@@ -56,7 +56,8 @@ export function OrderDetailView({ orderUuid }: { orderUuid: string }) {
 
 function OrderDetail({ orderUuid }: { orderUuid: string }) {
   const detail = useOrderDetail(orderUuid);
-  const desktop = useMediaQueries() === 'desktop';
+  const viewport = useMediaQueries();
+  const desktop = viewport === 'desktop';
   const { order, cancel, contactsEventId } = detail;
   const onCancel =
     cancel.kind === 'cancel' && contactsEventId !== null
@@ -88,6 +89,9 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       </Link>
     </Flex>
   );
+
+  // 폭을 알기 전(마운트 직후 한 번)에는 그리지 않는다 — PC에서 모바일 트리가 한 프레임 보였다 바뀌지 않게(tap-review)
+  if (viewport === null) return null;
 
   if (desktop) {
     // PC 두 열(GUI `2390:33005` — #553 · #554): 왼쪽 주문 · 예매 · 결제정보 | 오른쪽 최종 결제정보(+ 문의 · 주문취소) · 예매취소 안내
