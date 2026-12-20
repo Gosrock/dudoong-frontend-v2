@@ -97,7 +97,9 @@ test.describe('주문내역 → 주문상세', () => {
     await expect(page.getByTestId('gift-blocks-cancel')).toHaveText(
       '선물을 먼저 취소하거나 돌려받아 주세요',
     );
-    await expect(page.getByRole('button', { name: '주문취소' })).toHaveCount(0);
+    // 취소할 수 없는 진행 중 주문은 [주문취소 요청하기]를 비활성으로 둔다(GUI 2420:5508 — Design Sync #565)
+    await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '주문취소', exact: true })).toHaveCount(0);
   });
 
   test('호스트 문의는 열 때 GP-3을 쿠키와 함께(브라우저) 한 번 읽는다', async ({

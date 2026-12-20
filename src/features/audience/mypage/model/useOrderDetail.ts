@@ -14,6 +14,7 @@ import {
   cancelEntry,
   cancelNotice,
   cancelResult,
+  cancelUnavailable,
   isPaidOrder,
   optionMode,
   orderAmounts,
@@ -49,6 +50,8 @@ export function useOrderDetail(orderUuid: string) {
       /** 호스트 문의(GP-3 viewer)를 읽을 공연 id. 삭제된 공연은 null — 문의 입구 없음 */
       contactsEventId: order.event?.eventId ?? null,
       cancel: cancelEntry(order),
+      /** 취소할 수 없는 진행 중 주문 — [주문취소 요청하기]를 비활성으로(#565) */
+      cancelDisabled: cancelUnavailable(order),
       cancelNotice: cancelNotice(order),
       refundAccount: refundAccountEntry(order),
       refuseReason: refuseReasonText(order),

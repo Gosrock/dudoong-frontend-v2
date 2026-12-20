@@ -55,6 +55,21 @@ export function cancelEntry(order: Order): CancelEntry {
 }
 
 /**
+ * [주문취소 요청하기]를 비활성으로 보여 줄지 — GUI `2420:5508` "주문내역 - 상세내역(주문취소 불가)"(Design Sync #565, 2026-12-20).
+ * 서버 `canCancel=false`인데 주문이 아직 진행 중(승인 대기 · 승인)이고 공연이 남아 있을 때. 취소 · 거절 · 환불된 주문과
+ * 삭제된 공연(`event: null`)은 버튼 자리를 두지 않는다(지금 그대로).
+ * 🤖 Claude 판단(2026-12-20): Ready는 승인완료 주문 한 장뿐이라 "진행 중 주문"으로 넓혔다 — 되돌리려면 이 조건만 바꾼다.
+ * 노출만 정하고 권한은 여전히 서버 `canCancel`이다(누를 수 없다).
+ */
+export function cancelUnavailable(order: Order): boolean {
+  return (
+    !order.canCancel &&
+    order.event !== null &&
+    (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED')
+  );
+}
+
+/**
  * 환불 계좌 입구(P11/O-5). `canEditRefundAccount`일 때만 연다.
  * - `mode` — 계좌가 아직 없으면 `input`, 있으면 `edit`(수정은 전체를 다시 입력받는다 — `maskedAccountNumber`만 온다)
  * - `prompt` — 입력 유도(`refundAccountRequired`). 입금 미확인 거절은 서버가 false로 준다(입구는 그대로)

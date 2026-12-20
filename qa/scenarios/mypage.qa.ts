@@ -472,6 +472,15 @@ scenario(
         await expect(page.getByText('환불받을 계좌를 입력해 주세요')).toBeVisible();
       },
     );
+    await step(
+      '거절된 주문은 [주문취소 요청하기]를 두지 않고 [💬 호스트 문의]를 글자와 함께 바 전체 폭(🤖 — #565는 진행 중 주문만)',
+      async () => {
+        await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: '호스트 문의', exact: true })).toHaveText(
+          '호스트 문의',
+        );
+      },
+    );
     await step('[계좌 입력] 시트에서 저장하면 마스킹 계좌가 보이고 유도가 사라진다', async () => {
       await page.getByRole('button', { name: '계좌 입력' }).click();
       await fillAccount(page);
@@ -543,7 +552,7 @@ scenario(
       await expect(page.getByTestId('gift-blocks-cancel')).toHaveText(
         '선물을 먼저 취소하거나 돌려받아 주세요',
       );
-      await expect(page.getByRole('button', { name: '주문취소' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '주문취소', exact: true })).toHaveCount(0);
       await expect(page.getByRole('region', { name: '예매정보' })).toContainText('선물중');
     });
     await step('선물 중인 티켓에 "선물메모" 줄', async () => {
@@ -552,12 +561,14 @@ scenario(
       await expect(info).toContainText('생일 축하해! 같이 보러 가자');
     });
     await step(
-      '취소할 수 없어 아래 고정 바는 [💬 호스트 문의] 하나 — 글자와 함께 바 전체 폭(🤖)',
+      '취소할 수 없어 아래 고정 바는 [💬] + 비활성 [주문취소 요청하기](GUI 2420:5508 — Design Sync #565)',
       async () => {
         const inquiry = page.getByRole('button', { name: '호스트 문의', exact: true });
         await expect(inquiry).toBeInViewport();
-        await expect(inquiry).toHaveText('호스트 문의');
-        await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toHaveCount(0);
+        await expect(inquiry).toHaveText('');
+        const cancel = page.getByRole('button', { name: '주문취소 요청하기' });
+        await expect(cancel).toBeInViewport();
+        await expect(cancel).toBeDisabled();
       },
     );
   },

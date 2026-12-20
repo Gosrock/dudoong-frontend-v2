@@ -418,7 +418,7 @@ scenario(
       '주문상세(같은 주문)에서 계좌와 [토스 앱에서 송금하기](금액 = 총액)를 본다',
       async () => {
         await page.goto(new URL(page.url()).pathname);
-        await expect(page.getByRole('region', { name: '결제정보' })).toBeVisible();
+        await expect(page.getByRole('region', { name: '결제정보', exact: true })).toBeVisible();
         const link = page.getByTestId('toss-link');
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute(
@@ -442,7 +442,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '무료는 같은 레이아웃에서 결제정보 · 결제방식을 뺀다(plan P7 ④). 모바일은 결제금액도 없고, PC 최종 결제정보 패널은 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464). CTA는 [신청하기](🤖 — GUI는 [결제하기]).',
+      '무료는 같은 레이아웃에서 결제정보 · 결제방식을 뺀다(plan P7 ④). 모바일은 결제금액도 없고, PC 최종 결제정보 패널은 티켓금액 0 원 · 총 결제금액 "무료"(GUI `2301:45615`, Design Sync #464). CTA는 [신청하기](GUI `2301:45615` — Design Sync #561).',
     basis: [
       'plan P7 GUI ③④',
       'tech-decisions §19 3분기',
