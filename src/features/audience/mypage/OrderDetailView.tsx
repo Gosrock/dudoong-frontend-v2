@@ -112,7 +112,13 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
                 <OrderAmountInfo detail={detail} divider={false} />
               </div>
             )}
-            {(onCancel || onInquiry) && <OrderActions onCancel={onCancel} onInquiry={onInquiry} />}
+            {(onCancel || detail.cancelDisabled || onInquiry) && (
+              <OrderActions
+                onCancel={onCancel}
+                cancelDisabled={detail.cancelDisabled}
+                onInquiry={onInquiry}
+              />
+            )}
           </section>
           {cancel.kind !== 'none' && detail.cancelNotice && (
             <div className={d.cancelPanel}>
@@ -139,27 +145,35 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       {cancel.kind !== 'none' && <OrderCancelNotice detail={detail} />}
       <Spacing size={5} />
       {listLink}
-      <OrderDetailBar onCancel={onCancel} onInquiry={onInquiry} />
+      <OrderDetailBar
+        onCancel={onCancel}
+        cancelDisabled={detail.cancelDisabled}
+        onInquiry={onInquiry}
+      />
     </>
   );
 }
 
 /**
  * [💬 호스트 문의](아이콘만) + [주문취소 요청하기](DS Button Secondary Large) — 모바일 하단 고정 바(`2360:8752`) · PC 최종 결제정보 패널
- * (`2390:33233`) 같은 줄. 취소는 서버 `canCancel`(+ 선물 조건, patterns §20)일 때만 그리고, 취소할 수 없는 주문은 [호스트 문의]를
- * 아이콘 + 글자로 줄 전체 폭에(🤖 — 아이콘 버튼 하나만 남으면 무엇인지 알기 어렵다)
+ * (`2390:33233`) 같은 줄. 취소는 서버 `canCancel`(+ 선물 조건, patterns §20)일 때만 누를 수 있다. 취소할 수 없는 진행 중 주문은
+ * 같은 줄에 [주문취소 요청하기]를 DS Button Disabled로(GUI `2420:5508` — Design Sync #565). 그 밖의 주문(취소 · 거절 · 환불)은
+ * [호스트 문의]를 아이콘 + 글자로 줄 전체 폭에(🤖 — 아이콘 버튼 하나만 남으면 무엇인지 알기 어렵다)
  */
 function OrderActions({
   onCancel,
+  cancelDisabled,
   onInquiry,
 }: {
   onCancel: (() => void) | null;
+  cancelDisabled: boolean;
   onInquiry: (() => void) | null;
 }) {
+  const showCancel = onCancel !== null || cancelDisabled;
   return (
     <div className={d.bottomBarRow}>
       {onInquiry &&
-        (onCancel ? (
+        (showCancel ? (
           <Button
             variant="secondary"
             size="lg"
@@ -178,8 +192,14 @@ function OrderActions({
             호스트 문의
           </Button>
         ))}
-      {onCancel && (
-        <Button variant="secondary" size="lg" className={d.bottomBarGrow} onClick={onCancel}>
+      {showCancel && (
+        <Button
+          variant="secondary"
+          size="lg"
+          className={d.bottomBarGrow}
+          disabled={onCancel === null}
+          onClick={onCancel ?? undefined}
+        >
           주문취소 요청하기
         </Button>
       )}
@@ -193,12 +213,14 @@ function OrderActions({
  */
 function OrderDetailBar({
   onCancel,
+  cancelDisabled,
   onInquiry,
 }: {
   onCancel: (() => void) | null;
+  cancelDisabled: boolean;
   onInquiry: (() => void) | null;
 }) {
-  if (!onCancel && !onInquiry) {
+  if (!onCancel && !cancelDisabled && !onInquiry) {
     // 맨 위로(gui `2360:20614` DS Button primary · round · 아이콘) — 공연 리스트와 같은 버튼
     return <ScrollTopButton />;
   }
@@ -207,7 +229,7 @@ function OrderDetailBar({
       <div className={d.bottomBarSpace} />
       <div className={d.bottomBar}>
         <ScrollTopButton className={d.scrollTop} />
-        <OrderActions onCancel={onCancel} onInquiry={onInquiry} />
+        <OrderActions onCancel={onCancel} cancelDisabled={cancelDisabled} onInquiry={onInquiry} />
       </div>
     </>
   );

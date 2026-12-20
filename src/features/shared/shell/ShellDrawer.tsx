@@ -72,14 +72,10 @@ const DRAWER_CREATE_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
   newEvent: <Icon name="add-concert" variant="filled" />,
 };
 /**
- * 공지 목록 줄 — 프레임마다 다르다(2026-12-19 Ready): 로그인 `1047:32323` "공지사항" + DS `ic_settings` filled(#542),
- * 비로그인 `2386:24164` "업데이트 노트" + DS `ic_update` filled(#543). 가는 곳은 같은 공지 목록.
- * 🤖 Claude 판단(2026-12-19): 두 Ready 프레임을 그대로 따른다 — 하나로 맞출지는 Figma 코멘트로 물음. 되돌리려면 이 표만 바꾼다
+ * 공지 목록 줄 — 로그인 `1047:32323` · 비로그인 `2386:24164` 모두 "공지사항" + DS `ic_update` filled.
+ * Design Sync #563 · #564(2026-12-20)로 두 프레임이 같아졌다(전에는 로그인 `ic_settings` · 비로그인 "업데이트 노트" — #545 🤖 판단의 답).
  */
-const DRAWER_NOTICES = {
-  session: { label: SHELL_NOTICES_LABEL, icon: <Icon name="settings" variant="filled" /> },
-  anonymous: { label: '업데이트 노트', icon: <Icon name="update" variant="filled" /> },
-} as const;
+const DRAWER_NOTICE_ICON = <Icon name="update" variant="filled" />;
 
 /**
  * 드로어 본문 — GUI 햄버거 `1047:19428`(로그인) · `2386:24102`(비로그인), Ready 2026-12-19(#542 · #543 — 옛 미로그인 `1174:15071`).
@@ -110,7 +106,6 @@ export function ShellDrawerContent({
 
   const { menu } = state;
   const loggedIn = menu.kind === 'session';
-  const notice = DRAWER_NOTICES[loggedIn ? 'session' : 'anonymous'];
   const browse = menu.shortcuts.find((l) => l.key === 'browse');
   const hosting = menu.shortcuts.find((l) => l.key === 'hosting');
   return (
@@ -185,8 +180,8 @@ export function ShellDrawerContent({
         go(
           { key: 'notices', href: noticesHref },
           <>
-            {notice.icon}
-            <Txt typography="labelLg">{notice.label}</Txt>
+            {DRAWER_NOTICE_ICON}
+            <Txt typography="labelLg">{SHELL_NOTICES_LABEL}</Txt>
           </>,
         )}
 

@@ -375,7 +375,9 @@ scenario(
       async () => {
         await page.getByRole('button', { name: '선물 취소하기' }).click();
         await expect(page.getByRole('heading', { name: '선물 취소 완료' })).toBeVisible();
-        await expect(page.getByText('선물 링크는 더 이상 쓸 수 없어요')).toBeVisible();
+        await expect(
+          page.getByText('선물 링크는 만료되고, 티켓은 내 티켓으로 돌아와요.'),
+        ).toBeVisible();
         await expect(page.getByRole('dialog', { name: '입장 QR' })).toHaveCount(0);
       },
     );
