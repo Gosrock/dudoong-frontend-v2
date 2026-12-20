@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import type { NoticeAudience } from '@/api/notice/schema';
 import { HeaderIconButton } from '@/ui/components/Header/Header';
@@ -65,10 +65,14 @@ function Banner({ banner, dismiss }: { banner: BannerData; dismiss: () => void }
   );
 }
 
-/** 배너 높이를 문서에 알린다 — 그려지는 동안 `--notice-banner-measured`(px), 사라지면 뗀다. 글자 줄바꿈 · 폭 변화는 ResizeObserver로 */
+/**
+ * 배너 높이를 문서에 알린다 — 그려지는 동안 `--notice-banner-measured`(px), 사라지면 뗀다. 글자 줄바꿈 · 폭 변화는 ResizeObserver로.
+ * 페인트 전에 건다(`useLayoutEffect`) — effect면 배너가 끼어드는 첫 프레임에 자리가 0이라 fixed 배너가 본문 첫 줄을 덮었다가
+ * 다음 프레임에 밀린다(tap-review #583). 마운트 뒤에만 그리는 컴포넌트라 서버 경고는 없다
+ */
 function useBannerHeightVar() {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement.style;
