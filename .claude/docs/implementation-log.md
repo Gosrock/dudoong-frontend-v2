@@ -5022,3 +5022,19 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 **Figma 코멘트**: `759:13060`(`2053860477`) "[개발 · 사용자 요청으로 바꿈] 공연 상세 탭 → 이어지는 섹션" · `767:40044`(`2053860478`) "[개발 · 사용자 요청으로 바꿈] 상세 정보 — 고정 "판매정보" 탭".
 
 **검사**: typecheck · eslint(바꾼 파일) · vitest(관련 + 새 `useScrollSpy` 8 · `SaleInfo` 1 · 상세 2) · e2e `event-detail` · `hosting-event` · `legal` · `a11y` · `a11y-keyboard`(새 — Tab으로 [판매정보] → Enter → 섹션 포커스) · QA `event-detail`(21) · `hosting-event`(34) 통과. ego-browser 390 · 1440(관객 · 호스팅).
+
+## 상단 공지 배너 — 헤더 아래 고정(`notice-banner-sticky`, 사용자 요청 2026-12-20)
+
+요청(원문): "상단 공지 바 있잖아. 그게 있을땐 그거도 스크롤 영역에 포함 안되게 상단고정으로 넣어줄수있어??" — 사용자 결정.
+
+- **배너**(`NoticeBannerView`): 흐름 안 → `position: fixed`, `top: var(--shell-bar-space)`(모바일 64 · PC 58) · z-index `header` · 오른쪽 끝은 바처럼 오버레이 스크롤바 여백만큼 뺀다. sticky가 아닌 fixed는 바와 같은 이유(이슈 #95 고무줄 오버스크롤). 흐름 안에는 배너 자리(`slot`, `min-height: var(--notice-banner-h)`)를 늘 그린다 — 서버 HTML에도 있고 처음엔 높이 0, 배너는 지금처럼 마운트 뒤 끼어든다(본문이 한 번 밀리는 것은 전과 같다).
+- **배너 높이 변수**: 배너가 그려지는 동안 `ResizeObserver`로 잰 높이를 `html` 인라인 `--notice-banner-measured`에 걸고, 닫히거나 사라지면 뗀다. 전역 CSS가 `html { --notice-banner-h: var(--notice-banner-measured, 0px) }` — 모바일 몰입 화면(`SHELL_IMMERSIVE_ATTR` — 호스트 홈 · 호스트 설정 · 멤버 · 호스트/공연 만들기 · 초대 수락)에서는 0으로 덮고 배너도 `static`(흐름 안 맨 위 — 전과 같음).
+- **이 값을 쓰는 곳**: 문서 `scroll-padding-top`(global.css) · 공연 상세 탭 줄(모바일 · PC) · 모바일 포스터 · PC 예매 패널(`top` · `maxHeight`) · 호스팅 공연 사이드바(`top` · `maxHeight`) · 체크아웃 · 주문상세 PC 오른쪽 열 · `useStickyOffset`(문서 `style`이 바뀌면 다시 잰다 — 탭 누르기 위치 · scroll-spy 띠). 헬퍼 `belowBars()` · `NOTICE_BANNER_HEIGHT`(`src/ui/theme/bars.ts`). `FULL_SCREEN_MIN_HEIGHT`도 배너 자리만큼 뺀다.
+- **빼는 것**(🤖): 아래에 붙는 sticky(공연 상세 모바일 dock · 호스트 설정 · 호스트/공연 만들기 · 티켓 폼 · 편집 하단 바 — `bottom: 0`)는 해당 없음. 시트 · 모달 안은 문서 스크롤과 무관. 호스트 홈 모바일 상단 바(`HostHomeTopBar` 관찰 `rootMargin`)는 몰입 화면이라 변수 0과 같다.
+- **닫기 기록**: `dd:noticeBannerDismissed`(공지 id별, `banner-dismissal.ts`) 그대로 — 한 번 닫은 공지는 새로고침해도 다시 뜨지 않는다(vitest · e2e로 확인).
+- **테스트**: vitest — 배너 뷰가 높이 변수를 걸고 닫으면 떼고, 새로 그려도 닫은 공지 안 뜸(`useNotice.test.tsx`) · `useStickyOffset`가 문서 변수 변화로 다시 잼(`useScrollSpy.test.tsx`). e2e — `shell.spec.ts` "공지 배너 — 헤더 아래 고정"(관객 `/` · 호스팅 `/hosting` × 390 · 1440: 바로 아래 · 스크롤 뒤에도 · 본문 안 가림 · 닫으면 0 · 새로고침 뒤 없음), `event-detail.spec.ts` 섹션 탭(배너가 있을 때 탭 줄이 배너 바로 아래 · 섹션 머리 ↔ 탭 줄 간격 0). QA `shell` SHELL-9 · `event-detail` EVT-1 기대값에 배너 높이를 더함.
+- **vanilla-extract 함정**: `NoticeBannerView.css.ts`에서 `bar` 뒤에 `:has(…) &` 선택자(`globalStyle` · `selectors` 둘 다)를 두면 vitest에서 "Styles were unable to be assigned to a file"로 깨졌다 — 몰입 화면 규칙은 `global.css.ts`의 `html:has(…) [data-notice-banner]`로 옮겼다.
+
+**결정**
+- 🤖 Claude 판단 — 모바일 몰입 화면(셸 로고 헤더 없이 화면이 자기 머리를 그림)은 배너를 고정하지 않는다 — 고정하면 화면 머리(← · ⚙ 원형 버튼 · 자체 헤더 줄)를 가린다. 전처럼 흐름 안 맨 위에서 스크롤과 같이 올라간다 / 되돌리려면 `global.css.ts`의 `NOTICE_BANNER_ATTR` 규칙과 변수 0 덮기를 지운다.
+- 🤖 Claude 판단 — 배너는 sticky가 아닌 fixed + 흐름 안 자리 — 상단 바와 같은 오버스크롤 이유(#95). 자리 높이는 잰 값(변수)이라 배너가 끼어들 때 한 번, 닫을 때 한 번만 밀린다 / 되돌리려면 `bar`를 `position: sticky`로 두고 `slot`을 뺀다.

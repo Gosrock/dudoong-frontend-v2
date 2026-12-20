@@ -26,8 +26,8 @@ export const fixedBar = style({
 });
 
 /**
- * 고정 상단 바의 자리(흐름 안). 모바일 64(`Header`) · PC 58(`TopBar`). 셸 맨 위에 하나 — 서비스 배너는 이 아래에서
- * 스크롤돼 바 밑으로 사라진다.
+ * 고정 상단 바의 자리(흐름 안). 모바일 64(`Header`) · PC 58(`TopBar`). 셸 맨 위에 하나 — 서비스 배너는 이 아래에 자기 자리를 두고
+ * 바 바로 아래에 고정된다(`NoticeBannerView`, 사용자 요청 2026-12-20).
  */
 export const barSpace = style({
   flexShrink: 0,
@@ -46,4 +46,4 @@ export const shellBarSpaceVars = style({
  * 시작하고 그 위에 원형 [←] · [⚙]가 떠 있다 — 셸이 이 표시를 보면 모바일 로고 헤더와 그 자리(`barSpace`)를 숨긴다.
  * 표시를 다는 쪽은 `useActivityMarker` ref도 건다(숨은 Activity 화면의 표시는 판정에서 빠진다 — patterns §6). PC는 그대로.
  */
-export const SHELL_IMMERSIVE_ATTR = 'data-shell-immersive';
+export { SHELL_IMMERSIVE_ATTR } from '@/ui/theme/bars';

@@ -48,7 +48,7 @@ export function HostingShell({ children }: { children: ReactNode }) {
         nav={NAV}
         trailing={<HostingTopBarEnd />}
       />
-      {/* 서비스 공지 상단 배너 한 줄(P9c-V) — 고정 바 아래 흐름 안(관객 셸과 같은 자리), 공연 안 3단 위에도 */}
+      {/* 서비스 공지 상단 배너 한 줄(P9c-V) — 고정 바 바로 아래에 고정, 흐름 안에는 배너 높이만큼 자리(사용자 요청 2026-12-20 — `NoticeBannerView`) */}
       <NoticeBannerView audience="HOST" />
       <div className={s.body}>{children}</div>
     </div>

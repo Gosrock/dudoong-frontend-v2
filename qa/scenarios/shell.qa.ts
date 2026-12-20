@@ -426,7 +426,7 @@ scenario(
   {
     kind: '반응형',
     summary:
-      'PC 상단 바(관객·호스팅)와 모바일 로고 헤더 · 하위 화면 헤더 · 공연 헤더가 fixed top 0(이슈 #95 — sticky는 고무줄 오버스크롤 때 콘텐츠와 같이 밀렸다). 스크롤 끝에서도 맨 위. PC 공연 사이드바는 상단 바 바로 아래(58)에 붙는다. 서비스 배너는 바 아래 흐름 안이라 위로 사라진다(Claude 판단).',
+      'PC 상단 바(관객·호스팅)와 모바일 로고 헤더 · 하위 화면 헤더 · 공연 헤더가 fixed top 0(이슈 #95 — sticky는 고무줄 오버스크롤 때 콘텐츠와 같이 밀렸다). 스크롤 끝에서도 맨 위. PC 공연 사이드바는 상단 바 바로 아래(58)에 붙는다. 서비스 배너도 바 바로 아래 fixed(사용자 요청 2026-12-20) — 사이드바는 58 + 배너 높이에 붙는다.',
     basis: [
       'implementation-log fix-qa-1101 §3 · layout-fixed-95',
       'src/features/shared/shell/shell.css.ts fixedBar · barSpace',
@@ -479,7 +479,7 @@ scenario(
       },
     );
     await step(
-      `호스팅 공연 대시보드를 아래로 스크롤해도 ${desktop ? '상단 바가 맨 위, 사이드바가 그 아래(58)에' : '공연 헤더가 맨 위에'} 붙어 있다`,
+      `호스팅 공연 대시보드를 아래로 스크롤해도 ${desktop ? '상단 바가 맨 위, 사이드바가 그 아래(58 + 공지 배너)에' : '공연 헤더가 맨 위에'} 붙어 있다`,
       async () => {
         await page.goto('/hosting/events/101/dashboard');
         await expect(page.getByRole('heading', { name: '대시보드' })).toBeVisible();
@@ -487,8 +487,13 @@ scenario(
         if (desktop) {
           await expectAtTop(desktopTopBar(page), '상단 바');
           const side = (await page.getByTestId('event-sidebar').boundingBox())!;
-          await note(`사이드바 y ${side.y}`);
-          expect(side.y).toBe(58);
+          // 공지 배너(있으면)가 상단 바 바로 아래에 고정 — 사이드바는 그 아래(사용자 요청 2026-12-20)
+          const banner = await page.getByTestId('notice-banner').boundingBox();
+          await note(
+            `사이드바 y ${side.y} · 배너 ${banner ? `y ${banner.y} 높이 ${banner.height}` : '없음'}`,
+          );
+          expect(side.y).toBe(58 + (banner?.height ?? 0));
+          if (banner) expect(banner.y).toBe(58);
         } else {
           await expect(page.getByRole('button', { name: '공연 메뉴 열기' })).toBeInViewport();
           const btn = (await page.getByRole('button', { name: '공연 메뉴 열기' }).boundingBox())!;

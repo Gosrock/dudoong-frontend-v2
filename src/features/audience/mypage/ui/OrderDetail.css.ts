@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { TOP_BAR_HEIGHT } from '@/ui/theme/bars';
+import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -102,7 +102,7 @@ globalStyle(`${mainColumn} [data-variant="section"]`, { display: 'none' });
 /** 오른쪽 열 — 패널 사이 24(`2390:33068`), 스크롤해도 상단 바 아래에 붙는다(결제 화면과 같게 🤖 — GUI는 정지 화면) */
 export const sideColumn = style({
   position: 'sticky',
-  top: `calc(${TOP_BAR_HEIGHT}px + ${vars.space[5]})`,
+  top: belowBars(TOP_BAR_HEIGHT, vars.space[5]),
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[5],
