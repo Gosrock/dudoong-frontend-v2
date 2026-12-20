@@ -60,7 +60,7 @@ export function Toaster() {
       containerAriaLabel="알림"
       offset={s.toastOffset}
       mobileOffset={s.toastMobileOffset}
-      // sonner 목록 폭 변수 — DS 358(좁은 토스트 화면은 342 — `ToastNarrowArea`)
+      // sonner 목록 폭 변수 — DS 358(좁은 토스트 화면은 342 — `ToastNarrowArea`, 호스트 홈)
       style={{ '--width': s.toastWidth } as CSSProperties}
       toastOptions={{
         unstyled: true,
@@ -71,7 +71,8 @@ export function Toaster() {
 }
 
 /**
- * 이 화면의 토스트를 342 · 모바일 좌우 24로(DS 358 · 16 대신) — 호스트 홈 · 멤버 Ready가 DS 폭을 덮어쓴 화면에 하나 둔다.
+ * 이 화면의 토스트를 342 · 모바일 좌우 24로(DS 358 · 16 대신) — 호스트 홈 Ready가 DS 폭을 덮어쓴 화면에 하나 둔다
+ * (멤버 화면은 Design Sync #568로 358 — 2026-12-20).
  * 보이지 않는 표시만 그린다. 숨은 Activity가 되면 판정에서 빠진다(`useActivityMarker`)
  */
 export function ToastNarrowArea() {

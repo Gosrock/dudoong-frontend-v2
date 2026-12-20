@@ -153,7 +153,7 @@ export const Width: Story = {
 };
 
 /**
- * 좁은 토스트(`ToastNarrowArea`) — 호스트 홈 · 멤버 Ready(`1422:1164` · `1496:12051`)가 DS 358을 342로 덮어씀(FIGMA-CUSTOM).
+ * 좁은 토스트(`ToastNarrowArea`) — 호스트 홈 Ready(`1522:35609`)가 DS 358을 342로 덮어씀(FIGMA-CUSTOM). 멤버 화면은 #568로 358.
  * 모바일 390에서 좌우 24
  */
 export const Narrow: Story = {

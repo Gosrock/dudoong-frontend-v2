@@ -125,6 +125,7 @@ export function MyEventCard({
 /**
  * 호스트 행 — DS `List`(호스트 행, GUI `300:3065` · `2245:32910` · `2245:32972`, 공연준비_홈_호스트있음_모바일 `39:1503`).
  * 바탕 없음 · 위아래 8 · 아바타 60(사진 없으면 "프로필 이미지 기본") + 12 + 이름 16/700 · "등록된 공연 n" 13 + 내 역할 칩(sm 네모 — 호스트마다 다르다).
+ * PC는 행 960 · 칩이 960 칸 오른쪽 끝(GUI `2332:3526` · 검색 열림 `2332:3721` — Design Sync #569, #520 🤖 판단과 같음).
  */
 // FIGMA-CUSTOM: 호스트 행(gui 300:3065 "List") 커스텀 → 커스텀 HomeCards.css.ts. DS 후보(design-system §3 List 호스트 행)
 export function MyHostCard({ host, keyword = '' }: { host: HostItem; keyword?: string }) {

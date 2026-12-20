@@ -17,6 +17,9 @@ export const section = style({
 
 export const preLine = style({ whiteSpace: 'pre-line' });
 
+/** 잠긴 칸의 제목 · 안내(GUI 티켓 수정 판매 발생 `2448:9708` — 글자 opacity 0.4) */
+export const dimmedHead = style({ opacity: 0.4 });
+
 export const fieldError = style({ margin: 0 });
 
 /**
