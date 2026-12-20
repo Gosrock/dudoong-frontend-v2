@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm staging:scenario <이름|all> [--member A=87 ...] [--headed] [--open] [--ego] [playwright 인자...]
+// pnpm staging:scenario <이름|all> [--member A=87 ...] [--headed] [--open] [--ego] [--keep(정리 단계 미룸 — ego 확인용)] [playwright 인자...]
 // 예: pnpm staging:scenario full-cycle / pnpm staging:scenario full-cycle --member C=92,D=93 --open
 // 스킬: .claude/skills/staging-scenario/SKILL.md
 import { spawnSync } from 'node:child_process';
@@ -16,6 +16,7 @@ const rest = [];
 let open = false;
 let headed = false;
 let ego = false;
+let keep = false;
 for (let i = 0; i < args.length; i += 1) {
   const a = args[i];
   if (a === '--member') members.push(args[++i] ?? '');
@@ -23,6 +24,7 @@ for (let i = 0; i < args.length; i += 1) {
   else if (a === '--open') open = true;
   else if (a === '--headed') headed = true;
   else if (a === '--ego') ego = true;
+  else if (a === '--keep') keep = true;
   else rest.push(a);
 }
 
@@ -78,6 +80,7 @@ const result = spawnSync(
       STAGING_SCENARIO: name,
       STAGING_MEMBERS: members.join(','),
       STAGING_HEADED: headed ? '1' : '',
+      STAGING_KEEP: keep ? '1' : '',
       QA_FEATURE: `staging/${name}`,
       QA_REPORT_DIR: reportDir,
       QA_MERGE_FROM: mergeFrom,

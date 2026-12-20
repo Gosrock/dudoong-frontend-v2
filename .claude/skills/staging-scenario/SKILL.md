@@ -48,6 +48,8 @@ pnpm staging:scenario full-cycle --member C=92,D=93   # 역할 회원 바꾸기(
 pnpm staging:scenario full-cycle --headed     # 창을 보며
 pnpm staging:scenario smoke                   # A 로그인 → 마이페이지 이름(1분)
 pnpm staging:scenario all
+pnpm staging:scenario full-cycle --keep       # 정리 단계를 미룸 — 살아 있는 데이터로 ego 확인할 때
+pnpm staging:scenario cleanup                 # --keep이 남긴 공연을 A가 화면으로 취소(latest/run-data.json)
 pnpm staging:scenario full-cycle --ego        # ego-browser 확인 결과(ego.json)만 지난 리포트에 합치기(아래)
 ```
 
@@ -80,6 +82,12 @@ pnpm staging:ego --logout        # 끝나면 반드시 — 서버 로그아웃 +
 - **ego 프로필의 스테이징 로그인은 덮어써진다**(같은 쿠키 이름). 끝나고 `--logout`하면 ego는 스테이징에서 로그아웃된 상태다.
 - `dd:session`(로그인 표시)은 프론트가 `/me` 성공 뒤 스스로 만든다 — 따로 넣지 않는다.
 - 카메라는 ego가 권한을 묻는다 — 브라우저 권한 창은 사람이 누른다(`task.handOff()`).
+
+순서: `full-cycle --keep` → `pnpm staging:ego …`로 항목 확인 → `pnpm staging:ego --logout` → `pnpm staging:scenario cleanup` → `ego.json` → `--ego`로 합치기.
+
+- 화면 폭은 스크립트마다 `page.cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })` — **ego 스크립트가 끝나면 풀린다**(다음 스크립트 첫 줄에서 다시).
+- 계좌 · 입금자명이 보이는 화면은 찍기 전에 `page.evaluate`로 값 칸에 `[data-ego-mask]`를 달고 `color: transparent; background: #ff00ff`(안쪽 요소까지 `*`)로 가린다 — 겉 요소만 칠하면 글자가 비친다.
+- 카메라 권한 창이 뜨면 ego가 공간을 사람에게 넘긴다(`EGO_…permission prompt`) — 그 항목은 "사람 확인 필요"로 두고, 창을 닫아 줄 때까지 `--logout`도 막힌다.
 
 확인한 결과는 지난 리포트 폴더에 `ego.json`으로 적고 합친다:
 

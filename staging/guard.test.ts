@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assertStagingOrigin, assertTestMember } from './guard';
+import { assertStagingOrigin, assertTestMember, redactSecrets } from './guard';
 import { DEFAULT_MEMBERS, describeMembers, resolveMembers } from './members';
 
 describe('assertTestMember', () => {
@@ -46,5 +46,24 @@ describe('resolveMembers', () => {
   it('모르는 역할 · 형식 오류는 던진다', () => {
     expect(() => resolveMembers('Z=90')).toThrow(/모르는 역할/);
     expect(() => resolveMembers('A:90')).toThrow(/형식/);
+  });
+});
+
+describe('redactSecrets', () => {
+  it('쿠키 · 인증 헤더 줄을 지운다', () => {
+    const log =
+      'apiRequestContext.get: Timeout\n  - → GET /x\n    - cookie: accessToken=abc; refreshToken=def\n    - Authorization: Bearer xyz\n    - accept: */*';
+    const out = redactSecrets(log);
+    expect(out).not.toMatch(/abc|def|xyz/);
+    expect(out).toContain('accept: */*');
+  });
+  it('JWT 모양과 토큰 쿼리 값을 가린다', () => {
+    expect(redactSecrets('t=eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIxOSJ9.sig-_123 끝')).toBe(
+      't=[가림] 끝',
+    );
+    expect(redactSecrets('"accessToken=abc.def"')).toBe('"accessToken=[가림]"');
+  });
+  it('평범한 글은 그대로', () => {
+    expect(redactSecrets('공연 134 취소 — 남은 주문 0')).toBe('공연 134 취소 — 남은 주문 0');
   });
 });

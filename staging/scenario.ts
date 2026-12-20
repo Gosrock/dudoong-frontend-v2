@@ -5,6 +5,7 @@ import { type Browser, type Page, test, type TestInfo } from '@playwright/test';
 
 import { QA, type StepLog } from '../qa/scenario';
 import { adminContext, asMember, type MemberSession } from './as-member';
+import { redactSecrets } from './guard';
 import { describeMembers, type Members, resolveMembers, type Role } from './members';
 
 /**
@@ -189,7 +190,7 @@ export function stagingScenario(
     };
 
     const note: StagingContext['note'] = (text) =>
-      testInfo.attach(QA.note, { body: text, contentType: 'text/plain' });
+      testInfo.attach(QA.note, { body: redactSecrets(text), contentType: 'text/plain' });
 
     const capture = async (entry: StepLog, page: Page | undefined, fullPage: boolean) => {
       if (!page || page.isClosed() || page.url() === 'about:blank') return;
@@ -230,8 +231,15 @@ export function stagingScenario(
             entry.status = 'passed';
             break;
           } catch (e) {
+            if (e instanceof Error && e.name === 'StagingSkip') {
+              // 일부러 미룬 단계(--keep 등) — 실패가 아니라 건너뜀
+              entry.status = 'skipped';
+              entry.error = e.message;
+              break;
+            }
             entry.status = 'failed';
-            entry.error = e instanceof Error ? e.message : String(e);
+            // Playwright 요청 오류의 호출 기록에는 쿠키 헤더가 찍힌다 — 리포트에 넣기 전에 지운다
+            entry.error = redactSecrets(e instanceof Error ? e.message : String(e));
             if (trouble.length)
               entry.error += `\n\n이 단계의 API 실패 · 페이지 오류:\n- ${trouble.join('\n- ')}`;
             const stalled = trouble.some((t) => t.includes('ERR_ABORTED'));

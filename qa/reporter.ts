@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 
+import { redactSecrets } from '../staging/guard';
 import { QA, type StepLog } from './scenario';
 
 /**
@@ -46,7 +47,8 @@ type Meta = {
 };
 
 const ANSI = /\u001b\[[0-9;]*m/g;
-const stripAnsi = (s: string) => s.replace(ANSI, '');
+/** ANSI 색 코드를 빼고 비밀 값(쿠키 헤더 · JWT)을 가린다 — 스테이징 시나리오 오류의 요청 기록에 쿠키가 찍힌다 */
+const stripAnsi = (s: string) => redactSecrets(s.replace(ANSI, ''));
 
 const esc = (s: string) =>
   s.replace(
@@ -161,10 +163,14 @@ class QaReporter implements Reporter {
       viewport,
       status,
       durationMs: result.duration,
-      steps: steps.map((s) => ({ ...s, image: s.shot ? shots.get(s.shot) : undefined })),
+      steps: steps.map((s) => ({
+        ...s,
+        error: s.error === undefined ? undefined : stripAnsi(s.error),
+        image: s.shot ? shots.get(s.shot) : undefined,
+      })),
       notes: result.attachments
         .filter((a) => a.name === QA.note && a.body)
-        .map((a) => a.body!.toString()),
+        .map((a) => redactSecrets(a.body!.toString())),
       error: result.error
         ? stripAnsi(result.error.message ?? String(result.error.value))
         : undefined,

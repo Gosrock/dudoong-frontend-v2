@@ -29,3 +29,16 @@ export function assertStagingOrigin(baseURL: string | undefined): string {
   }
   return origin;
 }
+
+/**
+ * 오류 · 메모에서 비밀 값을 지운다 — Playwright 요청 오류의 호출 기록에는 `cookie: accessToken=…` 헤더가 그대로 찍힌다.
+ * 쿠키 · 인증 헤더 줄은 통째로, JWT 모양 문자열과 `accessToken=` · `refreshToken=` 값은 `[가림]`으로.
+ */
+export function redactSecrets(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*-?\s*(cookie|set-cookie|authorization)\s*:/i.test(line))
+    .join('\n')
+    .replace(/\b(accessToken|refreshToken)=[^;\s'"]+/g, '$1=[가림]')
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[가림]');
+}

@@ -14,7 +14,16 @@ import path from 'node:path';
 
 import { chromium } from '@playwright/test';
 
-import { assertTestMember, STAGING_ORIGIN } from './guard.ts';
+import { assertTestMember, redactSecrets, STAGING_ORIGIN } from './guard.ts';
+
+// 실패를 그대로 던지면 Node가 Playwright 호출 기록(쿠키 헤더 포함)을 찍는다 — 가려서 첫 몇 줄만 남긴다
+const quit = (e) => {
+  const text = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  console.error(redactSecrets(text).split('\n').slice(0, 3).join('\n'));
+  process.exit(1);
+};
+process.on('uncaughtException', quit);
+process.on('unhandledRejection', quit);
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const ADMIN_STATE = path.resolve(root, '..', '.auth', 'staging-admin.json');

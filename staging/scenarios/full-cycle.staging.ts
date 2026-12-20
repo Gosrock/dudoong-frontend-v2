@@ -713,6 +713,18 @@ stagingScenario(
       '[A] 정리 — 대시보드 [공연 취소하기] → 사유 · 확인 체크 → [취소하기](준비중이면 공연 · 호스트 삭제)',
       { retry: true, needs: ['hostId'], shot: 'A' },
       async () => {
+        if (process.env.STAGING_KEEP) {
+          // --keep: ego-browser로 살아 있는 데이터를 본 뒤 ego 안에서 화면으로 정리한다(스킬 "ego-browser")
+          leftover(
+            `--keep — 공연 ${eventId()} · 호스트 ${String(data.hostId)}를 남겨 둠(ego 확인 뒤 공연 취소)`,
+          );
+          throw Object.assign(
+            new Error('--keep: 정리를 미뤘다 — ego 확인 뒤 ego에서 [공연 취소하기]'),
+            {
+              name: 'StagingSkip',
+            },
+          );
+        }
         const a = await member('A');
         const hostId = data.hostId as number;
         const status = data.eventId
@@ -729,6 +741,8 @@ stagingScenario(
           const r = await dataOf<{ remaining: number; failed: number }>(await canceled);
           await note(`공연 ${eventId()} 취소 — 남은 주문 ${r.remaining} · 실패 ${r.failed}`);
           await expect(a.page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
+          // 취소가 끝나면 확인 창이 닫힌다(qa hosting-event) — 느린 취소(12초) 뒤 불러오는 중으로 남은 적이 있다
+          await expect(dialog).toHaveCount(0);
           leftover(
             `공연 ${eventId()} "${EVENT_NAME}" — 취소됨(삭제 불가: 등록 · 발급 티켓). 주문 · 티켓 · 알림 기록이 남는다`,
           );

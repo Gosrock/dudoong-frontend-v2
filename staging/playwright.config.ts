@@ -19,6 +19,8 @@ const reportDir = path.resolve(
 export default defineConfig({
   testDir: './scenarios',
   testMatch: scenario === 'all' ? '**/*.staging.ts' : `${scenario}.staging.ts`,
+  // all에는 정리(cleanup — 지난 --keep 실행을 취소)를 넣지 않는다
+  testIgnore: scenario === 'all' ? '**/cleanup.staging.ts' : undefined,
   outputDir: path.join(reportDir, 'test-results'),
   // 회원 세션 · 만든 데이터가 서로 기대므로 한 줄로
   workers: 1,
