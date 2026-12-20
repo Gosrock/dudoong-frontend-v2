@@ -223,3 +223,20 @@ test('축소 모션이면 전환이 꺼지고 시트가 바로 열린다', async
     true,
   );
 });
+
+test('공연 상세 섹션 탭 — Tab으로 링크에 닿고 Enter로 그 섹션에 가며 포커스가 섹션으로(사용자 요청 2026-12-20)', async ({
+  page,
+}) => {
+  await page.goto('/events/101');
+  const nav = page.getByRole('navigation', { name: '공연 안내' });
+  const sale = nav.getByRole('link', { name: '판매정보' });
+  await tabTo(page, sale);
+  await page.keyboard.press('Enter');
+  await expect(sale).toHaveAttribute('aria-current', 'true');
+  const region = page.getByRole('region', { name: '판매정보' });
+  await expect(region).toBeFocused();
+  await expect(region).toBeInViewport();
+  // 섹션 안에서 이어 Tab하면 판매정보 본문 링크(티켓탭)로 간다
+  await page.keyboard.press('Tab');
+  await expect(region.getByRole('link', { name: '티켓탭' })).toBeFocused();
+});

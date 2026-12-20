@@ -132,8 +132,9 @@ test.describe('약관 표시 의무(제3조③ · 제4조① · 제19조③ · �
     page,
   }) => {
     await page.goto('/events/101');
+    // 2026-12-20(사용자 요청)부터 접이식이 아니라 늘 펼친 마지막 섹션 — 누르지 않아도 보인다
     const region = page.getByRole('region', { name: '판매정보' });
-    await region.getByRole('button', { name: '판매정보' }).click();
+    await expect(region.getByRole('button', { name: '판매정보' })).toHaveCount(0);
     await expect(
       region.locator('strong', {
         hasText:

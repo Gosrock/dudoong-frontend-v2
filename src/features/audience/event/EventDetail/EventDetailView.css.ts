@@ -332,7 +332,7 @@ export const aside = style([
 export const sections = style({ display: 'flex', flexDirection: 'column' });
 
 /**
- * 섹션 하나 — 탭 줄과 20, 머리 · 본문 16(GUI `759:13065` 탭 본문 그대로). 섹션 사이 40(🤖 — 이어 그리는 디자인 없음).
+ * 섹션 하나 — 탭 줄과 20, 머리 · 본문 16(GUI `759:13065` 탭 본문 그대로). 섹션 사이 20 + 24(🤖 — 이어 그리는 디자인 없음).
  * 탭을 누르면 섹션 머리가 탭 줄 바로 아래에 오게 `scroll-margin-top` = 탭 줄 높이(44 · PC 48) — 셸 머리 높이는
  * 문서의 `scroll-padding-top`(global.css)이 더한다. 포커스(탭으로 옮긴 뒤)는 테두리를 그리지 않는다(섹션 전체라 시끄럽다)
  */

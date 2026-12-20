@@ -19,9 +19,12 @@ import type { MockBackend } from './support/mock-backend';
 
 const PREPARING_EVENT_ID = 140;
 
-/** 공연 상세 섹션 탭(P5b-V — 섹션은 제목이 아니라 탭으로 그린다) */
+/** 공연 상세 섹션 탭 — 2026-12-20(사용자 요청)부터 섹션을 모두 이어 그리고 탭은 섹션 이동 링크(`nav` · `aria-current`) */
+const sectionNav = (page: Page) => page.getByRole('navigation', { name: '공연 안내' });
 const sectionTab = (page: Page, title: string) =>
-  page.getByRole('tablist', { name: '공연 안내' }).getByRole('tab', { name: title, exact: true });
+  sectionNav(page).getByRole('link', { name: title, exact: true });
+const section = (page: Page, title: string) =>
+  page.getByRole('region', { name: title, exact: true });
 
 /** 응답 HTML의 `<head>` 부분 */
 const headOf = (html: string) => html.split('</head>')[0] ?? '';
@@ -122,7 +125,7 @@ test.describe('공연 상세 — 브라우저', () => {
         )
         .filter({ visible: true }),
     ).toHaveCount(1);
-    // 섹션은 탭으로 그린다(P5b-V)
+    // 섹션은 모두 이어 그리고 탭은 섹션 이동 링크(사용자 요청 2026-12-20)
     await expect(sectionTab(page, '세트리스트')).toBeVisible();
 
     const calls = mockApi.calls();
@@ -175,14 +178,17 @@ test.describe('공연 상세 — 브라우저', () => {
   test('섹션 10개짜리 공연을 모두 그린다', async ({ page, mockApi }) => {
     mockApi.use(...eventDetailHandlers.tenSections(101));
     await page.goto('/events/101');
-    await expect(page.getByRole('tablist', { name: '공연 안내' }).getByRole('tab')).toHaveCount(10);
-    // 탭마다 눌러 본문(v1 실데이터 — HTML·마크다운 번갈아)이 그려지는지 본다
+    // 섹션 10 + 고정 마지막 판매정보
+    await expect(sectionNav(page).getByRole('link')).toHaveCount(11);
+    await expect(sectionNav(page).getByRole('link').last()).toHaveText('판매정보');
+    // 탭마다 눌러 그 섹션(v1 실데이터 — HTML·마크다운 번갈아)으로 가고 그 탭이 골라지는지 본다
     for (let i = 1; i <= 10; i++) {
       await sectionTab(page, `섹션 ${i}`).click();
-      const panel = page.getByRole('tabpanel', { name: `섹션 ${i}`, exact: true });
-      await expect(panel).toBeVisible();
+      const panel = section(page, `섹션 ${i}`);
+      await expect(panel).toBeInViewport();
       await expect(panel).not.toHaveText('');
       await expect(panel.getByText('아직 등록된 내용이 없어요')).toHaveCount(0);
+      await expect(sectionTab(page, `섹션 ${i}`)).toHaveAttribute('aria-current', 'true');
     }
   });
 
@@ -205,17 +211,66 @@ test.describe('공연 상세 — 브라우저', () => {
   test('서버 섹션이 없는 공연은 기본 4탭 빈 상태', async ({ page, mockApi }) => {
     mockApi.use(...eventDetailHandlers.noSections(103));
     await page.goto('/events/103');
-    const tabs = page.getByRole('tablist', { name: '공연 안내' }).getByRole('tab');
-    await expect(tabs).toHaveText(['공연소개', '예매안내', '세트리스트', '유의사항']);
-    // 탭마다 빈 상태(탭 본문은 고른 탭 하나만 그린다)
+    const tabs = sectionNav(page).getByRole('link');
+    await expect(tabs).toHaveText(['공연소개', '예매안내', '세트리스트', '유의사항', '판매정보']);
+    // 섹션마다 빈 상태(모두 이어 그린다)
     for (const title of ['공연소개', '예매안내', '세트리스트', '유의사항']) {
-      await sectionTab(page, title).click();
-      await expect(
-        page
-          .getByRole('tabpanel', { name: title, exact: true })
-          .getByText('아직 등록된 내용이 없어요'),
-      ).toBeVisible();
+      await expect(section(page, title).getByText('아직 등록된 내용이 없어요')).toBeAttached();
     }
+  });
+});
+
+/** 섹션 탭 scroll-spy(사용자 요청 2026-12-20) — 스크롤하면 탭이 바뀌고, 탭을 누르면 섹션으로 가고, 바닥이면 판매정보 */
+for (const viewport of [
+  { name: '모바일', width: 390, height: 844 },
+  { name: 'PC', width: 1440, height: 900 },
+]) {
+  test.describe(`공연 상세 — 섹션 탭 따라가기(${viewport.name})`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('스크롤 · 누르기 · 바닥', async ({ page, mockApi }) => {
+      mockApi.use(...eventDetailHandlers.tenSections(101));
+      await page.goto('/events/101');
+      const nav = sectionNav(page);
+      await expect(sectionTab(page, '섹션 1')).toHaveAttribute('aria-current', 'true');
+
+      // 누르면 그 섹션 머리가 탭 줄 바로 아래(가리지 않게) + 그 탭이 골라지고 포커스는 섹션으로
+      await sectionTab(page, '섹션 5').click();
+      await expect(sectionTab(page, '섹션 5')).toHaveAttribute('aria-current', 'true');
+      await expect(section(page, '섹션 5')).toBeFocused();
+      await expect
+        .poll(async () => {
+          const navBox = await nav.boundingBox();
+          const box = await section(page, '섹션 5').boundingBox();
+          return navBox && box ? Math.abs(Math.round(box.y - (navBox.y + navBox.height))) : null;
+        })
+        .toBe(0);
+      await expect(nav.locator('[aria-current="true"]')).toHaveCount(1);
+
+      // 직접 스크롤하면 그 자리 섹션 탭으로 바뀐다
+      await section(page, '섹션 3').evaluate((el) => {
+        el.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, 40);
+      });
+      await expect(sectionTab(page, '섹션 3')).toHaveAttribute('aria-current', 'true');
+
+      // 끝까지 내리면 마지막 탭(판매정보)
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(sectionTab(page, '판매정보')).toHaveAttribute('aria-current', 'true');
+      await expect(section(page, '판매정보')).toBeInViewport();
+    });
+  });
+}
+
+test.describe('공연 상세 — 섹션이 하나뿐일 때', () => {
+  test('섹션 하나 + 판매정보 — 탭 둘, 깨지지 않는다', async ({ page, mockApi }) => {
+    mockApi.use(...eventDetailHandlers.xssSection(101));
+    await page.goto('/events/101');
+    await expect(sectionNav(page).getByRole('link')).toHaveText(['공연 소개', '판매정보']);
+    await expect(sectionTab(page, '공연 소개')).toHaveAttribute('aria-current', 'true');
+    await sectionTab(page, '판매정보').click();
+    await expect(sectionTab(page, '판매정보')).toHaveAttribute('aria-current', 'true');
+    await expect(section(page, '판매정보')).toBeInViewport();
   });
 });
 

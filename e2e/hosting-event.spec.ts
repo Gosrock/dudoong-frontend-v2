@@ -317,6 +317,19 @@ test.describe('등록된 공연 수정', () => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/events/101/detail');
     await expect(page.getByTestId('section')).toHaveCount(4);
+    // 탭 줄 끝 고정 "판매정보"(사용자 요청 2026-12-20) — 두 번 눌러도 메뉴가 없고 읽기 전용 본문, 저장 본문에도 없다
+    const fixed = page.getByRole('tab', { name: '판매정보' });
+    await expect(
+      page.getByRole('tablist', { name: '상세 정보 탭' }).getByRole('tab').last(),
+    ).toHaveText('판매정보');
+    await fixed.click();
+    await fixed.click();
+    await expect(fixed).not.toHaveAttribute('aria-haspopup');
+    await expect(page.getByRole('menuitem')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('sale-info-preview')).toBeVisible();
+    await expect(page.getByTestId('sale-info-preview')).toContainText('두둥 서비스 티켓 종류 안내');
+    await expect(page.getByTestId('sale-info-preview').getByRole('textbox')).toHaveCount(0);
     // 고른 탭을 한 번 더 누르면 탭 메뉴(#191) — PC 드롭다운 · 모바일 시트
     const tab = page.getByRole('tab', { name: '세트리스트' });
     await tab.click();
@@ -343,9 +356,9 @@ test.describe('등록된 공연 수정', () => {
     ]);
     await expect(page.getByRole('alertdialog', { name: '저장했어요' })).toBeVisible();
     await page.goto('/events/101');
-    // 공연 상세는 섹션을 탭으로 그린다(P5b-V)
-    const tabs = page.getByRole('tablist', { name: '공연 안내' }).getByRole('tab');
-    await expect(tabs).toHaveText(['공연 소개', '예매안내', '유의사항']);
+    // 공연 상세는 섹션을 이어 그리고 탭은 섹션 이동 링크 + 고정 마지막 판매정보(사용자 요청 2026-12-20)
+    const tabs = page.getByRole('navigation', { name: '공연 안내' }).getByRole('link');
+    await expect(tabs).toHaveText(['공연 소개', '예매안내', '유의사항', '판매정보']);
     await expect(tabs.filter({ hasText: '세트리스트' })).toHaveCount(0);
   });
 });
