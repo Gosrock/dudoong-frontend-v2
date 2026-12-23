@@ -5083,6 +5083,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - `startAt`으로 D-day를 직접 계산하는 관객 화면은 없다 — 관심 호스트는 서버 `dDay`, `ddayOf`는 쓰는 화면이 없음. 그래서 `canceledAt`으로 숨길 곳도 없다.
 - PN-3 응답 수는 전체라 창별 수는 앞선 GN-2에서 계산한다(`countsAfterRead`). 앞선 수나 창을 모르면 GN-2를 다시 읽는다.
 - 창 · 정렬을 바꾸면 조회 키가 바뀌므로 `useDeferredValue`로 앞 목록과 도구 줄을 둔 채 읽는다.
+- 함정(PR #587 리뷰): Next는 `replaceState` 뒤의 `useSearchParams`를 트랜지션으로 준다 — 그 안에서는 `useDeferredValue`가 미루지 않아 새 창을 읽는 동안 탭이 앞 창에 멈췄다. 누른 창을 상태로 바로 들고 주소 변화를 따르게 했다(`useInboxTab`). 훅 테스트의 `useSearchParams` 흉내도 트랜지션으로 바꿨다.
 
 **결정**
 - 🤖 Claude 판단 — [길찾기]는 공연 상세만, 좌표가 있을 때만(Q320) / 되돌리려면 `EventDetailView`의 `directions` 링크를 뺀다.

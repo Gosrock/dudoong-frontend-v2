@@ -97,27 +97,25 @@ export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; de
           title
         )}
         <dl className={p.summaryTable}>
-          {orderFacts(order).map(({ label, value, link }) => (
-            <div key={label} className={p.summaryRow}>
-              <Txt as="dt" typography={desktop ? 'headingSmEmphasized' : 'labelSm'}>
-                {label}
-              </Txt>
-              <Txt
-                as="dd"
-                typography={desktop ? 'headingSm' : 'labelSm'}
-                className={desktop && link ? p.valueWithLink : undefined}
-              >
-                {desktop && link ? (
-                  <>
-                    <span>{value}</span>
-                    <FactLink link={link} />
-                  </>
-                ) : (
-                  value
-                )}
-              </Txt>
-            </div>
-          ))}
+          {orderFacts(order).map(({ label, value, link }) => {
+            // 링크는 PC에만(모바일 GUI에 없음)
+            const shownLink = desktop ? link : undefined;
+            return (
+              <div key={label} className={p.summaryRow}>
+                <Txt as="dt" typography={desktop ? 'headingSmEmphasized' : 'labelSm'}>
+                  {label}
+                </Txt>
+                <Txt
+                  as="dd"
+                  typography={desktop ? 'headingSm' : 'labelSm'}
+                  className={shownLink && p.valueWithLink}
+                >
+                  <span>{value}</span>
+                  {shownLink && <FactLink link={shownLink} />}
+                </Txt>
+              </div>
+            );
+          })}
         </dl>
       </Flex>
     </section>

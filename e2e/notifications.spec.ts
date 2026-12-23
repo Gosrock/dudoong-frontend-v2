@@ -140,6 +140,34 @@ test.describe('알림함', () => {
     await expect(page).toHaveURL('/events/102');
   });
 
+  test('응답이 늦어도 창은 누르는 즉시 바뀌고 목록 자리만 로딩(PR #587 리뷰)', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route(/\/me\/notifications\?.*box=HOST/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(PATH);
+    await expect(page.getByTestId('notification')).toHaveCount(20);
+    await page.getByRole('tab', { name: '호스트' }).click();
+    // 호스트 창 응답은 아직 막혀 있다 — 앞 창의 행은 남지 않는다
+    await expect(page.getByRole('tab', { name: '호스트' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByTestId('notification')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
+    release();
+    await expect(page.getByTestId('notification')).toHaveCount(5);
+    await expect(page).toHaveURL(`${PATH}?tab=host`);
+    // 곧바로 두 번 바꿔도 마지막에 누른 창에 머문다
+    await page.getByRole('tab', { name: '관객' }).click();
+    await page.getByRole('tab', { name: '호스트' }).click();
+    await expect(page.getByTestId('notification')).toHaveCount(5);
+    await expect(page).toHaveURL(`${PATH}?tab=host`);
+  });
+
   test('두 창 모두 [모두 읽음]을 누르면 다시 들어와도 모두 읽음', async ({ page }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(PATH);

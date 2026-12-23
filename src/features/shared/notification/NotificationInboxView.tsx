@@ -73,8 +73,6 @@ export function NotificationInboxView() {
 function NotificationInboxContent() {
   const inbox = useNotificationInbox();
   const viewport = useMediaQueries();
-  // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
-  const now = new Date();
   return (
     <Tabs value={inbox.tab} onValueChange={(v) => inbox.setTab(v as NotificationTab)}>
       <div className={s.toolbar}>
@@ -111,30 +109,7 @@ function NotificationInboxContent() {
       </div>
       {inbox.tabs.map((t) => (
         <TabPanel key={t.key} value={t.key}>
-          {inbox.switchingTab ? (
-            // 창을 바꾸는 동안 — 탭 줄은 두고 목록 자리만
-            <ScreenLoader />
-          ) : inbox.empty ? (
-            // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
-            <EmptyState
-              size="sm"
-              className={s.empty}
-              illustration={<Illustration name="map-search" width={100} alt="" />}
-              title="아직 받은 알림이 없어요"
-              description="새로운 소식이 생기면 여기에서 알려드릴게요"
-            />
-          ) : (
-            <ul aria-label="알림 목록" aria-busy={inbox.sorting} className={s.list}>
-              {inbox.items.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  now={now}
-                  onOpen={() => inbox.open(item.id)}
-                />
-              ))}
-            </ul>
-          )}
+          <InboxList inbox={inbox} />
           {!inbox.switchingTab && !inbox.sorting && (
             <LoadMoreSentinel
               list={{
@@ -151,6 +126,32 @@ function NotificationInboxContent() {
       {/* 맨 위로(gui `2394:2109` — [WEB] 알림함 카드 2열 #551 · #556에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
       {viewport === 'desktop' && <ScrollTopButton className={s.scrollTop} />}
     </Tabs>
+  );
+}
+
+function InboxList({ inbox }: { inbox: ReturnType<typeof useNotificationInbox> }) {
+  // 창을 바꾸는 동안 — 탭 줄은 두고 목록 자리만
+  if (inbox.switchingTab) return <ScreenLoader />;
+  if (inbox.empty) {
+    // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
+    return (
+      <EmptyState
+        size="sm"
+        className={s.empty}
+        illustration={<Illustration name="map-search" width={100} alt="" />}
+        title="아직 받은 알림이 없어요"
+        description="새로운 소식이 생기면 여기에서 알려드릴게요"
+      />
+    );
+  }
+  // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
+  const now = new Date();
+  return (
+    <ul aria-label="알림 목록" aria-busy={inbox.sorting} className={s.list}>
+      {inbox.items.map((item) => (
+        <NotificationRow key={item.id} item={item} now={now} onOpen={() => inbox.open(item.id)} />
+      ))}
+    </ul>
   );
 }
 

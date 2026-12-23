@@ -27,6 +27,26 @@ function replaceTab(tab: NotificationTab) {
   window.history.replaceState(null, '', `${pathname}${next}${hash}`);
 }
 
+/**
+ * 고른 창. 주소가 정본이지만 Next는 `replaceState` 뒤의 주소를 트랜지션으로 늦게 준다 — 그 값만 쓰면 새 창을 읽는 동안
+ * 탭이 안 눌린 것처럼 앞 창에 멈춘다(`useDeferredValue`도 트랜지션 안에서는 미루지 않는다). 그래서 누른 창을 바로 상태로 들고,
+ * 주소가 달라지면(뒤로 가기 · 벨 링크) 주소를 따른다.
+ */
+function useInboxTab() {
+  const urlTab = parseNotificationTab(useSearchParams());
+  const [tab, setTabState] = useState(urlTab);
+  const [seenUrlTab, setSeenUrlTab] = useState(urlTab);
+  if (urlTab !== seenUrlTab) {
+    setSeenUrlTab(urlTab);
+    setTabState(urlTab);
+  }
+  const setTab = useCallback((next: NotificationTab) => {
+    setTabState(next);
+    replaceTab(next);
+  }, []);
+  return [tab, setTab] as const;
+}
+
 /** 알림함 정렬 메뉴(GUI `1047:4070` SortButton "최신순") — GN-1 `sort`(Api 2.5.28) */
 export const NOTIFICATION_SORT_OPTIONS = [
   { value: 'LATEST', label: '최신순' },
@@ -52,7 +72,7 @@ export type InboxItem = NotificationView & {
  * - `open(id)` — 알림을 누를 때. 안 읽은 알림만 PN-3 단건(이동은 V가 `href`로)
  */
 export function useNotificationInbox(params: PageParams = {}) {
-  const tab = parseNotificationTab(useSearchParams());
+  const [tab, setTab] = useInboxTab();
   const [sort, setSort] = useState<NotificationSort>('LATEST');
   const listTab = useDeferredValue(tab);
   const listSort = useDeferredValue(sort);
@@ -104,7 +124,7 @@ export function useNotificationInbox(params: PageParams = {}) {
   return {
     tab,
     tabs,
-    setTab: replaceTab,
+    setTab,
     sort,
     setSort,
     sortOptions: NOTIFICATION_SORT_OPTIONS,

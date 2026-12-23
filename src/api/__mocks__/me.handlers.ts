@@ -145,12 +145,9 @@ function listFollowingHosts(request: Request) {
   const followed = [...extra, ...followingHosts]
     .filter((h) => followOverrides.get(h.hostId) !== false && !isHostDeleted(h.hostId))
     .filter((h) => matchesFollowingFilter(h, status));
-  const list =
-    sort === 'LATEST_EVENT'
-      ? byLatestEvent(followed)
-      : sort === 'NAME'
-        ? byName(followed)
-        : followed;
+  let list = followed;
+  if (sort === 'LATEST_EVENT') list = byLatestEvent(followed);
+  if (sort === 'NAME') list = byName(followed);
   return ok(paginate(list, paging.page, paging.size));
 }
 

@@ -30,17 +30,18 @@ import { useNotificationBell } from './useNotificationBell';
 import { useNotificationInbox } from './useNotificationInbox';
 import { useReadNotifications } from './useReadNotifications';
 
-/** Next의 `useSearchParams`를 흉내 낸다 — `replaceState` 때 다시 읽는다(useHostingHome.test와 같다) */
+/** Next의 `useSearchParams`를 흉내 낸다 — `replaceState` 뒤의 주소를 실제처럼 **트랜지션으로** 준다(긴급 갱신으로 흉내 내면 멈춤을 못 잡는다) */
 const urlListeners = vi.hoisted(() => new Set<() => void>());
 vi.mock('next/navigation', async () => {
-  const { useMemo, useSyncExternalStore } = await import('react');
-  const subscribe = (cb: () => void) => {
-    urlListeners.add(cb);
-    return () => urlListeners.delete(cb);
-  };
+  const { startTransition, useEffect, useMemo, useState } = await import('react');
   return {
     useSearchParams: () => {
-      const search = useSyncExternalStore(subscribe, () => window.location.search);
+      const [search, setSearch] = useState(() => window.location.search);
+      useEffect(() => {
+        const sync = () => startTransition(() => setSearch(window.location.search));
+        urlListeners.add(sync);
+        return () => void urlListeners.delete(sync);
+      }, []);
       return useMemo(() => new URLSearchParams(search), [search]);
     },
   };
@@ -540,6 +541,21 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     act(() => result.current.fetchNext());
     await waitFor(() => expect(result.current.items).toHaveLength(24));
     expect(result.current.nextPageFailed).toBe(false);
+  });
+
+  it('창은 누르는 즉시 바뀌고, 그 창을 읽는 동안 앞 창 목록 대신 로딩 · 주소가 바뀌면 주소를 따른다', async () => {
+    loggedIn();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useNotificationInbox(), { wrapper });
+    await waitFor(() => expect(result.current?.items).toHaveLength(20));
+    act(() => result.current.setTab('host'));
+    expect(result.current).toMatchObject({ tab: 'host', switchingTab: true, empty: false });
+    await waitFor(() => expect(result.current.switchingTab).toBe(false));
+    expect(result.current.items).toHaveLength(5);
+    // 벨 링크 · 뒤로 가기처럼 밖에서 주소만 바뀐 때
+    act(() => window.history.replaceState(null, '', '/mypage/notifications'));
+    await waitFor(() => expect(result.current.tab).toBe('audience'));
+    expect(result.current.items).toHaveLength(20);
   });
 
   it('정렬 — 오래된순은 GN-1 sort=OLDEST로 첫 페이지부터, 읽힐 때까지 앞 목록을 둔다(#578)', async () => {
