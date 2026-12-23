@@ -103,9 +103,29 @@ const SCREENS: Screen[] = [
 
 const reportDir = process.env.A11Y_REPORT;
 
+/**
+ * 외부 지도 SDK는 부르지 않는다 — 응답이 멈추면 `networkidle`에 닿지 못해 기본 정보 화면이 30초를 넘긴다(main 50634059707).
+ * CI의 자리 키로는 원래도 지도가 뜨지 않는다.
+ */
+test.beforeEach(({ page }) => page.route('https://dapi.kakao.com/**', (route) => route.abort()));
+
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
   await page.locator('body').waitFor();
+}
+
+/**
+ * 잠긴 토글 칸(`ToggleSection`의 `data-locked` — 티켓 수정 "관리자 승인 여부")의 안내 글인가. WCAG 1.4.3은 비활성 UI의 글자를 대비에서
+ * 빼고 axe도 `aria-disabled` 묶음 · `aria-labelledby`는 알아보지만 `aria-describedby`는 보지 않는다 — 이 칸은 ⓘ가 눌려서 전체를 비활성으로
+ * 둘 수 없다. 표시가 없는 글(버튼이 막힌 사유 등 읽어야 하는 글)은 빼지 않는다.
+ */
+function isLockedDescription(page: Page, target: string) {
+  return page.evaluate((selector) => {
+    const el = document.querySelector(selector);
+    if (!el?.id) return false;
+    const control = el.closest('[data-locked]')?.querySelector(`[aria-describedby="${el.id}"]`);
+    return control?.matches(':disabled') ?? false;
+  }, target);
 }
 
 async function scan(page: Page) {
@@ -113,6 +133,11 @@ async function scan(page: Page) {
     .withTags(TAGS)
     .disableRules(DISABLED_RULES)
     .analyze();
+  const lockedText = new Set<string>();
+  for (const n of violations.find((v) => v.id === 'color-contrast')?.nodes ?? []) {
+    const target = n.target.join(' ');
+    if (await isLockedDescription(page, target)) lockedText.add(target);
+  }
   return violations
     .map((v) => ({
       rule: v.id,
@@ -121,6 +146,7 @@ async function scan(page: Page) {
       nodes: v.nodes
         .filter((n) => {
           if (v.id !== 'color-contrast') return true;
+          if (lockedText.has(n.target.join(' '))) return false;
           const data = n.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined;
           return !CONTRAST_PENDING_DESIGN.has(`${data?.fgColor} ${data?.bgColor}`);
         })

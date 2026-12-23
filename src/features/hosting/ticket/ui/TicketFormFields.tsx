@@ -147,6 +147,8 @@ export function AccountSection({
       required
       description="입금 받을 계좌 정보를 적어 주세요."
       dimmed={locked}
+      // 은행 목록을 못 불러왔으면 [다시 불러오기]는 잠긴 티켓에서도 눌린다
+      inactive={locked && bank.status !== 'error'}
     >
       <Flex direction="column" gap={2} fullWidth>
         <div className={s.accountRow}>
