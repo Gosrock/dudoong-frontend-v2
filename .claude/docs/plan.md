@@ -293,7 +293,7 @@ L 레인의 순서는 관객 돈 경로(상세 → 선택 → 체크아웃)를 �
 - 보호 화면의 로그인 게이트 골격 `(audience)/(app)/(protected)/layout.tsx` — pending이면 스켈레톤, `null`이면 **항상** `/login?redirect=…`(게이트는 `/login/expired`로 보내지 않는다 — 그건 `onSessionLost`만 한다), error면 children 대신 전체 화면 재시도(`AsyncBoundary`의 재시도 UI)를 그리고 이동하지 않는다. 세션이 있다가 `null`이 되면 이동 전에 `clear()`. 서버에서 쿠키로 막지 않는다(tech-decisions §25).
 - 탭 사이: `storage` 이벤트로 `dd:session`이 사라지거나 값이 바뀌면 `clear()` 후 보호 영역이면 `location.assign('/login?redirect=…')`, 아니면 `reload()`. `pageshow`의 `persisted` 복원에서 `dd:session` 값이 로드 때와 다르면 새로고침.
 - 익명이 확정된 사용자별 버튼(♡ 관심, 선물 수락 등)은 요청을 보내지 않고 `/login?redirect=<현재 주소>`로 가는 링크다.
-- 로그아웃은 응답과 상관없이(5xx·네트워크 포함) 로컬을 정리하고 이동한다. 진행 중인 mutation이 있으면 버튼 비활성. (백엔드는 #793부터 언제나 200 + 쿠키 삭제.)
+- 로그아웃은 성공했을 때만 로컬을 정리하고 이동한다(2026-12-23 보안 점검 — 그 전에는 응답과 상관없이. 실패면 [다시 시도]). 진행 중인 mutation이 있으면 버튼 비활성. (백엔드는 #793부터 언제나 200 + 쿠키 삭제.)
 - `redirect` 파라미터 검증(같은 origin 상대 경로만). mock 세션 3상태(로그인 · 비로그인 · 만료).
 
 **선행**: P1, P3
