@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { isApiError } from '@/api/errors';
+import { getErrorCode, isApiError } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
-import { MY_HOSTS_KEY } from '@/api/host/queries';
+import { hostViewerQuery, MY_HOSTS_KEY } from '@/api/host/queries';
+import type { HostViewer } from '@/api/host/schema';
 import {
   acceptHostInvitationMutation,
   rejectHostInvitationMutation,
@@ -18,6 +19,7 @@ import type {
   HostInvitationReject,
 } from '@/api/host-invitation/schema';
 import { meQuery } from '@/api/me/queries';
+import { confirmLost, readNow } from '@/api/uncertain';
 import { loginHref } from '@/features/shared/auth/model/login-href';
 
 import {
@@ -61,6 +63,7 @@ const invalidOf = (error: unknown): InvalidInvitation | null =>
  * - 수락(H-20) 응답의 `role`이 내 역할이다 — 이미 멤버였으면 기존 역할(초대한 역할과 다를 수 있다, 백엔드 #928). 화면은 이 값으로 말한다
  * - 수락 뒤 `myRole`을 주는 쿼리(GM-1 `hosts` · GH-1 · 그 호스트 키)를 무효화한다
  * - 수락 실패: 만료 · 사용됨 · 없음은 `invalid`, 그 밖은 공용 토스트(handleError)
+ * - 수락 · 거절 응답이 끊기면 다시 보내지 않고 GH-3의 내 역할(수락) · H-19(거절)로 확인한다. 수락이 `HOST_400_20`이어도 내가 멤버면 합류 결과
  * - 이미 멤버(`landing.alreadyMember`)면 수락을 스스로 한 번 부른다 — 화면에 [수락하기]가 없다(GUI `1427:4836`)
  * - 거절(H-21, Api 2.5.16 — #348 B72): 확인 창 계약(patterns §6) — 성공 `true`(결과 화면 `rejected`), 만료 · 사용됨 · 없음은 `invalid`로
  *   바꾸고 `true`(창은 닫고 그 결과 화면), 그 밖 실패는 공용 토스트 + `false`(창은 열린 채)
@@ -103,19 +106,63 @@ export function useHostInvitation(routeToken: string | null) {
 
   const [accepted, setAccepted] = useState<HostInvitationAccept | null>(null);
   const [acceptInvalid, setAcceptInvalid] = useState<InvalidInvitation | null>(null);
+  const invited = landing.data;
+  /** 내가 이 호스트의 멤버가 됐는지(GH-3 `myRole`). 아니면 null */
+  const readMembership = async (): Promise<HostInvitationAccept | null> => {
+    if (!invited) return null;
+    const { myRole } = await readNow<HostViewer>(queryClient, hostViewerQuery(invited.hostId));
+    return myRole && { hostId: invited.hostId, role: myRole, alreadyMember: invited.alreadyMember };
+  };
+  /** 초대가 쓰였는지(H-19 `HOST_400_20`) */
+  const readInviteUsed = async (): Promise<boolean> => {
+    try {
+      await readNow(queryClient, hostInvitationLandingQuery(token ?? ''));
+      return false;
+    } catch (e) {
+      if (getErrorCode(e) === 'HOST_400_20') return true;
+      throw e;
+    }
+  };
+  /** 끊긴 수락이 반영됐는지. 전부터 멤버였으면 역할만으로는 모른다 — 초대가 쓰였는지 본다 */
+  const readAcceptance = async (): Promise<HostInvitationAccept | null> => {
+    if (invited?.alreadyMember && !(await readInviteUsed())) return null;
+    return readMembership();
+  };
+  /** 초대가 쓰였는데 나는 멤버가 아니다 = 거절됨. 아니면 null */
+  const readRejection = async (): Promise<HostInvitationReject | null> => {
+    if (!invited || !(await readInviteUsed())) return null;
+    return (await readMembership()) ? null : { hostId: invited.hostId, hostName: invited.hostName };
+  };
   const mutation = useMutation({
-    ...acceptHostInvitationMutation(token ?? ''),
-    onSuccess: async (result) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: meQuery().queryKey }),
-        queryClient.invalidateQueries({ queryKey: MY_HOSTS_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['hosts', String(result.hostId)] }),
-      ]);
+    mutationFn: async () => {
+      try {
+        return await confirmLost(
+          acceptHostInvitationMutation(token ?? '').mutationFn,
+          readAcceptance,
+        )();
+      } catch (e) {
+        // 앞서 끊긴 수락이 뒤늦게 반영된 뒤 다시 누름 — 이미 사용됨이지만 내가 멤버다
+        const joined =
+          getErrorCode(e) === 'HOST_400_20' ? await readMembership().catch(() => null) : null;
+        if (joined) return joined;
+        throw e;
+      }
+    },
+    // H-19를 다시 읽으면 내가 쓴 초대가 "이미 사용됨" 화면이 된다 — 확인은 위에서 한다
+    meta: { rereadOnLost: false },
+    // 다시 읽기를 기다리지 않는다 — 결과 화면은 응답만으로 그린다
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: meQuery().queryKey });
+      void queryClient.invalidateQueries({ queryKey: MY_HOSTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['hosts', String(result.hostId)] });
     },
   });
 
   const [rejected, setRejected] = useState<HostInvitationReject | null>(null);
-  const rejectMutation = useMutation(rejectHostInvitationMutation(token ?? ''));
+  const rejectMutation = useMutation({
+    mutationFn: confirmLost(rejectHostInvitationMutation(token ?? '').mutationFn, readRejection),
+    meta: { rereadOnLost: false },
+  });
 
   // 수락 · 거절 중 하나만 — `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19). 성공하면 결과 화면이라 풀지 않는다
   const busy = useRef(false);

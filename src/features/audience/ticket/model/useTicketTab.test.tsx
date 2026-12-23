@@ -5,6 +5,8 @@ import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  acceptGift,
+  GIFT_TOKEN,
   NEW_APPROVED_ORDER_UUID,
   resetTicketStore,
   SENT_GIFT_ID,
@@ -62,6 +64,20 @@ describe('티켓탭 — useTicketTab', () => {
     });
     // 그동안 공지 바는 그대로(서버에서 풀리지 않았다)
     expect((await sent.list()).every((r) => r.credentials === 'include')).toBe(true);
+  });
+
+  it('방금 받은 선물(선물 id)의 카드와 묶음 안 자리를 찾는다 — 없으면 null(스테이징 테스트 버그 6)', async () => {
+    const accepted = acceptGift(GIFT_TOKEN.forMe);
+    if (!('ok' in accepted)) throw new Error('받기 실패');
+    const { giftId, ticketUuid } = accepted.ok;
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTicketTab(), { wrapper });
+    await waitFor(() => expect(result.current).not.toBeNull());
+    const at = result.current.locateGift(giftId)!;
+    // 첫 카드가 아니다 — 첫 카드를 보여 주던 것이 버그였다
+    expect(at.group).toBeGreaterThan(0);
+    expect(result.current.groups[at.group]!.group.tickets[at.ticket]!.ticketUuid).toBe(ticketUuid);
+    expect(result.current.locateGift(999_999)).toBeNull();
   });
 
   it('받은 티켓 묶음(orderUuid=null)에는 [주문상세]가 없고, 내 주문 묶음에는 있다', async () => {

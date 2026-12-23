@@ -6,14 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GIFT_TOKEN, PENDING_GIFT_ID, resetTicketStore } from '@/api/__mocks__/fixtures/my-ticket';
 import { giftHandlers } from '@/api/__mocks__/gift.handlers';
 import { server } from '@/api/__mocks__/server';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { giftLandingQuery } from '@/api/gift/queries';
 import { myTicketsQuery } from '@/api/my-ticket/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { type GiftButtonMode, useGiftLanding } from './useGiftLanding';
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/ui/components/Toast/Toast', () => ({ toast }));
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -28,6 +33,7 @@ afterEach(() => {
   restore?.();
   restore = null;
   router.push.mockReset();
+  toast.mockReset();
 });
 
 const login = () => {
@@ -140,7 +146,9 @@ describe('받는 사람', () => {
     expect((await sent.list()).filter((r) => r.method === 'POST').map((r) => r.path)).toEqual([
       `/api/v2/gifts/${GIFT_TOKEN.forMe}/accept`,
     ]);
-    expect(router.push).toHaveBeenCalledWith('/tickets');
+    // 받은 티켓 카드로 — uuid는 입장 QR 값이라 주소에 싣지 않고 선물 id로(스테이징 테스트 버그 6)
+    expect(router.push).toHaveBeenCalledWith('/tickets?gift=304');
+    expect(toast).toHaveBeenCalledWith('선물을 받았어요', { id: 'gift-accepted' });
     expect(queryClient.getQueryState(myTicketsQuery().queryKey)?.isInvalidated).toBe(true);
     const { groups } = await queryClient.fetchQuery(myTicketsQuery());
     const received = groups.find((g) => !g.isMyOrder)!;
@@ -241,5 +249,68 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+  });
+});
+
+describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회로 확인(스테이징 테스트 버그 2)', () => {
+  const ACCEPT = '*/api/v2/gifts/:giftToken/accept';
+  const posts = async (sent: ReturnType<typeof recordRequests>) =>
+    (await sent.list()).filter((r) => r.method === 'POST');
+
+  it('[선물받기]가 끊겼지만 서버에 반영됨 → 랜딩(받은 본인)으로 확인하고 성공 흐름, PG-4는 한 번', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    loseResponse('post', ACCEPT, { applied: true });
+    const sent = recordRequests();
+    await act(() => result.current.accept());
+    expect(router.push).toHaveBeenCalledWith('/tickets?gift=304');
+    expect(toast).toHaveBeenCalledWith('선물을 받았어요', { id: 'gift-accepted' });
+    expect(await posts(sent)).toHaveLength(1);
+    expect(errorToast).not.toHaveBeenCalledWith(expect.anything(), 'mutation:NETWORK');
+  });
+
+  it('[거절하기]가 끊겼지만 서버에 반영됨 → true(확인 창 닫힘), 상태 화면 REJECTED', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    loseResponse('post', '*/api/v2/gifts/:giftToken/reject', { applied: true });
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.reject();
+    });
+    expect(ok).toBe(true);
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ screen: { viewState: 'REJECTED' } }),
+    );
+  });
+
+  it('서버에 닿지 않았으면 → 확인한 뒤 "결과를 확인하지 못했어요", 버튼은 다시 켜진다', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    loseResponse('post', ACCEPT, { applied: false });
+    const sent = recordRequests();
+    await act(() => fastForward(() => result.current.accept()));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(await posts(sent)).toHaveLength(1);
+    expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
+    expect(result.current.receiveMode).toBe('enabled');
+  });
+
+  it('[거절하기] 뒤 다시 읽는 조회가 멈춰도 확인 창은 닫히고 거절 화면', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    stallGets('*/api/v2/*');
+    let ok: unknown;
+    await act(async () => {
+      ok = await Promise.race([
+        result.current.reject(),
+        new Promise((resolve) => setTimeout(() => resolve('waiting'), 1000)),
+      ]);
+    });
+    expect(ok).toBe(true);
+    expect(result.current.state).toMatchObject({ screen: { viewState: 'REJECTED' } });
   });
 });

@@ -237,6 +237,7 @@ export const addHostMembersMutation = (hostId: string) =>
 | 변경 호출 | `try { await m.mutateAsync(v) } catch (e) { handleError(e, { 코드: 처리 }) }`(`src/api/handle-error.ts`). 연쇄(단계마다 실패 처리가 다름)만 `const [data, error] = await tryCatch(m.mutateAsync(v))`(`src/utils/try-catch.ts`). 표에 없는 코드는 공용 토스트 — `reason`, 검증 실패(400 `BAD_REQUEST`, `isValidationError`)는 고정 문구 `VALIDATION_ERROR_MESSAGE`, `reason`이 비면 `FALLBACK_ERROR_MESSAGE`. 표에 없는 실패도 화면이 다 맡으면 `{ otherwise }` |
 | `meta.silent` 조회 | 배경 재조회가 실패해도 토스트하지 않는다(벨 GN-2처럼 사용자가 할 일이 없는 배경 조회, `src/api/query-client.ts` `shouldToastQueryError` 세 번째 인자 `meta`, §21) |
 | `SessionLostError` | 어디서도 토스트하지 않는다(`handleError`도 아무것도 안 한다). 경계는 `holdOn`으로 대기 화면 유지, 게이트도 무시한다(§5-1) |
+| 끊긴 변경(TIMEOUT · NETWORK — `isUncertainChange`) | 서버에는 반영됐을 수 있다. **다시 보내지 않고 조회로만 확인한다**(`src/api/uncertain.ts`, 2026-12-23). 화면이 성공을 판정할 수 있으면 훅이 `mutationFn`을 `confirmLost(보내기, 확인)`로 감싼다 — 확인되면 그 값으로 성공 흐름(초대 수락 · 거절 · 선물받기 · 거절 · 호스트 만들기 · 공연 취소). 그 밖의 변경은 `MutationCache`가 보이는 조회를 바로 · 5초 뒤 다시 읽고 공용 토스트 `UNCERTAIN_ERROR_MESSAGE`. 화면이 직접 맡으면 `meta: { rereadOnLost: false }`(주문 생성 — `ORDER_UNCERTAIN` + 같은 `Idempotency-Key`로 사람이 다시) |
 | 중복 | 토스트에 고정 id를 준다(쿼리는 queryKey 해시, 변경은 `mutation:<코드>`). 배경 재조회가 한꺼번에 실패해도 하나만 뜬다 |
 
 **변경 에러는 호출 쪽이 명시적으로 처리한다**(TanStack 문서·TkDodo "Mastering Mutations" 권장과 같다). 화면이 맡는 코드와 그 처리를 `handleError`의 표 한 곳에 적는다 — 예전 `handleCodes`처럼 코드 목록(`meta.handledCodes`)을 전역에 미리 알릴 필요가 없다.
@@ -361,6 +362,7 @@ try {
     const ok = await openConfirm({ title: '멤버를 삭제할까요?', onConfirm: () => m.remove(userId) });
     if (ok) toast('멤버를 삭제했어요');
     ```
+  - **확인 창을 닫는 데 재조회를 기다리게 하지 않는다**(2026-12-23, 스테이징 테스트 버그 4): 응답 값을 `setQueryData`로 넣고 무효화는 `void`. 옵션 `onSuccess`가 무효화를 `await`하면 서버가 느릴 때 뒤 화면은 이미 바뀌었는데 창만 불러오는 중으로 남는다
   - **표의 코드로 "다시 읽은 화면이 답"인 실패는 닫는다**(묶음 ③ 선물 랜딩 · ④ 멤버 · 티켓 카드, 2026-11-03): 이미 없는 멤버(`HOST_404_2`)·그새 팔린 티켓(`Ticket_Item_400_7`)처럼 안내와 다시 읽은 목록이 결과인 코드는 훅이 `false`가 아닌 값(`'missing'` · `'reread'`)을 돌려주고, 호출 쪽은 성공(`true`)일 때만 토스트한다 — `onConfirm: async () => { const r = await m.remove(id); if (r === true) toast(…); return r !== false; }`. 확인 창이 열린 채면 뒤의 안내가 가려진다
 
     쓰지 않는 것: `let ok = false` 클로저로 결과를 따로 들기(실패해도 닫힌다), 닫힌 뒤에 서버 부르기, `false`를 throw로 바꾸기, 시트에 pending·effect 닫기를 직접 달기. 옮기기는 ③(관객)·④(호스팅). 시트 안에 에러 문구를 띄워야 하는 확인(선물 보내기 `TicketGiftButton`, 탈퇴 `USER_400_6`)은 `content`에 문구를 넣고 훅의 에러 상태를 읽는다 — ③에서 맞는지 본다.

@@ -7,11 +7,14 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { getErrorCode, isNotFound } from '@/api/errors';
 import { acceptGiftMutation, rejectGiftMutation } from '@/api/gift/mutations';
 import { giftLandingQuery, giftLandingViewerQuery } from '@/api/gift/queries';
-import type { GiftLanding } from '@/api/gift/schema';
+import type { GiftLanding, GiftLandingViewer, GiftResult } from '@/api/gift/schema';
 import { handleError, handlersFrom } from '@/api/handle-error';
+import { confirmLost, readNow } from '@/api/uncertain';
 import { useSession } from '@/features/shared/auth/model/useSession';
+import { ticketsTabHref } from '@/features/shared/routes';
+import { toast } from '@/ui/components/Toast/Toast';
 
-import { refreshAfterGiftChange } from './gift-cache';
+import { findReceivedGiftId, refreshAfterGiftChange } from './gift-cache';
 import { GIFT_ERROR_TABLE, type GiftErrorOutcome } from './gift-errors';
 import { type GiftLandingScreen, giftLandingScreen } from './gift-landing-state';
 import { refetchForGift } from './gift-refetch';
@@ -33,7 +36,12 @@ export type GiftLandingState =
   | { status: 'notFound' }
   | { status: 'ready'; screen: GiftLandingScreen; giftId: number | null };
 
-const TICKETS_HREF = '/tickets';
+const TICKETS_HREF = ticketsTabHref();
+/** 디자인에 없는 문구(🤖 — 스테이징 테스트 버그 6, 2026-12-23) */
+const GIFT_ACCEPTED_TOAST = '선물을 받았어요';
+
+/** 수락 · 거절 결과. 끊긴 요청을 조회로 확인했으면 어느 선물인지 모를 수 있다 */
+type ReceiveResult = Pick<GiftResult, 'status'> & { giftId: number | null };
 
 /** [선물받기]·[거절하기] 상태 — 받을 수 없으면 꺼짐, 익명이면 로그인 링크, 로그인 + viewer 확정 + 요청 없음이면 켜짐 */
 function giftReceiveMode({
@@ -59,7 +67,7 @@ function giftReceiveMode({
  * - **상태 화면은 사용자별 값이 확정된 뒤에만** 정한다: 로그인이면 viewer 응답, 익명이 확정되면 공개 응답. 그 전에는 `pending`
  *   — 보낸 본인(`OWN_LINK`)에게 익명 값(`AVAILABLE`)의 수락 버튼이 잠깐이라도 활성으로 보이지 않는다
  * - 익명이면 [선물받기]·[거절하기]는 로그인 링크다(`login`). 로그인 → 같은 주소로 복귀 → 사용자가 **다시 눌러** 수락(자동 수락 없음)
- * - 수락 성공 → 티켓·선물·알림 쿼리 무효화 후 티켓탭으로. 거절 성공 → 랜딩을 다시 읽어 상태 화면(REJECTED)
+ * - 수락 성공 → 티켓·선물·알림 쿼리 무효화(기다리지 않는다) 후 토스트 + 티켓탭의 받은 티켓 카드로(`?gift=`). 응답이 끊기면 GG-3로 확인한다. 거절 성공 → 랜딩을 다시 읽어 상태 화면(REJECTED)
  * - `Gift_400_3`·`4`·`5`·`6` → 랜딩을 다시 읽어 상태 화면으로. `Gift_400_6`은 다시 읽어도 받을 수 있는 상태면 CANCELED 화면
  * - 보낸 사람(`giftId` 있음)의 `OWN_LINK`·`EXPIRED`에서는 [선물 취소/회수](DG-2)
  */
@@ -121,13 +129,36 @@ export function useGiftLanding(giftToken: string) {
   );
 
   // 캐시 무효화는 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
-  const accept = useMutation({
-    ...acceptGiftMutation(giftToken),
-    onSuccess: () => refreshAfterGiftChange(queryClient),
+  // 응답이 끊기면 GG-3 viewer로 반영됐는지 본다(다시 보내지 않는다 — `confirmLost`)
+  const readLanding = () =>
+    readNow<GiftLandingViewer>(queryClient, giftLandingViewerQuery(giftToken));
+  const accept = useMutation<ReceiveResult>({
+    mutationFn: confirmLost<ReceiveResult, void>(
+      acceptGiftMutation(giftToken).mutationFn,
+      async () => {
+        const now = await readLanding();
+        if (now.viewState !== 'ALREADY_ACCEPTED' || !now.isReceiver) return null;
+        return { status: 'ACCEPTED', giftId: await findReceivedGiftId(queryClient, pub) };
+      },
+    ),
+    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 받았는데도 화면이 멈춰 있다
+    onSuccess: () => void refreshAfterGiftChange(queryClient),
   });
-  const reject = useMutation({
-    ...rejectGiftMutation(giftToken),
-    onSuccess: () => refreshAfterGiftChange(queryClient),
+  const reject = useMutation<ReceiveResult>({
+    mutationFn: confirmLost<ReceiveResult, void>(
+      rejectGiftMutation(giftToken).mutationFn,
+      async () =>
+        (await readLanding()).viewState === 'REJECTED'
+          ? { status: 'REJECTED', giftId: null }
+          : null,
+    ),
+    // 확인 창이 다시 읽기를 기다리지 않게(patterns §6) 결과를 먼저 넣는다
+    onSuccess: () => {
+      queryClient.setQueryData(giftLandingViewerQuery(giftToken).queryKey, (prev) =>
+        prev ? { ...prev, viewState: 'REJECTED' as const } : prev,
+      );
+      void refreshAfterGiftChange(queryClient);
+    },
   });
   const cancel = useCancelGift(state.status === 'ready' ? state.giftId : null, { giftToken });
 
@@ -148,13 +179,16 @@ export function useGiftLanding(giftToken: string) {
   // 받기 · 거절 중 하나만 — `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19). 성공하면 상태 화면이 바뀌므로 풀지 않는다
   const running = useRef(false);
   const run = useCallback(
-    async (m: typeof accept | typeof reject, onSuccess?: () => void): Promise<boolean> => {
+    async (
+      m: typeof accept | typeof reject,
+      onSuccess?: (result: ReceiveResult) => void,
+    ): Promise<boolean> => {
       if (receiveMode !== 'enabled' || running.current) return false;
       running.current = true;
       setActionError(null);
       try {
-        await m.mutateAsync();
-        onSuccess?.();
+        const result = await m.mutateAsync();
+        onSuccess?.(result);
         return true;
       } catch (e) {
         running.current = false;
@@ -175,9 +209,10 @@ export function useGiftLanding(giftToken: string) {
     /** [선물받기]·[거절하기]의 상태 */
     receiveMode,
     accept: () =>
-      run(accept, () => {
+      run(accept, ({ giftId }) => {
         setAccepted(true);
-        router.push(TICKETS_HREF);
+        toast(GIFT_ACCEPTED_TOAST, { id: 'gift-accepted' });
+        router.push(ticketsTabHref(giftId));
       }),
     /** 거절 확인(`2301:71913`)은 V가 `openConfirm({ onConfirm })`으로 열고 확인에서 부른다 — 결과는 `run` 주석 */
     reject: () => run(reject),

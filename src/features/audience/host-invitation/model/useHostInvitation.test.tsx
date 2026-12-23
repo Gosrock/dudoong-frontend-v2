@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { resetSessionFlagStateForTest } from '@/api/session-flag';
+import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { fastForward, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -192,5 +195,72 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+  });
+});
+
+describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회로 확인(스테이징 테스트 버그 2)', () => {
+  const ACCEPT = '*/api/v2/host-invitations/:token/accept';
+
+  it('[수락하기]가 끊겼지만 서버에 반영됨 → 내 역할(GH-3)로 확인하고 합류 결과, H-20은 한 번', async () => {
+    restore = installLoggedInFetch();
+    const { result } = open(MOCK_INVITE_TOKEN.valid);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    loseResponse('post', ACCEPT, { applied: true });
+    const sent = recordRequests();
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.accept();
+    });
+    expect(ok).toBe(true);
+    expect(result.current.state).toMatchObject({
+      status: 'accepted',
+      result: { hostId: 12, role: 'GUEST', alreadyMember: false },
+      hostName: '소음공작소',
+    });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(errorToast).not.toHaveBeenCalledWith(expect.anything(), 'mutation:NETWORK');
+  });
+
+  it('다시 눌러 "이미 사용됨"(HOST_400_20)이어도 내가 멤버면 합류 결과', async () => {
+    restore = installLoggedInFetch();
+    const { result } = open(MOCK_INVITE_TOKEN.valid);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    // 앞서 끊긴 수락이 뒤늦게 반영됨
+    await fetch(`http://localhost:8080/api/v2/host-invitations/${MOCK_INVITE_TOKEN.valid}/accept`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    await act(() => result.current.accept());
+    expect(result.current.state).toMatchObject({ status: 'accepted', result: { role: 'GUEST' } });
+  });
+
+  it('[거절하기]가 끊겼지만 서버에 반영됨(초대가 사용됨 · 나는 멤버가 아님) → 거절 완료', async () => {
+    restore = installLoggedInFetch();
+    const { result } = open(MOCK_INVITE_TOKEN.valid);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    loseResponse('post', '*/api/v2/host-invitations/:token/reject', { applied: true });
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.reject();
+    });
+    expect(ok).toBe(true);
+    expect(result.current.state).toEqual({
+      status: 'rejected',
+      result: { hostId: 12, hostName: '소음공작소' },
+    });
+  });
+
+  it('이미 멤버의 자동 수락이 서버에 닿지 않았으면 — 멤버라는 것만으로 성공으로 보지 않는다(초대가 남아 있다)', async () => {
+    restore = installLoggedInFetch();
+    loseResponse('post', ACCEPT, { applied: false });
+    const { result } = open(MOCK_INVITE_TOKEN.member);
+    await fastForward(() =>
+      waitFor(
+        () =>
+          expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK'),
+        { timeout: 60_000 },
+      ),
+    );
+    expect(result.current.state.status).not.toBe('error');
   });
 });

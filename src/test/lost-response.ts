@@ -1,0 +1,53 @@
+import { delay, getResponse, http, type HttpHandler, HttpResponse } from 'msw';
+import { vi } from 'vitest';
+
+import { handlers } from '@/api/__mocks__/handlers';
+import { server } from '@/api/__mocks__/server';
+
+type Method = 'post' | 'patch' | 'put' | 'delete';
+
+/**
+ * 끊긴 변경 재현(스테이징 2026-12-21 — 10초 타임아웃에 끊겼는데 서버에는 반영됨).
+ * - `applied: true` — 기본 핸들러가 가짜 저장소를 바꾼 뒤 응답만 잃는다
+ * - `applied: false` — 서버에 닿지 않았다
+ */
+export function loseResponse(method: Method, path: string, { applied }: { applied: boolean }) {
+  const handler: HttpHandler = http[method](path, async ({ request }) => {
+    if (applied) await getResponse(handlers, request.clone());
+    return HttpResponse.error();
+  });
+  server.use(handler);
+}
+
+/** 이 GET은 답하지 않는다(서버가 멈춤) — 앞선 조회가 끝난 뒤 부른다 */
+export function stallGets(path: string) {
+  server.use(
+    http.get(path, async () => {
+      await delay('infinite');
+      return HttpResponse.error();
+    }),
+  );
+}
+
+/**
+ * 확인 조회 사이 쉬는 시간(모두 14초)을 빨리 감으며 `run`을 끝까지 돌린다. 요청은 진짜 이벤트 루프가 처리하므로 한 걸음(50ms)마다 잠깐
+ * 실제로 쉰다
+ */
+export async function fastForward<T>(run: () => Promise<T>): Promise<T> {
+  const realSetTimeout = globalThis.setTimeout;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    let settled = false;
+    const result = run().finally(() => (settled = true));
+    result.catch(() => {});
+    while (!settled) {
+      await vi.advanceTimersByTimeAsync(50);
+      await new Promise((resolve) => realSetTimeout(resolve, 2));
+    }
+    // 끝난 직후의 구독 알림(react-query가 setTimeout 0으로 미룬다)까지 흘려보낸다
+    await vi.advanceTimersByTimeAsync(50);
+    return await result;
+  } finally {
+    vi.useRealTimers();
+  }
+}

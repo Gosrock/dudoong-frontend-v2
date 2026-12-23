@@ -235,6 +235,9 @@ export function useCheckout({
   // 주문 캐시 반영은 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
     ...createOrderMutation(),
+    // 응답을 못 받으면 이 화면이 맡는다(`ORDER_UNCERTAIN` — 같은 키로 사람이 다시). 공통 다시 읽기를 하면 방금 만든 주문이 마지막 재고였을 때
+    // O-0이 404가 되어 안내와 함께 폼이 사라진다
+    meta: { rereadOnLost: false },
     onSuccess: (order) => {
       queryClient.setQueryData(myOrderQuery(order.orderUuid).queryKey, order);
     },

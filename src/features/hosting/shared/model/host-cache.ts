@@ -6,9 +6,12 @@ import {
   hostMembersQuery,
   hostViewerQuery,
   MY_HOSTS_KEY,
+  myHostsQuery,
 } from '@/api/host/queries';
 import type { HostMember, HostViewer } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
+import { lostCheckOptions } from '@/api/uncertain';
+import { can } from '@/features/shared/permission/model/can';
 
 /**
  * 호스트 설정·멤버 변경 뒤의 캐시 반영(plan P10b, patterns §4-2 · §22). 변경 응답이 "화면을 다시 그릴 값"이라 받은 값을 바로 넣고,
@@ -21,6 +24,38 @@ export const invalidateAfterCreateHost = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: MY_HOSTS_KEY }),
     queryClient.invalidateQueries({ queryKey: meQuery().queryKey, exact: true }),
   ]);
+
+/**
+ * 만들기 전에 알던 가장 새 내 호스트 id(없으면 0) — 끊긴 PH-2 뒤 "방금 만든 호스트"를 전부터 있던 것과 가른다. GH-1(id 큰 순) 첫 줄과
+ * GM-1 `hosts`(최대 10개) 중 큰 값. 둘 다 없거나 GM-1이 일부만 담고 있으면 모른다(null)
+ */
+export function newestKnownHostId(queryClient: QueryClient): number | null {
+  const list = queryClient.getQueryData(myHostsQuery().queryKey)?.pages[0]?.content;
+  const me = queryClient.getQueryData(meQuery().queryKey);
+  if (!list && !(me && me.hostCount <= me.hosts.length)) return null;
+  return Math.max(
+    0,
+    ...(list ?? []).map((h) => h.hostId),
+    ...(me?.hosts ?? []).map((h) => h.hostId),
+  );
+}
+
+/** 끊긴 PH-2가 반영됐는지 GH-1에서 본다 — 전에 없던, 내가 마스터인, 같은 이름의 호스트. 확실하지 않으면 null */
+export async function findCreatedHost(
+  queryClient: QueryClient,
+  name: string,
+  newestBefore: number | null,
+): Promise<{ hostId: number } | null> {
+  if (newestBefore === null) return null;
+  const { pages } = await queryClient.fetchInfiniteQuery({
+    ...myHostsQuery(),
+    ...lostCheckOptions(myHostsQuery().queryKey),
+  });
+  const created = pages[0]?.content.find(
+    (h) => h.hostId > newestBefore && h.name === name.trim() && can(h.myRole, 'deleteHost'),
+  );
+  return created ? { hostId: created.hostId } : null;
+}
 
 /** 멤버 변경 3종(PH-10 · DH-11 · PH-12)의 응답 = 변경 뒤 멤버 전체 목록 → GH-6 키에 그대로 */
 export function applyMembers(queryClient: QueryClient, hostId: string, members: HostMember[]) {

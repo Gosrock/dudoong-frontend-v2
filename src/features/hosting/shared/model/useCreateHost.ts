@@ -7,7 +7,8 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
 import { handleError } from '@/api/handle-error';
 import { createHostMutation } from '@/api/host/mutations';
-import type { HostContactType } from '@/api/host/schema';
+import type { CreateHostRequest, HostContactType } from '@/api/host/schema';
+import { confirmLost } from '@/api/uncertain';
 import { HOSTING_HOME_HOSTS_HREF } from '@/features/hosting/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
 import { tryCatch } from '@/utils/try-catch';
@@ -20,7 +21,7 @@ import {
   toCreateHostBody,
   validateCreateHost,
 } from './create-host-form';
-import { invalidateAfterCreateHost } from './host-cache';
+import { findCreatedHost, invalidateAfterCreateHost, newestKnownHostId } from './host-cache';
 import { canAddContact, canRemoveContact, emptyContact, HOST_CONTACT_OPTIONS } from './host-fields';
 import { EDIT_FORM_OPTIONS, resolverFrom, serverErrorOf, useClearServerErrors } from './rhf-form';
 
@@ -55,8 +56,19 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
 
   // 목록·세션 무효화는 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
-    ...createHostMutation(),
-    onSuccess: () => invalidateAfterCreateHost(queryClient),
+    // 응답이 끊기면 다시 보내지 않고(중복 호스트) GH-1에서 방금 만든 호스트를 찾는다
+    mutationFn: (body: CreateHostRequest) => {
+      const newestBefore = newestKnownHostId(queryClient);
+      return confirmLost(createHostMutation().mutationFn, () =>
+        findCreatedHost(queryClient, body.name, newestBefore),
+      )(body);
+    },
+    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다. `onCreated`(공연 만들기 Step1)만 기다린다 —
+    // 만든 호스트가 목록에 없으면 Step2가 Step1로 되돌린다
+    onSuccess: () => {
+      const reread = invalidateAfterCreateHost(queryClient);
+      return onCreated ? reread : undefined;
+    },
   });
 
   const submit = useCallback(async () => {

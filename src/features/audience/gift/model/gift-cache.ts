@@ -1,8 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { GIFTS_KEY } from '@/api/gift/queries';
-import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
+import type { GiftLanding } from '@/api/gift/schema';
+import { MY_TICKETS_KEY, myTicketsQuery } from '@/api/my-ticket/queries';
+import type { MyTickets } from '@/api/my-ticket/schema';
 import { NOTIFICATIONS_KEY } from '@/api/notification/queries';
+import { readNow } from '@/api/uncertain';
 
 /**
  * 선물 수락·반환·회수·거절 뒤 캐시 정리(tech-decisions §20). 소유권 이전은 낙관적으로 그리지 않는다 — 서버 성공 뒤에만 부른다.
@@ -26,4 +29,25 @@ export async function refreshAfterGiftChange(
     queryClient.invalidateQueries({ queryKey: [...GIFTS_KEY] }),
     queryClient.invalidateQueries({ queryKey: [...NOTIFICATIONS_KEY] }),
   ]);
+}
+
+/**
+ * 수락 응답을 잃었을 때 받은 선물의 id를 T-1에서 찾는다(랜딩은 받은 사람에게 선물 id를 주지 않는다). 같은 공연 · 같은 티켓 이름의 받은 티켓 중
+ * 가장 나중 선물. 못 찾거나 못 읽으면 null — 티켓탭만 연다
+ */
+export async function findReceivedGiftId(
+  queryClient: QueryClient,
+  gift: Pick<GiftLanding, 'event' | 'ticket'>,
+): Promise<number | null> {
+  try {
+    const { groups } = await readNow<MyTickets>(queryClient, myTicketsQuery());
+    const ids = groups
+      .filter((g) => g.event !== null && g.event.eventId === gift.event?.eventId)
+      .flatMap((g) => g.tickets)
+      .filter((t) => t.isReceived && t.ticketName === (gift.ticket?.ticketName ?? null))
+      .flatMap((t) => (t.giftId === null ? [] : [t.giftId]));
+    return ids.length > 0 ? Math.max(...ids) : null;
+  } catch {
+    return null;
+  }
 }

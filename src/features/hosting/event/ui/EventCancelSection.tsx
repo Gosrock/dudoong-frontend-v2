@@ -134,20 +134,25 @@ export function EventCancelSection({
 }) {
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
+  // 확인하지 못해 열어 둔 사이 취소가 뒤늦게 보였다 — 닫고 위의 "취소된 공연" 안내가 결과를 보인다
+  if (open && cancel.canceled && !cancel.pending) {
+    setChecked(false);
+    setOpen(false);
+  }
   // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 오버레이가 닫힐 때까지는 붙여 둔다(뒤로가기 기록 정리)
   if (!cancel.canCancel && !open) return null;
   const close = () => {
-    cancel.setReason('');
+    // 취소됐는지 모르는 채 닫으면 사유를 남긴다 — 대시보드 [주문 처리하기]가 그 사유로 이어서 처리한다
+    if (!cancel.canRetry) cancel.setReason('');
     setChecked(false);
     setOpen(false);
   };
   const submit = async () => {
-    const outcome = await cancel.cancel();
-    if (outcome === 'canceled') toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
-    if (outcome) {
-      setChecked(false);
-      setOpen(false);
-    }
+    // 확인 창 계약(patterns §6) — 성공이면 닫고, 실패 · 결과를 모르면 열린 채 안내를 보인다
+    if (!(await cancel.cancel())) return;
+    toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
+    setChecked(false);
+    setOpen(false);
   };
   // 🤖 확인 체크 + 사유가 있어야 누를 수 있다(GUI 체크 전 `1912:4413` 비활성 · 체크됨 `1913:37303` 빨강)
   const ready = checked && cancel.reason.trim() !== '' && !cancel.pending;
