@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hostingSets, resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { resetMeStore } from '@/api/__mocks__/me.handlers';
 import { server } from '@/api/__mocks__/server';
-import { VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
+import { UNCERTAIN_ERROR_MESSAGE, VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
 import { myHostsQuery } from '@/api/host/queries';
 import { CreateHostRequestSchema } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { fastForward, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -168,5 +169,31 @@ describe('호스트 만들기 — useCreateHost(PH-2)', () => {
     });
     await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
     expect(await writes(sent)).toHaveLength(1);
+  });
+});
+
+describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회로 확인(스테이징 테스트 버그 2)', () => {
+  it('서버에는 만들어짐 → GH-1의 새 호스트로 확인하고 성공 흐름, PH-2는 한 번', async () => {
+    const { result, queryClient } = setup();
+    await queryClient.fetchQuery(meQuery());
+    fill(result);
+    loseResponse('post', '*/api/v2/hosts', { applied: true });
+    const sent = recordRequests();
+    await act(() => result.current.submit());
+    expect(router.replace).toHaveBeenCalledWith('/hosting?tab=hosts');
+    expect(await writes(sent)).toHaveLength(1);
+    expect(errorToast).not.toHaveBeenCalledWith(expect.anything(), 'mutation:NETWORK');
+  });
+
+  it('만들어지지 않음 — 전부터 있던 같은 이름의 호스트를 새 호스트로 착각하지 않는다', async () => {
+    const { result, queryClient } = setup();
+    await queryClient.fetchQuery(meQuery());
+    fill(result);
+    typeInto(result.current.form, 'name', '고스락');
+    loseResponse('post', '*/api/v2/hosts', { applied: false });
+    await act(() => fastForward(() => result.current.submit()));
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
+    expect(result.current.submitting).toBe(false);
   });
 });

@@ -55,8 +55,21 @@ export function useTicketTab() {
     [groups, selectedIndex],
   );
 
+  /** 받은 선물 티켓이 있는 카드(묶음) 번호와 묶음 안 번호 — 선물받기 뒤 그 카드로 연다. 아직 목록에 없으면 null */
+  const locateGift = useCallback(
+    (giftId: number): { group: number; ticket: number } | null => {
+      for (const [group, g] of groups.entries()) {
+        const ticket = g.group.tickets.findIndex((t) => t.isReceived && t.giftId === giftId);
+        if (ticket >= 0) return { group, ticket };
+      }
+      return null;
+    },
+    [groups],
+  );
+
   return {
     groups,
+    locateGift,
     empty: groups.length === 0,
     /** 정렬 라벨(서버 정렬이 하나) */
     sortLabel: '공연임박순' as const,

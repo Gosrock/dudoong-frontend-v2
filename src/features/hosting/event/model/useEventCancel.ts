@@ -3,12 +3,13 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { getErrorStatus, isForbidden, isNotFound } from '@/api/errors';
+import { isForbidden, isNotFound, isUncertainChange } from '@/api/errors';
 import { cancelEventMutation } from '@/api/event/mutations';
 import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
 import { type EventCancelResult, type EventManage, isEventCanceled } from '@/api/event/schema';
 import { handleError } from '@/api/handle-error';
 import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
+import { confirmLost, readNow } from '@/api/uncertain';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
 
@@ -30,7 +31,7 @@ import {
  * 상세(GP-3 · GP-5)가 모두 `['events', id]` 아래라 접두로 한 번에, 그리고 목록(GE-1 공연준비 홈 · GP-1 홈 · GP-2 목록 — 취소 공연이
  * 빠진다)과 호스트 본인이 예매자일 수 있는 내 주문 · 내 티켓. 응답의 `canceledAt`·`cancelReason`은 GE-3에 먼저 넣어 화면이 바로 바뀐다
  */
-async function applyEventCanceled(qc: QueryClient, eventId: string, result: EventCancelResult) {
+function applyEventCanceled(qc: QueryClient, eventId: string, result: EventCancelResult) {
   qc.setQueryData<EventManage>(eventManageQuery(eventId).queryKey, (prev) =>
     prev
       ? {
@@ -46,16 +47,41 @@ async function applyEventCanceled(qc: QueryClient, eventId: string, result: Even
         }
       : prev,
   );
-  await Promise.all(
-    [
-      ['events', eventId],
-      ['events', 'infinite'],
-      ['home'],
-      MY_EVENTS_KEY,
-      ['me', 'orders'],
-      MY_TICKETS_KEY,
-    ].map((queryKey) => qc.invalidateQueries({ queryKey })),
-  );
+  // 기다리지 않는다 — 기다리면 서버가 느릴 때 뒤 화면은 "취소된 공연"인데 확인 창만 불러오는 중으로 남는다(스테이징 테스트 버그 4)
+  for (const queryKey of [
+    ['events', eventId],
+    ['events', 'infinite'],
+    ['home'],
+    MY_EVENTS_KEY,
+    ['me', 'orders'],
+    MY_TICKETS_KEY,
+  ]) {
+    void qc.invalidateQueries({ queryKey });
+  }
+}
+
+/**
+ * 끊긴 E-11이 반영됐는지 GE-3으로 본다. 처음 취소면 `canceledAt`이 생겼는지, 남은 주문 처리면 남은 수가 0인지. 아니면 null.
+ * 처리한 주문 수는 화면이 GE-3 `cancelResult`로 그린다 — 여기서는 남은 수만 맞으면 된다
+ */
+async function readCancelResult(
+  qc: QueryClient,
+  eventId: string,
+  wasCanceled: boolean,
+): Promise<EventCancelResult | null> {
+  const now = await readNow<EventManage>(qc, eventManageQuery(eventId));
+  const remaining = now.cancelRemainingCount ?? 0;
+  if (!isEventCanceled(now) || (wasCanceled && remaining > 0)) return null;
+  return {
+    eventId: now.eventId,
+    canceledAt: now.canceledAt ?? null,
+    cancelReason: now.cancelReason ?? null,
+    refused: now.cancelResult?.refused ?? 0,
+    canceled: now.cancelResult?.canceled ?? 0,
+    failed: 0,
+    failedOrderUuids: [],
+    remaining,
+  };
 }
 
 /**
@@ -68,8 +94,8 @@ async function applyEventCanceled(qc: QueryClient, eventId: string, result: Even
  *   서버 값이 없으면(운영 2.5.3) 예전처럼 마스터에게 늘 보이고, 이 화면에서 처리한 결과가 "남은 주문 없음"이면 숨긴다
  * - E-11 응답 뒤에는 GE-3을 다시 읽는다(`applyEventCanceled`의 `['events', id]` 접두 무효화) — 처리 중에 연 값은 중간 값이라
  * - 에러(patterns §4-5 · §11): 403(마스터 아님) → GE-3 다시 읽기 + 안내, `Event_400_28`·`_29` → GE-3 다시 읽기 + 안내,
- *   `Event_400_31` → 사유 칸 오류, 404(운영 2.5.3 — API 없음) → 안내, 응답 없음(TIMEOUT · NETWORK) → 처리됐을 수 있어 GE-3을 다시 읽고
- *   [다시 처리] 안내. 그 밖은 공용 토스트
+ *   `Event_400_31` → 사유 칸 오류, 404(운영 2.5.3 — API 없음) → 안내, 응답 없음(TIMEOUT · NETWORK) → 처리됐을 수 있어 GE-3으로
+ *   확인하고(`readCancelResult`), 취소됐으면 성공과 같게, 아니면 창을 연 채 안내(같은 API가 멱등). 그 밖은 공용 토스트
  *
  * 동작은 모두 `Promise<boolean>`(확인 창 계약 — 실패면 열린 채, patterns §6).
  */
@@ -87,7 +113,10 @@ export function useEventCancel(eventId: string) {
   const [uncertain, setUncertain] = useState(false);
 
   const mutation = useMutation({
-    ...cancelEventMutation(eventId),
+    mutationFn: (body: { reason: string }) =>
+      confirmLost(cancelEventMutation(eventId).mutationFn, () =>
+        readCancelResult(queryClient, eventId, canceled),
+      )(body),
     onSuccess: (r) => applyEventCanceled(queryClient, eventId, r),
   });
 
@@ -106,14 +135,13 @@ export function useEventCancel(eventId: string) {
   }, []);
 
   const run = useCallback(
-    async (body: { reason: string }): Promise<'ok' | 'uncertain' | false> => {
+    async (body: { reason: string }): Promise<boolean> => {
       if (mutation.isPending) return false;
-      let uncertainNow = false;
       setError(null);
       setUncertain(false);
       try {
         setResult(await mutation.mutateAsync(body));
-        return 'ok';
+        return true;
       } catch (e) {
         const onCode = (code: CancelEventErrorCode) => () => {
           if (code === 'Event_400_31') {
@@ -137,9 +165,8 @@ export function useEventCancel(eventId: string) {
                 refetchEvent();
               } else if (isNotFound(err)) {
                 setError(CANCEL_EVENT_UNSUPPORTED_MESSAGE);
-              } else if (getErrorStatus(err) === 0) {
-                // 서버가 취소했을 수 있다 — GE-3을 다시 읽으면 취소 표시가 보이고, 같은 API로 이어 간다
-                uncertainNow = true;
+              } else if (isUncertainChange(err)) {
+                // 확인해도 모른다 — 더 늦게 반영될 수 있어 GE-3을 다시 읽어 두고, 같은 API로 이어 간다
                 setUncertain(true);
                 setError(CANCEL_EVENT_UNCERTAIN_MESSAGE);
                 refetchEvent();
@@ -149,26 +176,26 @@ export function useEventCancel(eventId: string) {
             },
           },
         );
-        return uncertainNow ? 'uncertain' : false;
+        return false;
       }
     },
     [mutation, refetchEvent],
   );
 
   /**
-   * [공연 취소] — 사유를 검사하고 보낸다. 취소했으면 `'canceled'`, 응답을 받지 못했으면 `'uncertain'`(둘 다 오버레이를 닫는다 —
-   * [주문 처리하기]는 대시보드에 있다), 그 밖의 실패는 `false`(열린 채)
+   * [공연 취소] — 사유를 검사하고 보낸다. 취소했으면(끊겼다가 확인된 것 포함) `true`(오버레이를 닫는다), 실패 · 확인하지
+   * 못함은 `false`(열린 채 — patterns §6 확인 창 계약)
    */
-  const cancel = useCallback(async (): Promise<'canceled' | 'uncertain' | false> => {
+  const cancel = useCallback(async (): Promise<boolean> => {
     if (!canCancelEvent(event, role)) return false;
     const invalid = cancelReasonError(reason);
     if (invalid) {
       setReasonError(invalid);
       return false;
     }
-    const outcome = await run({ reason: reason.trim() });
-    if (outcome === 'ok') setReasonState('');
-    return outcome === 'ok' ? 'canceled' : outcome === 'uncertain' ? 'uncertain' : false;
+    const ok = await run({ reason: reason.trim() });
+    if (ok) setReasonState('');
+    return ok;
   }, [event, reason, role, run]);
 
   /**
@@ -176,11 +203,11 @@ export function useEventCancel(eventId: string) {
    * 취소됐는지 모를 때는 입력해 둔 사유를 보낸다(성공하면 칸을 비운다)
    */
   const retry = useCallback(async () => {
-    const outcome = await run({
+    const ok = await run({
       reason: event.cancelReason ?? result?.cancelReason ?? reason.trim(),
     });
-    if (outcome === 'ok') setReasonState('');
-    return outcome === 'ok';
+    if (ok) setReasonState('');
+    return ok;
   }, [event.cancelReason, reason, result?.cancelReason, run]);
 
   const leftCount = result ? cancelLeftCount(result) : null;

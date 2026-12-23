@@ -12,10 +12,15 @@ import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
-import { CANCEL_EVENT_ERROR_MESSAGE, CANCEL_EVENT_UNSUPPORTED_MESSAGE } from './event-cancel';
+import {
+  CANCEL_EVENT_ERROR_MESSAGE,
+  CANCEL_EVENT_UNCERTAIN_MESSAGE,
+  CANCEL_EVENT_UNSUPPORTED_MESSAGE,
+} from './event-cancel';
 import { useEventCancel } from './useEventCancel';
 
 /** 고스락(11, mock 사용자 마스터)의 등록된 시작 전 공연 — 예매자 주문이 있다 */
@@ -71,7 +76,7 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await act(async () => {
       outcome = await result.current.cancel();
     });
-    expect(outcome).toBe('canceled');
+    expect(outcome).toBe(true);
     expect((await sent.list()).filter((r) => r.method === 'POST')).toMatchObject([
       { path: `/api/v2/events/${EVENT}/cancel`, body: { reason: '공연장 사정' } },
     ]);
@@ -81,7 +86,10 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(result.current.reason).toBe('');
     expect(result.current.result).toMatchObject({ remaining: 0, failed: 0 });
     expect(result.current.result!.refused + result.current.result!.canceled).toBe(left);
-    expect(result.current.processed).toMatch(new RegExp(`^주문 ${left}건을 거절·취소했`));
+    // 처리 결과 줄은 다시 읽은 GE-3 `cancelResult`로(재조회를 기다리지 않고 창을 닫는다)
+    await waitFor(() =>
+      expect(result.current.processed).toMatch(new RegExp(`^주문 ${left}건을 거절·취소했`)),
+    );
     // 남은 주문이 없으면 [다시 처리]를 숨긴다
     expect(result.current.canRetry).toBe(false);
     const keys = invalidate.mock.calls.map(([f]) => f?.queryKey);
@@ -176,6 +184,7 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await act(async () => void (await first.current.cancel()));
     const left = targets().length;
     expect(left).toBeGreaterThan(0);
+    await waitFor(() => expect(first.current.processed).not.toBeNull());
     const processed = first.current.processed;
     expect(processed).toMatch(/^주문 1건을/);
 
@@ -279,5 +288,58 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     act(() => result.current.setReason('사유'));
     await act(async () => void (await result.current.cancel()));
     expect(await sent.list()).toEqual([]);
+  });
+});
+
+describe('느린 서버 · 끊긴 취소(스테이징 테스트 버그 4)', () => {
+  const CANCEL = '*/api/v2/events/:eventId/cancel';
+  async function start() {
+    const hook = setup();
+    await loaded(hook.result);
+    act(() => hook.result.current.setReason('사유'));
+    return hook;
+  }
+
+  it('취소 응답 뒤 다시 읽는 조회가 멈춰도 창은 닫힌다 — 재조회를 기다리지 않는다', async () => {
+    const { result } = await start();
+    stallGets('*/api/v2/*');
+    let outcome: unknown = 'waiting';
+    await act(async () => {
+      outcome = await Promise.race([
+        result.current.cancel(),
+        new Promise((resolve) => setTimeout(() => resolve('waiting'), 1000)),
+      ]);
+    });
+    expect(outcome).toBe(true);
+    expect(result.current.pending).toBe(false);
+    expect(result.current.canceled).toBe(true);
+  });
+
+  it('응답이 끊겼지만 이미 취소됨 → GE-3으로 확인하고 true(닫고 결과), E-11은 한 번', async () => {
+    const { result } = await start();
+    loseResponse('post', CANCEL, { applied: true });
+    const sent = recordRequests();
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.cancel();
+    });
+    expect(outcome).toBe(true);
+    expect(result.current.canceled).toBe(true);
+    expect(result.current.error).toBeNull();
+    await waitFor(() => expect(result.current.processed).toMatch(/^주문 \d+건을 거절·취소했/));
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+  });
+
+  it('취소되지 않았으면 → 창은 열린 채(false) 안내, 사유는 남는다', async () => {
+    const { result } = await start();
+    loseResponse('post', CANCEL, { applied: false });
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await fastForward(() => result.current.cancel());
+    });
+    expect(outcome).toBe(false);
+    expect(result.current.error).toBe(CANCEL_EVENT_UNCERTAIN_MESSAGE);
+    expect(result.current.reason).toBe('사유');
+    expect(result.current.canceled).toBe(false);
   });
 });

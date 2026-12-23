@@ -47,6 +47,15 @@ export function getErrorStatus(e: unknown): number | null {
   }
 }
 
+/**
+ * 응답을 받지 못한 **변경**(TIMEOUT · NETWORK) — 서버에는 반영됐을 수 있다(`src/api/uncertain.ts`).
+ * 메서드는 `route`로 안다. 조회(GET) · S3 올리기(`PUT s3`) · 재발급 잠금(`LOCK`)은 아니다.
+ */
+export const isUncertainChange = (e: unknown): e is ApiError =>
+  isApiError(e) &&
+  (e.code === 'TIMEOUT' || e.code === 'NETWORK') &&
+  /^(POST|PATCH|PUT|DELETE) (?!s3$)/.test(e.route);
+
 /** 세션 상실. 토스트·에러 화면·게이트가 거른다(tech-decisions §4). */
 export const isSessionLost = (e: unknown): e is SessionLostError => e instanceof SessionLostError;
 

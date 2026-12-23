@@ -142,12 +142,11 @@ export function EventCancelSection({
     setOpen(false);
   };
   const submit = async () => {
-    const outcome = await cancel.cancel();
-    if (outcome === 'canceled') toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
-    if (outcome) {
-      setChecked(false);
-      setOpen(false);
-    }
+    // 확인 창 계약(patterns §6) — 성공이면 닫고, 실패 · 결과를 모르면 열린 채 안내를 보인다
+    if (!(await cancel.cancel())) return;
+    toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
+    setChecked(false);
+    setOpen(false);
   };
   // 🤖 확인 체크 + 사유가 있어야 누를 수 있다(GUI 체크 전 `1912:4413` 비활성 · 체크됨 `1913:37303` 빨강)
   const ready = checked && cancel.reason.trim() !== '' && !cancel.pending;

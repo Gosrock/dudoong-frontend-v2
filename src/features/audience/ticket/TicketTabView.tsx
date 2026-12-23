@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import { DELETED_EVENT } from '@/features/shared/event-labels';
+import { RECEIVED_GIFT_PARAM, ticketsTabHref } from '@/features/shared/routes';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { button } from '@/ui/components/Button/Button.css';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -135,6 +137,18 @@ function TicketTabContent() {
     if (!shownDone) scrollTo(activeIndex, 'instant');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 결과 화면이 닫힐 때만
   }, [shownDone]);
+
+  // 선물받기에서 왔으면(`?gift=`) 받은 티켓 카드로 — 캐시가 옛 목록이면 다시 읽어 그 카드가 생길 때까지 기다린다. 한 번 옮기면 주소에서 지운다
+  const giftParam = useSearchParams().get(RECEIVED_GIFT_PARAM);
+  const { groups, locateGift, select } = tab;
+  useEffect(() => {
+    if (giftParam === null) return;
+    const at = locateGift(Number(giftParam));
+    if (!at) return;
+    select(groups[at.group]!.key, at.ticket);
+    scrollTo(at.group, 'instant');
+    window.history.replaceState(null, '', ticketsTabHref());
+  }, [giftParam, groups, locateGift, select, scrollTo]);
 
   const active = tab.groups[activeIndex] ?? null;
   const openGroup = open ? (tab.groups.find((g) => g.key === open.key) ?? null) : null;

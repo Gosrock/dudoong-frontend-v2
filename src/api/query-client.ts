@@ -3,7 +3,8 @@ import { isServer, MutationCache, QueryCache, QueryClient } from '@tanstack/reac
 import { log } from '@/utils/log';
 
 import { errorMessageOf, notifyError } from './error-toast';
-import { ApiError, isApiError, isSessionLost } from './errors';
+import { ApiError, isApiError, isSessionLost, isUncertainChange } from './errors';
+import { rereadAfterLost } from './uncertain';
 
 /**
  * 5xx와 네트워크 오류에서만 1회 재시도한다(tech-decisions §4 QueryClient 기본 옵션).
@@ -43,7 +44,7 @@ export function shouldToastQueryError(
 }
 
 function makeQueryClient() {
-  return new QueryClient({
+  const client = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (isSessionLost(error)) return;
@@ -53,11 +54,15 @@ function makeQueryClient() {
         notifyError(errorMessageOf(error), `query:${query.queryHash}`);
       },
     }),
-    // 변경 실패는 로그만 남긴다. 화면 반응(토스트·안내·이동)은 호출 쪽이 try/catch(연쇄면 `tryCatch`) + `handleError`로 한다(tech-decisions §4)
+    // 응답을 못 받은 변경은 서버에 반영됐을 수 있어 보이는 조회를 다시 읽는다(`meta.rereadOnLost: false`면 화면이 맡는다).
+    // 그 밖의 변경 실패는 로그만 남긴다. 화면 반응(토스트·안내·이동)은 호출 쪽이 try/catch(연쇄면 `tryCatch`) + `handleError`로 한다(tech-decisions §4)
     mutationCache: new MutationCache({
-      onError: (error) => {
+      onError: (error, _variables, _result, mutation) => {
         if (isSessionLost(error)) return;
         log('warn', 'mutation.failed', logFields(error));
+        if (isUncertainChange(error) && mutation.meta?.rereadOnLost !== false) {
+          rereadAfterLost(client);
+        }
       },
     }),
     defaultOptions: {
@@ -69,6 +74,7 @@ function makeQueryClient() {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 let browserQueryClient: QueryClient | undefined;

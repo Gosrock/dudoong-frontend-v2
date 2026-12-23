@@ -120,9 +120,9 @@ export const CANCEL_EVENT_FORBIDDEN_MESSAGE = '공연 취소는 호스트 마스
 /** E-11이 없다(404 — 운영 2.5.3, 컷오버 전) */
 export const CANCEL_EVENT_UNSUPPORTED_MESSAGE =
   '지금은 공연을 취소할 수 없어요. 잠시 후 다시 시도해 주세요.';
-/** 응답을 받지 못함(TIMEOUT · NETWORK) — 서버가 처리했을 수 있다. 같은 API가 멱등이라 [다시 처리]로 이어 간다 */
+/** 응답을 받지 못함(TIMEOUT · NETWORK) — 서버가 처리했을 수 있다. 같은 API가 멱등이라 다시 눌러 이어 간다. 확인 창과 대시보드 안내가 같이 쓴다 */
 export const CANCEL_EVENT_UNCERTAIN_MESSAGE =
-  '처리 결과를 확인하지 못했어요. [주문 처리하기]를 누르면 남은 주문만 이어서 처리해요.';
+  '처리 결과를 확인하지 못했어요. 다시 누르면 남은 주문만 이어서 처리해요.';
 
 /** 취소한 뒤 토스트 */
 export const CANCEL_EVENT_DONE_TOAST = '공연을 취소했어요.';

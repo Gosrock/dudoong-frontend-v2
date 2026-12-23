@@ -9,6 +9,12 @@ export const eventHref = (eventId: string | number) => `/events/${encodeURICompo
 /** 호스트 홈 `/hosts/[hostId]` */
 export const hostHref = (hostId: string | number) => `/hosts/${encodeURIComponent(hostId)}`;
 
+/** 티켓탭에서 받은 선물 티켓 카드를 고르는 쿼리 이름(값 = 선물 id) */
+export const RECEIVED_GIFT_PARAM = 'gift';
+/** 티켓탭 `/tickets`. `giftId`를 주면 그 받은 티켓 카드로 연다 — 티켓 uuid는 입장 QR 값이라 주소에 싣지 않는다 */
+export const ticketsTabHref = (giftId?: number | null) =>
+  giftId == null ? '/tickets' : `/tickets?${RECEIVED_GIFT_PARAM}=${giftId}`;
+
 /** 주문상세 `/orders/[orderUuid]` */
 export const orderHref = (orderUuid: string) => `/orders/${encodeURIComponent(orderUuid)}`;
 
