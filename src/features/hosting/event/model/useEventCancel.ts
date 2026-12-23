@@ -9,7 +9,7 @@ import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
 import { type EventCancelResult, type EventManage, isEventCanceled } from '@/api/event/schema';
 import { handleError } from '@/api/handle-error';
 import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
-import { confirmLost, readNow } from '@/api/uncertain';
+import { confirmLost, readNow, rereadAfterLost } from '@/api/uncertain';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
 
@@ -72,6 +72,8 @@ async function readCancelResult(
   const now = await readNow<EventManage>(qc, eventManageQuery(eventId));
   const remaining = now.cancelRemainingCount ?? 0;
   if (!isEventCanceled(now) || (wasCanceled && remaining > 0)) return null;
+  // 서버가 아직 주문을 처리하는 중이면 남은 수가 중간 값이다 — 조금 뒤 한 번 더 읽는다
+  rereadAfterLost(qc);
   return {
     eventId: now.eventId,
     canceledAt: now.canceledAt ?? null,
@@ -110,7 +112,7 @@ export function useEventCancel(eventId: string) {
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EventCancelResult | null>(null);
-  const [uncertain, setUncertain] = useState(false);
+  const [uncertain, setUncertain] = useState<'cancel' | 'retry' | null>(null);
 
   const mutation = useMutation({
     mutationFn: (body: { reason: string }) =>
@@ -138,7 +140,7 @@ export function useEventCancel(eventId: string) {
     async (body: { reason: string }): Promise<boolean> => {
       if (mutation.isPending) return false;
       setError(null);
-      setUncertain(false);
+      setUncertain(null);
       try {
         setResult(await mutation.mutateAsync(body));
         return true;
@@ -167,7 +169,7 @@ export function useEventCancel(eventId: string) {
                 setError(CANCEL_EVENT_UNSUPPORTED_MESSAGE);
               } else if (isUncertainChange(err)) {
                 // 확인해도 모른다 — 더 늦게 반영될 수 있어 GE-3을 다시 읽어 두고, 같은 API로 이어 간다
-                setUncertain(true);
+                setUncertain(canceled ? 'retry' : 'cancel');
                 setError(CANCEL_EVENT_UNCERTAIN_MESSAGE);
                 refetchEvent();
               } else {
@@ -179,7 +181,7 @@ export function useEventCancel(eventId: string) {
         return false;
       }
     },
-    [mutation, refetchEvent],
+    [canceled, mutation, refetchEvent],
   );
 
   /**
@@ -215,7 +217,7 @@ export function useEventCancel(eventId: string) {
   const canRetry =
     isMaster &&
     (remaining.kind === 'unknown'
-      ? (canceled || uncertain) && (result === null || leftCount !== null)
+      ? (canceled || uncertain !== null) && (result === null || leftCount !== null)
       : remaining.kind === 'retry');
 
   return {
@@ -239,8 +241,8 @@ export function useEventCancel(eventId: string) {
     reason,
     setReason,
     reasonError,
-    /** 칸 밖 안내(코드 문구) */
-    error,
+    /** 칸 밖 안내(코드 문구). 취소가 확인되지 않았다는 안내는 뒤늦게 취소가 보이면 지운다 */
+    error: uncertain === 'cancel' && canceled ? null : error,
     dismissError: () => setError(null),
     pending: mutation.isPending,
     cancel,

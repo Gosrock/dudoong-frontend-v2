@@ -10,6 +10,7 @@ import {
 } from '@/api/host/queries';
 import type { HostMember, HostViewer } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
+import { lostCheckOptions } from '@/api/uncertain';
 import { can } from '@/features/shared/permission/model/can';
 
 /**
@@ -48,8 +49,7 @@ export async function findCreatedHost(
   if (newestBefore === null) return null;
   const { pages } = await queryClient.fetchInfiniteQuery({
     ...myHostsQuery(),
-    staleTime: 0,
-    retry: false,
+    ...lostCheckOptions(myHostsQuery().queryKey),
   });
   const created = pages[0]?.content.find(
     (h) => h.hostId > newestBefore && h.name === name.trim() && can(h.myRole, 'deleteHost'),

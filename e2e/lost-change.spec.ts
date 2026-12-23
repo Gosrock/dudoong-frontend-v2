@@ -141,4 +141,49 @@ test('공연 취소가 서버에 닿지 않았으면 — 확인하는 중 안내
   await expect(dialog).toContainText('처리 결과를 확인하지 못했어요', { timeout: 25_000 });
   await expect(dialog.getByRole('textbox', { name: '취소 사유' })).toHaveValue('공연장 사정');
   await expect(submit).toBeEnabled();
+
+  // 창을 닫고 대시보드 [주문 처리하기]로 이어도 처음 사유로 보낸다
+  await page.unroute('**/api/v2/events/101/cancel');
+  await dialog.getByRole('button', { name: '돌아가기' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: '주문 처리하기' }).click();
+  await expect(page.getByTestId('event-canceled')).toContainText('사유: 공연장 사정');
+});
+
+test('공연 취소 — 확인하지 못해 열린 창은 뒤늦게 취소가 보이면 닫히고 결과를 보인다', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const { dialog, submit } = await openCancel(page);
+  let down = true;
+  await page.route('**/api/v2/events/101/manage', (route) =>
+    down ? route.abort('connectionreset') : route.fallback(),
+  );
+  await loseResponse(page, '**/api/v2/events/101/cancel');
+  await submit.click();
+  await expect(dialog).toContainText('처리 결과를 확인하지 못했어요', { timeout: 25_000 });
+  down = false;
+  await expect(dialog).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
+  await expect(page.getByTestId('event-canceled')).not.toContainText('확인하지 못했어요');
+  await expect(page.getByTestId('event-cancel')).toHaveCount(0);
+});
+
+test('간편 공연 만들기 — 새 호스트를 만든 뒤 목록이 늦게 와도 Step1로 돌아가지 않는다', async ({
+  page,
+}) => {
+  await setMockSession(page, 'loggedIn');
+  await page.goto('/hosting/new/events?step=1');
+  await page.getByRole('button', { name: '새 호스트 추가' }).click();
+  await page.getByLabel('호스트 이름').fill('느린 밴드');
+  await page.getByRole('combobox', { name: '연락처 유형 1' }).click();
+  await page.getByRole('option', { name: '유튜브' }).click();
+  await page.getByLabel('연락처 1').fill('https://youtube.com/@slowband');
+  await page.route('**/api/v2/me/hosts*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fallback();
+  });
+  await page.getByRole('button', { name: '다음' }).click();
+  await expect(page.getByTestId('selected-host')).toHaveText('느린 밴드');
+  await expect(page).toHaveURL(/\/hosting\/new\/events\?step=2&hostId=\d+$/);
 });

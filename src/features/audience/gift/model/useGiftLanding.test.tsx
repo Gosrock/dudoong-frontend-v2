@@ -11,7 +11,7 @@ import { giftLandingQuery } from '@/api/gift/queries';
 import { myTicketsQuery } from '@/api/my-ticket/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
-import { fastForward, loseResponse } from '@/test/lost-response';
+import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -296,5 +296,21 @@ describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회�
     expect(await posts(sent)).toHaveLength(1);
     expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
     expect(result.current.receiveMode).toBe('enabled');
+  });
+
+  it('[거절하기] 뒤 다시 읽는 조회가 멈춰도 확인 창은 닫히고 거절 화면', async () => {
+    login();
+    const { result } = await open(GIFT_TOKEN.forMe);
+    await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
+    stallGets('*/api/v2/*');
+    let ok: unknown;
+    await act(async () => {
+      ok = await Promise.race([
+        result.current.reject(),
+        new Promise((resolve) => setTimeout(() => resolve('waiting'), 1000)),
+      ]);
+    });
+    expect(ok).toBe(true);
+    expect(result.current.state).toMatchObject({ screen: { viewState: 'REJECTED' } });
   });
 });

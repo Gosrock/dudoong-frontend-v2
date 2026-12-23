@@ -134,10 +134,16 @@ export function EventCancelSection({
 }) {
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
+  // 확인하지 못해 열어 둔 사이 취소가 뒤늦게 보였다 — 닫고 위의 "취소된 공연" 안내가 결과를 보인다
+  if (open && cancel.canceled && !cancel.pending) {
+    setChecked(false);
+    setOpen(false);
+  }
   // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 오버레이가 닫힐 때까지는 붙여 둔다(뒤로가기 기록 정리)
   if (!cancel.canCancel && !open) return null;
   const close = () => {
-    cancel.setReason('');
+    // 취소됐는지 모르는 채 닫으면 사유를 남긴다 — 대시보드 [주문 처리하기]가 그 사유로 이어서 처리한다
+    if (!cancel.canRetry) cancel.setReason('');
     setChecked(false);
     setOpen(false);
   };

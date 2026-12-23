@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { resetSessionFlagStateForTest } from '@/api/session-flag';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
-import { loseResponse } from '@/test/lost-response';
+import { fastForward, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -247,5 +248,19 @@ describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회�
       status: 'rejected',
       result: { hostId: 12, hostName: '소음공작소' },
     });
+  });
+
+  it('이미 멤버의 자동 수락이 서버에 닿지 않았으면 — 멤버라는 것만으로 성공으로 보지 않는다(초대가 남아 있다)', async () => {
+    restore = installLoggedInFetch();
+    loseResponse('post', ACCEPT, { applied: false });
+    const { result } = open(MOCK_INVITE_TOKEN.member);
+    await fastForward(() =>
+      waitFor(
+        () =>
+          expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK'),
+        { timeout: 60_000 },
+      ),
+    );
+    expect(result.current.state.status).not.toBe('error');
   });
 });

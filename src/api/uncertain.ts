@@ -5,6 +5,7 @@ import type {
   QueryClient,
   QueryKey,
 } from '@tanstack/react-query';
+import { delay } from 'es-toolkit';
 
 import { notifyError } from './error-toast';
 import { isSessionLost, isUncertainChange } from './errors';
@@ -22,8 +23,6 @@ export const CHECKING_MESSAGE = '결과를 확인하고 있어요. 잠시만 기
 const CHECK_WAITS_MS = [0, 2_000, 4_000, 8_000];
 /** 확인을 새로 시작하지 않는 시점 — 조회도 멈춰 있으면 끝없이 기다리게 하지 않는다 */
 const CHECK_LIMIT_MS = 30_000;
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * 변경 함수를 감싼다. 응답을 잃으면 `check`(조회)로 반영됐는지 보고, 반영됐으면 그 값으로 성공한다 — 확인하는 동안 mutation은
@@ -43,7 +42,7 @@ export function confirmLost<T, V>(
       const startedAt = performance.now();
       for (const ms of CHECK_WAITS_MS) {
         if (performance.now() - startedAt > CHECK_LIMIT_MS) break;
-        if (ms > 0) await wait(ms);
+        if (ms > 0) await delay(ms);
         try {
           const applied = await check(variables);
           if (applied !== null) return applied;
@@ -56,17 +55,34 @@ export function confirmLost<T, V>(
   };
 }
 
-/** 확인용으로 지금 값을 한 번 읽는다. 따로 둔 키라 화면이 보고 있는 캐시(값 · 에러)를 건드리지 않는다 */
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: {
+      /** `false` = 응답을 잃어도 공통 다시 읽기를 하지 않는다(화면이 맡음) */
+      rereadOnLost?: boolean;
+    };
+  }
+}
+
+/** 확인 조회의 키 · 옵션. 따로 둔 키라 화면이 보고 있는 캐시(값 · 에러)를 건드리지 않는다 */
+export const lostCheckOptions = <K extends QueryKey>(queryKey: K) => ({
+  // 옵션의 queryFn 타입이 원래 키에 묶여 있어 타입만 유지한다
+  queryKey: ['lost-check', ...queryKey] as unknown as K,
+  staleTime: 0,
+  gcTime: 0,
+  retry: false as const,
+  // 기본('online')은 오프라인이면 연결될 때까지 멈춰, 확인이 끝나지 않고 버튼이 잠긴다
+  networkMode: 'always' as const,
+});
+
+/** 확인용으로 지금 값을 한 번 읽는다 */
 export function readNow<T>(
   queryClient: QueryClient,
   options: { queryKey: QueryKey; queryFn?: unknown },
 ): Promise<T> {
   return queryClient.fetchQuery({
-    queryKey: ['lost-check', ...options.queryKey],
+    ...lostCheckOptions(options.queryKey),
     queryFn: options.queryFn as FetchQueryOptions<T>['queryFn'],
-    staleTime: 0,
-    gcTime: 0,
-    retry: false,
   });
 }
 

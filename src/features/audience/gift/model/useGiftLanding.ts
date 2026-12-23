@@ -152,7 +152,13 @@ export function useGiftLanding(giftToken: string) {
           ? { status: 'REJECTED', giftId: null }
           : null,
     ),
-    onSuccess: () => refreshAfterGiftChange(queryClient),
+    // 확인 창이 다시 읽기를 기다리지 않게(patterns §6) 결과를 먼저 넣는다
+    onSuccess: () => {
+      queryClient.setQueryData(giftLandingViewerQuery(giftToken).queryKey, (prev) =>
+        prev ? { ...prev, viewState: 'REJECTED' as const } : prev,
+      );
+      void refreshAfterGiftChange(queryClient);
+    },
   });
   const cancel = useCancelGift(state.status === 'ready' ? state.giftId : null, { giftToken });
 

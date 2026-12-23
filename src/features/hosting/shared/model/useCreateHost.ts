@@ -63,8 +63,12 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
         findCreatedHost(queryClient, body.name, newestBefore),
       )(body);
     },
-    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다
-    onSuccess: () => void invalidateAfterCreateHost(queryClient),
+    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다. `onCreated`(공연 만들기 Step1)만 기다린다 —
+    // 만든 호스트가 목록에 없으면 Step2가 Step1로 되돌린다
+    onSuccess: () => {
+      const reread = invalidateAfterCreateHost(queryClient);
+      return onCreated ? reread : undefined;
+    },
   });
 
   const submit = useCallback(async () => {

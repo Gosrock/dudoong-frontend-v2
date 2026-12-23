@@ -113,15 +113,24 @@ export function useHostInvitation(routeToken: string | null) {
     const { myRole } = await readNow<HostViewer>(queryClient, hostViewerQuery(invited.hostId));
     return myRole && { hostId: invited.hostId, role: myRole, alreadyMember: invited.alreadyMember };
   };
-  /** 초대가 쓰였는데 나는 멤버가 아니다 = 거절됨. 아니면 null */
-  const readRejection = async (): Promise<HostInvitationReject | null> => {
-    if (!invited) return null;
+  /** 초대가 쓰였는지(H-19 `HOST_400_20`) */
+  const readInviteUsed = async (): Promise<boolean> => {
     try {
       await readNow(queryClient, hostInvitationLandingQuery(token ?? ''));
-      return null;
+      return false;
     } catch (e) {
-      if (getErrorCode(e) !== 'HOST_400_20') throw e;
+      if (getErrorCode(e) === 'HOST_400_20') return true;
+      throw e;
     }
+  };
+  /** 끊긴 수락이 반영됐는지. 전부터 멤버였으면 역할만으로는 모른다 — 초대가 쓰였는지 본다 */
+  const readAcceptance = async (): Promise<HostInvitationAccept | null> => {
+    if (invited?.alreadyMember && !(await readInviteUsed())) return null;
+    return readMembership();
+  };
+  /** 초대가 쓰였는데 나는 멤버가 아니다 = 거절됨. 아니면 null */
+  const readRejection = async (): Promise<HostInvitationReject | null> => {
+    if (!invited || !(await readInviteUsed())) return null;
     return (await readMembership()) ? null : { hostId: invited.hostId, hostName: invited.hostName };
   };
   const mutation = useMutation({
@@ -129,7 +138,7 @@ export function useHostInvitation(routeToken: string | null) {
       try {
         return await confirmLost(
           acceptHostInvitationMutation(token ?? '').mutationFn,
-          readMembership,
+          readAcceptance,
         )();
       } catch (e) {
         // 앞서 끊긴 수락이 뒤늦게 반영된 뒤 다시 누름 — 이미 사용됨이지만 내가 멤버다
