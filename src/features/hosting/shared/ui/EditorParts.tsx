@@ -26,6 +26,7 @@ export function FormSection({
   testId,
   className,
   dimmed,
+  inactive = dimmed,
 }: {
   title: string;
   required?: boolean;
@@ -38,10 +39,17 @@ export function FormSection({
   className?: string;
   /** 제목 · 안내를 40%로 흐리게(잠긴 칸 — 티켓 수정 판매 발생 GUI `2448:9708` 글자 opacity 0.4) */
   dimmed?: boolean;
+  /**
+   * 묶음 안 조작이 전부 막혔다 — 비활성 묶음(`role="group"` + `aria-disabled`)으로 알린다. 흐린 글자가 "비활성 UI"라는 근거이기도 하다
+   * (WCAG 1.4.3 예외). 기본은 `dimmed`와 같고, 흐려도 누를 수 있는 것이 남아 있으면 `false`를 준다
+   */
+  inactive?: boolean;
 }) {
   // 묶음 자체에는 이름을 달지 않는다 — 칸마다 같은 이름의 aria-label이 있어 겹친다
   return (
     <div
+      role={inactive ? 'group' : undefined}
+      aria-disabled={inactive || undefined}
       className={className ? `${s.section} ${className}` : s.section}
       data-testid={testId}
       data-loose={loose ? '' : undefined}

@@ -9,6 +9,15 @@ import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
 
 /**
+ * 1×1 JPEG — 실제로 디코딩된다. 머리 · 꼬리만 있는 4바이트를 주면 `UploadedImage`가 디코딩 실패를 보고 자리표시로 바꿔,
+ * 그 전에 이미지를 본 회차만 통과했다(main e2e가 가끔 실패한 원인, 2026-12-23)
+ */
+const POSTER_JPEG = Buffer.from(
+  '/9j/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9sAQwAbGxsbGxsvGxsvQi8vL0JZQkJCQllwWVlZWVlwiHBwcHBwcIiIiIiIiIiIo6Ojo6Ojvr6+vr7V1dXV1dXV1dXV/9sAQwEhIyM2MjZdMjJd35d8l9/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f/90ABAAB/9oADAMBAAIRAxEAPwCSiiivQJP/2Q==',
+  'base64',
+);
+
+/**
  * P9-L 라우트 로직 — 마이페이지·주문내역·주문상세·관심 호스트·아카이빙(모두 보호, 브라우저 조회). 상태 코드·이동만 본다
  * (최소 마크업, 화면 모양은 V).
  */
@@ -153,7 +162,7 @@ test.describe('아카이빙', () => {
               status: 200,
               contentType: 'image/jpeg',
               headers: { 'access-control-allow-origin': '*' },
-              body: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+              body: POSTER_JPEG,
             }),
     );
     await setMockSession(page, 'loggedIn');

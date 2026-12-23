@@ -103,9 +103,35 @@ const SCREENS: Screen[] = [
 
 const reportDir = process.env.A11Y_REPORT;
 
+/**
+ * 외부 지도 SDK는 부르지 않는다 — 응답이 멈추면 `networkidle`에 닿지 못해 기본 정보 화면이 30초를 넘긴다(main 50634059707).
+ * CI의 자리 키로는 원래도 지도가 뜨지 않는다.
+ */
+test.beforeEach(({ page }) => page.route('https://dapi.kakao.com/**', (route) => route.abort()));
+
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
   await page.locator('body').waitFor();
+}
+
+/**
+ * 비활성 컨트롤의 안내 글인가 — WCAG 1.4.3은 비활성 UI의 글자를 대비에서 뺀다. axe는 `aria-disabled` 묶음과 `aria-labelledby`는 알아보지만
+ * `aria-describedby`는 보지 않는다. 잠긴 토글(티켓 수정 "관리자 승인 여부")의 안내가 여기 걸린다 — ⓘ가 눌려서 칸 전체를 비활성으로 둘 수 없다.
+ * 그 글을 가리키는 컨트롤이 **전부** 비활성일 때만 참이다.
+ */
+function describesOnlyDisabled(page: Page, target: string) {
+  return page.evaluate((selector) => {
+    const controls = [...document.querySelectorAll('[aria-describedby]')];
+    for (let el = document.querySelector(selector); el; el = el.parentElement) {
+      const id = el.id;
+      if (!id) continue;
+      const refs = controls.filter((c) =>
+        c.getAttribute('aria-describedby')?.split(/\s+/).includes(id),
+      );
+      if (refs.length > 0) return refs.every((c) => c.matches(':disabled, [aria-disabled="true"]'));
+    }
+    return false;
+  }, target);
 }
 
 async function scan(page: Page) {
@@ -113,6 +139,11 @@ async function scan(page: Page) {
     .withTags(TAGS)
     .disableRules(DISABLED_RULES)
     .analyze();
+  const inactiveText = new Set<string>();
+  for (const n of violations.find((v) => v.id === 'color-contrast')?.nodes ?? []) {
+    const target = n.target.join(' ');
+    if (await describesOnlyDisabled(page, target)) inactiveText.add(target);
+  }
   return violations
     .map((v) => ({
       rule: v.id,
@@ -121,6 +152,7 @@ async function scan(page: Page) {
       nodes: v.nodes
         .filter((n) => {
           if (v.id !== 'color-contrast') return true;
+          if (inactiveText.has(n.target.join(' '))) return false;
           const data = n.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined;
           return !CONTRAST_PENDING_DESIGN.has(`${data?.fgColor} ${data?.bgColor}`);
         })

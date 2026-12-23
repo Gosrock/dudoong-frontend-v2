@@ -118,7 +118,7 @@ CMD ["node", "server.js"]
 
 - `standalone`은 서버가 실제로 import하는 파일만 추려 낸다. `public`과 `.next/static`은 들어가지 않으므로 직접 복사한다.
 - 실행 이미지에 pnpm, 소스, devDependencies가 없다. root가 아닌 `node` 사용자로 돈다.
-- `.dockerignore`: `.git`, `node_modules`, `.next`, `.claude`, `.env*`, 스토리·테스트 산출물.
+- `.dockerignore`: `.git`, `node_modules`, `.next`, `.claude`, `.env*`, 스토리·테스트 산출물, `e2e`·`qa`·`staging`·`.auth`(어드민 세션). `e2e`·`qa`를 import하는 새 최상위 폴더를 만들면 여기도 더한다 — PR gate의 `image` job이 같은 Dockerfile로 확인한다(2026-12-23).
 - `next.config.ts`: `output: 'standalone'`, `deploymentId: process.env.GIT_SHA`.
 - 이미지 어디에도 `API_INTERNAL_URL`을 넣지 않는다. `src/api/http.ts`가 호출할 때 `process.env.API_INTERNAL_URL || 'http://localhost:8080/api/v2'`를 읽고(빈 문자열도 기본값), 그 기본값이 운영·스테이징 값과 같다. 값은 `/api/v2`로 끝나야 하고, 아니면 요청할 때 에러를 던진다. 바꿔야 하면 compose의 `environment:`로 준다. 빌드 때 검증하는 것은 `NEXT_PUBLIC_KAKAO_JS_KEY` 하나다(tech-decisions §12).
 
