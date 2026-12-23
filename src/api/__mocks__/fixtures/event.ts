@@ -8,6 +8,7 @@ import type {
   Tag,
   TagGroup,
 } from '../../event/schema';
+import type { OrderEvent } from '../../order/schema';
 import { formatKstDateTime } from '../../shared/date';
 import type { PublicTicketItem } from '../../ticket-item/schema';
 import { MOCK_IMAGE_ORIGIN } from '../respond';
@@ -499,3 +500,18 @@ export function liveListedEvents(now: string) {
       (e) => e.status !== 'PREPARING' && e.status !== 'DELETED' && e.displayStatus !== 'PAST',
     );
 }
+
+/** 주문 · 티켓 · 선물 내역이 싣는 공연(`V2MyOrderEventResponse`) */
+export const toOrderEvent = (e: MockEvent): OrderEvent => ({
+  eventId: e.eventId,
+  name: e.name,
+  posterImageUrl: e.posterImageUrl,
+  startAt: e.startAt,
+  displayStatus: e.displayStatus,
+  hostId: e.host.hostId,
+  hostName: e.host.name,
+  endAt: e.endAt,
+  runTime: e.runTime,
+  place: e.place,
+  canceledAt: e.canceledAt ?? null,
+});

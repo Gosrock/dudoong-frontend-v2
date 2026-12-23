@@ -42,7 +42,8 @@ export const GiftTicketSchema = z.object({
 
 /**
  * 대기 중 선물이 취소된 이유(`TicketGiftCancelReason` @432cce4).
- * `ADMIN` = 운영자 강제 회수(내부 어드민, 백엔드 #819·#826). 보낸 사람 회수와 같은 규칙 — 대기 중일 때만, 알림 없음
+ * `ADMIN` = 운영자 강제 회수(내부 어드민, 백엔드 #819·#826). 보낸 사람 회수와 같은 규칙 — 대기 중일 때만, 알림 없음.
+ * `ENTERED` = 호스트가 그 티켓을 입장 처리함(Api 2.5.28 — 이슈 #582)
  */
 export const GIFT_CANCEL_REASONS = [
   'SENDER',
@@ -50,6 +51,7 @@ export const GIFT_CANCEL_REASONS = [
   'SENDER_WITHDRAWN',
   'EVENT_REMOVED',
   'ADMIN',
+  'ENTERED',
 ] as const;
 export const GiftCancelReasonSchema = openEnum('GiftCancelReason', GIFT_CANCEL_REASONS);
 export type GiftCancelReason = z.infer<typeof GiftCancelReasonSchema>;

@@ -23,8 +23,8 @@ import { OrderListSummary, OrderStatusChips } from './ui/OrderParts';
 /**
  * `/orders` 주문내역 — GUI `1047:32381` 주문내역(2026-11-07 Ready, 모바일 390). PC는 `[WEB] 주문내역` `2390:5365`(1440) ·
  * `2404:2256`(1024)(Design Sync #552 · #555, 2026-12-20 Ready): 제목 24 · 정렬 오른쪽 · 카드 2열(테두리 · 모서리 16) · 맨 위로.
- * 정렬 "최신순 ⌄"(SortButton + 메뉴 — #532, 오래된순은 서버 대기 B75-3) / 카드(#532): [상태 칩] 주문 날짜 … [상세내역 ›] /
- * 포스터 · 공연 이름 · 일자 · 티켓 / 수량 · 금액(호스트 · 장소는 서버 대기 B100). 카드 전체가 주문상세 링크.
+ * 정렬 "최신순 ⌄"(SortButton + 메뉴 — #532) / 카드(#532): [상태 칩] 주문 날짜 … [상세내역 ›] /
+ * 포스터 · 공연 이름 · 호스트 · 일자 · 장소 · 티켓 / 수량 · 금액. 카드 전체가 주문상세 링크.
  * 무한 목록 하단은 공용 `LoadMoreSentinel`.
  */
 export function OrdersView() {
@@ -58,11 +58,10 @@ function OrderList() {
   return (
     <>
       <div className={p.toolbar}>
-        {/* DS SortButton(gui `1047:32385`) — #532(2026-12-17) "최신순 / 오래된순". O-2에 정렬 파라미터가 없어(B75-3) 메뉴는 열리되
-            "오래된순"은 비활성(🤖 — 서버 답 뒤 켠다). 옛(#381 결정 2): 고를 것이 없어 ⌄ 없이 글자만 */}
-        <SortButton options={list.sortOptions} value={list.sort} onChange={() => {}} />
+        {/* DS SortButton(gui `1047:32385`) — #532(2026-12-17) "최신순 / 오래된순" */}
+        <SortButton options={list.sortOptions} value={list.sort} onChange={list.setSort} />
       </div>
-      <ul className={`${s.list} ${s.cardGrid}`} aria-label="주문 목록">
+      <ul className={`${s.list} ${s.cardGrid}`} aria-label="주문 목록" aria-busy={list.sorting}>
         {list.orders.map((o) => (
           <li key={o.orderUuid} className={s.cardRow} data-testid="order-row">
             <Link href={o.href} className={p.cardLink}>
@@ -87,7 +86,7 @@ function OrderList() {
           </li>
         ))}
       </ul>
-      <LoadMoreSentinel list={list} />
+      {!list.sorting && <LoadMoreSentinel list={list} />}
       {/* 맨 위로(gui `2390:5421` — PC 프레임에만). 모바일에서 CSS로만 숨기면 `data-fab`가 토스트를 올리므로 마운트 뒤 PC일 때만 */}
       {viewport === 'desktop' && <ScrollTopButton />}
     </>

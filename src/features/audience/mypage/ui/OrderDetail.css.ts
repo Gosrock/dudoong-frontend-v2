@@ -6,10 +6,20 @@ import { vars } from '@/ui/theme/tokens.css';
 
 /** 주문상세(`OrderDetailView`) 조각 모양 — GUI `1175:19046` · `1175:19358` · `1175:19628` */
 
-/** 주문 요약(gui `1175:19365` — 위아래 12 · 좌우 24) */
+/** 모바일 주문 요약(gui `2360:8340` — 위아래 16 · 좌우 24, 포스터 ↔ 글자 24) */
 export const summary = style({
-  padding: `${vars.space[3]} ${vars.space[5]}`,
+  display: 'flex',
+  gap: vars.space[5],
+  padding: `${vars.space[4]} ${vars.space[5]}`,
 });
+
+/** 모바일 요약 포스터 107×151(gui `2360:8341`). 공용 포스터 폭(94)을 이기도록 `span&` */
+export const summaryPoster = style({
+  selectors: { 'span&': { width: 107, aspectRatio: '107 / 151' } },
+});
+
+/** FIGMA-CUSTOM: 모바일 공연 이름(gui `2360:8344` — Kartrider 20 · 130%). 주문내역 카드 `listTitle`과 같은 까닭 */
+export const summaryTitle = style({ fontFamily: vars.font.display, fontWeight: 800 });
 
 /** 옵션 응답 판(gui `1175:19385` — 채움 `surface/container` · 위아래 12 · 좌우 24 · 간격 16) */
 export const optionBox = style({
@@ -146,11 +156,11 @@ export const summaryWidePoster = style({
   },
 });
 
-/** 글자 칸 — 포스터 옆 세로 가운데(`2390:33011`) */
-export const summaryWideText = style({ flex: 1, minWidth: 0, alignSelf: 'center' });
+/** 글자 칸 — 포스터 옆 세로 가운데(`2390:33011` · 모바일 `2360:8343`) */
+export const summaryText = style({ flex: 1, minWidth: 0, alignSelf: 'center' });
 
 /** 이름 · 값 표(`2390:33014` — 열 사이 12 · 줄 사이 4) */
-export const summaryWideTable = style({
+export const summaryTable = style({
   display: 'grid',
   gridTemplateColumns: 'auto minmax(0, 1fr)',
   columnGap: vars.space[3],
@@ -158,5 +168,20 @@ export const summaryWideTable = style({
   margin: 0,
 });
 
-export const summaryWideRow = style({ display: 'contents' });
-globalStyle(`${summaryWideTable} dd`, { margin: 0 });
+export const summaryRow = style({ display: 'contents' });
+globalStyle(`${summaryTable} dd`, { margin: 0 });
+
+/** 값 + 옆 링크(사이 12 — `2390:33022` · `2390:33027`) */
+export const valueWithLink = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'baseline',
+  columnGap: vars.space[3],
+});
+
+/** [호스트홈으로] · [지도보기] — 회색 밑줄(공연 상세 · 체크아웃 `subLink`와 같게) */
+export const subLink = style({
+  color: vars.color.text.tertiary,
+  textDecoration: 'underline',
+  selectors: { '&:hover': { color: vars.color.text.secondary } },
+});

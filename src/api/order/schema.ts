@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { EventDisplayStatusSchema } from '../event/schema';
 import { AGREEMENT_VERSION_MAX } from '../shared/agreement';
+import { PlaceSchema } from '../shared/common-schema';
 import { openEnum } from '../shared/open-enum';
 import { pageSchema } from '../shared/page';
 import {
@@ -98,13 +99,27 @@ export const CheckoutSchema = z.object({
 });
 export type Checkout = z.infer<typeof CheckoutSchema>;
 
+/**
+ * 주문 · 티켓 · 선물 내역의 공연(`V2MyOrderEventResponse` — O-1~O-4 · T-1 · T-2 · G-7이 같은 모양).
+ * `hostId`부터 아래 6개는 Api 2.5.28(백엔드 #1055, 이슈 #575)
+ */
 export const OrderEventSchema = z.object({
   eventId: z.number().int(),
   name: z.string().nullable(),
   posterImageUrl: z.string().nullable(),
   startAt: z.string().nullable(),
   displayStatus: EventDisplayStatusSchema,
+  hostId: z.number().int().nullable(),
+  hostName: z.string().nullable(),
+  /** `yyyy.MM.dd HH:mm` */
+  endAt: z.string().nullable(),
+  /** 진행 시간(분) */
+  runTime: z.number().int().nullable(),
+  place: PlaceSchema.nullable(),
+  /** 호스트가 공연을 취소한 시각. 취소 여부는 이 값으로 본다 — `displayStatus`는 UPCOMING 그대로일 수 있다 */
+  canceledAt: z.string().nullable(),
 });
+export type OrderEvent = z.infer<typeof OrderEventSchema>;
 
 export const OrderTicketSchema = z.object({
   ticketItemId: z.number().int().nullable(),
@@ -206,7 +221,11 @@ export const MyOrderDetailSchema = z.object({
 });
 export type MyOrderDetail = z.infer<typeof MyOrderDetailSchema>;
 
-/** G11/O-2 내 주문 목록 항목(`V2MyOrderElement` @432cce4). 최신 순. 삭제된 공연이면 `event`가 null */
+/** G11/O-2 `sort`(Api 2.5.28 — 이슈 #578). 주문한 순서, 기본 LATEST */
+export const MY_ORDER_SORTS = ['LATEST', 'OLDEST'] as const;
+export type MyOrderSort = (typeof MY_ORDER_SORTS)[number];
+
+/** G11/O-2 내 주문 목록 항목(`V2MyOrderElement` @432cce4). 기본 최신 순. 삭제된 공연이면 `event`가 null */
 export const MyOrderElementSchema = z.object({
   orderUuid: z.string(),
   orderNo: z.string().nullable(),

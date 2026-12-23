@@ -57,3 +57,11 @@ export function eventSchedule(
     label: [start.date, start.time, runTimeLabel].filter(Boolean).join(' '),
   };
 }
+
+/** `18:00 ~ 21:00 (180분)`(GUI `1989:28263` · `1952:50100` · `2390:33026`). 다른 날 끝나면 끝 날짜도 */
+export function scheduleTimeRange(schedule: EventSchedule): string {
+  const end = schedule.endTime
+    ? ` ~ ${schedule.endDate ? `${schedule.endDate} ` : ''}${schedule.endTime}`
+    : '';
+  return [`${schedule.startTime}${end}`, schedule.runTimeLabel].filter(Boolean).join(' ');
+}

@@ -411,7 +411,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI #160 — 표 티켓 이름 옆 선물 아이콘(대기 회색 · 받음 진한 색). 선물 대기(수락 전) 티켓은 서버 PQ-2가 GIFT_PENDING으로 입장시키지 않는다 — 행은 입장 전 칩, 상세는 "받는 분이 선물을 수락하면 입장 처리할 수 있어요." + 비활성 [입장 처리]. 상세 티켓 정보는 "선물한 사람"(주문자), 선물 받음이면 받는 분 · 받는 분 연락처. 선물 대기의 받는 분(Q173) · 수락 일시(B66)는 서버 값이 없어 그리지 않는다.',
+      'GUI #160 — 표 티켓 이름 옆 선물 아이콘(대기 회색 · 받음 진한 색). 선물 대기(수락 전) 티켓은 서버 PQ-2가 GIFT_PENDING으로 입장시키지 않는다 — 행은 입장 전 칩, 상세는 "받는 분이 선물을 수락하면 입장 처리할 수 있어요." + 비활성 [입장 처리]. 상세 티켓 정보는 "선물한 사람"(주문자), 선물 받음이면 받는 분 · 받는 분 연락처 · 수락 일시(#581). 선물 대기의 받는 분(Q173)은 서버 값이 없어 그리지 않는다.',
     basis: [
       '백엔드 V2CheckInDomainService.classify(dev f45882e) — giftPending → GIFT_PENDING',
       'GUI 1182:9802 · 1182:9618 · 1182:10514 · 1182:10057 · 1182:10899 · 1182:10284(#160)',
@@ -457,18 +457,22 @@ scenario(
         await expect(detail.getByRole('button', { name: '입장 처리' })).toBeDisabled();
       },
     );
-    await step('선물 받음 티켓 상세 — 받는 분 · 받는 분 연락처, [입장 처리]', async () => {
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      await row('T2000002').click();
-      const detail = page.getByRole('dialog');
-      await expect(gift(detail)).toHaveAttribute('aria-label', '선물 받음');
-      const info = detail.getByRole('region', { name: '티켓 정보' });
-      await expect(info).toContainText('선물한 사람박지훈');
-      await expect(info).toContainText('받는 분최유진');
-      await expect(info).toContainText('받는 분 연락처');
-      await expect(detail.getByRole('button', { name: '입장 처리' })).toBeEnabled();
-    });
+    await step(
+      '선물 받음 티켓 상세 — 받는 분 · 받는 분 연락처 · 수락 일시, [입장 처리]',
+      async () => {
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await row('T2000002').click();
+        const detail = page.getByRole('dialog');
+        await expect(gift(detail)).toHaveAttribute('aria-label', '선물 받음');
+        const info = detail.getByRole('region', { name: '티켓 정보' });
+        await expect(info).toContainText('선물한 사람박지훈');
+        await expect(info).toContainText('받는 분최유진');
+        await expect(info).toContainText('받는 분 연락처');
+        await expect(info).toContainText(/수락 일시2026\.10\.15 .*14:20/);
+        await expect(detail.getByRole('button', { name: '입장 처리' })).toBeEnabled();
+      },
+    );
   },
 );
 

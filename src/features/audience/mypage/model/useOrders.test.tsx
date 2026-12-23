@@ -64,12 +64,11 @@ describe('주문내역 — useMyOrders(G11/O-2)', () => {
     const reqs = (await sent.list()).filter((r) => r.path === '/api/v2/me/orders');
     expect(reqs).toMatchObject([{ method: 'GET', query: { page: '0' }, credentials: 'include' }]);
     expect(result.current.orders.length).toBeGreaterThan(10);
-    expect(result.current.sortLabel).toBe('최신순');
-    // 정렬 메뉴(#532) — O-2에 정렬이 없어(B75-3) 오래된순은 비활성, 요청에 sort를 보내지 않는다
+    // 정렬 메뉴(#532) — 기본 최신순은 요청에 sort를 보내지 않는다
     expect(result.current.sort).toBe('LATEST');
     expect(result.current.sortOptions).toEqual([
       { value: 'LATEST', label: '최신순' },
-      { value: 'OLDEST', label: '오래된순', disabled: true },
+      { value: 'OLDEST', label: '오래된순' },
     ]);
     for (const row of result.current.orders) {
       const detail = await queryClient.fetchQuery(myOrderQuery(row.orderUuid));
@@ -87,6 +86,19 @@ describe('주문내역 — useMyOrders(G11/O-2)', () => {
         P9_ORDER.refundCompleted,
       ]),
     );
+  });
+
+  it('오래된순은 O-2 sort=OLDEST로 첫 페이지부터 다시 읽고, 읽힐 때까지 앞 목록을 둔다(#578)', async () => {
+    const { result } = await renderReady(() => useMyOrders());
+    const latest = result.current.orders.map((o) => o.orderUuid);
+    const sent = recordRequests();
+    act(() => result.current.setSort('OLDEST'));
+    expect(result.current).toMatchObject({ sort: 'OLDEST', sorting: true });
+    expect(result.current.orders.map((o) => o.orderUuid)).toEqual(latest);
+    await waitFor(() => expect(result.current.sorting).toBe(false));
+    expect(result.current.orders.map((o) => o.orderUuid)).toEqual([...latest].reverse());
+    const reqs = (await sent.list()).filter((r) => r.path === '/api/v2/me/orders');
+    expect(reqs.map((r) => r.query)).toEqual([{ sort: 'OLDEST', page: '0' }]);
   });
 
   it('삭제된 공연의 주문도 행으로 나오고 eventRemoved', async () => {

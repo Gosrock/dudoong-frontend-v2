@@ -37,6 +37,7 @@ export const GIFT_CANCELED_REASON_TEXT: Record<Exclude<GiftCancelReason, 'UNKNOW
   SENDER_WITHDRAWN: '선물 보낸분이 두둥을 더 이상 이용할 수 없어 선물이 취소되었어요.',
   EVENT_REMOVED: '공연이 삭제되거나 비공개로 바뀌어 선물이 취소되었어요.',
   ADMIN: '운영자가 선물을 회수해 선물이 취소되었어요.',
+  ENTERED: '이미 입장 처리된 티켓이라 선물이 취소되었어요.', // 이슈 #582 3번
 };
 export const GIFT_CANCELED_FALLBACK_TEXT = '선물이 취소되었어요';
 

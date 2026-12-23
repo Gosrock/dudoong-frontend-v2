@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
-import { formatKstDotDateWeekday, formatKstTime, isKstDateTime } from '@/api/shared/date';
 import { DELETED_EVENT, UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { eventHref } from '@/features/shared/routes';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
@@ -10,20 +10,19 @@ import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
+import { type OrderFact, orderFacts } from '../model/order-facts';
 import type { OrderDetailState } from '../model/useOrderDetail';
 import * as s from './mypage.css';
 import * as p from './OrderDetail.css';
-import { OrderPoster, OrderStatusChips, OrderSummaryCard } from './OrderParts';
+import { OrderPoster, OrderStatusChips } from './OrderParts';
 
-/**
- * 주문상세 머리 줄 — DS `list` First · text(gui `1175:19363` "주문상세" + 주문 일시). PC는 이름이 "주문일시"(`2390:33207` — #553)
- */
-export function OrderTopLine({ detail, desktop }: { detail: OrderDetailState; desktop: boolean }) {
+/** 주문상세 머리 줄 — DS `list` First · text "주문일시" + 주문 일시(gui 모바일 `2360:8544` · PC `2390:33207`) */
+export function OrderTopLine({ detail }: { detail: OrderDetailState }) {
   // 값 글자는 이 줄만 `text/secondary-label`(gui override — DS 기본은 브랜드 색)
   return (
     <InfoRow
       hierarchy="first"
-      label={desktop ? '주문일시' : '주문상세'}
+      label="주문일시"
       value={
         <Txt typography="labelMd" color={colors.textSecondaryLabel}>
           {detail.order.orderedAt ?? ''}
@@ -33,66 +32,58 @@ export function OrderTopLine({ detail, desktop }: { detail: OrderDetailState; de
   );
 }
 
-/**
- * 주문 요약(gui `1175:19364` — 주문내역 카드와 같은 `Card list`): 포스터 · 공연 이름(→ 공연 상세) · 티켓 · 수량 · 총액 + 상태 칩.
- * 와이어 때 있던 "공연 일시" 줄은 GUI에 없어 뺐다.
- */
-export function OrderSummary({ detail }: { detail: OrderDetailState }) {
-  const { order } = detail;
-  return (
-    <section aria-label="공연" className={p.summary}>
-      <OrderSummaryCard
-        event={order.event}
-        ticketName={order.ticket.name}
-        quantity={order.quantity}
-        amount={order.payment?.totalAmount ?? 0}
-        statusView={detail.statusView}
-        linkEvent
-      />
-    </section>
+/** 값 옆 회색 밑줄 링크 — 지도는 카카오맵 새 탭 */
+function FactLink({ link }: { link: NonNullable<OrderFact['link']> }): ReactNode {
+  return link.external ? (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={p.subLink}
+      aria-label={link.ariaLabel}
+    >
+      {link.label}
+    </a>
+  ) : (
+    <Link href={link.href} className={p.subLink}>
+      {link.label}
+    </Link>
   );
 }
 
-/** `'2026.01.15 18:00'` → `'2026.01.15 (목)'`(GUI `2390:33025`) */
-function dotDateShortWeekday(value: string): string {
-  return formatKstDotDateWeekday(value).replace(/ (.)요일$/, ' ($1)');
-}
-
 /**
- * PC 주문 요약(GUI `[WEB] 주문내역 - 상세내역` `2390:33008` · 1024 `2404:2434` — Design Sync #553 · #554): 포스터 193×273(모서리 8) ·
- * 사이 24 · 글자 세로 가운데 — 공연 이름(Kartrider 28 `Title`, 공연 상세 링크) → 16 → 이름 · 값 표(`Heading/sm` 16, 이름 700 · 값 500, 열 12 · 줄 4).
- * 표는 GUI "호스트 · 일자 · 시간 · 장소 · 티켓" 중 O-3이 주는 일자 · 시간(시작 시각만) · 티켓만 — 호스트 · 장소 · 끝 시각(러닝타임)은
- * O-3에 없다(B104 🤖 — 답이 오면 줄을 더한다. "호스트홈으로" · "지도보기" 링크도 그때). 상태 칩은 GUI에 없지만 승인 대기 주문은
- * 티켓상태 줄이 없어 상태를 볼 곳이 없으므로 이름 위에 남긴다(🤖 — 되돌리려면 칩 한 줄만 지운다).
+ * 주문 요약 — 포스터 + 공연 이름(Kartrider, 공연 상세 링크) + 이름 · 값 표(호스트 · 일자 · 시간 · 장소 · 티켓, 이슈 #575).
+ * - 모바일(GUI `2360:8340`): 포스터 107×151 · 사이 24 · 이름 20 · 표 12. [호스트홈으로] · [지도보기]는 그림에 없다(체크아웃 요약과 같이 PC에만)
+ * - PC(GUI `2390:33008` · 1024 `2404:2434` — #553 · #554): 포스터 193×273 · 이름 28 · 표 16(이름 700 · 값 500), 호스트 옆 [호스트홈으로] ·
+ *   장소 옆 [지도보기](`2390:33024` · `2390:33029`)
+ *
+ * 상태 칩은 GUI에 없지만 승인 대기 주문은 티켓상태 줄이 없어 상태를 볼 곳이 없으므로 이름 위에 남긴다(🤖 — 되돌리려면 칩 한 줄만 지운다).
  */
-export function OrderSummaryWide({ detail }: { detail: OrderDetailState }) {
+export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; desktop: boolean }) {
   const { order } = detail;
   const event = order.event;
-  const rows: [string, string][] = [];
-  if (event?.startAt && isKstDateTime(event.startAt)) {
-    rows.push(['일자', dotDateShortWeekday(event.startAt)]);
-    rows.push(['시간', formatKstTime(event.startAt)]);
-  }
-  rows.push(['티켓', `${order.ticket.name ?? '—'} / ${order.quantity}매`]);
+  const titleStyle = desktop
+    ? ({ typography: 'title' } as const)
+    : ({ typography: 'headingMdEmphasized', className: p.summaryTitle } as const);
   const title = event ? (
-    <Txt typography="title" lines={2}>
+    <Txt {...titleStyle} lines={2}>
       {event.name ?? UNNAMED_EVENT}
     </Txt>
   ) : (
     <span data-testid="event-removed">
-      <Txt typography="title" color={colors.textTertiaryLabel} lines={2}>
+      <Txt {...titleStyle} color={colors.textTertiaryLabel} lines={2}>
         {DELETED_EVENT}
       </Txt>
     </span>
   );
   return (
-    <section aria-label="공연" className={p.summaryWide}>
+    <section aria-label="공연" className={desktop ? p.summaryWide : p.summary}>
       <OrderPoster
         src={event?.posterImageUrl ?? null}
-        className={p.summaryWidePoster}
-        sizes="193px"
+        className={desktop ? p.summaryWidePoster : p.summaryPoster}
+        sizes={desktop ? '193px' : '107px'}
       />
-      <Flex direction="column" gap={4} className={p.summaryWideText}>
+      <Flex direction="column" gap={4} className={p.summaryText}>
         {detail.statusView && (
           <span>
             <OrderStatusChips view={detail.statusView} />
@@ -105,14 +96,25 @@ export function OrderSummaryWide({ detail }: { detail: OrderDetailState }) {
         ) : (
           title
         )}
-        <dl className={p.summaryWideTable}>
-          {rows.map(([label, value]) => (
-            <div key={label} className={p.summaryWideRow}>
-              <Txt as="dt" typography="headingSmEmphasized">
+        <dl className={p.summaryTable}>
+          {orderFacts(order).map(({ label, value, link }) => (
+            <div key={label} className={p.summaryRow}>
+              <Txt as="dt" typography={desktop ? 'headingSmEmphasized' : 'labelSm'}>
                 {label}
               </Txt>
-              <Txt as="dd" typography="headingSm" lines={1}>
-                {value}
+              <Txt
+                as="dd"
+                typography={desktop ? 'headingSm' : 'labelSm'}
+                className={desktop && link ? p.valueWithLink : undefined}
+              >
+                {desktop && link ? (
+                  <>
+                    <span>{value}</span>
+                    <FactLink link={link} />
+                  </>
+                ) : (
+                  value
+                )}
               </Txt>
             </div>
           ))}

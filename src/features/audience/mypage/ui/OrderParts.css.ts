@@ -31,14 +31,6 @@ export const poster = style({
   '@media': { [media.desktop]: { width: 120 } },
 });
 
-/** 요약 글자 칸 — GUI `Frame 16468`(위아래 12) */
-export const summaryText = style({
-  flex: 1,
-  minWidth: 0,
-  paddingTop: vars.space[3],
-  paddingBottom: vars.space[3],
-});
-
 export const chipRow = style({ display: 'inline-flex', flexWrap: 'wrap', gap: vars.space[1] });
 
 /** 주문내역 카드 글자 칸(GUI `Frame 16468` — 이름 → 표 8) */

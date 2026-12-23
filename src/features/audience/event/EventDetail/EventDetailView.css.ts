@@ -226,6 +226,34 @@ export const iconRow = style({
 
 export const iconRowText = style({ flex: 1, minWidth: 0 });
 
+/** 장소 줄 — 이름 링크([지도보기])의 누르는 칸이 줄 전체(`placeMapLink::after`), [길찾기]만 그 위에 */
+export const placeRow = style({ position: 'relative' });
+
+export const placeMapLink = style({
+  minWidth: 0,
+  color: 'inherit',
+  textDecoration: 'none',
+  '::after': { content: '""', position: 'absolute', inset: 0 },
+  selectors: {
+    '&:focus-visible': { outline: 'none' },
+    '&:focus-visible::after': {
+      outline: `2px solid ${vars.color.brand.primary}`,
+      outlineOffset: 2,
+    },
+  },
+});
+
+/** 글자보다 넓게 눌리게 위아래 4 · 좌우 4 */
+export const placeDirections = style({
+  position: 'relative',
+  zIndex: 1,
+  flexShrink: 0,
+  padding: vars.space[1],
+  margin: `calc(-1 * ${vars.space[1]}) 0`,
+});
+
+export const placeChevron = style({ display: 'inline-flex', marginLeft: 'auto' });
+
 /**
  * PC 요약 표(GUI `1989:28263`) — 이름 열(`Heading/sm - emphasized`) · 값 열(`Heading/sm`), 줄 사이 4 · 열 사이 12, `text/primary-label`
  */

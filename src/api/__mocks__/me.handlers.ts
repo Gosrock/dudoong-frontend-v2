@@ -145,7 +145,12 @@ function listFollowingHosts(request: Request) {
   const followed = [...extra, ...followingHosts]
     .filter((h) => followOverrides.get(h.hostId) !== false && !isHostDeleted(h.hostId))
     .filter((h) => matchesFollowingFilter(h, status));
-  const list = sort === 'LATEST_EVENT' ? byLatestEvent(followed) : followed;
+  const list =
+    sort === 'LATEST_EVENT'
+      ? byLatestEvent(followed)
+      : sort === 'NAME'
+        ? byName(followed)
+        : followed;
   return ok(paginate(list, paging.page, paging.size));
 }
 
@@ -167,6 +172,17 @@ function byLatestEvent<
     if (x === null) return 1;
     if (y === null) return -1;
     return x < y ? -1 : 1;
+  });
+}
+
+/** GM-4 `sort=NAME`(#581) — 한글 → 영문(대소문자 무시) → 숫자 → 그 밖. 같은 이름은 팔로우 순 그대로(안정 정렬) */
+function byName<T extends { name: string | null }>(list: T[]): T[] {
+  const group = (name: string) =>
+    /^[가-힣]/.test(name) ? 0 : /^[a-z]/i.test(name) ? 1 : /^\d/.test(name) ? 2 : 3;
+  return [...list].sort((a, b) => {
+    const x = (a.name ?? '').toLowerCase();
+    const y = (b.name ?? '').toLowerCase();
+    return group(x) - group(y) || (x < y ? -1 : x > y ? 1 : 0);
   });
 }
 
