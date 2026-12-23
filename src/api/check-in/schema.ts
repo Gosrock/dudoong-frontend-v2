@@ -10,7 +10,8 @@ import { openEnum } from '../shared/open-enum';
  * 예시 `e2e-tests/test_42_v2_operations.py`(test_08_self_check_in). P13b-L에서 432cce4 → cb8d24e 사이 체크인 변경 없음을 확인했다.
  */
 
-/** 체크인 결과(api-contract §3). `SELECT_TICKET`은 셀프 전용. PQ-2·PQ-5는 실패도 200 + 이 값이다 */
+/** 체크인 결과(api-contract §3). `SELECT_TICKET`·`GIFT_PENDING`은 셀프(PQ-5) 전용 — 호스트(PQ-2 · PQ-2b)는 선물 대기
+ * 티켓도 `ENTERED`로 입장시키고 그 선물을 취소한다(Api 2.5.28 — 백엔드 #1064, #582). PQ-2·PQ-5는 실패도 200 + 이 값이다 */
 export const CHECK_IN_RESULTS = [
   'ENTERED',
   'ALREADY_ENTERED',

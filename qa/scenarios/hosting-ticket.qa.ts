@@ -157,7 +157,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '무료 티켓(초대권)에는 유료 옵션이 목록에 없다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(빼기, #48).',
+      '목록은 예시 질문 3개(프론트가 정함 🤖 — #579) + 이미 붙은 옵션(고를 수 없음). 고른 것을 O-6 한 번으로 추가한다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(삭제, #48).',
     basis: ['GUI 931:1291 · 931:1356 · 940:12677 · 956:3281 · 956:3403', '#48 · #50'],
   },
   async ({ page, step, testInfo }) => {
@@ -166,20 +166,27 @@ scenario(
     const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
     await step('[티켓 옵션 추가]를 누르면 시트가 열리고 [추가하기]는 비활성', async () => {
       await card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }).click();
-      await expect(sheet.getByRole('checkbox', { name: '응원하는 멤버' })).toBeVisible();
-      await expect(sheet.getByRole('checkbox', { name: '뒤풀이 참석' })).toHaveCount(0);
+      await expect(sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' })).toBeVisible();
+      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
       await expect(sheet.getByRole('button', { name: '추가하기' })).toBeDisabled();
     });
     await step('옵션을 고르면 "1개 추가하기"', async () => {
-      await sheet.getByRole('checkbox', { name: '응원하는 멤버' }).click();
+      await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
       await expect(sheet.getByRole('button', { name: '1개 추가하기' })).toBeEnabled();
     });
     await step('누르면 토스트와 함께 카드에 ✕ 옵션 행이 생긴다', async () => {
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await expect(page.getByText('옵션을 추가했어요.')).toBeVisible();
       await expect(
-        card(page, '초대권').getByRole('button', { name: '응원하는 멤버 옵션 빼기' }),
+        card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
       ).toBeVisible();
+    });
+    await step('다시 열면 추가한 질문은 체크된 채 비활성(이미 추가됨)', async () => {
+      await card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }).click();
+      const added = sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' });
+      await expect(added).toBeChecked();
+      await expect(added).toBeDisabled();
+      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
     });
   },
 );
@@ -597,16 +604,12 @@ scenario(
 
 scenario(
   'HT-16',
-  '옵션 ✕ — "티켓 옵션을 삭제할까요?" 확인 → "옵션을 삭제했어요." (이 티켓에서만 뺀다)',
+  '옵션 ✕ — "티켓 옵션을 삭제할까요?" 확인 → "옵션을 삭제했어요." (이 티켓에서만 지운다)',
   {
     kind: '정상',
     summary:
-      'GUI #54 문구 그대로. 동작은 L 계획대로 이 티켓에서 빼기(옵션 목록에는 남는다) — 옵션 자체 삭제는 상세의 [옵션 삭제](PR 사용자 대기).',
-    basis: [
-      'GUI 934:2034 · 934:2127 · 956:6693 · 956:6809',
-      '#48 · #54',
-      'plan P12 L(삭제와 떼기 구분)',
-    ],
+      'GUI PC `956:6693` 문구 그대로(모바일 `934:2034`와 달라 디자이너 확인 중). 티켓 단위 삭제 O-8 — 이 티켓에서만 지운다(#579). 상세의 [옵션 삭제]도 같은 확인 창 · 같은 동작.',
+    basis: ['GUI 934:2034 · 934:2127 · 956:6693 · 956:6809', '#48 · #54', '이슈 #579(O-8)'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -615,12 +618,14 @@ scenario(
     await step('옵션을 하나 붙이면 ✕가 보인다', async () => {
       await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
       const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
-      await sheet.getByRole('checkbox', { name: '응원하는 멤버' }).click();
+      await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
-      await expect(free.getByRole('button', { name: '응원하는 멤버 옵션 빼기' })).toBeVisible();
+      await expect(
+        free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
+      ).toBeVisible();
     });
     await step('✕ → 확인 창', async () => {
-      await free.getByRole('button', { name: '응원하는 멤버 옵션 빼기' }).click();
+      await free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }).click();
       await expect(
         page.getByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' }),
       ).toContainText('삭제한 옵션은 되돌릴 수 없어요.');
@@ -628,6 +633,20 @@ scenario(
     await step('[삭제]를 누르면 토스트와 함께 행이 사라진다', async () => {
       await page.getByRole('alertdialog').getByRole('button', { name: '삭제' }).click();
       await expect(page.getByText('옵션을 삭제했어요.')).toBeVisible();
+      await expect(free.getByRole('list', { name: '초대권 옵션' })).toHaveCount(0);
+    });
+    await step('상세의 [옵션 삭제]도 같은 확인 창 — 지우면 상세가 닫힌다', async () => {
+      await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
+      const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
+      await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
+      await sheet.getByRole('button', { name: '1개 추가하기' }).click();
+      await free.getByRole('button', { name: /^뒤풀이에 참여하시겠어요\? .*옵션 상세$/ }).click();
+      await page.getByRole('button', { name: '옵션 삭제', exact: true }).click();
+      await page
+        .getByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' })
+        .getByRole('button', { name: '삭제' })
+        .click();
+      await expect(page.getByTestId('option-detail')).toHaveCount(0);
       await expect(free.getByRole('list', { name: '초대권 옵션' })).toHaveCount(0);
     });
   },

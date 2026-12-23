@@ -4,17 +4,17 @@ import {
   OPTION_DESCRIPTION_MAX,
   OPTION_NAME_MAX,
   OPTION_PRICE_MAX,
-  type TicketOptionManage,
   type UpdateOptionRequest,
 } from '@/api/option/schema';
+import type { AppliedTicketOption } from '@/api/ticket-item/schema';
 import { ALL_DIRTY } from '@/features/hosting/shared/model/rhf-form';
 import { formatWon } from '@/utils/money';
 
 /**
- * 옵션 폼(P10/O-2 만들기 · P10/O-3 수정, plan P12). 근거: 백엔드 `V2TicketOptionRequest`·`V2TicketOptionDomainService`(432cce4).
+ * 옵션 폼(P10/O-6 추가 · P10/O-7 수정, plan P12). 근거: 백엔드 `V2TicketOptionRequest`·`V2TicketOptionDomainService`(#1059).
  * - 이름 1~20자, **설명은 필수** 1~50자(앞뒤 공백 제외 — 수정은 바뀐 때만 길이 검사, v1의 긴 설명은 그대로 둘 수 있다)
  * - 응답 형식(주관식 / 네·아니오)은 만들 때만 고른다 — 수정 본문에는 형식이 없다(서버가 막는다, patterns §23)
- * - '네' 추가금은 네·아니오만 0~1,000만 원. 잠긴 옵션(판매·승인 대기 티켓에 붙음)은 이름·설명만 고친다(`Option_Group_400_5`)
+ * - '네' 추가금은 네·아니오만 0~1,000만 원. 잠긴 티켓(판매·승인 대기)의 옵션은 이름·설명만 고친다(`Option_Group_400_5`)
  */
 
 export type OptionFormValues = {
@@ -33,7 +33,7 @@ export const initialOptionFormValues = (): OptionFormValues => ({
 });
 
 /** 수정 폼 처음 값. 객관식(v1) 옵션은 형식을 보여 주기만 한다 — 값에는 주관식으로 둔다(보내지 않는다) */
-export const optionFormValuesOf = (o: TicketOptionManage): OptionFormValues => ({
+export const optionFormValuesOf = (o: AppliedTicketOption): OptionFormValues => ({
   name: o.name ?? '',
   description: o.description ?? '',
   type: o.type === 'YES_NO' ? 'YES_NO' : 'SUBJECTIVE',
@@ -59,8 +59,8 @@ export function optionPriceOf(raw: string): number | null {
 }
 
 /**
- * 칸 오류. `base`(수정 처음 값)가 있으면 설명 길이는 바뀐 때만 본다. `freeTicket`이면(무료 티켓에 붙일 새 옵션) 추가금 0만 된다 —
- * 만든 뒤 붙이기(O-5)가 `Item_Option_Group_400_4`로 실패하지 않게 미리 막는다
+ * 칸 오류. `base`(수정 처음 값)가 있으면 설명 길이는 바뀐 때만 본다. `freeTicket`이면(무료 티켓의 옵션) 추가금 0만 된다 —
+ * 서버가 `Item_Option_Group_400_4`로 거절하기 전에 막는다
  */
 export function validateOptionForm(
   v: OptionFormValues,
@@ -92,7 +92,7 @@ export function validateOptionForm(
 export const hasOptionFormErrors = (e: OptionFormErrors) =>
   Object.values(e).some((m) => m !== undefined);
 
-/** P10/O-2 본문. 주관식이면 추가금을 보내지 않는다 */
+/** P10/O-6 본문의 옵션 하나. 주관식이면 추가금을 보내지 않는다 */
 export const toCreateOptionBody = (v: OptionFormValues): CreateOptionRequest => ({
   name: v.name.trim(),
   description: v.description.trim(),
@@ -101,7 +101,7 @@ export const toCreateOptionBody = (v: OptionFormValues): CreateOptionRequest => 
 });
 
 /**
- * P10/O-3 본문 — 바뀐 이름·설명·추가금만. **형식(`type`)은 보내지 않는다.** 잠긴 옵션이면 추가금을 빼고(`locked`), 주관식은 추가금이 없다.
+ * P10/O-7 본문 — 바뀐 이름·설명·추가금만. **형식(`type`)은 보내지 않는다.** 잠긴 티켓이면 추가금을 빼고(`locked`), 주관식은 추가금이 없다.
  * 바뀐 것이 없으면 null. `dirty`(RHF `dirtyFields`의 맨 위 칸)가 1차 — 건드리지 않은 칸은 보지 않는다, 값 비교(공백)가 2차
  */
 export function toUpdateOptionBody(

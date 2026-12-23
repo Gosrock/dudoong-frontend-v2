@@ -70,11 +70,13 @@ test.describe('[호스트가 스캔]', () => {
     expect(mockApi.calls().filter((c) => c.from === 'server')).toEqual([]);
   });
 
-  test('선물 대기 · 다른 공연 티켓 결과, 다음 스캔으로 지운다', async ({ page }) => {
+  test('선물 대기 티켓은 입장 완료(2.5.28, #582) · 다른 공연 티켓 결과, 다음 스캔으로 지운다', async ({
+    page,
+  }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/events/101/qr');
     await scan(page, TICKET_UUID.giftPending);
-    await expect(result(page)).toHaveAttribute('data-result', 'GIFT_PENDING');
+    await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
     await page.getByRole('button', { name: '다음 스캔' }).click();
     await expect(result(page)).toHaveAttribute('data-status', 'idle');
     await scan(page, TICKET_UUID.single);

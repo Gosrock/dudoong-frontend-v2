@@ -8,7 +8,7 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import * as s from './GuestsView.css';
-import { CANCEL_ENTRANCE_CONFIRM, isGiftPending } from './model/guest-rules';
+import { CANCEL_ENTRANCE_CONFIRM } from './model/guest-rules';
 import { useIssuedTicketList } from './model/useIssuedTicketList';
 import { DetailCell } from './ui/DetailCell';
 import { NameWithGift } from './ui/GiftIcon';
@@ -31,7 +31,8 @@ import { IssuedTicketDetailOverlay } from './ui/IssuedTicketDetailOverlay';
  * 발급된 티켓 탭(GI-1 · GI-2 · GI-3 · 수동 입장 PQ-2) — GUI `1030:8054`(PC) · `1003:3143`(모바일) · 입장 처리 완료 `1030:8448` ·
  * 검색 기준 열림 `1030:8703` · 티켓 상세 입장 전 `1030:8955` · 입장 완료 `1030:9136`.
  * 입장 취소(`1030:9318`)는 티켓 상세 [입장 취소](Q-3, 백엔드 #929 B37) → 토스트 "입장 처리를 취소했어요."(#161 `1228:10719` · `1228:10669`).
- * 검색 기준 "주문 번호 · 입금자명 · 티켓 번호"도 #929(B36). 선물 티켓(#160): 티켓 이름 옆 선물 아이콘, 선물 대기는 [입장 처리] 대신 입장 전 칩
+ * 검색 기준 "주문 번호 · 입금자명 · 티켓 번호"도 #929(B36). 선물 티켓(#160): 티켓 이름 옆 선물 아이콘, 선물 대기도 [입장 처리] — 서버가 입장시키고
+ * 선물을 취소한다(Api 2.5.28, #582). FIGMA-CUSTOM: GUI `1182:9802`의 입장 전 칩과 다르다
  */
 export function IssuedTicketsTab({ eventId }: { eventId: string }) {
   const list = useIssuedTicketList(eventId);
@@ -109,8 +110,7 @@ export function IssuedTicketsTab({ eventId }: { eventId: string }) {
       width: 152,
       mobileWidth: 100,
       cell: (r) => {
-        // 선물 대기 티켓은 서버가 입장시키지 않는다(GIFT_PENDING) — 버튼 대신 입장 전 칩, 이유는 상세에서
-        if (r.entrance === 'BEFORE' && canCheckIn && r.ticketUuid && !isGiftPending(r)) {
+        if (r.entrance === 'BEFORE' && canCheckIn && r.ticketUuid) {
           return (
             <StopRowClick>
               <Button

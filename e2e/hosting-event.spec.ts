@@ -441,9 +441,10 @@ test.describe('공연 취소 E-11(Api 2.5.8) — 대시보드 맨 아래', () =>
     await dialog.getByRole('button', { name: '취소하기', exact: true }).click();
     await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
 
-    // 새로 열면 이 화면의 결과는 없다 — GE-3 cancelRemainingCount > 0 · cancelRetryable true로 버튼
+    // 새로 열어도 처리 결과 수는 같다(GE-3 cancelResult — 2.5.28) · cancelRemainingCount > 0 · cancelRetryable true로 버튼
     await page.reload();
     await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
+    await expect(page.getByTestId('event-cancel-result')).toContainText(/주문 1건을 거절·취소했/);
     await expect(page.getByRole('button', { name: '주문 처리하기' })).toBeVisible();
     await expect(page.getByTestId('event-cancel-result')).toContainText(
       /처리하지 못한 주문이 \d+건 있어요\./,

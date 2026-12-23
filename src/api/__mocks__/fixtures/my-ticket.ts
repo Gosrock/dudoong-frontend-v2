@@ -698,21 +698,29 @@ const checkInTicket = (t: MockTicket): CheckInTicket => ({
   enteredAt: t.enteredAt,
 });
 
+/** 선물 취소 이유 `ENTERED`(2.5.28) — 값은 `gift/schema.ts`(be-2528-audience, #582 3번)가 더한다 */
+const GIFT_CANCELED_BY_ENTRANCE = 'ENTERED' as string as GiftCancelReason;
+
 const CHECK_IN_AT = '2026.10.22 18:40';
 
-function enter(t: MockTicket): CheckInResponse {
+/** 입장. 선물 대기 티켓은 셀프면 GIFT_PENDING, 호스트면 입장시키고 그 선물을 취소한다(Api 2.5.28 — 백엔드 #1064) */
+function enter(t: MockTicket, by: 'self' | 'host' = 'self'): CheckInResponse {
   const g = latestGiftOf(t);
   const result =
     t.status === 'CANCELED'
       ? 'CANCELED'
       : t.status === 'DONE'
         ? 'ALREADY_ENTERED'
-        : g?.status === 'PENDING'
+        : g?.status === 'PENDING' && by === 'self'
           ? 'GIFT_PENDING'
           : 'ENTERED';
   if (result === 'ENTERED') {
     t.status = 'DONE';
     t.enteredAt = CHECK_IN_AT;
+    if (g?.status === 'PENDING') {
+      g.status = 'CANCELED';
+      g.cancelReason = GIFT_CANCELED_BY_ENTRANCE;
+    }
   }
   return { result, ticket: checkInTicket(t), candidates: [] };
 }
@@ -760,14 +768,14 @@ export function selfCheckIn(
 
 /**
  * PQ-2 판정(`V2CheckInDomainService.checkIn` → `enter`). 공연 상태(`Event_400_27`)·권한은 핸들러가 먼저 본다.
- * 없는 uuid·다른 공연 티켓은 둘 다 OTHER_EVENT(티켓 정보 없음), 그 밖은 취소 → 이미 입장 → 선물 대기 → 입장 순(`classify`)
+ * 없는 uuid·다른 공연 티켓은 둘 다 OTHER_EVENT(티켓 정보 없음), 그 밖은 취소 → 이미 입장 → 입장 순(`classify`). 선물 대기도 입장(#1064)
  */
 export function hostCheckIn(eventId: number, ticketUuid: string): CheckInResponse {
   const t = store.tickets.find((x) => x.uuid === ticketUuid);
   if (!t || orderOf(t).eventId !== eventId) {
     return { result: 'OTHER_EVENT', ticket: null, candidates: [] };
   }
-  return enter(t);
+  return enter(t, 'host');
 }
 
 /** 티켓 번호(`T${1_000_000 + id}`) → uuid(PQ-2b mock — #926). 없으면 null */

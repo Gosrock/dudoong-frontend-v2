@@ -11,7 +11,6 @@ import { server } from '@/api/__mocks__/server';
 import { removeTicket } from '@/api/__mocks__/ticket-store';
 import { createEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
-import { eventOptionsQuery } from '@/api/option/queries';
 import { createTicketItemMutation } from '@/api/ticket-item/mutations';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { errorToast } from '@/test/error-toast';
@@ -209,7 +208,7 @@ describe('삭제(T-4)', () => {
     expect(await writes(sent)).toEqual([]);
   });
 
-  it('지우면 남은 목록을 넣고 체크리스트 ③(GE-7·GE-3)·GP-5·옵션 풀을 정확히 무효화', async () => {
+  it('지우면 남은 목록을 넣고 체크리스트 ③(GE-7·GE-3)·GP-5를 정확히 무효화', async () => {
     const { result, queryClient } = setup('101');
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
@@ -222,7 +221,6 @@ describe('삭제(T-4)', () => {
         eventChecklistQuery('101').queryKey,
         eventManageQuery('101').queryKey,
         eventTicketItemsQuery('101').queryKey,
-        eventOptionsQuery('101').queryKey,
       ]),
     );
     expect(invalidate.mock.calls.every((c) => (c[0] as { exact?: boolean }).exact)).toBe(true);

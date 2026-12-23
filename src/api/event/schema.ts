@@ -280,6 +280,17 @@ export const EventManageSchema = z.object({
    * 취소되지 않은 공연이면 null, 운영 2.5.3은 필드 없음
    */
   cancelRetryable: z.boolean().nullable().optional(),
+  /**
+   * 공연 취소(E-11)가 지금까지 처리한 결과(Api 2.5.28 — 백엔드 #1061, Frontend #581). 여러 번 불렀으면 모두 더한 수. `refundRequested`는
+   * 만들어진 환불 요청 수로, 환불을 끝내도 줄지 않는다. 취소되지 않은 공연이면 null
+   */
+  cancelResult: z
+    .object({
+      refused: z.number().int(),
+      canceled: z.number().int(),
+      refundRequested: z.number().int(),
+    })
+    .nullable(),
 });
 export type EventManage = z.infer<typeof EventManageSchema>;
 

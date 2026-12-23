@@ -7,7 +7,7 @@
 > HTTP 열은 enum에 적힌 값이다. **v2에서 호스트 권한 실패 코드는 enum이 400이어도 실제 응답은 403이다**(아래 표시).
 > **토큰 없음(쿠키 만료 포함)·정지·탈퇴 계정은 HTTP 401 `AUTH_401_2`**(본문 `status`도 401, #808 — 그 전엔 `AUTH_403_2`에 본문 403). `AUTH_403_2`는 역할 부족(HTTP 403)만이다. `AUTH_403_1`(재발급 실패)은 쿠키를 지우지 않는다. 분기는 HTTP 상태로 한다([`api-contract.md`](./api-contract.md) §1).
 > **주문 생성 `Idempotency-Key`(#923 — 2.5.6 스테이징만, 2026-11-02)**: 헤더 형식이 틀리면 400 `BAD_REQUEST`(새 코드 없음). 같은 키 재시도 중 앞 요청이 락을 10초 안에 놓지 않으면 500 `Redisson_500_1`(주문은 생기지 않음), 무료 선착순 확정 중이면 `Order_400_26` — **둘 다 같은 키로 다시**(체크아웃 [다시 시도], `checkout-errors.ts` `DUPLICATE_IN_PROGRESS`). 티켓 번호 체크인 PQ-2b(#926)는 PQ-2와 같은 코드(`Event_400_27`, 본문 `@NotBlank @Size(max = 20)` 400 `BAD_REQUEST`).
-> **#758 L-3(남은 항목)**: `IssuedTicket_400_1`(PQ-5 같은 공연 남의 티켓)과 10/O-5 다른 공연 `optionId` 400은 나중에 404로 바뀔 수 있다(백엔드 Develop 기획서 2026-10-25). 바뀌면 이 표와 patterns §24를 고친다.
+> **#758 L-3(남은 항목)**: `IssuedTicket_400_1`(PQ-5 같은 공연 남의 티켓) 400은 나중에 404로 바뀔 수 있다(백엔드 Develop 기획서 2026-10-25). 바뀌면 이 표와 patterns §24를 고친다.
 
 ## AdminErrorCode
 
@@ -161,7 +161,7 @@
 | `HOST_400_15` | 400 | 이미 호스트 멤버인 이메일입니다. | `ALREADY_HOST_MEMBER_EMAIL` |
 | `HOST_400_16` | 400 | 연락처 형식이 올바르지 않습니다. | `INVALID_HOST_CONTACT` |
 | `HOST_400_17` | 400 | 이 호스트에 업로드한 이미지가 아닙니다. | `INVALID_HOST_IMAGE_KEY` |
-| `HOST_400_18` | 400 | 같은 이메일로 가입된 계정이 여러 개입니다. | `AMBIGUOUS_MEMBER_EMAIL` |
+| `HOST_400_18` | 400 | 같은 이메일로 가입된 계정이 여러 개입니다. (서버가 돌려주지 않는다 — #581 3번, 화면에 연결하지 않음) | `AMBIGUOUS_MEMBER_EMAIL` |
 | `HOST_400_19` | 400 | 만료된 초대 링크입니다. | `HOST_INVITATION_EXPIRED` — H-19 · H-20(Api 2.5.7, 백엔드 #933 · 2026-11-04 손으로 더함) |
 | `HOST_400_20` | 400 | 이미 사용된 초대 링크입니다. | `HOST_INVITATION_ALREADY_USED` — H-19 · H-20(2.5.7) |
 | `HOST_400_21` | 400 | 초대 링크 발급 한도를 넘었습니다. 잠시 후 다시 시도해주세요. | `HOST_INVITATION_LIMIT_EXCEEDED` — H-16(2.5.7, 호스트 24시간 20건 · 초대한 사람 24시간 50건) |
@@ -257,6 +257,7 @@
 | `Ticket_Item_400_3` | 400 | 제휴된 호스트가 아닙니다. | `INVALID_PARTNER` |
 | `Item_Option_Group_400_3` | 400 | 적용되지 않은 옵션입니다. | `NOT_APPLIED_ITEM_OPTION_GROUP` |
 | `Item_Option_Group_400_4` | 400 | 유료 옵션을 적용할 수 없습니다. | `FORBIDDEN_OPTION_PRICE` |
+| `Item_Option_Group_400_5` | 400 | 티켓당 옵션 10개 초과(O-6 — Api 2.5.28, 백엔드 #1059) | — |
 | `Option_Group_400_3` | 400 | 설정할 수 없는 추가 가격입니다. | `INVALID_OPTION_PRICE` |
 | `Ticket_Item_400_10` | 400 | 지금은 판매 중인 티켓이 아닙니다. | `TICKET_ITEM_NOT_ON_SALE` |
 | `Ticket_Item_400_11` | 400 | v2 에서는 두둥티켓·무료티켓만 만들거나 수정할 수 있습니다. | `UNSUPPORTED_V2_TICKET_PAY_TYPE` |

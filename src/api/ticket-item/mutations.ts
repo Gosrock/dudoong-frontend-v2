@@ -3,7 +3,6 @@ import { mutationOptions } from '@tanstack/react-query';
 import { api } from '../http';
 import {
   type CreateTicketItemRequest,
-  type ReplaceTicketOptionsRequest,
   TicketItemManageSchema,
   TicketItemsManageSchema,
   type UpdateTicketItemRequest,
@@ -62,20 +61,4 @@ export const resumeTicketItemMutation = (eventId: string | number) =>
   mutationOptions({
     mutationFn: (ticketItemId: number) =>
       api.post(`${itemsPath(eventId)}/${ticketItemId}/resume`, TicketItemManageSchema),
-  });
-
-/**
- * P10/O-5 티켓에 붙은 옵션 전체 지정(PUT — 붙이기·떼기 모두 이것) → 그 티켓.
- * - `Item_Option_Group_400_2` 잠긴 티켓(같은 목록이면 통과) · `Item_Option_Group_400_4` 무료 티켓에 유료 옵션 ·
- *   `Option_Group_400_1` 다른 공연의 옵션(#758 L-3에서 404로 바뀔 수 있다) · 404 `Option_Group_404_1` 없는·지운 옵션
- */
-export const replaceTicketOptionsMutation = (eventId: string | number) =>
-  mutationOptions({
-    mutationFn: ({
-      ticketItemId,
-      body,
-    }: {
-      ticketItemId: number;
-      body: ReplaceTicketOptionsRequest;
-    }) => api.put(`${itemsPath(eventId)}/${ticketItemId}/options`, TicketItemManageSchema, body),
   });

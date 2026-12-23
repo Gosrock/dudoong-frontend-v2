@@ -31,14 +31,6 @@ describe('체크인 result → 화면 상태(셀프·호스트 공용)', () => {
     ['CANCELED', 'self', 'error', '취소된 티켓이에요', null, true],
     [
       'GIFT_PENDING',
-      'host',
-      'warning',
-      '선물 대기 중인 티켓이에요',
-      '보낸 분이 선물을 취소해야 입장할 수 있어요',
-      true,
-    ],
-    [
-      'GIFT_PENDING',
       'self',
       'warning',
       '선물 대기 중인 티켓이에요',
@@ -81,6 +73,11 @@ describe('체크인 result → 화면 상태(셀프·호스트 공용)', () => {
     ).toMatchObject({
       result: 'UNKNOWN',
     });
+  });
+
+  it('호스트 스캔에 GIFT_PENDING이 오면(계약 밖 — 2.5.28부터 셀프 전용) UNKNOWN으로 그린다', () => {
+    const view = checkInResultView({ result: 'GIFT_PENDING', ticket, candidates: [] }, 'host');
+    expect(view).toMatchObject({ result: 'UNKNOWN', tone: 'error', ticket: null });
   });
 
   it('모르는 result는 UNKNOWN으로 파싱된다', () => {

@@ -8,25 +8,24 @@ import { resetHostMockState } from '../__mocks__/host.handlers';
 import { actAsRole } from '../__mocks__/host-store';
 import { resetHostingStore } from '../__mocks__/hosting.handlers';
 import {
+  saveTicket,
   setTicketAgreementEnforced,
   setTicketPendingOrders,
-  setTicketSold,
+  storedTicket,
 } from '../__mocks__/ticket-store';
 import { ApiError } from '../errors';
 import { createEventMutation } from '../event/mutations';
 import { eventChecklistQuery, isEventManageQueryKey } from '../event/queries';
 import {
-  createOptionMutation,
-  deleteOptionMutation,
-  updateOptionMutation,
+  addTicketOptionsMutation,
+  deleteTicketOptionMutation,
+  updateTicketOptionMutation,
 } from '../option/mutations';
-import { eventOptionsQuery } from '../option/queries';
-import { UpdateOptionRequestSchema } from '../option/schema';
+import { type CreateOptionRequest, UpdateOptionRequestSchema } from '../option/schema';
 import { AGREEMENT_VERSION } from '../shared/agreement';
 import {
   createTicketItemMutation,
   deleteTicketItemMutation,
-  replaceTicketOptionsMutation,
   resumeTicketItemMutation,
   suspendTicketItemMutation,
   updateTicketItemMutation,
@@ -41,7 +40,7 @@ import {
 } from './schema';
 
 /**
- * P12 — G10/T-1 · P10/T-2~T-6 · G10/O-1 · P10/O-2~O-5 정의 + mock + 스키마가 맞물리는지(실제 `api`·zod 파싱을 탄다).
+ * P12 — G10/T-1 · P10/T-2~T-6 · P10/O-6 · O-7 · D10/O-8 정의 + mock + 스키마가 맞물리는지(실제 `api`·zod 파싱을 탄다).
  * mock은 백엔드 `V2TicketItemController`·`V2TicketOptionController`·유스케이스·`V2TicketItemDomainService`·
  * `V2TicketOptionDomainService`·`TicketItemErrorCode`(432cce4 → dev cb8d24e)의 검사 순서·코드를 따른다.
  */
@@ -59,6 +58,11 @@ afterEach(() => {
   resetHostingStore();
 });
 
+const addOptions = (eventId: number, ticketItemId: number, options: CreateOptionRequest[]) =>
+  call(addTicketOptionsMutation(eventId), {
+    ticketItemId,
+    body: { options },
+  }) as Promise<TicketItemManage>;
 const call = <V>(m: { mutationFn?: (v: V, c: never) => Promise<unknown> }, v: V) =>
   m.mutationFn!(v, {} as never);
 const get = <T>(q: { queryFn?: unknown }) =>
@@ -134,7 +138,6 @@ describe('T-1 목록 · GP-5 투영', () => {
 
   it('키는 GE-3 아래(마스터 양도 뒤 술어 무효화에 걸린다)', () => {
     expect(isEventManageQueryKey(ticketItemsManageQuery(1).queryKey)).toBe(true);
-    expect(isEventManageQueryKey(eventOptionsQuery(1).queryKey)).toBe(true);
     expect(isEventManageQueryKey(eventTicketItemsQuery(1).queryKey)).toBe(false);
   });
 
@@ -318,16 +321,9 @@ describe('T-3 부분 수정', () => {
 
   it('유료 옵션이 붙은 두둥 티켓을 무료로: Item_Option_Group_400_4', async () => {
     const t = await create(PREPARING, dudoong());
-    const o = (await call(createOptionMutation(PREPARING), {
-      name: '뒤풀이',
-      description: '참석하나요?',
-      type: 'YES_NO',
-      yesAdditionalPrice: 10000,
-    })) as { optionId: number };
-    await call(replaceTicketOptionsMutation(PREPARING), {
-      ticketItemId: t.ticketItemId,
-      body: { optionIds: [o.optionId] },
-    });
+    await addOptions(PREPARING, t.ticketItemId, [
+      { name: '뒤풀이', description: '참석하나요?', type: 'YES_NO', yesAdditionalPrice: 10000 },
+    ]);
     expect(await codeOf(update(PREPARING, t.ticketItemId, { payType: 'FREE', price: 0 }))).toEqual([
       400,
       'Item_Option_Group_400_4',
@@ -391,141 +387,149 @@ describe('T-4 삭제 · T-5/T-6 판매 중단 · 재개', () => {
   });
 });
 
-describe('옵션 O-1~O-5', () => {
-  it('O-1: 잠긴 티켓(501)에 붙은 옵션은 isLocked, 붙은 티켓 id', async () => {
-    expect(await get(eventOptionsQuery(OPEN))).toEqual([
-      expect.objectContaining({
-        optionId: 701,
-        type: 'YES_NO',
-        yesAdditionalPrice: 10000,
-        appliedTicketItemIds: [501],
-        isLocked: true,
-      }),
-      expect.objectContaining({
-        optionId: 702,
-        type: 'SUBJECTIVE',
-        yesAdditionalPrice: null,
-        isLocked: true,
-      }),
-    ]);
+describe('티켓 옵션 O-6 · O-7 · O-8(티켓 단위 — 백엔드 #1059)', () => {
+  const text = (name: string): CreateOptionRequest => ({
+    name,
+    description: '설명',
+    type: 'SUBJECTIVE',
+  });
+  const yesNo = (price: number): CreateOptionRequest => ({
+    name: '뒤풀이',
+    description: '참석하나요?',
+    type: 'YES_NO',
+    yesAdditionalPrice: price,
+  });
+  const updateOption = (
+    eventId: number,
+    ticketItemId: number,
+    optionId: number,
+    body: object,
+  ): Promise<TicketItemManage> =>
+    call(updateTicketOptionMutation(eventId), {
+      ticketItemId,
+      optionId,
+      body: body as never,
+    }) as Promise<TicketItemManage>;
+  const removeOption = (eventId: number, ticketItemId: number, optionId: number) =>
+    call(deleteTicketOptionMutation(eventId), {
+      ticketItemId,
+      optionId,
+    }) as Promise<TicketItemManage>;
+  const optionsOf = async (eventId: number, ticketItemId: number) =>
+    (await list(eventId)).find((t) => t.ticketItemId === ticketItemId)!.options;
+
+  it('T-1 옵션에 설명이 온다', async () => {
+    expect((await optionsOf(OPEN, 501))[0]).toMatchObject({
+      optionId: 701,
+      description: expect.any(String),
+      type: 'YES_NO',
+      yesAdditionalPrice: 10000,
+    });
   });
 
-  it('O-2 만들기 → O-5 붙이기 → GP-5 옵션에도 나온다(공연 등록 후)', async () => {
-    const o = (await call(createOptionMutation(OPEN), {
-      name: '응원 문구',
-      description: '짧게 적어 주세요',
-      type: 'SUBJECTIVE',
-    })) as { optionId: number; appliedTicketItemIds: number[] };
-    expect(o).toMatchObject({ optionId: 8701, appliedTicketItemIds: [] });
-    const t = (await call(replaceTicketOptionsMutation(OPEN), {
-      ticketItemId: 503,
-      body: { optionIds: [o.optionId] },
-    })) as TicketItemManage;
-    expect(t.options.map((x) => x.optionId)).toEqual([8701]);
+  it('O-6: 여러 개를 한 번에 추가 → 그 티켓, GP-5 옵션에도 나온다', async () => {
+    const t = await addOptions(OPEN, 503, [text('응원 문구'), yesNo(0)]);
+    expect(t.options.map((o) => [o.optionId, o.name])).toEqual([
+      [8701, '응원 문구'],
+      [8702, '뒤풀이'],
+    ]);
     const gp5 = (await get(eventTicketItemsQuery(OPEN))) as {
       ticketItemId: number;
       options: { optionId: number }[];
     }[];
-    expect(gp5.find((x) => x.ticketItemId === 503)?.options.map((x) => x.optionId)).toEqual([8701]);
+    expect(gp5.find((x) => x.ticketItemId === 503)?.options.map((x) => x.optionId)).toEqual([
+      8701, 8702,
+    ]);
   });
 
   it.each([
-    [
-      '설명 51자',
-      { name: 'a', description: '가'.repeat(51), type: 'SUBJECTIVE' },
-      [400, 'Option_Group_400_6'],
-    ],
-    ['설명 없음', { name: 'a', description: ' ', type: 'SUBJECTIVE' }, [400, 'BAD_REQUEST']],
-    [
-      '주관식에 추가금',
-      { name: 'a', description: 'b', type: 'SUBJECTIVE', yesAdditionalPrice: 100 },
-      [400, 'Option_Group_400_3'],
-    ],
-    [
-      '객관식',
-      { name: 'a', description: 'b', type: 'MULTIPLE_CHOICE' },
-      [400, 'Option_Group_400_4'],
-    ],
-  ] as const)('O-2 %s → %j', async (_, body, expected) => {
-    expect(await codeOf(call(createOptionMutation(PREPARING), body as never))).toEqual(expected);
+    ['설명 51자', { ...text('a'), description: '가'.repeat(51) }, [400, 'Option_Group_400_6']],
+    ['설명 없음', { ...text('a'), description: ' ' }, [400, 'BAD_REQUEST']],
+    ['주관식에 추가금', { ...text('a'), yesAdditionalPrice: 100 }, [400, 'Option_Group_400_3']],
+    ['객관식', { ...text('a'), type: 'MULTIPLE_CHOICE' }, [400, 'Option_Group_400_4']],
+    ['무료 티켓에 유료 옵션', yesNo(5000), [400, 'Item_Option_Group_400_4']],
+  ] as const)(
+    'O-6 %s → %j, 앞의 옵션도 추가되지 않는다(전부 아니면 전무)',
+    async (_, bad, code) => {
+      const t = await create(PREPARING, free());
+      expect(
+        await codeOf(addOptions(PREPARING, t.ticketItemId, [text('ok'), bad as never])),
+      ).toEqual(code);
+      expect(await optionsOf(PREPARING, t.ticketItemId)).toEqual([]);
+    },
+  );
+
+  it('O-6: 잠긴 티켓 Item_Option_Group_400_2 · 없는 티켓 404 · 0개 400 · 티켓당 10개 초과 Item_Option_Group_400_5', async () => {
+    expect(await codeOf(addOptions(OPEN, 501, [text('a')]))).toEqual([
+      400,
+      'Item_Option_Group_400_2',
+    ]);
+    expect(await codeOf(addOptions(PREPARING, 503, [text('a')]))).toEqual([
+      404,
+      'Ticket_Item_404_1',
+    ]);
+    expect(await codeOf(addOptions(OPEN, 503, []))).toEqual([400, 'BAD_REQUEST']);
+    await addOptions(
+      OPEN,
+      503,
+      Array.from({ length: 9 }, (_, i) => text(`옵션 ${i}`)),
+    );
+    expect(await codeOf(addOptions(OPEN, 503, [text('a'), text('b')]))).toEqual([
+      400,
+      'Item_Option_Group_400_5',
+    ]);
+    expect((await addOptions(OPEN, 503, [text('a')])).options).toHaveLength(10);
   });
 
-  it('O-5 오류: 잠긴 티켓 변경 Item_Option_Group_400_2(같은 목록은 200), 무료 티켓에 유료 옵션 400_4, 다른 공연 옵션 Option_Group_400_1, 없는 옵션 404', async () => {
-    const replace = (eventId: number, ticketItemId: number, optionIds: number[]) =>
-      codeOf(call(replaceTicketOptionsMutation(eventId), { ticketItemId, body: { optionIds } }));
-    expect(await replace(OPEN, 501, [701])).toEqual([400, 'Item_Option_Group_400_2']);
-    expect(await replace(OPEN, 501, [702, 701])).toBeNull();
-    expect(await replace(OPEN, 503, [701])).toEqual([400, 'Item_Option_Group_400_4']);
-    const t = await create(PREPARING, free());
-    expect(await replace(PREPARING, t.ticketItemId, [702])).toEqual([400, 'Option_Group_400_1']);
-    expect(await replace(PREPARING, t.ticketItemId, [999])).toEqual([404, 'Option_Group_404_1']);
-    expect(
-      await replace(
-        PREPARING,
-        t.ticketItemId,
-        Array.from({ length: 11 }, (_, i) => i),
-      ),
-    ).toEqual([400, 'BAD_REQUEST']);
-  });
-
-  it('O-3: 응답 형식은 본문에 없다(스키마가 거른다). 잠긴 옵션은 이름·설명만 — 추가금 변경은 Option_Group_400_5', async () => {
+  it('O-7: 응답 형식은 본문에 없다(스키마가 거른다). 잠긴 티켓은 이름·설명만 — 추가금 변경은 Option_Group_400_5', async () => {
     expect(UpdateOptionRequestSchema.safeParse({ type: 'YES_NO' }).success).toBe(false);
-    const updateOption = (optionId: number, body: object) =>
-      call(updateOptionMutation(OPEN), { optionId, body: body as never });
-    expect(await codeOf(updateOption(701, { yesAdditionalPrice: 5000 }))).toEqual([
+    expect(await codeOf(updateOption(OPEN, 501, 701, { yesAdditionalPrice: 5000 }))).toEqual([
       400,
       'Option_Group_400_5',
     ]);
-    await expect(
-      updateOption(701, { name: '뒤풀이', yesAdditionalPrice: 10000 }),
-    ).resolves.toMatchObject({
-      name: '뒤풀이',
-      type: 'YES_NO',
-    });
-    expect(await codeOf(updateOption(701, { description: '가'.repeat(51) }))).toEqual([
+    const t = await updateOption(OPEN, 501, 701, { name: '뒤풀이', yesAdditionalPrice: 10000 });
+    expect(t.options[0]).toMatchObject({ optionId: 701, name: '뒤풀이', type: 'YES_NO' });
+    expect(await codeOf(updateOption(OPEN, 501, 701, { description: '가'.repeat(51) }))).toEqual([
       400,
       'Option_Group_400_6',
     ]);
-    expect(
-      await codeOf(call(updateOptionMutation(PREPARING), { optionId: 701, body: { name: 'x' } })),
-    ).toEqual([404, 'Option_Group_404_1']);
+    // 다른 티켓 · 다른 공연의 옵션은 404
+    expect(await codeOf(updateOption(OPEN, 503, 701, { name: 'x' }))).toEqual([
+      404,
+      'Option_Group_404_1',
+    ]);
+    expect(await codeOf(updateOption(PREPARING, 501, 701, { name: 'x' }))).toEqual([
+      404,
+      'Option_Group_404_1',
+    ]);
   });
 
-  it('O-4: 잠긴 옵션은 Option_Group_400_2, 판매 전 티켓에 붙은 옵션은 떼어 내고 지운다(남은 풀)', async () => {
-    expect(await codeOf(call(deleteOptionMutation(OPEN), 701))).toEqual([
-      400,
-      'Option_Group_400_2',
-    ]);
-    const t = await create(PREPARING, free());
-    const o = (await call(createOptionMutation(PREPARING), {
-      name: '이름',
-      description: '설명',
-      type: 'SUBJECTIVE',
-    })) as { optionId: number };
-    await call(replaceTicketOptionsMutation(PREPARING), {
-      ticketItemId: t.ticketItemId,
-      body: { optionIds: [o.optionId] },
-    });
-    expect(await call(deleteOptionMutation(PREPARING), o.optionId)).toEqual([]);
-    expect((await list(PREPARING))[0]?.options).toEqual([]);
+  it('O-7: 같이 쓰던 옵션 — 안 잠긴 티켓에서 고치면 그 티켓만 새 id, 바뀐 값이 없으면 나누지 않는다', async () => {
+    saveTicket({ ...storedTicket(503)!, optionIds: [702] });
+    const before = (await optionsOf(OPEN, 503))[0]!;
+    expect((await updateOption(OPEN, 503, 702, { name: before.name })).options[0]!.optionId).toBe(
+      702,
+    );
+    const t = await updateOption(OPEN, 503, 702, { name: '새 이름' });
+    expect(t.options.map((o) => [o.optionId, o.name])).toEqual([[8701, '새 이름']]);
+    expect((await optionsOf(OPEN, 501)).find((o) => o.optionId === 702)?.name).toBe(before.name);
   });
 
-  it('판매가 생기면 붙은 옵션도 잠긴다', async () => {
-    const t = await create(PREPARING, free());
-    const o = (await call(createOptionMutation(PREPARING), {
-      name: 'n',
-      description: 'd',
-      type: 'SUBJECTIVE',
-    })) as {
-      optionId: number;
-    };
-    await call(replaceTicketOptionsMutation(PREPARING), {
-      ticketItemId: t.ticketItemId,
-      body: { optionIds: [o.optionId] },
-    });
-    setTicketSold(t.ticketItemId, 1);
-    expect(await get(eventOptionsQuery(PREPARING))).toEqual([
-      expect.objectContaining({ isLocked: true }),
+  it('O-7: 같이 쓰던 옵션 — 잠긴 티켓에서 고치면 원본이 바뀌고 안 잠긴 티켓은 옛 이름의 새 id', async () => {
+    saveTicket({ ...storedTicket(503)!, optionIds: [702] });
+    const before = (await optionsOf(OPEN, 503))[0]!;
+    const t = await updateOption(OPEN, 501, 702, { name: '새 이름' });
+    expect(t.options.find((o) => o.optionId === 702)?.name).toBe('새 이름');
+    expect((await optionsOf(OPEN, 503)).map((o) => [o.optionId, o.name])).toEqual([
+      [8701, before.name],
     ]);
+  });
+
+  it('O-8: 이 티켓에서만 빠진다 — 잠긴 티켓은 Option_Group_400_2, 이 티켓 옵션이 아니면 404', async () => {
+    saveTicket({ ...storedTicket(503)!, optionIds: [702] });
+    expect(await codeOf(removeOption(OPEN, 501, 702))).toEqual([400, 'Option_Group_400_2']);
+    expect((await removeOption(OPEN, 503, 702)).options).toEqual([]);
+    expect((await optionsOf(OPEN, 501)).map((o) => o.optionId)).toEqual([701, 702]);
+    expect(await codeOf(removeOption(OPEN, 503, 702))).toEqual([404, 'Option_Group_404_1']);
   });
 });

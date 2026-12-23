@@ -21,6 +21,8 @@ export type StoredEvent = MockEvent & {
    * 이 값 또는 티켓 저장소(P12)에 유효 티켓이 있는지. `ticketItems`(공개 fixture 모양)는 GP-5가 쓰지 않는다
    */
   hasValidTicket: boolean;
+  /** E-11이 지금까지 처리한 결과의 합(GE-3 `cancelResult` — 2.5.28) */
+  cancelResult?: EventManage['cancelResult'];
 };
 
 /** PE-2로 만든 공연이 받는 id의 시작값(fixture id와 겹치지 않게) */

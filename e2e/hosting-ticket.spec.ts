@@ -300,7 +300,7 @@ test.describe('목록 · ⋮ 메뉴', () => {
 });
 
 test.describe('옵션', () => {
-  test('카드 [티켓 옵션 추가]에서 새 옵션을 만들면 생성 + 지정 두 번 호출 → GP-5 옵션에도 나온다', async ({
+  test('카드 [티켓 옵션 추가]에서 새 옵션을 만들면 O-6 한 번 호출 → GP-5 옵션에도 나온다', async ({
     page,
     mockApi,
   }) => {
@@ -309,8 +309,8 @@ test.describe('옵션', () => {
     const free = card(page, '초대권');
     await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
     const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
-    // 무료 티켓에는 유료 옵션(뒤풀이 +10,000)이 선택지에 없다
-    await expect(sheet.getByRole('checkbox', { name: '응원하는 멤버' })).toBeVisible();
+    // 예시 질문 3개만 — 다른 티켓의 옵션(뒤풀이 참석)은 보이지 않는다(#579)
+    await expect(sheet.getByRole('checkbox')).toHaveCount(3);
     await expect(sheet.getByRole('checkbox', { name: '뒤풀이 참석' })).toHaveCount(0);
     await sheet.getByRole('button', { name: '새 옵션 직접 만들기' }).click();
     const create = page.getByRole('dialog', { name: '새 옵션 직접 만들기' });
@@ -324,10 +324,7 @@ test.describe('옵션', () => {
         .calls()
         .filter((c) => c.method !== 'GET')
         .map((c) => [c.method, c.path, c.status]),
-    ).toEqual([
-      ['POST', '/api/v2/events/101/options', 200],
-      ['PUT', '/api/v2/events/101/ticket-items/503/options', 200],
-    ]);
+    ).toEqual([['POST', '/api/v2/events/101/ticket-items/503/options', 200]]);
     const res = await page.request.get('/api/v2/events/101/ticket-items');
     const gp5 = (await res.json()) as {
       data: { ticketItemId: number; options: { name: string }[] }[];
