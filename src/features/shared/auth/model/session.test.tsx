@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -24,6 +24,7 @@ import {
   startSession,
 } from '@/api/session-flag';
 import { LoginRequiredLink, useRequireLogin } from '@/features/shared/auth/LoginRequiredLink';
+import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 
 import { browserLocation } from './browser-location';
@@ -254,29 +255,56 @@ describe('익명이 확정된 사용자별 버튼', () => {
 });
 
 describe('로그아웃', () => {
+  const renderLogout = () => {
+    const qc = createTestQueryClient();
+    qc.setQueryData(meQuery().queryKey, me);
+    qc.setQueryData(['orders'], [{ id: 1 }]);
+    const { result } = renderHook(() => useLogout(), {
+      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+    });
+    return { qc, result };
+  };
+
+  it('200이면 캐시·표시를 지우고 / 로 하드 이동 — 이전 사용자의 캐시가 남지 않는다', async () => {
+    startSession();
+    server.use(...authHandlers.byCookie);
+    const { qc, result } = renderLogout();
+    expect(result.current.disabled).toBe(false);
+    await act(async () => expect(await result.current.logout()).toBe(true));
+    expect(qc.getQueryCache().getAll()).toHaveLength(0);
+    expect(readSessionFlag()).toBeNull();
+    expect(assign).toHaveBeenCalledWith('/');
+  });
+
+  // 보안 점검 2026-12-23 — 서버 쿠키가 남았는데 로컬만 지우면 로그아웃된 것처럼 보이고, 다음 GM-1이 다시 로그인으로 만든다
   it.each([
-    ['200', authHandlers.byCookie],
     ['502(HTML)', authHandlers.logoutServerError],
+    ['네트워크 오류', [http.post('*/api/v1/auth/logout', () => HttpResponse.error())]],
   ])(
-    '응답이 %s여도 캐시·표시를 지우고 / 로 하드 이동 — 이전 사용자의 캐시가 남지 않는다',
+    '%s면 로그인 상태 그대로 — 캐시·표시를 지우지 않고 이동하지 않으며, 알리고 다시 할 수 있다',
     async (_, handlers) => {
-      startSession();
+      const flag = startSession();
       server.use(...handlers);
-      const qc = createTestQueryClient();
-      qc.setQueryData(meQuery().queryKey, me);
-      qc.setQueryData(['orders'], [{ id: 1 }]);
-      const { result } = renderHook(() => useLogout(), {
-        wrapper: ({ children }) => (
-          <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-        ),
-      });
-      expect(result.current.disabled).toBe(false);
-      await act(() => result.current.logout());
-      expect(qc.getQueryCache().getAll()).toHaveLength(0);
+      const { qc, result } = renderLogout();
+      await act(async () => expect(await result.current.logout()).toBe(false));
+      expect(assign).not.toHaveBeenCalled();
+      expect(readSessionFlag()).toBe(flag);
+      expect(qc.getQueryData(meQuery().queryKey)).toEqual(me);
+      expect(errorToast).toHaveBeenCalledTimes(1);
+      expect(result.current.pending).toBe(false);
+
+      server.use(...authHandlers.byCookie);
+      await act(async () => expect(await result.current.logout()).toBe(true));
       expect(readSessionFlag()).toBeNull();
       expect(assign).toHaveBeenCalledWith('/');
     },
   );
+
+  it('쿠키가 남은 채 표시만 없으면 GM-1이 다시 로그인으로 만든다(실패 때 로컬만 지우면 안 되는 이유)', async () => {
+    server.use(...meHandlers.loggedIn);
+    await expect(createTestQueryClient().fetchQuery(meQuery())).resolves.toEqual(me);
+    expect(readSessionFlag()).not.toBeNull();
+  });
 
   it('두 번 빨리 눌러도(같은 틱 — 다시 그리기 전) 로그아웃 요청 · 이동은 한 번(직접 써 보기 2026-12-19)', async () => {
     startSession();

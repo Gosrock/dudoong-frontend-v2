@@ -435,7 +435,7 @@ Next 문서의 TanStack Query 가이드(`node_modules/next/dist/docs/01-app/02-g
 | `onSessionLost` | 모듈 플래그로 **한 번만** 실행한다(동시에 401을 받은 요청 N건이 N번 부르지 않게). `queryClient.clear()` → `dd:session` 제거 → `(protected)`·`/hosting`이면 `location.assign('/login/expired?redirect=' + 현재 경로)`, 그 밖(공개 화면, `/events`, `/login`)이면 `location.reload()` — 익명으로 볼 수 있는 화면에서 사용자를 내보내지 않고 같은 주소를 익명으로 다시 그린다 |
 | 다른 탭의 로그아웃·계정 전환 | 루트에서 `window`의 `storage` 이벤트를 듣는다. `dd:session`이 사라지거나 값이 바뀌면 `queryClient.clear()` 후 `(protected)`·`/hosting`이면 `location.assign('/login?redirect=…')`, 그 밖이면 `location.reload()`. 공개 화면은 `credentials: 'omit'`라 401이 오지 않고 세션 쿼리도 5분 동안 다시 부르지 않으므로, 이게 없으면 다른 탭에 이전 사용자 화면이 남는다 |
 | 뒤로가기 캐시(bfcache) | 루트의 `pageshow` 핸들러가 `event.persisted`이고 `dd:session` **값**이 페이지 로드 때와 다르면 `location.reload()`한다. 값으로 비교하므로 A 로그아웃 → B 로그인 뒤 뒤로가기도 잡는다(불린이면 둘 다 "있음"이라 놓친다). Chrome은 인증 상태가 바뀌면 bfcache에서 내보낸다고 문서화했으므로 실제로 막는 대상은 주로 Safari 계열이다 |
-| 로그아웃 | `authApi` 로그아웃을 부르고 **응답과 상관없이(5xx·네트워크 포함)** 로컬 정리(`clear`, `dd:session` 제거) 후 `location.assign('/')`. 백엔드는 언제나 200 + 쿠키 삭제이고 리프레시 쿠키로 이 기기 세션도 지운다(#792·#793 — 그 전엔 만료·잘못된 액세스 쿠키면 401에 쿠키를 지우지 않았다). 진행 중인 변경이 있으면(`useIsMutating() > 0`) 버튼을 비활성으로 둔다 — 하드 이동이 진행 중인 POST(주문 생성 등)를 끊지 않게 |
+| 로그아웃 | `authApi` 로그아웃을 부르고 **성공했을 때만** 로컬 정리(`clear`, `dd:session` 제거) 후 `location.assign('/')`. **실패(5xx·429·네트워크)면 로그인 상태 그대로** — 정리도 이동도 하지 않고 공용 토스트 + 확인 창 [다시 시도](`logout-retry.ts`). 세션은 GM-1(쿠키)이 정해서, 로컬만 지우면 로그아웃된 것처럼 보이다가 다음 GM-1이 다시 로그인으로 만든다(공용 기기 — 보안 점검 2026-12-23, 그 전에는 응답과 상관없이 정리했다). 백엔드는 언제나 200 + 쿠키 삭제이고 리프레시 쿠키로 이 기기 세션도 지운다(#792·#793 — 그 전엔 만료·잘못된 액세스 쿠키면 401에 쿠키를 지우지 않았다). 진행 중인 변경이 있으면(`useIsMutating() > 0`) 버튼을 비활성으로 둔다 — 하드 이동이 진행 중인 POST(주문 생성 등)를 끊지 않게 |
 | 로그인 콜백 | 성공하면 `dd:session`을 새 값으로 세우고 **`location.assign(redirect)`(하드 이동)** — 익명으로 캐시된 GM-1(`null`)과 viewer 캐시를 남기지 않는다. `USER_403_1` → "이용이 제한된 계정이에요"(정지 계정만 해당. 탈퇴 계정은 가입 흐름으로 간다). `AUTH_400_1`(OAuth `state` 불일치) → 로그인을 처음부터 다시 시작. **그 밖(401 포함) → 일반 실패 `failed`, 재시도 없음**(예전 401 "잠시 후 다시" 분기는 원인이던 남은 액세스 쿠키 401이 #792로 없어져 2026-10-25 지웠다) |
 
 - **소유**: `src/api`는 `ApiError`(세션 상실이면 하위 클래스 `SessionLostError`)만 던지고 주입 지점 `setAuthHandlers({ refresh, onSessionLost })` 하나를 연다(`client.ts`의 401 가로채기가 부른다). 재발급 호출(`authApi`)과 세션 상실 처리(캐시 비우기, `dd:session`, 이동), `storage`·`pageshow` 감시는 `features/shared/auth`가 등록한다(루트 `providers.tsx`에서). `src/api`는 `features`도 라우터도 import하지 않는다(§8).
@@ -665,7 +665,7 @@ Sentry 등 외부 수집은 두지 않는다. 구조는 둔다.
 
 ## 17. 에디터 (공연 상세 설명)
 
-> **2026-10-22 sanitize 결정(P5b-L): `sanitize-html` 2.18.1 + `marked` 18.1.1.** standalone 빌드 세 벌로 `/events/101`(운영 v1 본문 10개, 14.8KB)을 순차 2000번 + 동시 10으로 500번 요청해 쟀다(2회).
+> **2026-10-22 sanitize 결정(P5b-L): `sanitize-html` 2.18.1(2026-12-23 → 2.18.2 + `domutils` 4.1.2 override, 보안 점검) + `marked` 18.1.1.** standalone 빌드 세 벌로 `/events/101`(운영 v1 본문 10개, 14.8KB)을 순차 2000번 + 동시 10으로 500번 요청해 쟀다(2회).
 >
 > | | 순차 최고 RSS | 동시 10 이후 RSS | 요청당 | standalone |
 > |---|---|---|---|---|
@@ -1283,7 +1283,7 @@ nginx 경로 분기(`nginx/site.conf`):
 | 잠금 대기에 `AbortSignal.timeout(15000)`, Web Locks가 없을 때 `dd:refreshedAt` 변경 시 한 번 재시도 | §4 |
 | `SessionLostError`(토스트·에러 화면이 거른다), `onSessionLost`는 한 번만 | §4 |
 | 다른 탭의 로그아웃·계정 전환은 `storage` 이벤트로 | §4 |
-| 로그인 콜백 성공은 하드 이동, 콜백 401 안내, 로그아웃은 응답과 상관없이 로컬 정리 | §4 |
+| 로그인 콜백 성공은 하드 이동, 콜백 401 안내, 로그아웃은 성공했을 때만 로컬 정리(2026-12-23부터 — 실패면 [다시 시도]) | §4 |
 | ky 인스턴스는 기준 주소 없이, `http.ts`가 요청마다 `prefix`. JSON이 아닌 응답은 `ApiError(status, 'NON_JSON')` | §4 |
 | `<Prefetch>`에서 `infiniteQueries`를 뺌 — GH-14는 브라우저 `useInfiniteQuery` | §4 |
 | 변경 에러 처리는 `handleCodes(map)` 헬퍼 하나로(코드 목록을 한 곳에). 조회 토스트에서 다음 페이지 실패 제외·고정 id(2026-10-31: `handleCodes` → 호출 쪽 try/catch + `handleError`) | §4, §13 |

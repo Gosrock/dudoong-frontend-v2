@@ -58,7 +58,21 @@ function httpUrl(value: string): string | null {
   }
 }
 
-const EMAIL = /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/;
+// 도메인에는 `?` `&` `#` `%` `,` `;`가 올 수 없다 — `a@b.co?cc=…`가 메일 앱에서 헤더(참조 · 본문)나 받는 사람 추가로 읽히지 않게(보안 점검 2026-12-23)
+const EMAIL = /^([^\s@:/]+)@([^\s@:/?&#%,;]+\.[^\s@:/?&#%,;]+)$/;
+
+/** `mailto:` 주소. 아이디에는 `&` 등이 올 수 있어 인코딩하고 `@`만 남긴다(RFC 6068 §2) */
+function mailtoUrl(value: string): string | null {
+  const m = EMAIL.exec(value);
+  if (!m) return null;
+  try {
+    return `mailto:${encodeURIComponent(m[1]!)}@${encodeURIComponent(m[2]!)}`;
+  } catch {
+    // 짝이 없는 서로게이트(깨진 글자)
+    return null;
+  }
+}
+
 const HANDLE = /^@?([A-Za-z0-9._]{1,30})$/;
 const YOUTUBE_HANDLE = /^@([A-Za-z0-9._-]{3,30})$/;
 
@@ -69,7 +83,7 @@ function hrefOf(type: ContactType, value: string): string | null {
       return /^\+?\d{3,15}$/.test(digits) ? `tel:${digits}` : null;
     }
     case 'EMAIL':
-      return EMAIL.test(value) ? `mailto:${value}` : null;
+      return mailtoUrl(value);
     case 'INSTAGRAM': {
       const handle = HANDLE.exec(value);
       if (handle) return `https://www.instagram.com/${handle[1]}/`;

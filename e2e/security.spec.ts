@@ -1,7 +1,10 @@
+import http from 'node:http';
+
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
 import { ZXING_WASM_PATH } from '@/features/hosting/qr/ui/zxing-wasm';
 
 import { setMockSession } from './support/auth';
+import { APP_ORIGIN } from './support/env';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -61,6 +64,24 @@ test.describe('CSP', () => {
     expect(res.status()).toBe(204);
     const junk = await request.post('/csp-report', { data: 'not json' });
     expect(junk.status()).toBe(204);
+  });
+
+  test('/csp-report는 16KB를 넘으면 413 — content-length 없는 chunked 본문도 끝까지 받지 않는다', async ({
+    request,
+  }) => {
+    const big = await request.post('/csp-report', { data: 'a'.repeat(16 * 1024 + 1) });
+    expect(big.status()).toBe(413);
+
+    // 끝나지 않는 chunked 본문을 Next 서버에 바로 보낸다 — 본문을 다 기다리면 응답이 오지 않는다
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const req = http.request(`${APP_ORIGIN}/csp-report`, { method: 'POST' }, (res) => {
+        resolve(res.statusCode);
+        req.destroy();
+      });
+      req.on('error', reject);
+      req.write('a'.repeat(32 * 1024));
+    });
+    expect(status).toBe(413);
   });
 });
 

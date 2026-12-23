@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { AccountMenu, AccountMenuTrigger } from '@/ui/components/AccountMenu/AccountMenu';
 import { Button } from '@/ui/components/Button/Button';
 import { TopBarIconLink } from '@/ui/components/TopBar/TopBar';
@@ -71,6 +72,7 @@ export function ShellAccountMenu({
   noticesHref?: string;
 }) {
   const { hostRow } = menu;
+  const { logout } = state;
   const newHost = menu.create.find((l) => l.key === 'newHost');
   return (
     <AccountMenu
@@ -115,8 +117,8 @@ export function ShellAccountMenu({
             ]
           : undefined
       }
-      onLogout={state.logout ? () => void state.logout?.logout() : undefined}
-      logoutDisabled={state.logout?.disabled}
+      onLogout={logout ? () => void logoutOrRetry(logout.logout) : undefined}
+      logoutDisabled={logout?.disabled}
     />
   );
 }
