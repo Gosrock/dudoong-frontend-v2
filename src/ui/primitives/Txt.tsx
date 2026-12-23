@@ -15,6 +15,8 @@ export type TxtProps = {
   align?: 'left' | 'center' | 'right';
   /** 넘치면 말줄임(1줄) 또는 2줄 클램프 */
   lines?: 1 | 2;
+  /** 컨트롤의 이름 · 설명으로 묶을 때(`aria-labelledby` · `aria-describedby`) */
+  id?: string;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -34,6 +36,7 @@ export function Txt({
   color,
   align,
   lines,
+  id,
   className,
   style,
   children,
@@ -43,7 +46,7 @@ export function Txt({
     .join(' ');
   const inline = color || align ? { color, textAlign: align, ...style } : style;
   return (
-    <Tag className={cls} style={inline}>
+    <Tag id={id} className={cls} style={inline}>
       {children}
     </Tag>
   );

@@ -144,14 +144,16 @@ export function ToggleSection({
   return (
     <div
       className={[s.toggleSection, dimmed && s.dimmed].filter(Boolean).join(' ')}
+      // a11y e2e가 잠긴 칸의 안내 글만 대비에서 빼는 표시
+      data-locked={dimmed && disabled ? '' : undefined}
       data-testid={testId}
     >
       <div className={s.toggleHead}>
         <div className={s.toggleText}>
           <h2 className={s.toggleTitle}>
-            <span id={titleId}>
-              <Txt typography="headingMd2Emphasized">{title}</Txt>
-            </span>
+            <Txt id={titleId} typography="headingMd2Emphasized">
+              {title}
+            </Txt>
             {onInfo && (
               <button
                 type="button"
@@ -164,11 +166,9 @@ export function ToggleSection({
             )}
           </h2>
           {description && (
-            <div id={descriptionId}>
-              <Txt as="p" typography="bodyMd" className={s.preLine}>
-                {description}
-              </Txt>
-            </div>
+            <Txt as="p" id={descriptionId} typography="bodyMd" className={s.preLine}>
+              {description}
+            </Txt>
           )}
         </div>
         <Toggle

@@ -115,22 +115,16 @@ async function settle(page: Page) {
 }
 
 /**
- * 비활성 컨트롤의 안내 글인가 — WCAG 1.4.3은 비활성 UI의 글자를 대비에서 뺀다. axe는 `aria-disabled` 묶음과 `aria-labelledby`는 알아보지만
- * `aria-describedby`는 보지 않는다. 잠긴 토글(티켓 수정 "관리자 승인 여부")의 안내가 여기 걸린다 — ⓘ가 눌려서 칸 전체를 비활성으로 둘 수 없다.
- * 그 글을 가리키는 컨트롤이 **전부** 비활성일 때만 참이다.
+ * 잠긴 토글 칸(`ToggleSection`의 `data-locked` — 티켓 수정 "관리자 승인 여부")의 안내 글인가. WCAG 1.4.3은 비활성 UI의 글자를 대비에서
+ * 빼고 axe도 `aria-disabled` 묶음 · `aria-labelledby`는 알아보지만 `aria-describedby`는 보지 않는다 — 이 칸은 ⓘ가 눌려서 전체를 비활성으로
+ * 둘 수 없다. 표시가 없는 글(버튼이 막힌 사유 등 읽어야 하는 글)은 빼지 않는다.
  */
-function describesOnlyDisabled(page: Page, target: string) {
+function isLockedDescription(page: Page, target: string) {
   return page.evaluate((selector) => {
-    const controls = [...document.querySelectorAll('[aria-describedby]')];
-    for (let el = document.querySelector(selector); el; el = el.parentElement) {
-      const id = el.id;
-      if (!id) continue;
-      const refs = controls.filter((c) =>
-        c.getAttribute('aria-describedby')?.split(/\s+/).includes(id),
-      );
-      if (refs.length > 0) return refs.every((c) => c.matches(':disabled, [aria-disabled="true"]'));
-    }
-    return false;
+    const el = document.querySelector(selector);
+    if (!el?.id) return false;
+    const control = el.closest('[data-locked]')?.querySelector(`[aria-describedby="${el.id}"]`);
+    return control?.matches(':disabled') ?? false;
   }, target);
 }
 
@@ -139,10 +133,10 @@ async function scan(page: Page) {
     .withTags(TAGS)
     .disableRules(DISABLED_RULES)
     .analyze();
-  const inactiveText = new Set<string>();
+  const lockedText = new Set<string>();
   for (const n of violations.find((v) => v.id === 'color-contrast')?.nodes ?? []) {
     const target = n.target.join(' ');
-    if (await describesOnlyDisabled(page, target)) inactiveText.add(target);
+    if (await isLockedDescription(page, target)) lockedText.add(target);
   }
   return violations
     .map((v) => ({
@@ -152,7 +146,7 @@ async function scan(page: Page) {
       nodes: v.nodes
         .filter((n) => {
           if (v.id !== 'color-contrast') return true;
-          if (inactiveText.has(n.target.join(' '))) return false;
+          if (lockedText.has(n.target.join(' '))) return false;
           const data = n.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined;
           return !CONTRAST_PENDING_DESIGN.has(`${data?.fgColor} ${data?.bgColor}`);
         })
