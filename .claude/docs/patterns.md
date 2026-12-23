@@ -331,7 +331,7 @@ try {
 | 공개 GET(`{ public: true }`) | 항상 `credentials: 'omit'`. 401이 올 일이 없다 |
 | `authApi` | 401 가로채기 없음. 잠금 안에서 재발급을 부르므로 같은 잠금을 다시 요청하는 교착이 없다 |
 | 로그인 콜백 | 성공 → `dd:session`을 새 값으로 세우고 `location.assign(redirect)`(하드 이동 — 익명으로 캐시된 GM-1·viewer를 버린다). `USER_403_1` → "이용이 제한된 계정이에요". `AUTH_400_1`(OAuth `state` 불일치) → 로그인 다시 시작. 그 밖(401 포함) → 일반 실패(`failed`), 재시도 없음(예전의 401 "잠시 후 다시" 분기는 #792로 원인이 없어져 2026-10-25 지웠다) |
-| 로그아웃 | 진행 중인 mutation이 있으면(`useIsMutating() > 0`) 버튼 비활성. 응답과 상관없이(5xx·네트워크 포함) `queryClient.clear()` → `dd:session` 제거 → 이동. 백엔드는 언제나 200 + 쿠키 삭제(#793) |
+| 로그아웃 | 진행 중인 mutation이 있으면(`useIsMutating() > 0`) 버튼 비활성. 성공했을 때만 `queryClient.clear()` → `dd:session` 제거 → 이동. 실패(5xx·네트워크)면 로그인 상태 그대로 토스트 + 확인 창 [다시 시도] — 버튼은 `logoutOrRetry(logout)`으로 부른다(2026-12-23). 백엔드는 언제나 200 + 쿠키 삭제(#793) |
 
 **세션 상실(`onSessionLost`)** — 모듈 플래그로 **한 번만** 실행한다. 동시에 실패한 401 N건은 모두 `SessionLostError`(`ApiError` 하위)로 끝난다. `QueryCache`/`MutationCache`의 `onError`, `<AsyncBoundary>`, 게이트는 이 에러를 무시한다(토스트·에러 화면 없이 fallback 유지, 곧 이동한다).
 

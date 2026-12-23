@@ -5129,6 +5129,25 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — PR에서도 a11y e2e를 돌린다(2026-11-01 "e2e는 main push에서만"에서 이 스펙만 예외) / 되돌리려면 `pr-gate.yml`의 `a11y` job을 지운다.
 - 🤖 Claude 판단 — 잠긴 토글 칸의 안내 글은 대비에서 뺀다 / 되돌리려면 `a11y.spec.ts`의 `isLockedDescription`.
 
+## 보안 점검 낮음 항목(2026-12-23, `security-fix-1223`, #590)
+
+관제탑 읽기 전용 점검(main `fdb6989`)의 프론트 낮음 · 정보 항목. HttpOnly(백엔드) · CSP 강제 · nginx 헤더는 범위 밖.
+
+**한 것**
+- **sanitize-html 2.18.1 → 2.18.2**(GHSA-8g6g-w2rq-xcmc). 하위 `domutils` 4.0.2는 업데이트로 풀리지 않아 `pnpm.overrides`로 4.1.2(htmlparser2 12가 받는 `^4.0.2` 범위 안). `pnpm audit --prod` 12건(high 2) → 5건(high 0). 남은 5건은 `@vanilla-extract/css>css-what` 3 · `next>…>semver` 2(모두 moderate).
+- **로그아웃 실패**: 세션은 `dd:session`이 아니라 GM-1(쿠키)이 정한다 — 표시가 없어도 GM-1이 성공하면 `ensureSessionFlag`가 다시 세운다. 그래서 실패했는데 로컬만 지우면 다시 로그인 상태가 됐다. 이제 성공했을 때만 정리 · 이동하고, 실패면 토스트 + 확인 창 [다시 시도](`features/shared/auth/logout-retry.ts`, 드로어 · 아바타 메뉴 · 마이페이지 공통).
+- 만들다 찾은 것 둘: ① 재시도 성공 때 창이 닫히며 부르는 `history.back()`이 로그아웃 이동을 취소해 앞사람 화면이 남았다 → 창이 닫힌 뒤 이동. ② 요청이 빨리 실패하면 두 번 누르기에 창이 둘 겹쳤다 → 창이 뜰 때까지 막음.
+- **`/csp-report`**: 스트림을 16KB(바이트)까지만 읽고 넘으면 끊고 413. 예전에는 `content-length`가 없으면 끝까지 받은 뒤 글자 수를 봤다.
+- **`.dockerignore`**: `scripts` · `tools` · `vitest.*` · `components-input--matrix`(`staging` · `.auth`는 #589와 같음). 걸러 낸 사본에서 `pnpm build` 통과.
+- **QR 판독 주입**: `GIT_SHA`가 있는 빌드에 `NEXT_PUBLIC_QR_SCAN_INJECTION=1`이면 `next.config.ts`가 실패시킨다(`src/env/build-guard.ts`).
+- **`mailto:`**: 아이디는 인코딩, 도메인에 `? & # % , ;`가 있으면 링크를 만들지 않는다.
+
+**결정**
+- 🤖 Claude 판단 — 로그아웃이 실패하면 이동을 멈추고 로그인 상태로 둔다. 토스트는 3초면 사라져 로그아웃된 줄 알 수 있으니 확인 창도 띄운다(디자인 없음 — DS `Popup`, 문구 잠정) / 되돌리려면 `logoutOrRetry`.
+- 🤖 Claude 판단 — sanitize-html은 2.19.0(2026-12-16, 일주일)이 아니라 고침만 든 2.18.2.
+
+**결정 필요**: 본문 `img` 외부 주소 허용 정책(바꾸지 않음).
+
 ## 스테이징 테스트 버그 — 끊긴 변경 · 공연 취소 창 · 선물받기 뒤 티켓탭(2026-12-23, `staging-bugfix-1223`, #PRN)
 
 **원인과 처리**

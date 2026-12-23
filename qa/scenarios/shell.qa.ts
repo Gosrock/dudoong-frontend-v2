@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { setMockSession } from '../../e2e/support/auth';
 import { KAKAO_SCRAP_UA } from '../../e2e/support/env';
 import { goEventMenu } from '../../e2e/support/event-scope';
+import { authHandlers } from '../../src/api/__mocks__/auth.handlers';
 import { me } from '../../src/api/__mocks__/fixtures/me';
 import { resetHostMockState } from '../../src/api/__mocks__/host.handlers';
 import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
@@ -718,6 +719,56 @@ scenario(
       await page.goto('/');
       await expect(bar().getByRole('link', { name: '로그인' })).toBeVisible();
       await expect(bar().getByRole('link', { name: /^알림/ })).toHaveCount(0);
+    });
+  },
+);
+
+scenario(
+  'SHELL-14',
+  '로그아웃 요청이 실패하면 로그인 상태로 남고 [다시 시도]로 끝낸다',
+  {
+    kind: '에러',
+    summary:
+      '서버가 쿠키를 지우지 못했는데 로컬만 지우면 다음 GM-1이 다시 로그인으로 만든다(공용 기기). 모바일은 햄버거 드로어, PC는 아바타 메뉴.',
+    basis: ['보안 점검 2026-12-23', 'tech-decisions §4 인증 표 "로그아웃"', 'patterns §6 확인 창'],
+  },
+  async ({ page, mockApi, step, testInfo }) => {
+    resetStores();
+    await setMockSession(page, 'loggedIn');
+    mockApi.use(...authHandlers.logoutServerError);
+    const popup = page.getByRole('alertdialog', { name: '로그아웃하지 못했어요' });
+    const logoutCalls = () =>
+      mockApi.calls().filter((c) => c.path === '/api/v1/auth/logout').length;
+    await page.goto('/');
+    await step('[로그아웃]이 502면 이동하지 않고 창과 토스트가 뜬다', async () => {
+      if (testInfo.project.name === 'mobile') {
+        const drawer = await openDrawer(page);
+        await drawer.getByRole('button', { name: '로그아웃' }).click();
+      } else {
+        await page.getByRole('button', { name: '내 메뉴' }).click();
+        await page.getByRole('menuitem', { name: '로그아웃' }).click();
+      }
+      await expect(popup).toBeVisible();
+      await expect(page.getByText('일시적인 오류가 발생했어요.')).toBeVisible();
+      expect(await page.evaluate(() => localStorage.getItem('dd:session'))).not.toBeNull();
+    });
+    await step('[다시 시도]도 실패하면 창이 열린 채 남는다', async () => {
+      await popup.getByRole('button', { name: '다시 시도' }).click();
+      await expect.poll(logoutCalls).toBe(2);
+      await expect(popup.getByRole('button', { name: '다시 시도' })).toBeEnabled();
+      await expect(popup).toBeVisible();
+    });
+    await step('서버가 돌아온 뒤 [다시 시도]하면 로그아웃되고 공연홈은 익명', async () => {
+      mockApi.use(...authHandlers.byCookie);
+      await popup.getByRole('button', { name: '다시 시도' }).click();
+      await expect(popup).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('dd:session'))).toBeNull();
+      if (testInfo.project.name === 'mobile') {
+        const drawer = await openDrawer(page);
+        await expect(drawer.getByRole('link', { name: /로그인/ })).toBeVisible();
+      } else {
+        await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible();
+      }
     });
   },
 );

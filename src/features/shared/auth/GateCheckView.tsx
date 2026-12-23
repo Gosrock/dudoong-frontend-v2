@@ -9,6 +9,7 @@ import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
+import { logoutOrRetry } from './logout-retry';
 import { useLogout } from './model/useLogout';
 
 /**
@@ -30,7 +31,7 @@ export function GateCheckView() {
         </Txt>
         <Button
           variant="secondary"
-          onClick={() => void logout()}
+          onClick={() => void logoutOrRetry(logout)}
           disabled={disabled}
           loading={pending}
         >

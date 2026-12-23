@@ -46,5 +46,5 @@ export const registerWithKakao = (body: RegisterBody) =>
 /** `POST /token/refresh` — 본문 없이 리프레시 쿠키로. 타임아웃은 요청 기본값 10초. 판정은 `auth-handlers.ts` */
 export const refreshTokens = () => authApi.post('token/refresh', z.unknown());
 
-/** `POST /logout` — 쿠키 삭제. 결과와 상관없이 호출한 쪽이 로컬을 정리한다 */
+/** `POST /logout` — 쿠키 삭제. 성공했을 때만 호출한 쪽이 로컬을 정리한다(`useLogout`) */
 export const requestLogout = () => authApi.post('logout', z.unknown());

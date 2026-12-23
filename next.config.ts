@@ -4,9 +4,13 @@ import './src/env/client';
 import { createVanillaExtractPlugin } from '@vanilla-extract/next-plugin';
 import type { NextConfig } from 'next';
 
+import { assertNoScanInjectionInImage } from './src/env/build-guard';
 import { contentSecurityPolicy, cspHeaderName } from './src/utils/csp';
 import { HTML_LIMITED_BOTS } from './src/utils/html-limited-bots';
 import { UPLOAD_IMAGE_ORIGIN } from './src/utils/image';
+
+// QR 판독 주입이 켜진 채 운영 · 스테이징 이미지가 만들어지지 않게 — 여기서 빌드가 실패한다
+assertNoScanInjectionInImage(process.env);
 
 const withVanillaExtract = createVanillaExtractPlugin({
   unstable_turbopack: { mode: 'auto' },

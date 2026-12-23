@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { overlay } from 'overlay-kit';
 import type { MouseEvent, ReactNode } from 'react';
 
+import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Drawer } from '@/ui/components/Drawer/Drawer';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
@@ -189,7 +190,7 @@ export function ShellDrawerContent({
         <button
           type="button"
           className={s.row}
-          onClick={() => void state.logout?.logout()}
+          onClick={() => state.logout && void logoutOrRetry(state.logout.logout)}
           disabled={state.logout.disabled}
         >
           <Icon name="log-out" />
