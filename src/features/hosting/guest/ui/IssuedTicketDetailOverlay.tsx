@@ -23,7 +23,7 @@ import { Line, OptionAnswers, Section } from './OrderDetailParts';
  * [입장 취소](입장 완료 + 매니저 이상 + 공연 OPEN·정산중 — Q-3, 백엔드 #929 B37).
  * 선물 티켓(#160 — 선물 대기 `1182:10514` · `1182:10057`, 선물 받음 `1182:10899` · `1182:10284`): 제목 칩 뒤 선물 아이콘,
  * 티켓 정보 "주문자" 대신 "선물한 사람"(= 주문자, 선물은 주문자만 보낸다), 선물 받음이면 "받는 분" · "받는 분 연락처"(현재 소유자).
- * 선물 대기도 [입장 처리] — 서버가 입장시키고 선물을 취소한다(Api 2.5.28, #582). FIGMA-CUSTOM: GUI의 안내 + 비활성 버튼과 다르다. 그리지 않은 것: 선물 대기의 받는 분 · 연락처(링크 방식이라 수락 전엔 받는 사람이
+ * 선물 대기도 [입장 처리] — 서버가 입장시키고 선물을 취소한다(Api 2.5.28, #582), 그래서 누르면 확인 창을 먼저 연다. FIGMA-CUSTOM: GUI의 안내 + 비활성 버튼과 다르다. 그리지 않은 것: 선물 대기의 받는 분 · 연락처(링크 방식이라 수락 전엔 받는 사람이
  * 없다 — Q173), 수락 일시(GI-2에 값이 없다 — B66)
  */
 export function IssuedTicketDetailOverlay({
@@ -32,7 +32,9 @@ export function IssuedTicketDetailOverlay({
   onCancelEntrance,
 }: {
   list: IssuedTicketListState;
-  onCheckIn: (ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName'>) => Promise<void>;
+  onCheckIn: (
+    ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName' | 'giftState'>,
+  ) => Promise<void>;
   onCancelEntrance: (ticketUuid: string) => Promise<void>;
 }) {
   const t = list.detail;
@@ -115,7 +117,9 @@ function detailFooter({
 }: {
   ticket: HostIssuedTicket;
   list: IssuedTicketListState;
-  onCheckIn: (ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName'>) => Promise<void>;
+  onCheckIn: (
+    ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName' | 'giftState'>,
+  ) => Promise<void>;
   onCancelEntrance: (ticketUuid: string) => Promise<void>;
 }): ReactNode {
   const ticketUuid = ticket.ticketUuid;

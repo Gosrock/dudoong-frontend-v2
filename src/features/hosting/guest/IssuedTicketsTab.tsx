@@ -8,7 +8,7 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import * as s from './GuestsView.css';
-import { CANCEL_ENTRANCE_CONFIRM } from './model/guest-rules';
+import { CANCEL_ENTRANCE_CONFIRM, GIFT_PENDING_CHECK_IN_CONFIRM } from './model/guest-rules';
 import { useIssuedTicketList } from './model/useIssuedTicketList';
 import { DetailCell } from './ui/DetailCell';
 import { NameWithGift } from './ui/GiftIcon';
@@ -39,13 +39,20 @@ export function IssuedTicketsTab({ eventId }: { eventId: string }) {
   const canCheckIn = list.checkIn.can && list.checkIn.blockMessage === null;
 
   // GUI(`1030:8448`)대로 확인 없이 바로 처리하고 토스트 — 잘못 누르면 매니저가 [입장 취소](Q-3)로 되돌린다(백엔드 #929 B37
-  // "수동 [입장 처리]의 확인 팝업은 GUI대로 빼도 돼요"). 예전 확인 팝업(#106 §5)은 뺐다
-  const checkIn = async (ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName'>) => {
+  // "수동 [입장 처리]의 확인 팝업은 GUI대로 빼도 돼요"). 예전 확인 팝업(#106 §5)은 뺐다.
+  // 선물 대기 티켓만 확인한다 — 선물 취소는 [입장 취소]로 되돌아오지 않는다. 실패는 목록 위 안내가 답이라 창은 늘 닫는다
+  const checkIn = async (
+    ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName' | 'giftState'>,
+  ) => {
     const uuid = ticket.ticketUuid;
     if (!uuid) return;
-    const result = await list.checkIn.run(uuid);
-    if (result?.kind !== 'result') return;
-    toast(result.tone === 'success' ? '입장 처리했어요.' : result.title);
+    const run = async () => {
+      const result = await list.checkIn.run(uuid);
+      if (result?.kind !== 'result') return;
+      toast(result.tone === 'success' ? '입장 처리했어요.' : result.title);
+    };
+    if (ticket.giftState !== 'PENDING') return run();
+    await openConfirm({ ...GIFT_PENDING_CHECK_IN_CONFIRM, onConfirm: run });
   };
 
   const cancelEntrance = async (ticketUuid: string) => {

@@ -146,6 +146,16 @@ describe('티켓 옵션 — 삭제(D10/O-8)', () => {
     },
   );
 
+  it("상세를 연 사이 목록에서 사라진 옵션이면 보내지 않고 'reread' — 안내 + 다시 읽기(#588 리뷰)", async () => {
+    const { result, queryClient } = await withOption();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const sent = recordRequests();
+    expect(await act(() => result.current.remove(999_999))).toBe('reread');
+    expect(result.current.error).toBe(TICKET_OPTION_ERRORS.Option_Group_404_1);
+    expect(invalidate).toHaveBeenCalled();
+    expect(await writes(sent)).toEqual([]);
+  });
+
   it('다시 읽어도 답이 아닌 실패(5xx)면 false — 확인 창은 열린 채', async () => {
     const { result, optionId } = await withOption();
     server.use(...hostingTicketSets.deleteOptionFails(101, 'serverError'));

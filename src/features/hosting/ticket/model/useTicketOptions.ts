@@ -147,7 +147,11 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
    */
   const remove = async (optionId: number): Promise<TicketOptionsResult> => {
     if (!canChange || inflight.current) return false;
-    if (!attached.some((o) => o.optionId === optionId)) return false;
+    // 상세를 연 사이 다른 멤버가 지웠거나 나눠서 id가 바뀐 옵션 — 서버 404와 같은 답(창을 닫고 안내 + 다시 읽기)
+    if (!attached.some((o) => o.optionId === optionId)) {
+      rereadCodes.Option_Group_404_1();
+      return 'reread';
+    }
     inflight.current = true;
     setError(null);
     try {

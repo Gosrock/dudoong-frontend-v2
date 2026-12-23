@@ -461,10 +461,22 @@ scenario(
       await expect(info).toContainText('받는 분 연락처');
       await expect(detail.getByRole('button', { name: '입장 처리' })).toBeEnabled();
     });
-    await step('선물 대기 티켓을 [입장 처리] — 입장 완료, 선물 아이콘이 사라진다', async () => {
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+    const confirm = page.getByRole('alertdialog', { name: '선물 대기 중인 티켓이에요' });
+    await step(
+      '선물 대기 티켓 [입장 처리] — 선물이 취소된다는 확인 창, [취소]면 그대로',
+      async () => {
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await row('T2000003').getByRole('button', { name: '입장 처리' }).click();
+        await expect(confirm).toContainText('입장을 취소해도 선물은 되돌릴 수 없어요.');
+      },
+    );
+    await step('확인하면 입장 완료, 선물 아이콘이 사라진다', async () => {
+      await confirm.getByRole('button', { name: '취소', exact: true }).click();
+      await expect(confirm).toHaveCount(0);
+      await expect(gift(row('T2000003'))).toHaveCount(1);
       await row('T2000003').getByRole('button', { name: '입장 처리' }).click();
+      await confirm.getByRole('button', { name: '입장 처리' }).click();
       await expect(row('T2000003').getByTestId('ticket-entrance')).toHaveText('입장 완료');
       await expect(gift(row('T2000003'))).toHaveCount(0);
     });

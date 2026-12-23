@@ -5082,7 +5082,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **결정**
 - 🤖 Claude 판단 — 예시 질문 3개(Q322) / 되돌리려면 `example-options.ts`.
-- 🤖 Claude 판단 — 선물 대기 티켓의 [입장 처리]를 연다(Q323 — GUI는 비활성) / 되돌리려면 `IssuedTicketsTab` · `IssuedTicketDetailOverlay`.
+- 🤖 Claude 판단 — 선물 대기 티켓의 [입장 처리]를 연다(Q323 — GUI는 비활성). 선물 취소는 되돌릴 수 없어 확인 창을 먼저 연다(코드 리뷰) / 되돌리려면 `IssuedTicketsTab` · `IssuedTicketDetailOverlay`.
 - 🤖 Claude 판단 — 상세 [옵션 삭제]를 카드 ✕와 한 동작으로. 옛 문구 "이 옵션이 붙은 모든 티켓에서 빠지고…"는 사실이 아니게 되어 뺐다.
 - 🤖 Claude 판단 — 지난 공연 카드 모양은 공연 리스트(`939:34039`)를 따른다(호스트 홈 디자인 없음, Q291).
 
