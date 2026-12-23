@@ -579,12 +579,39 @@ scenario(
   },
   async ({ page, step }) => {
     resetHostMockState();
-    await setMockSession(page, 'anonymous');
+    // 취소된 공연은 멤버에게만 온다(2.5.28 — 백엔드 #1061)
+    await setMockSession(page, 'loggedIn');
     await step('공연 리스트 카드에 "취소됨" 칩', async () => {
       await page.goto(HOST);
       const card = page.getByRole('link', { name: '고스락 취소된 공연' });
       await expect(card).toBeVisible();
       await expect(card.getByText('취소됨', { exact: true })).toBeVisible();
+    });
+  },
+);
+
+scenario(
+  'HH-16',
+  '지난 공연 카드는 예정 공연 뒤에, 흐린 포스터 + "공연종료" 칩',
+  {
+    kind: '정상',
+    summary:
+      '이슈 #581 1번 — H-14가 예정(가까운 순) → 일시 미정 → 지난 공연(최근 순)으로 준다. 프론트는 다시 정렬하지 않고 `displayStatus` PAST만 공연 리스트(GUI 939:34039)와 같은 "공연종료"로 구분한다(호스트 홈 디자인 없음 — Q291 🤖).',
+    basis: ['이슈 #581 1번 · 백엔드 #1061', 'GUI 939:34039', 'design-requests Q291'],
+  },
+  async ({ page, step }) => {
+    resetHostMockState();
+    await setMockSession(page, 'loggedIn');
+    await step('공연 리스트 — 첫 카드는 예정 공연, "공연종료"는 뒤쪽에만', async () => {
+      await page.goto('/hosts/11/events');
+      const cards = page.getByRole('list', { name: '공연' }).getByRole('listitem');
+      await expect(cards.filter({ hasText: PUBLIC_EVENT })).toBeVisible();
+      const ended = await cards.evaluateAll((els) =>
+        els.map((el) => el.textContent!.includes('공연종료')),
+      );
+      expect(ended).toContain(true);
+      expect(ended[0]).toBe(false);
+      expect(ended.slice(ended.indexOf(true)).every(Boolean)).toBe(true);
     });
   },
 );

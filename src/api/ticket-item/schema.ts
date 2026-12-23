@@ -75,7 +75,7 @@ export const TICKET_DESCRIPTION_MAX = 30;
 export const TICKET_PRICE_MAX = 10_000_000;
 /** 판매 수량·1인 매수 제한 1 ~ 999,999(`MAX_SUPPLY_COUNT`). 무제한·제한 없음은 값 없음 */
 export const TICKET_COUNT_MAX = 999_999;
-/** 티켓당 옵션 10개(`MAX_OPTION_COUNT`, P10/O-5 `@Size`) */
+/** 티켓당 옵션 10개(`MAX_OPTION_COUNT` — 넘으면 O-6 `Item_Option_Group_400_5`) */
 export const TICKET_OPTIONS_MAX = 10;
 /** 계좌 은행명·예금주 30자, 계좌번호 50자(형식 검사 없음, `V2TicketAccountRequest`) */
 export const TICKET_BANK_NAME_MAX = 30;
@@ -96,17 +96,18 @@ export const TicketAccountSchema = z.object({
 });
 export type TicketAccount = z.infer<typeof TicketAccountSchema>;
 
-/** 티켓에 붙은 옵션(id 순) */
+/** 티켓에 붙은 옵션(id 순). `description`은 Api 2.5.28(백엔드 #1059) */
 export const AppliedTicketOptionSchema = z.object({
   optionId: z.number().int(),
   name: z.string().nullable(),
+  description: z.string().nullable(),
   type: TicketOptionTypeSchema.nullable(),
   /** '네' 선택 시 추가 금액. YES_NO가 아니면 null */
   yesAdditionalPrice: z.number().int().nullable(),
 });
 export type AppliedTicketOption = z.infer<typeof AppliedTicketOptionSchema>;
 
-/** G10/T-1 관리용 티켓(재고 항상 공개). T-2·T-3·T-5·T-6·O-5 응답도 이 모양 하나, T-4 응답은 남은 목록 */
+/** G10/T-1 관리용 티켓(재고 항상 공개). T-2·T-3·T-5·T-6·O-6·O-7·O-8 응답도 이 모양 하나, T-4 응답은 남은 목록 */
 export const TicketItemManageSchema = z.object({
   ticketItemId: z.number().int(),
   /** DUDOONG / FREE / PRICE(기존 PG 티켓 — v2에서 수정 불가 `Ticket_Item_400_11`) */
@@ -218,9 +219,3 @@ export const UpdateTicketItemRequestSchema = z
   })
   .strict();
 export type UpdateTicketItemRequest = z.infer<typeof UpdateTicketItemRequestSchema>;
-
-/** P10/O-5 티켓에 붙은 옵션 전체 지정(PUT — 빠진 옵션은 떼어진다, 빈 배열 = 모두 떼기, 10개까지) */
-export const ReplaceTicketOptionsRequestSchema = z
-  .object({ optionIds: z.array(z.number().int()).max(TICKET_OPTIONS_MAX) })
-  .strict();
-export type ReplaceTicketOptionsRequest = z.infer<typeof ReplaceTicketOptionsRequestSchema>;

@@ -78,7 +78,6 @@ const HOST_BAD_REQUEST = {
   HOST_400_15: '이미 호스트 멤버인 이메일입니다.',
   HOST_400_16: '연락처 형식이 올바르지 않습니다.',
   HOST_400_17: '이 호스트에 업로드한 이미지가 아닙니다.',
-  HOST_400_18: '같은 이메일로 가입된 계정이 여러 개입니다.',
   HOST_400_22: '등록한 공연이 있는 호스트는 삭제할 수 없습니다.',
 } as const;
 type HostBadRequestCode = keyof typeof HOST_BAD_REQUEST;
@@ -223,6 +222,16 @@ function readUpdateBody(hostId: number, body: unknown): UpdateRead {
   };
 }
 
+/**
+ * H-14 정렬(Api 2.5.28 — 백엔드 #1061): 예정 · 공연 중(가까운 순) → 일시 미정 → 지난 공연(최근 순). 같으면 최근 만든 순.
+ * 일시 글자(`YYYY.MM.DD HH:mm`)는 글자 순이 시간 순이다
+ */
+function byHostEventOrder(a: MockEvent, b: MockEvent): number {
+  const rank = (e: MockEvent) => (e.displayStatus === 'PAST' ? 2 : e.startAt === null ? 1 : 0);
+  const byStart = (a.startAt ?? '').localeCompare(b.startAt ?? '');
+  return rank(a) - rank(b) || (rank(a) === 2 ? -byStart : byStart) || b.eventId - a.eventId;
+}
+
 const toHostEvent = (e: MockEvent): HostEvent => ({
   eventId: e.eventId,
   name: e.name,
@@ -344,11 +353,12 @@ function buildHostHandlers(override?: { hostId: number } & ViewerOverride) {
       if (id === null) return publicIdMismatch(request, cookies);
       if (!paging) return errors.badRequest(request);
       if (!host) return hostNotFound(request);
-      // 멤버는 준비중 공연까지 본다(백엔드 [H-14]). 순서는 최근 생성 순 = id 내림차순(`Sort.by(DESC, "id")`, fe423ed4)
+      // 멤버는 준비중 · 취소된 공연까지 본다(백엔드 [H-14], #1061)
       const isMember = hasAccessToken(cookies) && viewer(host).myRole !== null;
       const list = [...events, ...(isMember ? preparingEvents : [])]
         .filter((e) => e.host.hostId === id && e.status !== 'DELETED')
-        .sort((a, b) => b.eventId - a.eventId)
+        .filter((e) => isMember || !e.canceledAt)
+        .sort(byHostEventOrder)
         .map(toHostEvent);
       return ok(paginate(list, paging.page, paging.size));
     }),

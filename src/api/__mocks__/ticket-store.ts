@@ -1,4 +1,3 @@
-import type { TicketOptionManage } from '../option/schema';
 import type {
   EditableTicketPayType,
   PublicTicketItem,
@@ -11,7 +10,7 @@ import { events } from './fixtures/event';
 import { MOCK_ACCOUNT } from './fixtures/order';
 
 /**
- * 티켓·옵션(P12) mock 저장소. T-2~T-6·O-2~O-5가 바꾸고 T-1·O-1·GP-5(`event.handlers.ts`)·GE-7/GE-3 체크리스트 ③
+ * 티켓·옵션(P12) mock 저장소. T-2~T-6·O-6~O-8이 바꾸고 T-1·GP-5(`event.handlers.ts`)·GE-7/GE-3 체크리스트 ③
  * (`event-store.ts` `hasValidTicketOf`)이 읽는다 — 판매 중단 → 재개가 관객 GP-5에 바로 반영된다(plan P12).
  * 처음 값은 공연 fixture(`fixtures/event.ts`)의 티켓·옵션을 관리 모양으로 옮긴 것이고, GP-5 투영(`publicTicketsOf`)은
  * fixture 기준 시각에 fixture 값과 같다. vitest·e2e는 `resetTicketStore()`(`resetHostingStore()`가 함께 부른다)로 되돌린다.
@@ -67,7 +66,7 @@ export type StoredOption = {
   yesAdditionalPrice: number | null;
 };
 
-/** T-2·O-2로 만든 것이 받는 id의 시작값(fixture id와 겹치지 않게) */
+/** T-2·O-6으로 만든 것이 받는 id의 시작값(fixture id와 겹치지 않게) */
 export const CREATED_TICKET_ID_START = 8101;
 export const CREATED_OPTION_ID_START = 8701;
 
@@ -165,12 +164,6 @@ export function createTicket(input: Omit<StoredTicket, 'ticketItemId'>): StoredT
   return t;
 }
 
-/** 이 공연의 유효 옵션, 생성 순 */
-export const optionsOfEvent = (eventId: number): StoredOption[] =>
-  [...options.values()]
-    .filter((o) => o.eventId === eventId)
-    .sort((a, b) => a.optionId - b.optionId);
-
 export const storedOption = (optionId: number) => options.get(optionId);
 
 export const saveOption = (o: StoredOption) => void options.set(o.optionId, o);
@@ -244,7 +237,7 @@ const appliedOptions = (t: StoredTicket) =>
 export const hasPaidOption = (t: StoredTicket) =>
   appliedOptions(t).some((o) => (yesPriceOf(o) ?? 0) > 0);
 
-/** T-1(·T-2·T-3·T-5·T-6·O-5) 응답 */
+/** T-1(·T-2·T-3·T-5·T-6·O-6·O-7·O-8) 응답 */
 export function toManageTicket(t: StoredTicket, event: EventView, now: string): TicketItemManage {
   const unlimited = isUnlimited(t);
   return {
@@ -273,23 +266,10 @@ export function toManageTicket(t: StoredTicket, event: EventView, now: string): 
     options: appliedOptions(t).map((o) => ({
       optionId: o.optionId,
       name: o.name,
+      description: o.description,
       type: o.type,
       yesAdditionalPrice: yesPriceOf(o),
     })),
-  };
-}
-
-/** O-1(·O-2·O-3) 응답 — 붙은 유효 티켓 id와 잠김 */
-export function toManageOption(o: StoredOption): TicketOptionManage {
-  const applied = ticketsOfEvent(o.eventId).filter((t) => t.optionIds.includes(o.optionId));
-  return {
-    optionId: o.optionId,
-    name: o.name,
-    description: o.description,
-    type: o.type,
-    yesAdditionalPrice: yesPriceOf(o),
-    appliedTicketItemIds: applied.map((t) => t.ticketItemId),
-    isLocked: applied.some(isLocked),
   };
 }
 

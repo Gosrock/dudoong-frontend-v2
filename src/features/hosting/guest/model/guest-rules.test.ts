@@ -4,14 +4,12 @@ import {
   buyerInfoMaskedIn,
   CANCEL_CONFIRM,
   EXACT_MATCH_HINT,
-  GIFT_PENDING_CHECK_IN_MESSAGE,
   guestsHref,
   guestsSearch,
   hasCancelBlockingTicket,
   isDudoongOrder,
   isEventStarted,
   isExpiredOptionAnswer,
-  isGiftPending,
   isMaskedValue,
   MASKED_EXACT_MATCH_HINT,
   orderActionsOf,
@@ -299,14 +297,5 @@ describe('[환불 완료] 확인 문구(#106 §5)', () => {
     const noAccount = refundConfirmCopy({ buyerName: null, hasAccount: false });
     expect(noAccount.title).toBe('이 주문을 환불 완료로 바꿀까요?');
     expect(noAccount.description).toContain('환불 계좌가 아직 입력되지 않았어요');
-  });
-});
-
-describe('선물 대기 티켓 입장 처리(PQ-2 GIFT_PENDING)', () => {
-  it('선물 대기만 막는다 — 선물 받음 · 선물 없음은 입장 처리할 수 있다', () => {
-    expect(isGiftPending({ giftState: 'PENDING' })).toBe(true);
-    expect(isGiftPending({ giftState: 'ACCEPTED' })).toBe(false);
-    expect(isGiftPending({ giftState: 'NONE' })).toBe(false);
-    expect(GIFT_PENDING_CHECK_IN_MESSAGE).toBe('받는 분이 선물을 수락하면 입장 처리할 수 있어요.');
   });
 });

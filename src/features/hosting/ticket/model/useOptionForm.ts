@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -43,15 +44,18 @@ export type OptionFormApi = {
 
 /**
  * 옵션 폼(RHF — patterns §23 "옵션 만들기·수정": 칸별 서버 에러). 검증은 `validateOptionForm`을 resolver로(`rhf-form.ts`).
- * `editable`이 거짓인 칸은 바꾸지 않는다(읽기 전용 · 잠긴 옵션의 추가금). `validate`는 처음 값(`defaultValues`)도 받는다
+ * `editable`이 거짓인 칸은 바꾸지 않는다(읽기 전용 · 잠긴 티켓의 추가금). `validate`는 처음 값(`defaultValues`)도 받는다.
+ * `initial`은 처음 그릴 때 한 번만 쓴다(수정은 그 옵션 값)
  */
 export function useOptionForm(
   validate: (values: OptionFormValues, base: OptionFormValues) => OptionFormErrors,
   editable: { fields: boolean; price: boolean },
+  initial: () => OptionFormValues = initialOptionFormValues,
 ) {
+  const [defaults] = useState(initial);
   const form = useForm<OptionFormValues>({
     ...EDIT_FORM_OPTIONS,
-    defaultValues: initialOptionFormValues(),
+    defaultValues: defaults,
     resolver: resolverFrom((v: OptionFormValues) => validate(v, base)),
   });
   const values = useWatch({ control: form.control }) as OptionFormValues;

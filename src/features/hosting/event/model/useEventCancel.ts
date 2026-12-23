@@ -19,9 +19,10 @@ import {
   CANCEL_EVENT_UNCERTAIN_MESSAGE,
   CANCEL_EVENT_UNSUPPORTED_MESSAGE,
   type CancelEventErrorCode,
+  cancelLeftCount,
+  cancelProcessedMessage,
   cancelReasonError,
   cancelRemainingState,
-  cancelResultSummary,
 } from './event-cancel';
 
 /**
@@ -39,6 +40,8 @@ async function applyEventCanceled(qc: QueryClient, eventId: string, result: Even
           // 2.5.9: 남은 수는 응답 `remaining`과 같은 조건이다 — GE-3을 다시 읽기 전에도 맞춰 둔다(2.5.3 응답이면 필드를 만들지 않는다)
           ...(prev.cancelRemainingCount !== undefined && {
             cancelRemainingCount: result.remaining,
+            // 방금 E-11이 통과했다 — null로 두면 다시 읽는 동안 "처리하지 못한 주문이 있을 수 있어요"가 잠깐 보인다
+            cancelRetryable: prev.cancelRetryable ?? true,
           }),
         }
       : prev,
@@ -59,7 +62,7 @@ async function applyEventCanceled(qc: QueryClient, eventId: string, result: Even
  * 공연 취소(E-11, plan 이슈 #136 §7) — 공연 대시보드(등록 후) 아래 "공연 취소" 자리. 값 · 상태 · 동작만 돌려준다(오버레이 · 토스트는 V).
  *
  * - [공연 취소]: 마스터 + OPEN + 시작 전 + 아직 취소 안 됨(`canCancelEvent`). 사유는 간단한 폼(`useState` + 순수 함수, patterns §23)
- * - 결과(`result`): 이번 호출의 거절 · 취소 수와 남은 주문. `remaining > 0 || failed > 0`이면 [주문 처리하기](같은 API — 멱등)
+ * - 결과(`processed`): GE-3 `cancelResult`(2.5.28 — 지금까지 처리한 합). 이번 호출의 응답(`result`)은 남은 주문만 쓴다 — `remaining > 0 || failed > 0`이면 [주문 처리하기](같은 API — 멱등)
  * - 취소된 공연의 남은 주문(Api 2.5.9 GE-3 `cancelRemainingCount` · `cancelRetryable`, `cancelRemainingState`): 다시 부르면 통과하고
  *   남은 주문이 있을 때만 [주문 처리하기], 다시 불러도 안 되면(`false`) 버튼 대신 고객센터 안내(`contact`), 0이면 숨김.
  *   서버 값이 없으면(운영 2.5.3) 예전처럼 마스터에게 늘 보이고, 이 화면에서 처리한 결과가 "남은 주문 없음"이면 숨긴다
@@ -180,12 +183,12 @@ export function useEventCancel(eventId: string) {
     return outcome === 'ok';
   }, [event.cancelReason, reason, result?.cancelReason, run]);
 
-  const summary = result ? cancelResultSummary(result) : null;
+  const leftCount = result ? cancelLeftCount(result) : null;
   const remaining = canceled ? cancelRemainingState(event) : ({ kind: 'unknown' } as const);
   const canRetry =
     isMaster &&
     (remaining.kind === 'unknown'
-      ? (canceled || uncertain) && (summary === null || summary.needsRetry)
+      ? (canceled || uncertain) && (result === null || leftCount !== null)
       : remaining.kind === 'retry');
 
   return {
@@ -203,7 +206,7 @@ export function useEventCancel(eventId: string) {
     /**
      * [주문 처리하기] 옆 남은 주문 수 — GE-3 `cancelRemainingCount`(2.5.9), 없으면 이 화면의 마지막 결과. 모르면 null(수 없이 안내)
      */
-    retryCount: remaining.kind === 'retry' ? remaining.count : (summary?.leftCount ?? null),
+    retryCount: remaining.kind === 'retry' ? remaining.count : leftCount,
     /** 다시 처리할 수 없는 남은 주문 수(마스터 — 버튼 대신 고객센터 안내). 없으면 null */
     contactCount: isMaster && remaining.kind === 'contact' ? remaining.count : null,
     reason,
@@ -217,6 +220,7 @@ export function useEventCancel(eventId: string) {
     retry,
     /** 이 화면에서 마지막으로 처리한 결과 */
     result,
-    summary,
+    /** 처리 결과 한 줄(취소된 공연 — 새로고침해도 같은 수). 아니면 null */
+    processed: cancelProcessedMessage(event.cancelResult),
   };
 }

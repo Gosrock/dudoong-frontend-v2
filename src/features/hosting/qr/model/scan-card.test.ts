@@ -37,7 +37,6 @@ describe('QR 결과 → 카드(P13b-GUI 매핑 가이드)', () => {
     ],
     ['1 입장 완료', result('ENTERED'), 'entered', 'success', true, 'next'],
     ['2 이미 입장', result('ALREADY_ENTERED'), 'alreadyEntered', 'warning', true, 'next'],
-    ['3 선물 대기', result('GIFT_PENDING'), 'giftPending', 'warning', true, 'next'],
     ['4 취소된 티켓', result('CANCELED'), 'canceled', 'error', true, 'next'],
     ['5 다른 공연', result('OTHER_EVENT'), 'notThisEvent', 'error', false, 'next'],
     [

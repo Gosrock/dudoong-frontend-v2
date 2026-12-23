@@ -954,10 +954,10 @@ scenario(
   {
     kind: '정상',
     summary:
-      '취소된 공연을 새로 열면 이 화면의 처리 결과가 없다. GE-3 `cancelRemainingCount > 0` · `cancelRetryable true`면 마스터에게 "처리하지 못한 주문이 n건 있어요." + [주문 처리하기], `cancelRetryable false`(지난 공연 · 정산 기록)면 "… 두둥 고객센터에 문의해 주세요." + [문의하기](GUI 1912:4037 — 목적지 🤖 카카오톡 채널), 0이면 둘 다 없다.',
+      '취소된 공연을 새로 열어도 처리 결과 수가 같다(GE-3 `cancelResult` — 2.5.28). GE-3 `cancelRemainingCount > 0` · `cancelRetryable true`면 마스터에게 "처리하지 못한 주문이 n건 있어요." + [주문 처리하기], `cancelRetryable false`(지난 공연 · 정산 기록)면 "… 두둥 고객센터에 문의해 주세요." + [문의하기](GUI 1912:4037 — 목적지 🤖 카카오톡 채널), 0이면 둘 다 없다.',
     basis: [
       '이슈 #150 · 백엔드 #940(B44)',
-      'api-contract GE-3 cancelRemainingCount · cancelRetryable(2.5.9)',
+      'api-contract GE-3 cancelRemainingCount · cancelRetryable(2.5.9) · cancelResult(2.5.28, #581)',
       'GUI 1912:3661 · 1912:4037(Design Sync #332)',
     ],
   },
@@ -974,11 +974,13 @@ scenario(
       await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
     });
     await step(
-      '새로고침 — 처리 결과 줄은 없고 GE-3 남은 수로 남은 주문 안내 + [주문 처리하기]',
+      '새로고침 — 처리 결과 수가 그대로이고, GE-3 남은 수로 남은 주문 안내 + [주문 처리하기]',
       async () => {
         await page.reload();
         await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');
-        await expect(page.getByTestId('event-cancel-result')).not.toContainText('거절·취소했');
+        await expect(page.getByTestId('event-cancel-result')).toContainText(
+          /주문 1건을 거절·취소했/,
+        );
         await expect(page.getByTestId('event-cancel-result')).toContainText(
           /처리하지 못한 주문이 \d+건 있어요\./,
         );

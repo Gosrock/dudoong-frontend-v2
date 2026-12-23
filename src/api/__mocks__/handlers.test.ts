@@ -209,6 +209,21 @@ describe('호스트 — 공개와 viewer', () => {
     ]);
   });
 
+  it('GH-14 순서(2.5.28, #581): 예정 가까운 순 → 일시 미정 → 지난 공연 최근 순', async () => {
+    login();
+    const { pages } = await client().fetchInfiniteQuery(hostEventsViewerQuery(11, { size: 50 }));
+    const list = pages[0]!.content;
+    const rank = (e: (typeof list)[number]) =>
+      e.displayStatus === 'PAST' ? 2 : e.startAt === null ? 1 : 0;
+    expect(list.map(rank)).toEqual(list.map(rank).sort());
+    const upcoming = list.filter((e) => rank(e) === 0).map((e) => e.startAt!);
+    const past = list.filter((e) => rank(e) === 2).map((e) => e.startAt!);
+    expect(upcoming.length).toBeGreaterThan(0);
+    expect(past.length).toBeGreaterThan(0);
+    expect(upcoming).toEqual([...upcoming].sort());
+    expect(past).toEqual([...past].sort().reverse());
+  });
+
   it('없는 호스트는 404 Host_404_1', async () => {
     const e = await rejection(client().fetchQuery(hostDetailQuery(MISSING_HOST_ID)));
     expect(e).toMatchObject({ status: 404, code: 'Host_404_1' });

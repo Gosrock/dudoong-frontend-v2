@@ -91,7 +91,7 @@ export function TicketCard({
   const name = t.name ?? '이름 없는 티켓';
   const [adding, setAdding] = useState(false);
   // 상세는 닫힌 뒤에도 잠깐 그 옵션을 그린다(닫히는 전환)
-  const [detail, setDetail] = useState<{ id: number; open: boolean } | null>(null);
+  const [detail, setDetail] = useState<{ id: number; open: boolean; seq: number } | null>(null);
   const options = useTicketOptions(eventId, t.ticketItemId);
   const changeable = card.canManageOptions && card.chip !== 'ended';
   const period = salePeriodText(t.saleStartAt, t.saleEndAt, eventStartAt);
@@ -127,16 +127,20 @@ export function TicketCard({
       },
     });
 
-  /** 옵션 ✕ — 이 티켓에서 빼기(L detach). 확인 창 · 토스트는 GUI #54 `934:2034`·`934:2127` 문구 그대로 */
-  const detachOption = async (optionId: number) => {
+  /**
+   * 옵션 삭제(✕ · 상세 [옵션 삭제]) — 이 티켓에서만 지운다(O-8). 확인 창 문구는 GUI PC `956:6693` · 토스트 `934:2127`. 모바일 `934:2034`는
+   * 문구가 달라(이 티켓에서 옵션을 뺄까요?) 디자이너에게 확인 중(Figma 코멘트 2026-12-23) — 답이 올 때까지 그대로.
+   * 돌려주는 값은 확인 창이 [삭제]로 닫혔는지
+   */
+  const removeOption = (optionId: number) => {
     // 그새 잠김 · 없음은 `'reread'` — 창을 닫아 카드 안내를 보이고 토스트는 성공(`true`)에만(patterns §6)
-    await openConfirm({
+    return openConfirm({
       intent: 'delete',
       title: '티켓 옵션을 삭제할까요?',
       description: '삭제한 옵션은 되돌릴 수 없어요.',
       confirmLabel: '삭제',
       onConfirm: async () => {
-        const result = await options.detach(optionId);
+        const result = await options.remove(optionId);
         if (result === true) toast('옵션을 삭제했어요.');
         return result !== false;
       },
@@ -195,8 +199,10 @@ export function TicketCard({
                 name={o.name ?? '이름 없는 옵션'}
                 type={o.type}
                 yesAdditionalPrice={o.yesAdditionalPrice}
-                onOpen={() => setDetail({ id: o.optionId, open: true })}
-                onDetach={changeable ? () => void detachOption(o.optionId) : undefined}
+                onOpen={() =>
+                  setDetail((prev) => ({ id: o.optionId, open: true, seq: (prev?.seq ?? 0) + 1 }))
+                }
+                onDetach={changeable ? () => void removeOption(o.optionId) : undefined}
                 detachDisabled={options.pending}
               />
             </li>
@@ -229,11 +235,14 @@ export function TicketCard({
       )}
       {detail && (
         <OptionDetailOverlay
-          key={detail.id}
+          // 열 때마다 새로 — 폼은 연 때의 옵션 값으로 시작한다(`useOptionEditor`)
+          key={detail.seq}
           eventId={eventId}
+          ticketItemId={t.ticketItemId}
           optionId={detail.id}
           open={detail.open}
           allowEdit={card.chip !== 'ended'}
+          onRemove={changeable ? () => removeOption(detail.id) : undefined}
           onClose={() => setDetail({ ...detail, open: false })}
         />
       )}

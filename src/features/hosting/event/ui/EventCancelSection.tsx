@@ -41,14 +41,14 @@ const canceledAtLabel = (at: string) => `${formatKstDotDate(at)} ${formatKstTime
  */
 
 /**
- * 대시보드 머리 아래 "취소된 공연" 안내(모든 멤버) + 마스터는 결과 · 남은 주문 · [주문 처리하기] / [문의하기]. 취소 안 된 공연이면 이 화면이
- * 처리한 결과(응답을 못 받은 경우)만. GUI `취소 안내`(`1912:3661`) — #FEEDEC · 모서리 20 · 패딩 16 · 간격 8
+ * 대시보드 머리 아래 "취소된 공연" 안내 · 처리 결과(모든 멤버 — GE-3 `cancelResult`) + 마스터는 남은 주문 · [주문 처리하기] / [문의하기]. 취소 안 된 공연이면 응답을
+ * 못 받은 경우의 [주문 처리하기]만. GUI `취소 안내`(`1912:3661`) — #FEEDEC · 모서리 20 · 패딩 16 · 간격 8
  */
 export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
   if (!cancel.canceled && !cancel.canRetry) return null;
-  const { summary, contactCount } = cancel;
+  const { processed, contactCount } = cancel;
   const lines: string[] = [];
-  if (summary && summary.processed) lines.push(summary.processed);
+  if (processed) lines.push(processed);
   if (contactCount !== null) lines.push(cancelContactMessage(contactCount));
   else if (cancel.canRetry) lines.push(cancelLeftoverMessage(cancel.retryCount));
   return (

@@ -128,28 +128,21 @@ export const CANCEL_EVENT_UNCERTAIN_MESSAGE =
 export const CANCEL_EVENT_DONE_TOAST = '공연을 취소했어요.';
 
 /**
- * 한 번 처리한 결과의 안내 — GUI `1912:3661` "주문 12건을 거절·취소했고, 환불 요청 8건이 생겼어요." + 남은 주문이 있으면
- * "처리하지 못한 주문이 n건 있어요."(→ [주문 처리하기]). 환불 요청 수 = 이번에 취소한 승인 주문 수(`canceled` — 🤖 무료 승인 주문도
- * 센다). `needsRetry` = `remaining > 0 || failed > 0`(이슈 #136 §7 — 같은 API를 다시 부르면 남은 주문만 처리한다)
+ * 취소 처리 결과 안내 — GE-3 `cancelResult`(2.5.28 — 여러 번 처리했으면 합). 새로고침하거나 다른 멤버가 봐도 같은 수다(#581).
+ * GUI `1912:3661` "주문 12건을 거절·취소했고, 환불 요청 8건이 생겼어요." 취소 안 된 공연이면 null
  */
-export function cancelResultSummary(result: EventCancelResult): {
-  processed: string;
-  /** 남은 주문 수(다시 처리할 것이 없으면 null) */
-  leftCount: number | null;
-  needsRetry: boolean;
-} {
-  const needsRetry = result.remaining > 0 || result.failed > 0;
+export function cancelProcessedMessage(result: EventManage['cancelResult']): string | null {
+  if (!result) return null;
   const done = result.refused + result.canceled;
-  const processed =
-    done === 0
-      ? '이번에 처리한 주문이 없어요.'
-      : result.canceled > 0
-        ? `주문 ${done}건을 거절·취소했고, 환불 요청 ${result.canceled}건이 생겼어요.`
-        : `주문 ${done}건을 거절·취소했어요.`;
-  // `remaining`은 실패한 주문을 포함한다(백엔드 `countTargetOrders`) — 둘 중 큰 수가 남은 주문이다
-  return {
-    processed,
-    leftCount: needsRetry ? Math.max(result.remaining, result.failed) : null,
-    needsRetry,
-  };
+  if (done === 0) return '처리한 주문이 없어요.';
+  return result.refundRequested > 0
+    ? `주문 ${done}건을 거절·취소했고, 환불 요청 ${result.refundRequested}건이 생겼어요.`
+    : `주문 ${done}건을 거절·취소했어요.`;
 }
+
+/**
+ * E-11 응답에서 아직 남은 주문 수 — 없으면 null. `remaining > 0 || failed > 0`이면 다시 처리한다(이슈 #136 §7 — 같은 API를 다시 부르면
+ * 남은 주문만 처리한다). `remaining`은 실패한 주문을 포함한다(백엔드 `countTargetOrders`) — 둘 중 큰 수가 남은 주문이다
+ */
+export const cancelLeftCount = (result: EventCancelResult): number | null =>
+  Math.max(result.remaining, result.failed) || null;

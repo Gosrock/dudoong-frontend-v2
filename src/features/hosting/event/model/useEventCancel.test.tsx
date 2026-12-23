@@ -34,13 +34,19 @@ afterEach(() => {
   resetHostingStore();
 });
 
+const wrapperOf = (queryClient: QueryClient) =>
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Suspense fallback="불러오는 중">{children}</Suspense>
+      </QueryClientProvider>
+    );
+  };
 function setup(queryClient = createTestQueryClient()) {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <Suspense fallback="불러오는 중">{children}</Suspense>
-    </QueryClientProvider>
-  );
-  return { ...renderHook(() => useEventCancel(EVENT), { wrapper }), queryClient };
+  return {
+    ...renderHook(() => useEventCancel(EVENT), { wrapper: wrapperOf(queryClient) }),
+    queryClient,
+  };
 }
 type Hook = ReturnType<typeof setup>['result'];
 const queryOf = (qc: QueryClient) => qc.getQueryData(eventManageQuery(EVENT).queryKey);
@@ -75,6 +81,7 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(result.current.reason).toBe('');
     expect(result.current.result).toMatchObject({ remaining: 0, failed: 0 });
     expect(result.current.result!.refused + result.current.result!.canceled).toBe(left);
+    expect(result.current.processed).toMatch(new RegExp(`^주문 ${left}건을 거절·취소했`));
     // 남은 주문이 없으면 [다시 처리]를 숨긴다
     expect(result.current.canRetry).toBe(false);
     const keys = invalidate.mock.calls.map(([f]) => f?.queryKey);
@@ -85,6 +92,23 @@ describe('공연 취소 E-11 — useEventCancel', () => {
       status: 'OPEN',
       cancelReason: '공연장 사정',
     });
+  });
+
+  it('남은 주문이 없으면 GE-3을 다시 읽는 동안에도 [주문 처리하기]가 보이지 않는다', async () => {
+    const seen: boolean[] = [];
+    const { result } = renderHook(
+      () => {
+        const c = useEventCancel(EVENT);
+        if (c.canceled) seen.push(c.canRetry);
+        return c;
+      },
+      { wrapper: wrapperOf(createTestQueryClient()) },
+    );
+    await loaded(result);
+    act(() => result.current.setReason('사유'));
+    await act(async () => void (await result.current.cancel()));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen).not.toContain(true);
   });
 
   it('사유가 비면 요청하지 않고 칸 오류, 입력하면 지운다', async () => {
@@ -111,7 +135,6 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await loaded(result);
     act(() => result.current.setReason('사유'));
     await act(async () => void (await result.current.cancel()));
-    expect(result.current.summary?.needsRetry).toBe(true);
     await waitFor(() => expect(result.current.canRetry).toBe(true));
     setEventCancelScenario({ limit: 100 });
     const sent = recordRequests();
@@ -123,7 +146,6 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect((await sent.list()).filter((r) => r.method === 'POST')).toMatchObject([
       { body: { reason: '사유' } },
     ]);
-    expect(result.current.summary?.needsRetry).toBe(false);
     expect(result.current.canRetry).toBe(false);
   });
 
@@ -154,6 +176,8 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await act(async () => void (await first.current.cancel()));
     const left = targets().length;
     expect(left).toBeGreaterThan(0);
+    const processed = first.current.processed;
+    expect(processed).toMatch(/^주문 1건을/);
 
     const fresh = setup();
     await waitFor(() => expect(fresh.result.current.canceled).toBe(true));
@@ -164,6 +188,9 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(fresh.result.current.canRetry).toBe(true);
     expect(fresh.result.current.contactCount).toBeNull();
 
+    // 처리 결과 수는 새로 열어도 같다(GE-3 `cancelResult` — 2.5.28)
+    expect(fresh.result.current.processed).toBe(processed);
+
     // 다 처리하면 E-11 뒤 GE-3을 다시 읽어 0 → 숨김
     setEventCancelScenario({ limit: 100 });
     await act(async () => void (await fresh.result.current.retry()));
@@ -171,11 +198,14 @@ describe('공연 취소 E-11 — useEventCancel', () => {
       expect(queryOf(fresh.queryClient)).toMatchObject({ cancelRemainingCount: 0 }),
     );
     expect(fresh.result.current.canRetry).toBe(false);
+    // 여러 번 처리한 합
+    expect(fresh.result.current.processed).toMatch(new RegExp(`^주문 ${left + 1}건을`));
 
     const reopened = setup();
     await waitFor(() => expect(reopened.result.current.canceled).toBe(true));
     expect(reopened.result.current.canRetry).toBe(false);
     expect(reopened.result.current.contactCount).toBeNull();
+    expect(reopened.result.current.processed).toBe(fresh.result.current.processed);
   });
 
   it('2.5.9: 다시 처리할 수 없는 공연(cancelRetryable false)이면 버튼 대신 고객센터 안내 — 마스터만', async () => {

@@ -389,14 +389,6 @@ export const hasCancelBlockingTicket = (
   );
 
 /**
- * 선물 대기(수락 전, `giftState: PENDING`) 티켓은 서버가 입장시키지 않는다 — PQ-2가 200 + `GIFT_PENDING`(입장 안 함). QR 스캔 ·
- * 셀프 체크인과 같은 규칙(백엔드 `V2CheckInDomainService.classify` dev f45882e, #719). 그래서 [입장 처리] 대신 이 문구를 보인다
- * (티켓 상세 안내 + 비활성 버튼 — GUI #160 `1182:10514` · `1182:10057` 문구 그대로). 선물 받음(`ACCEPTED`)은 받은 사람 티켓으로 입장할 수 있다
- */
-export const GIFT_PENDING_CHECK_IN_MESSAGE = '받는 분이 선물을 수락하면 입장 처리할 수 있어요.';
-export const isGiftPending = (t: { giftState: string }) => t.giftState === 'PENDING';
-
-/**
  * 환불 탭·상세의 환불 상태 칩(GUI `1031:9189` — 환불 요청 보라 · 계좌 입력 전 회색 테두리 · 환불 완료 초록).
  * 계좌 입력 전 = 환불 요청인데 구매자가 계좌를 아직 넣지 않음(매니저만 계좌를 보므로 일반 멤버에게는 '환불 요청')
  */
@@ -541,6 +533,16 @@ export const CANCEL_ENTRANCE_CONFIRM = {
   title: '입장 처리를 취소할까요?',
   description: '입장 인원에서 빠지고, 다시 입장할 수 있는 상태가 돼요.',
   confirmLabel: '입장 취소',
+} as const;
+
+/**
+ * 선물 대기 티켓 입장 처리 확인(Api 2.5.28, #582) — 처리하면 서버가 선물을 취소하고, 입장을 취소해도 선물은 돌아오지 않는다.
+ * 디자인 없음 — 🤖 문구(design-requests Q323)
+ */
+export const GIFT_PENDING_CHECK_IN_CONFIRM = {
+  title: '선물 대기 중인 티켓이에요',
+  description: '입장 처리하면 선물이 취소되고, 입장을 취소해도 선물은 되돌릴 수 없어요.',
+  confirmLabel: '입장 처리',
 } as const;
 
 /** 입장 취소 실패 — 상태가 이미 바뀐 것은 최신 상태를 다시 읽는다(QR 체크인 티켓 번호와 같은 말 — 디자이너 답 2008391965) */

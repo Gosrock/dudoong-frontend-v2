@@ -45,7 +45,18 @@ type Copy = {
   showTicket: boolean;
 };
 
-const COPY: Record<Exclude<CheckInResult, 'SELECT_TICKET'>, Record<CheckInMode, Copy>> = {
+/** 셀프(PQ-5) 전용 — 호스트가 찍으면 서버가 입장시킨다(Api 2.5.28, #582) */
+const GIFT_PENDING_SELF: Copy = {
+  tone: 'warning',
+  title: '선물 대기 중인 티켓이에요',
+  description: () => '티켓탭에서 선물을 취소하면 입장할 수 있어요',
+  showTicket: true,
+};
+
+const COPY: Record<
+  Exclude<CheckInResult, 'SELECT_TICKET' | 'GIFT_PENDING'>,
+  Record<CheckInMode, Copy>
+> = {
   ENTERED: {
     host: { tone: 'success', title: '입장 완료', description: () => null, showTicket: true },
     self: {
@@ -87,20 +98,6 @@ const COPY: Record<Exclude<CheckInResult, 'SELECT_TICKET'>, Record<CheckInMode, 
     host: { tone: 'error', title: '취소된 티켓이에요', description: () => null, showTicket: true },
     self: { tone: 'error', title: '취소된 티켓이에요', description: () => null, showTicket: true },
   },
-  GIFT_PENDING: {
-    host: {
-      tone: 'warning',
-      title: '선물 대기 중인 티켓이에요',
-      description: () => '보낸 분이 선물을 취소해야 입장할 수 있어요',
-      showTicket: true,
-    },
-    self: {
-      tone: 'warning',
-      title: '선물 대기 중인 티켓이에요',
-      description: () => '티켓탭에서 선물을 취소하면 입장할 수 있어요',
-      showTicket: true,
-    },
-  },
   UNKNOWN: {
     host: {
       tone: 'error',
@@ -117,12 +114,13 @@ const COPY: Record<Exclude<CheckInResult, 'SELECT_TICKET'>, Record<CheckInMode, 
   },
 };
 
-/** PQ-2·PQ-5 응답 → 화면 상태. 호스트 스캔에 `SELECT_TICKET`이 오면(계약 밖) UNKNOWN으로 그린다 */
+/** PQ-2·PQ-5 응답 → 화면 상태. 셀프 전용 값(`SELECT_TICKET`·`GIFT_PENDING`)이 호스트에 오면(계약 밖) UNKNOWN으로 그린다 */
 export function checkInResultView(res: CheckInResponse, mode: CheckInMode): CheckInResultView {
   if (res.result === 'SELECT_TICKET') {
     if (mode === 'self') return { kind: 'select', candidates: res.candidates };
     return resultView('UNKNOWN', null, mode);
   }
+  if (res.result === 'GIFT_PENDING' && mode === 'host') return resultView('UNKNOWN', null, mode);
   return resultView(res.result, res.ticket, mode);
 }
 
@@ -131,7 +129,7 @@ function resultView(
   ticket: CheckInTicket | null,
   mode: CheckInMode,
 ): CheckInResultView {
-  const copy = COPY[result][mode];
+  const copy = result === 'GIFT_PENDING' ? GIFT_PENDING_SELF : COPY[result][mode];
   return {
     kind: 'result',
     result,
