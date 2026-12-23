@@ -5129,7 +5129,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — PR에서도 a11y e2e를 돌린다(2026-11-01 "e2e는 main push에서만"에서 이 스펙만 예외) / 되돌리려면 `pr-gate.yml`의 `a11y` job을 지운다.
 - 🤖 Claude 판단 — 잠긴 토글 칸의 안내 글은 대비에서 뺀다 / 되돌리려면 `a11y.spec.ts`의 `isLockedDescription`.
 
-## 보안 점검 낮음 항목(2026-12-23, `security-fix-1223`, #PRNUM)
+## 보안 점검 낮음 항목(2026-12-23, `security-fix-1223`, #590)
 
 관제탑 읽기 전용 점검(main `fdb6989`)의 프론트 낮음 · 정보 항목. HttpOnly(백엔드) · CSP 강제 · nginx 헤더는 범위 밖.
 
