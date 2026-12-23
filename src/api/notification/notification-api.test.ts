@@ -31,10 +31,14 @@ afterEach(() => restore());
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 describe('알림 타입·대상 enum', () => {
-  it('백엔드 알림 17종을 모두 안다(#810 리마인더 2종 포함)', () => {
-    expect(NOTIFICATION_TYPES).toHaveLength(17);
+  it('백엔드 알림 18종을 모두 안다(#810 리마인더 2종 · #578 관심 호스트 새 공연 포함)', () => {
+    expect(NOTIFICATION_TYPES).toHaveLength(18);
     expect(NOTIFICATION_TYPES).toEqual(
-      expect.arrayContaining(['EVENT_REMINDER_D1', 'EVENT_STARTING_SOON']),
+      expect.arrayContaining([
+        'EVENT_REMINDER_D1',
+        'EVENT_STARTING_SOON',
+        'FOLLOWED_HOST_EVENT_OPENED',
+      ]),
     );
   });
 
@@ -55,6 +59,7 @@ describe('알림 타입·대상 enum', () => {
     const parsed = NotificationSchema.parse({
       notificationId: 1,
       type: 'ORDER_CANCELED_BY_HOST',
+      box: 'AUDIENCE',
       title: '티켓 주문이 취소되었습니다',
       body: '…',
       target: { type: 'ORDER', targetId: 'uuid', eventId: 3 },
@@ -67,7 +72,7 @@ describe('알림 타입·대상 enum', () => {
 });
 
 describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
-  it('GN-1은 Slice라 건수가 null이고 hasNext로 끝까지 읽는다(25건 = 20 + 5)', async () => {
+  it('GN-1은 Slice라 건수가 null이고 hasNext로 끝까지 읽는다(29건 = 20 + 9)', async () => {
     const qc = client();
     const options = notificationsQuery();
     await qc.fetchInfiniteQuery(options);
@@ -75,7 +80,7 @@ describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
     expect(first.pages[0]).toMatchObject({ totalElements: null, totalPages: null, hasNext: true });
     await qc.fetchInfiniteQuery({ ...options, pages: 2 });
     const all = flattenPages(qc.getQueryData(options.queryKey), (n) => n.notificationId);
-    expect(all).toHaveLength(25);
+    expect(all).toHaveLength(29);
     expect(all.find((n) => n.notificationId === NOTIFICATION_ID.unknownType)?.type).toBe('UNKNOWN');
     expect(all.find((n) => n.notificationId === NOTIFICATION_ID.unknownTarget)?.target.type).toBe(
       'UNKNOWN',
@@ -85,7 +90,7 @@ describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
   it('GN-2 안 읽은 수와 PN-3 응답 {updatedCount, unreadCount}', async () => {
     const qc = client();
     const before = await qc.fetchQuery(unreadNotificationCountQuery());
-    expect(before.count).toBe(5);
+    expect(before).toEqual({ count: 5, audience: 4, host: 1 });
     const result = await readNotificationsMutation().mutationFn!(
       { notificationIds: [NOTIFICATION_ID.approved] },
       {} as never,
@@ -96,5 +101,26 @@ describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
       {} as never,
     );
     expect(again).toEqual({ updatedCount: 0, unreadCount: 4 });
+  });
+  it('GN-1 box · sort, PN-3 readAll + box(#578) — 그 창만 읽고 응답 수는 전체', async () => {
+    const qc = client();
+    const ids = async (params: Parameters<typeof notificationsQuery>[0]) => {
+      const { pages } = await qc.fetchInfiniteQuery(notificationsQuery(params));
+      return pages[0]!.content.map((n) => ({ id: n.notificationId, box: n.box }));
+    };
+    const host = await ids({ box: 'HOST' });
+    expect(host).toHaveLength(5);
+    expect(host.every((n) => n.box === 'HOST')).toBe(true);
+    expect(await ids({ box: 'HOST', sort: 'OLDEST' })).toEqual([...host].reverse());
+    const read = await readNotificationsMutation().mutationFn!(
+      { readAll: true, box: 'HOST' },
+      {} as never,
+    );
+    expect(read).toEqual({ updatedCount: 1, unreadCount: 4 });
+    expect(await qc.fetchQuery(unreadNotificationCountQuery())).toEqual({
+      count: 4,
+      audience: 4,
+      host: 0,
+    });
   });
 });

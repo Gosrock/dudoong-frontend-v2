@@ -1,4 +1,4 @@
-import type { Notification, NotificationTarget } from '../../notification/schema';
+import type { Notification, NotificationBox, NotificationTarget } from '../../notification/schema';
 import {
   markApprovedNotificationRead,
   markRefusedRead,
@@ -13,12 +13,13 @@ import {
  * - 티켓탭 저장소(`fixtures/my-ticket.ts`)와 이어진다: 승인 알림(`ORDER_APPROVED`)을 읽으면 그 주문이 T-3에서 빠지고,
  *   T-2를 열어 서버가 승인 알림을 읽음 처리했으면(T-3에서 빠졌으면) 여기서도 읽음이다.
  *   거절 알림(`ORDER_REFUSED`)을 읽으면 그 주문이 T-3 `refusedOrderUuids`에서 빠진다(#208)
- * - 25건 — 기본 크기 20이면 두 페이지. 모르는 타입(`FUTURE_TYPE`)과 모르는 대상(`FUTURE_TARGET`)이 한 건씩 있다
+ * - 29건(관객 창 24 · 호스트 창 5) — 관객 창은 기본 크기 20이면 두 페이지. 창(`box`)은 백엔드 `NotificationType.box`대로 종류마다 하나. 모르는 타입(`FUTURE_TYPE`)과 모르는 대상(`FUTURE_TARGET`)이 한 건씩 있다
  * - 테스트는 `resetNotificationStore()`로 처음 상태로 돌린다
  */
 
 /** 모르는 타입도 넣으려고 `type`·`target.type`을 열어 둔다 */
-export type MockNotification = Omit<Notification, 'type' | 'target'> & {
+export type MockNotification = Omit<Notification, 'type' | 'target' | 'box'> & {
+  box: NotificationBox;
   type: string;
   target: Omit<NotificationTarget, 'type'> & { type: string };
 };
@@ -41,11 +42,22 @@ export const NOTIFICATION_ID = {
   unknownTarget: 119,
   /** ORDER_REFUSED — 읽음, 주문 `mock-order-tickets-c`(거절 띠 테스트는 `markNotificationUnread`로 안 읽음으로) */
   refused: 112,
+  /** FOLLOWED_HOST_EVENT_OPENED — 읽음, 관심 호스트(소음공작소)의 공연 102 */
+  followedHostEvent: 106,
 } as const;
 
 const EVENT_101 = '고스락 제37회 정기공연';
 const EVENT_90 = '고스락 제36회 정기공연';
 const EVENT_103 = '직장인 밴드 합동공연 Vol.3';
+
+/** 호스트 창 알림(백엔드 `NotificationType.kt` — `NotificationBox.HOST`). 나머지는 관객 창 */
+const HOST_BOX_TYPES = [
+  'HOST_MEMBER_ADDED',
+  'ORDER_PENDING_APPROVE',
+  'ORDER_REFUND_REQUESTED',
+  'ORDER_CANCELED_BY_USER',
+  'REFUND_ACCOUNT_CHANGED',
+];
 
 const order = (orderUuid: string, eventId: number) => ({
   type: 'ORDER',
@@ -54,7 +66,7 @@ const order = (orderUuid: string, eventId: number) => ({
 });
 
 function seed(): MockNotification[] {
-  const rows: Omit<MockNotification, 'createdAt'>[] = [
+  const rows: Omit<MockNotification, 'createdAt' | 'box'>[] = [
     {
       notificationId: NOTIFICATION_ID.approved,
       type: 'ORDER_APPROVED',
@@ -231,9 +243,18 @@ function seed(): MockNotification[] {
       extra: { eventName: EVENT_101, orderNo: 'R3000102' },
       isRead: true,
     },
+    {
+      notificationId: NOTIFICATION_ID.followedHostEvent,
+      type: 'FOLLOWED_HOST_EVENT_OPENED',
+      title: '관심 호스트',
+      body: '[소음공작소]의 새로운 공연이 등록되었습니다. 확인해보세요!',
+      target: { type: 'EVENT', targetId: '102', eventId: 102 },
+      extra: { hostName: '소음공작소', eventName: '어쿠스틱 나이트' },
+      isRead: true,
+    },
   ];
-  // 2페이지가 되도록 오래된 리마인더를 더한다(101 → 100 → …)
-  for (let id = 106; id >= 101; id--) {
+  // 관객 창이 2페이지가 되도록 오래된 리마인더를 더한다
+  for (let id = 105; id >= 97; id--) {
     rows.push({
       notificationId: id,
       type: 'EVENT_REMINDER_D1',
@@ -247,7 +268,11 @@ function seed(): MockNotification[] {
   // 최신 순(id 내림차순). 시각은 id마다 한 시간씩 앞으로
   return rows
     .sort((a, b) => b.notificationId - a.notificationId)
-    .map((r, i) => ({ ...r, createdAt: createdAt(i) }));
+    .map((r, i) => ({
+      ...r,
+      box: HOST_BOX_TYPES.includes(r.type) ? 'HOST' : 'AUDIENCE',
+      createdAt: createdAt(i),
+    }));
 }
 
 function createdAt(hoursAgo: number) {
@@ -278,10 +303,12 @@ export function listNotifications(): MockNotification[] {
   return store.map((n) => ({ ...n }));
 }
 
-/** GN-2 */
-export function unreadNotificationCount(): number {
+/** GN-2 — 전체 · 창별 */
+export function unreadNotificationCounts() {
   syncFromTickets();
-  return store.filter((n) => !n.isRead).length;
+  const unread = store.filter((n) => !n.isRead);
+  const host = unread.filter((n) => n.box === 'HOST').length;
+  return { count: unread.length, audience: unread.length - host, host };
 }
 
 /** 테스트용 — 그 알림을 안 읽음으로 되돌린다(거절 띠는 `setUnreadRefused`와 같이 쓴다) */
@@ -290,12 +317,13 @@ export function markNotificationUnread(id: number) {
   if (n) n.isRead = false;
 }
 
-/** PN-3. 없는 id는 무시. `readAll`이면 ids를 보지 않는다 */
-export function readNotifications(ids: number[] | 'all') {
+/** PN-3. 없는 id는 무시. `readAll`이면 ids를 보지 않고, `box`가 있으면 그 창만. 응답 `unreadCount`는 전체 수 */
+export function readNotifications(ids: number[] | 'all', box: NotificationBox | null = null) {
   syncFromTickets();
   let updatedCount = 0;
   for (const n of store) {
-    if (n.isRead || (ids !== 'all' && !ids.includes(n.notificationId))) continue;
+    const hit = ids === 'all' ? box === null || n.box === box : ids.includes(n.notificationId);
+    if (n.isRead || !hit) continue;
     n.isRead = true;
     updatedCount += 1;
     if (n.type === 'ORDER_APPROVED' && n.target.type === 'ORDER') {

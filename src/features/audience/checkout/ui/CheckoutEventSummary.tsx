@@ -5,23 +5,13 @@ import { Fragment } from 'react';
 
 import type { EventDetail } from '@/api/event/schema';
 import { formatKstDotDateWeekday } from '@/api/shared/date';
-import { eventSchedule } from '@/features/audience/event/model/event-schedule';
-import { kakaoMapSearchHref } from '@/features/audience/event/model/place-map';
+import { eventSchedule, scheduleTimeRange } from '@/features/audience/event/model/event-schedule';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { hostHref } from '@/features/shared/routes';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
+import { kakaoMapLinks } from '@/utils/kakao-map';
 
 import * as s from './CheckoutEventSummary.css';
-
-/** `18:00 ~ 21:00 (180분)` — GUI `1952:50100`. 다른 날 끝나면 끝 날짜도(공연 상세와 같은 규칙) */
-function timeLabel(event: Pick<EventDetail, 'startAt' | 'endAt' | 'runTime'>) {
-  const schedule = eventSchedule(event);
-  if (!schedule) return null;
-  const end = schedule.endTime
-    ? ` ~ ${schedule.endDate ? `${schedule.endDate} ` : ''}${schedule.endTime}`
-    : '';
-  return [`${schedule.startTime}${end}`, schedule.runTimeLabel].filter(Boolean).join(' ');
-}
 
 type Fact = {
   label: string;
@@ -65,7 +55,8 @@ function FactValue({ fact }: { fact: Fact }) {
 }
 
 export function CheckoutEventSummary({ event }: { event: EventDetail }) {
-  const mapHref = event.place?.name ? kakaoMapSearchHref(event.place) : null;
+  const mapHref = event.place?.name ? kakaoMapLinks(event.place).map : null;
+  const schedule = eventSchedule(event);
   const rows: (Omit<Fact, 'value'> & { value: string | null })[] = [
     {
       label: '호스트',
@@ -73,11 +64,11 @@ export function CheckoutEventSummary({ event }: { event: EventDetail }) {
       link: { label: '호스트홈으로', href: hostHref(event.host.hostId) },
     },
     { label: '일자', value: event.startAt ? formatKstDotDateWeekday(event.startAt) : null },
-    { label: '시간', value: timeLabel(event) },
+    { label: '시간', value: schedule && scheduleTimeRange(schedule) },
     {
       label: '장소',
       value: event.place?.name ?? null,
-      // 공연 상세 [지도보기]와 같은 목적지(카카오맵 검색 새 탭)
+      // 공연 상세 [지도보기]와 같은 목적지(카카오맵 새 탭)
       link: mapHref
         ? {
             label: '지도보기',

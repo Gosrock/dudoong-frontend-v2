@@ -59,6 +59,8 @@ export type StoredGuestTicket = {
   issuedTicketNo: string;
   owner: MockPerson;
   giftState: HostGiftState;
+  /** 선물 수락 일시 — `giftState`가 ACCEPTED일 때만 응답에 싣는다 */
+  giftAcceptedAt?: string;
   issuedAt: string;
   entrance: 'BEFORE' | 'DONE' | 'CANCELED';
   enteredAt: string | null;
@@ -319,7 +321,7 @@ function seed() {
   approved.issuedTickets = tickets(approved, 2, (i) =>
     i === 0
       ? { entrance: 'DONE', enteredAt: '2026.10.17 18:40' }
-      : { owner: b.yujin, giftState: 'ACCEPTED' },
+      : { owner: b.yujin, giftState: 'ACCEPTED', giftAcceptedAt: '2026.10.15 14:20' },
   );
   list.push(approved);
   const free = base(GUEST_ORDER.approvedFree, b.haneul, {
@@ -1127,6 +1129,8 @@ export function toIssuedTicketDetail(
     buyerPhone: phone(r.order.buyer.phone),
     ownerPhone: phone(r.ticket.owner.phone),
     optionAnswers: answersFor(a, r.ticket.optionAnswers),
+    giftAcceptedAt:
+      giftStateOf(r.order, r.ticket) === 'ACCEPTED' ? (r.ticket.giftAcceptedAt ?? null) : null,
   };
 }
 

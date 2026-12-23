@@ -297,6 +297,29 @@ describe('관심 호스트 — useFollowingHosts(GM-4 · PH-13 DELETE)', () => {
     expect(flags.slice(firstWithout).every((f) => !f)).toBe(true);
   });
 
+  it('이름순(sort=NAME, #581) — 한글 이름순으로 다시 읽는다', async () => {
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useFollowingHosts(), { wrapper });
+    await waitFor(() => expect(result.current.listStatus).toBe('success'));
+    expect(result.current.sortOptions.map((o) => o.label)).toEqual([
+      '공연임박순',
+      '최근저장순',
+      '이름순',
+    ]);
+    act(() => result.current.setSort('NAME'));
+    await waitFor(() => expect(result.current.hosts[0]?.name).toBe('밴드 파도'));
+    expect(result.current.hosts.slice(0, 3).map((h) => h.name)).toEqual([
+      '밴드 파도',
+      '새벽세시',
+      '소음공작소',
+    ]);
+    const queries = (await sent.list())
+      .filter((r) => r.path === '/api/v2/me/following-hosts')
+      .map((r) => r.query);
+    expect(queries.at(-1)).toEqual({ status: 'ALL', sort: 'NAME', page: '0' });
+  });
+
   it.each([
     ['ACTIVE', (b: string | null) => b !== null && /^D-|공연 중/.test(b)],
     ['ENDED', (b: string | null) => b === '공연 종료'],

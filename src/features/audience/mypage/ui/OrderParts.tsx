@@ -1,12 +1,11 @@
 'use client';
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import Link from 'next/link';
 
+import type { OrderEvent } from '@/api/order/schema';
 import { formatKstDotDateWeekday, isKstDateTime } from '@/api/shared/date';
 import { STATE_TONE_COLOR } from '@/features/audience/ticket/ui/state-tone';
 import { DELETED_EVENT, UNNAMED_EVENT } from '@/features/shared/event-labels';
-import { eventHref } from '@/features/shared/routes';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
 import { Flex } from '@/ui/primitives/Flex';
@@ -69,74 +68,11 @@ export function OrderPoster({
   );
 }
 
-type SummaryEvent = { eventId: number; name: string | null; posterImageUrl: string | null } | null;
-
-/**
- * 주문 요약 카드(GUI `1047:32381` 카드 · `1175:19046` 요약 — 같은 `Card list`): 포스터 + 공연 이름 · 티켓 · 수량 / 총액 + 상태 칩.
- * 목록에서는 카드 전체가 링크라 공연 이름을 링크로 두지 않고(`linkEvent=false`), 상세에서는 공연 이름이 공연 상세 링크다.
- * `statusView`가 `null`이면 칩을 그리지 않는다(목록의 취소 · 환불 주문 — #381).
- */
-export function OrderSummaryCard({
-  event,
-  ticketName,
-  quantity,
-  amount,
-  statusView,
-  linkEvent,
-}: {
-  event: SummaryEvent;
-  ticketName: string | null;
-  quantity: number;
-  amount: number;
-  statusView: OrderStatusView | null;
-  linkEvent: boolean;
-}) {
-  const title = event ? (
-    <Txt typography="headingMdEmphasized" lines={2}>
-      {event.name ?? UNNAMED_EVENT}
-    </Txt>
-  ) : (
-    <span data-testid="event-removed">
-      <Txt typography="headingMdEmphasized" color={colors.textTertiaryLabel} lines={2}>
-        {DELETED_EVENT}
-      </Txt>
-    </span>
-  );
-  return (
-    <Flex gap={4}>
-      <OrderPoster src={event?.posterImageUrl ?? null} />
-      <Flex direction="column" justify="space-between" gap={3} className={p.summaryText}>
-        <Flex direction="column" gap={1}>
-          {event && linkEvent ? (
-            <Link href={eventHref(event.eventId)} className={s.plainLink}>
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-          <Flex direction="column">
-            <Txt typography="bodyMd" color={colors.textSecondaryLabel} lines={1}>
-              티켓 : {ticketName ?? '—'}
-            </Txt>
-            <Txt typography="bodyMd" color={colors.textSecondaryLabel}>
-              수량 : {quantity}매
-            </Txt>
-          </Flex>
-        </Flex>
-        <Flex justify="space-between" align="center" wrap gap={2}>
-          <Txt typography="headingMdEmphasized">{formatPrice(amount)}</Txt>
-          {statusView && <OrderStatusChips view={statusView} />}
-        </Flex>
-      </Flex>
-    </Flex>
-  );
-}
-
 /**
  * 주문내역 카드 본문(GUI `1047:32381` `Card list` — Design Sync #532, 2026-12-17): 포스터 94×133 + 공연 이름(Kartrider 20 · 한 줄) +
  * 이름 · 값 표(`Label/sm` — 이름 `text/primary` · 값 `text/secondary-label`, 열 사이 12 · 줄 사이 4).
- * 표 줄은 GUI "호스트 · 일자 · 장소 · 티켓 · 금액" 중 O-2가 주는 일자(공연 시작 · 요일) · 티켓(이름 / 수량) · 금액만 —
- * 호스트 · 장소는 O-2에 없다(B100 — 답이 오면 줄을 더한다). 상태 칩 · 주문 날짜는 카드 머리 줄(`OrdersView`)에 있다.
+ * 표 줄은 GUI대로 호스트 · 일자(공연 시작 · 요일) · 장소 · 티켓(이름 / 수량) · 금액(호스트 · 장소는 Api 2.5.28 — 이슈 #575). 값이 없는
+ * 줄(장소 미정 · 삭제된 공연)은 뺀다. 상태 칩 · 주문 날짜는 카드 머리 줄(`OrdersView`)에 있다.
  * PC(`[WEB] 주문내역` `2390:5500` — #552 · #555): 포스터 133×188 · 사이 24 · 글자 세로 가운데 · 이름 → 표 16 · 표 글자 16(이름 700 · 값 500 진한 글자).
  */
 export function OrderListSummary({
@@ -145,16 +81,18 @@ export function OrderListSummary({
   quantity,
   amount,
 }: {
-  event: { name: string | null; posterImageUrl: string | null; startAt: string | null } | null;
+  event: OrderEvent | null;
   ticketName: string | null;
   quantity: number;
   amount: number;
 }) {
   // [이름, 값, PC 이름] — PC 프레임(`2390:32994`)은 "금액"을 "결제금액"으로 쓴다
   const rows: [string, string, string?][] = [];
+  if (event?.hostName) rows.push(['호스트', event.hostName]);
   if (event?.startAt && isKstDateTime(event.startAt)) {
     rows.push(['일자', formatKstDotDateWeekday(event.startAt)]);
   }
+  if (event?.place?.name) rows.push(['장소', event.place.name]);
   rows.push(['티켓', `${ticketName ?? '—'} / ${quantity}매`]);
   rows.push(['금액', formatPrice(amount), '결제금액']);
   return (

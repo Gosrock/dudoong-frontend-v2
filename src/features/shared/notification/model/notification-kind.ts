@@ -1,8 +1,10 @@
 import type {
   Notification,
+  NotificationBox,
   NotificationTarget,
   NotificationType,
   ReadNotificationsRequest,
+  UnreadCount,
 } from '@/api/notification/schema';
 import { eventHref, hostHref, orderHref } from '@/features/shared/routes';
 
@@ -13,8 +15,7 @@ import { eventHref, hostHref, orderHref } from '@/features/shared/routes';
  * 아래에 본문을 둔다. 이름은 Figma에 있는 것(선물 반송 알림 · 주문 승인 · 공연 알림 · 신규 주문 알림 · 주문 취소 요청 ·
  * 호스트 멤버 추가)은 그대로, 나머지 종류는 같은 말투로 정했다(🤖 Claude 판단 — Figma 코멘트). 서버 `title`은 본문이 비었을 때만 쓴다.
  *
- * 창 구분은 서버 필드가 없어 `type`으로 한다(GN-1에 창 · 정렬 파라미터 없음 — backend-questions B75). 호스트 창은 호스트
- * 활성 마스터 · 매니저가 받는 주문 알림 4종 + 호스트 멤버 추가(GUI 호스트 창 `2025:1509`). 모르는 타입은 관객 창.
+ * 창은 서버 `box`가 정한다(Api 2.5.28 — 이슈 #578, B75 답). 프론트는 `type`으로 창을 나누지 않는다.
  * 아이콘은 GUI대로 관객 창 filled · 호스트 창 outline.
  */
 
@@ -27,7 +28,8 @@ export const NOTIFICATION_TABS: readonly { key: NotificationTab; label: string }
 ];
 
 /** 아이콘 자리(V가 `ic_*`에 잇는다). 변형(filled · outline)은 창으로 정한다 */
-export type NotificationIcon = 'gift' | 'ticket' | 'clock' | 'order-detail' | 'people' | 'default';
+export type NotificationIcon =
+  'gift' | 'ticket' | 'clock' | 'favorite' | 'order-detail' | 'people' | 'default';
 
 /**
  * 받는 사람. `host`는 호스트 활성 마스터·매니저가 받는 주문 알림 — 이동은 호스팅 센터 예매자 관리(Q1 기본안).
@@ -38,58 +40,61 @@ export type NotificationAudience = 'user' | 'host';
 
 const KINDS: Record<
   NotificationType,
-  { label: string; icon: NotificationIcon; audience: NotificationAudience; tab: NotificationTab }
+  { label: string; icon: NotificationIcon; audience: NotificationAudience }
 > = {
-  HOST_MEMBER_ADDED: { label: '호스트 멤버 추가', icon: 'people', audience: 'user', tab: 'host' },
+  HOST_MEMBER_ADDED: { label: '호스트 멤버 추가', icon: 'people', audience: 'user' },
   ORDER_PENDING_APPROVE: {
     label: '신규 주문 알림',
     icon: 'order-detail',
     audience: 'host',
-    tab: 'host',
   },
-  ORDER_APPROVED: { label: '주문 승인', icon: 'ticket', audience: 'user', tab: 'audience' },
-  ORDER_REFUSED: { label: '주문 거절', icon: 'ticket', audience: 'user', tab: 'audience' },
+  ORDER_APPROVED: { label: '주문 승인', icon: 'ticket', audience: 'user' },
+  ORDER_REFUSED: { label: '주문 거절', icon: 'ticket', audience: 'user' },
   ORDER_REFUND_REQUESTED: {
     label: '주문 취소 요청',
     icon: 'order-detail',
     audience: 'host',
-    tab: 'host',
   },
   ORDER_CANCELED_BY_USER: {
     label: '주문 취소 알림',
     icon: 'order-detail',
     audience: 'host',
-    tab: 'host',
   },
-  ORDER_CANCELED_BY_HOST: { label: '주문 취소', icon: 'ticket', audience: 'user', tab: 'audience' },
-  ORDER_REFUND_COMPLETED: { label: '환불 완료', icon: 'ticket', audience: 'user', tab: 'audience' },
+  ORDER_CANCELED_BY_HOST: { label: '주문 취소', icon: 'ticket', audience: 'user' },
+  ORDER_REFUND_COMPLETED: { label: '환불 완료', icon: 'ticket', audience: 'user' },
   REFUND_ACCOUNT_CHANGED: {
     label: '환불 계좌 변경',
     icon: 'order-detail',
     audience: 'host',
-    tab: 'host',
   },
-  GIFT_SENT: { label: '선물 발송 알림', icon: 'gift', audience: 'user', tab: 'audience' },
-  GIFT_ACCEPTED: { label: '선물 수령 알림', icon: 'gift', audience: 'user', tab: 'audience' },
-  GIFT_RECEIVED: { label: '선물 도착 알림', icon: 'gift', audience: 'user', tab: 'audience' },
-  GIFT_REJECTED: { label: '선물 반송 알림', icon: 'gift', audience: 'user', tab: 'audience' },
-  GIFT_RETURNED: { label: '선물 반환 알림', icon: 'gift', audience: 'user', tab: 'audience' },
+  GIFT_SENT: { label: '선물 발송 알림', icon: 'gift', audience: 'user' },
+  GIFT_ACCEPTED: { label: '선물 수령 알림', icon: 'gift', audience: 'user' },
+  GIFT_RECEIVED: { label: '선물 도착 알림', icon: 'gift', audience: 'user' },
+  GIFT_REJECTED: { label: '선물 반송 알림', icon: 'gift', audience: 'user' },
+  GIFT_RETURNED: { label: '선물 반환 알림', icon: 'gift', audience: 'user' },
   GIFT_TICKET_CANCELED: {
     label: '선물 취소 알림',
     icon: 'gift',
     audience: 'user',
-    tab: 'audience',
   },
-  EVENT_REMINDER_D1: { label: '공연 알림', icon: 'clock', audience: 'user', tab: 'audience' },
-  EVENT_STARTING_SOON: { label: '공연 알림', icon: 'clock', audience: 'user', tab: 'audience' },
-  UNKNOWN: { label: '알림', icon: 'default', audience: 'user', tab: 'audience' },
+  EVENT_REMINDER_D1: { label: '공연 알림', icon: 'clock', audience: 'user' },
+  EVENT_STARTING_SOON: { label: '공연 알림', icon: 'clock', audience: 'user' },
+  // GUI `1047:4070` "관심 호스트" ♡ filled(이슈 #578)
+  FOLLOWED_HOST_EVENT_OPENED: { label: '관심 호스트', icon: 'favorite', audience: 'user' },
+  UNKNOWN: { label: '알림', icon: 'default', audience: 'user' },
 };
 
 export const notificationLabel = (type: NotificationType): string => KINDS[type].label;
 
 export const notificationIcon = (type: NotificationType): NotificationIcon => KINDS[type].icon;
 
-export const notificationTab = (type: NotificationType): NotificationTab => KINDS[type].tab;
+/** 창 → GN-1 · PN-3 `box` */
+export const boxOfTab = (tab: NotificationTab): NotificationBox =>
+  tab === 'host' ? 'HOST' : 'AUDIENCE';
+
+/** 서버 `box` → 창. 모르는 값은 관객 창 */
+export const notificationTab = (box: Notification['box']): NotificationTab =>
+  box === 'HOST' ? 'host' : 'audience';
 
 export const notificationAudience = (type: NotificationType): NotificationAudience =>
   KINDS[type].audience;
@@ -158,7 +163,7 @@ export function toNotificationView(n: Notification): NotificationView {
   return {
     id: n.notificationId,
     type: n.type,
-    tab: notificationTab(n.type),
+    tab: notificationTab(n.box),
     label: notificationLabel(n.type),
     icon: notificationIcon(n.type),
     text: n.body.trim() ? n.body : n.title,
@@ -184,24 +189,51 @@ export function notificationTabSearch(tab: NotificationTab, currentSearch: strin
   return next ? `?${next}` : '';
 }
 
-/** 읽음 대상 — 목록에서 누른 한 건, 창을 열어 본 안 읽은 알림들(100개 이하), 또는 전체 */
-export type ReadTarget = number | readonly number[] | 'all';
+/** 읽음 대상 — 목록에서 누른 한 건, 또는 창 전체([모두 읽음]) */
+export type ReadTarget = number | { box: NotificationBox };
 
-/** PN-3 본문. 단건 · 여러 건은 `{notificationIds}`(상한 100개 — 나누기는 훅), 전체는 `{readAll: true}` */
+/** PN-3 본문. 한 건은 `{notificationIds: [id]}`, 창 전체는 `{readAll: true, box}`(아직 안 불러온 알림까지) */
 export function readRequestOf(target: ReadTarget): ReadNotificationsRequest {
-  if (target === 'all') return { readAll: true };
-  return { notificationIds: typeof target === 'number' ? [target] : [...target] };
+  return typeof target === 'number'
+    ? { notificationIds: [target] }
+    : { readAll: true, box: target.box };
 }
 
 /** 이 대상이 그 알림을 읽음으로 바꾸는지 */
-export function readTargetIncludes(target: ReadTarget, id: number): boolean {
-  if (target === 'all') return true;
-  return typeof target === 'number' ? target === id : target.includes(id);
+export function readTargetIncludes(
+  target: ReadTarget,
+  n: Pick<Notification, 'notificationId' | 'box'>,
+): boolean {
+  return typeof target === 'number' ? target === n.notificationId : target.box === n.box;
 }
 
-/** PN-3 상한(100)으로 나눈다 */
-export function chunkReadIds(ids: readonly number[], max: number): number[][] {
-  const out: number[][] = [];
-  for (let i = 0; i < ids.length; i += max) out.push(ids.slice(i, i + max));
-  return out;
+const COUNT_KEY = { AUDIENCE: 'audience', HOST: 'host' } as const;
+
+/** 그 창을 모두 읽은 뒤의 안 읽은 수(낙관 표시) */
+export function countsWithoutBox(counts: UnreadCount, box: NotificationBox): UnreadCount {
+  const key = COUNT_KEY[box];
+  return { ...counts, count: counts.count - counts[key], [key]: 0 };
+}
+
+/**
+ * PN-3 응답 `unreadCount`(창 구분 없는 전체 수) → 창별 수. 한 요청은 한 창의 알림만 읽으므로 다른 창의 수는 그대로다 —
+ * 창 전체를 읽었으면 남은 전체 수가 곧 다른 창의 수, 한 건이면 전체 수에서 다른 창의 수를 뺀다.
+ * 창을 알 수 없거나 앞선 창별 수가 없으면 null(GN-2를 다시 읽는다)
+ */
+export function countsAfterRead(
+  target: ReadTarget,
+  readBox: Notification['box'] | null,
+  total: number,
+  before: UnreadCount | undefined,
+): UnreadCount | null {
+  if (typeof target !== 'number') {
+    return target.box === 'HOST'
+      ? { count: total, audience: total, host: 0 }
+      : { count: total, audience: 0, host: total };
+  }
+  if (!before || readBox === null || readBox === 'UNKNOWN') return null;
+  const other = Math.min(total, readBox === 'HOST' ? before.audience : before.host);
+  return readBox === 'HOST'
+    ? { count: total, audience: other, host: total - other }
+    : { count: total, audience: total - other, host: other };
 }

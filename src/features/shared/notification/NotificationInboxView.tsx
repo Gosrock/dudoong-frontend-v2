@@ -9,6 +9,7 @@ import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { Badge } from '@/ui/components/Badge/Badge';
 import { Button } from '@/ui/components/Button/Button';
 import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
+import { ScreenLoader } from '@/ui/components/Loader/Loader';
 import { LoadMoreSentinel } from '@/ui/components/LoadMoreSentinel/LoadMoreSentinel';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { SortButton } from '@/ui/components/SortButton/SortButton';
@@ -24,7 +25,7 @@ import { type InboxItem, useNotificationInbox } from './model/useNotificationInb
 import * as s from './NotificationInboxView.css';
 
 /**
- * 행 머리 아이콘(GUI — 관객 창 `ic_*` filled · 호스트 창 outline). 관객 창: 선물 `ic_gift` · 주문 `ic_ticket` · 공연 `ic_clock`.
+ * 행 머리 아이콘(GUI — 관객 창 `ic_*` filled · 호스트 창 outline). 관객 창: 선물 `ic_gift` · 주문 `ic_ticket` · 공연 `ic_clock` · 관심 호스트 `ic_favorite`.
  * 호스트 창: 주문 `ic_order-detail` · 멤버 `ic_people`. 모르는 타입은 벨(`ic_notification` — Figma에 없음, 🤖)
  */
 function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }) {
@@ -36,6 +37,8 @@ function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }
       return filled ? <Icon name="ticket" variant="filled" /> : <Icon name="ticket" />;
     case 'clock':
       return filled ? <Icon name="clock" variant="filled" /> : <Icon name="clock" />;
+    case 'favorite':
+      return filled ? <Icon name="favorite" variant="filled" /> : <Icon name="favorite" />;
     case 'order-detail':
       return <Icon name="order-detail" />;
     case 'people':
@@ -70,8 +73,6 @@ export function NotificationInboxView() {
 function NotificationInboxContent() {
   const inbox = useNotificationInbox();
   const viewport = useMediaQueries();
-  // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
-  const now = new Date();
   return (
     <Tabs value={inbox.tab} onValueChange={(v) => inbox.setTab(v as NotificationTab)}>
       <div className={s.toolbar}>
@@ -103,47 +104,54 @@ function NotificationInboxContent() {
               모두 읽음
             </Button>
           )}
-          {/* GN-1에 정렬이 없어(B75-2) 최신순 하나 — 메뉴의 "오래된순"은 비활성(주문내역과 같게, 🤖) */}
-          <SortButton options={inbox.sortOptions} value={inbox.sort} onChange={() => {}} />
+          <SortButton options={inbox.sortOptions} value={inbox.sort} onChange={inbox.setSort} />
         </div>
       </div>
       {inbox.tabs.map((t) => (
         <TabPanel key={t.key} value={t.key}>
-          {inbox.empty ? (
-            // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
-            <EmptyState
-              size="sm"
-              className={s.empty}
-              illustration={<Illustration name="map-search" width={100} alt="" />}
-              title="아직 받은 알림이 없어요"
-              description="새로운 소식이 생기면 여기에서 알려드릴게요"
+          <InboxList inbox={inbox} />
+          {!inbox.switchingTab && !inbox.sorting && (
+            <LoadMoreSentinel
+              list={{
+                hasNextPage: inbox.hasNext,
+                isFetchingNextPage: inbox.isFetchingNext,
+                nextPageError: inbox.nextPageFailed,
+                loadMore: inbox.fetchNext,
+                retry: inbox.fetchNext,
+              }}
             />
-          ) : (
-            <ul aria-label="알림 목록" className={s.list}>
-              {inbox.items.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  now={now}
-                  onOpen={() => inbox.open(item.id)}
-                />
-              ))}
-            </ul>
           )}
-          <LoadMoreSentinel
-            list={{
-              hasNextPage: inbox.hasNext,
-              isFetchingNextPage: inbox.isFetchingNext,
-              nextPageError: inbox.nextPageFailed,
-              loadMore: inbox.fetchNext,
-              retry: inbox.fetchNext,
-            }}
-          />
         </TabPanel>
       ))}
       {/* 맨 위로(gui `2394:2109` — [WEB] 알림함 카드 2열 #551 · #556에만, 모바일 프레임에는 없다). 모바일에서 CSS로만 숨기면 `data-fab`가 남아 토스트를 위로 올리므로(Toast I-h2) 마운트 뒤 PC일 때만 그린다 */}
       {viewport === 'desktop' && <ScrollTopButton className={s.scrollTop} />}
     </Tabs>
+  );
+}
+
+function InboxList({ inbox }: { inbox: ReturnType<typeof useNotificationInbox> }) {
+  // 창을 바꾸는 동안 — 탭 줄은 두고 목록 자리만
+  if (inbox.switchingTab) return <ScreenLoader />;
+  if (inbox.empty) {
+    // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
+    return (
+      <EmptyState
+        size="sm"
+        className={s.empty}
+        illustration={<Illustration name="map-search" width={100} alt="" />}
+        title="아직 받은 알림이 없어요"
+        description="새로운 소식이 생기면 여기에서 알려드릴게요"
+      />
+    );
+  }
+  // 데이터는 게이트 뒤 브라우저에서만 읽는다(서버 렌더 없음) — 지금 시각으로 상대 시간을 계산해도 하이드레이션이 어긋나지 않는다
+  const now = new Date();
+  return (
+    <ul aria-label="알림 목록" aria-busy={inbox.sorting} className={s.list}>
+      {inbox.items.map((item) => (
+        <NotificationRow key={item.id} item={item} now={now} onOpen={() => inbox.open(item.id)} />
+      ))}
+    </ul>
   );
 }
 

@@ -24,7 +24,7 @@ export type SortButtonProps<T extends string> = {
 /**
  * DS SortButton(라벨 + chevron 12, 간격 4) + 누르면 DS `dropdown`(고른 항목 ✓). 열리면 chevron이 위를 본다
  * (GUI `2369:1149` 관심호스트 - 정렬 메뉴 펼침, Design Sync #534 — 메뉴는 버튼 아래 8 · 오른쪽 끝 맞춤).
- * 고를 수 있는 항목이 하나뿐인 화면(주문내역 · 알림함 — 서버 정렬 하나, B75)도 같은 버튼을 쓰고 다른 항목은 `disabled`로 둔다.
+ * 서버에 아직 없는 정렬은 메뉴에 보이되 `disabled`로 둔다.
  */
 export function SortButton<T extends string>({ options, value, onChange }: SortButtonProps<T>) {
   const [open, setOpen] = useState(false);

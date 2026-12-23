@@ -8,7 +8,7 @@ import type {
   MyTicketState,
 } from '../../my-ticket/schema';
 import type { MyOrderDetail, MyOrderStatus } from '../../order/schema';
-import { findPublicEvent, type MockEvent } from './event';
+import { findPublicEvent, type MockEvent, toOrderEvent } from './event';
 import { me } from './me';
 
 /**
@@ -312,14 +312,7 @@ const orderOf = (t: MockTicket) => store.orders.find((o) => o.orderUuid === t.or
 const latestGiftOf = (t: MockTicket) =>
   store.gifts.filter((g) => g.ticketId === t.id).sort((a, b) => b.giftId - a.giftId)[0];
 
-const eventSummary = (e: MockEvent | null) =>
-  e && {
-    eventId: e.eventId,
-    name: e.name,
-    posterImageUrl: e.posterImageUrl,
-    startAt: e.startAt,
-    displayStatus: e.displayStatus,
-  };
+const eventSummary = (e: MockEvent | null) => e && toOrderEvent(e);
 
 function giftStateOf(t: MockTicket, viewer: Who = 'me'): MyTicketGiftState {
   const g = latestGiftOf(t);
@@ -680,7 +673,16 @@ export function giftLanding(token: string, viewer: Who | null): GiftLandingViewe
     isReceiver: g.status === 'ACCEPTED' && viewer !== null && g.receiver === viewer,
     giftId: viewer !== null && g.sender === viewer ? g.giftId : null,
     senderName: pending ? g.senderName : null,
-    event: pending && e ? { ...eventSummary(e)!, placeName: e.place?.name ?? null } : null,
+    event:
+      pending && e
+        ? {
+            eventId: e.eventId,
+            name: e.name,
+            posterImageUrl: e.posterImageUrl,
+            startAt: e.startAt,
+            placeName: e.place?.name ?? null,
+          }
+        : null,
     ticket: pending ? { ticketName: t.ticketName, unitPrice: t.unitPrice } : null,
     cancelReason: viewState === 'CANCELED' ? g.cancelReason : null,
   };
@@ -697,9 +699,6 @@ const checkInTicket = (t: MockTicket): CheckInTicket => ({
   entrance: t.status,
   enteredAt: t.enteredAt,
 });
-
-/** 선물 취소 이유 `ENTERED`(2.5.28) — 값은 `gift/schema.ts`(be-2528-audience, #582 3번)가 더한다 */
-const GIFT_CANCELED_BY_ENTRANCE = 'ENTERED' as string as GiftCancelReason;
 
 const CHECK_IN_AT = '2026.10.22 18:40';
 
@@ -719,7 +718,7 @@ function enter(t: MockTicket, by: 'self' | 'host' = 'self'): CheckInResponse {
     t.enteredAt = CHECK_IN_AT;
     if (g?.status === 'PENDING') {
       g.status = 'CANCELED';
-      g.cancelReason = GIFT_CANCELED_BY_ENTRANCE;
+      g.cancelReason = 'ENTERED';
     }
   }
   return { result, ticket: checkInTicket(t), candidates: [] };

@@ -21,9 +21,9 @@ import { Container } from '@/ui/primitives/Container';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { kakaoMapLinks } from '@/utils/kakao-map';
 
-import type { EventSchedule } from '../model/event-schedule';
-import { kakaoMapSearchHref } from '../model/place-map';
+import { scheduleTimeRange } from '../model/event-schedule';
 import { useEventDetail } from '../model/useEventDetail';
 import {
   ONE_TICKET_KIND_WARNING,
@@ -101,7 +101,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   // (Ready 전수조사 2026-12-06 · Q66 제안 — 🤖 문구). 살 수 있는 티켓이 없으면(매진 · 판매 전 등) 모바일과 같이 비활성
   const buyFromPanel = () =>
     checkoutHref ? goCheckout() : toast(PICK_TICKET_FIRST, { id: 'pick-ticket-first' });
-  const placeMapHref = event.place?.name ? kakaoMapSearchHref(event.place) : null;
+  const placeLinks = kakaoMapLinks(event.place?.name ? event.place : null);
 
   // 섹션 이동 탭 — 호스트 섹션들 + 고정 마지막 "판매정보"
   const navItems = useMemo(
@@ -170,26 +170,36 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                   </div>
                 )}
                 {event.place?.name &&
-                  (placeMapHref ? (
-                    // 장소 › — 카카오맵 검색(새 탭). 목적지는 Figma에 없음(디자인 없음 코멘트 2026-11-22)
-                    <a
-                      href={placeMapHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={s.iconRow}
-                      aria-label={`${event.place.name} 지도 보기`}
-                    >
+                  (placeLinks.map ? (
+                    // 장소 › — 줄 전체가 카카오맵 [지도보기](새 탭). 이름 옆 [길찾기]는 GUI에 없다(🤖 이슈 #573 — PC와 같은 회색 밑줄)
+                    <div className={`${s.iconRow} ${s.placeRow}`}>
                       <Icon name="location" />
-                      <Txt
-                        typography="bodyLg"
-                        color={colors.textPrimary}
-                        className={s.iconRowText}
-                        lines={1}
+                      <a
+                        href={placeLinks.map}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={s.placeMapLink}
+                        aria-label={`${event.place.name} 지도보기`}
                       >
-                        {event.place.name}
-                      </Txt>
-                      <Icon name="chevron-right" />
-                    </a>
+                        <Txt typography="bodyLg" color={colors.textPrimary} lines={1}>
+                          {event.place.name}
+                        </Txt>
+                      </a>
+                      {placeLinks.directions && (
+                        <a
+                          href={placeLinks.directions}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${s.subLink} ${s.placeDirections}`}
+                          aria-label={`${event.place.name} 길찾기`}
+                        >
+                          <Txt typography="bodyMd">길찾기</Txt>
+                        </a>
+                      )}
+                      <span className={s.placeChevron}>
+                        <Icon name="chevron-right" />
+                      </span>
+                    </div>
                   ) : null)}
                 <Link href={hostHref(event.host.hostId)} className={s.iconRow}>
                   <Icon name="music" />
@@ -221,7 +231,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                     <dt>일자</dt>
                     <dd>{schedule.date}</dd>
                     <dt>시간</dt>
-                    <dd>{timeRange(schedule)}</dd>
+                    <dd>{scheduleTimeRange(schedule)}</dd>
                   </>
                 )}
                 {event.place?.name && (
@@ -229,17 +239,27 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                     <dt>장소</dt>
                     <dd className={s.valueWithLink}>
                       <span>{event.place.name}</span>
-                      {/* [지도보기](GUI `2301:45260`, #461 "모바일처럼") — 모바일 장소 ›와 같이 카카오맵 검색 새 탭
-                          (🤖 모바일에 미니 지도가 없어 같은 목적지 — Figma 코멘트 2026-12-13) */}
-                      {placeMapHref && (
+                      {/* [지도보기](GUI `2301:45260`, #461 "모바일처럼") · [길찾기](GUI에 없음 — 🤖 이슈 #573, 좌표가 있을 때만) — 카카오맵 새 탭 */}
+                      {placeLinks.map && (
                         <a
-                          href={placeMapHref}
+                          href={placeLinks.map}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={s.subLink}
                           aria-label={`${event.place.name} 지도보기`}
                         >
                           지도보기
+                        </a>
+                      )}
+                      {placeLinks.directions && (
+                        <a
+                          href={placeLinks.directions}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={s.subLink}
+                          aria-label={`${event.place.name} 길찾기`}
+                        >
+                          길찾기
                         </a>
                       )}
                     </dd>
@@ -384,14 +404,6 @@ function CanceledNotice({ reason }: { reason: string | null }) {
       </Txt>
     </div>
   );
-}
-
-/** `18:00 ~ 21:00 (180분)`. 다른 날 끝나면 끝 날짜도 */
-function timeRange(schedule: EventSchedule) {
-  const end = schedule.endTime
-    ? ` ~ ${schedule.endDate ? `${schedule.endDate} ` : ''}${schedule.endTime}`
-    : '';
-  return [`${schedule.startTime}${end}`, schedule.runTimeLabel].filter(Boolean).join(' ');
 }
 
 /** 포스터. 없거나 못 불러오면 빈 상자(기본 이미지 자산 없음 — design-requests Q26) */

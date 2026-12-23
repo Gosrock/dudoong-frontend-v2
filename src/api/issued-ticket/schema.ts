@@ -74,5 +74,7 @@ export const HostIssuedTicketDetailSchema = z.object({
   buyerPhone: z.string().nullable(),
   ownerPhone: z.string().nullable(),
   optionAnswers: z.array(OrderOptionAnswerSchema),
+  /** 선물 수락 일시(Api 2.5.28 — 이슈 #581, B66). `giftState`가 ACCEPTED일 때만 값, 아니면 null */
+  giftAcceptedAt: z.string().nullable(),
 });
 export type HostIssuedTicketDetail = z.infer<typeof HostIssuedTicketDetailSchema>;

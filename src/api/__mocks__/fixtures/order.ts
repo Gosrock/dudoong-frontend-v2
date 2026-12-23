@@ -1,6 +1,6 @@
 import type { Account, Checkout, MyOrderDetail, PaymentChannel } from '../../order/schema';
 import type { PublicTicketItem } from '../../ticket-item/schema';
-import { findPublicEvent, type MockEvent } from './event';
+import { findPublicEvent, type MockEvent, toOrderEvent } from './event';
 
 /**
  * 주문 fixture(G11/O-0, P11/O-1, G11/O-3). 근거: 백엔드 `V2CheckoutResponse`·`V2MyOrderDetailResponse`·
@@ -174,13 +174,7 @@ export function buildMockOrder(input: MockOrderInput): MyOrderDetail {
     approvedAt: approval ? null : '2026.10.17 20:00',
     withdrawnAt: null,
     refundStatusChangedAt: null,
-    event: {
-      eventId: event.eventId,
-      name: event.name,
-      posterImageUrl: event.posterImageUrl,
-      startAt: event.startAt,
-      displayStatus: event.displayStatus,
-    },
+    event: toOrderEvent(event),
     ticket: {
       ticketItemId: ticket.ticketItemId,
       name: ticket.name,

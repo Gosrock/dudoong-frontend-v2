@@ -4,13 +4,14 @@ import { GIFT_CANCEL_REASONS, GiftCancelReasonSchema, GiftResultSchema } from '.
 
 /** 근거: 백엔드 `TicketGiftCancelReason`(@432cce4 — `ADMIN`은 #819·#826) */
 describe('선물 취소 이유(cancelReason)', () => {
-  it('백엔드 enum 5종을 모두 안다', () => {
+  it('백엔드 enum 6종을 모두 안다', () => {
     expect(GIFT_CANCEL_REASONS).toEqual([
       'SENDER',
       'ORDER_CANCELED',
       'SENDER_WITHDRAWN',
       'EVENT_REMOVED',
       'ADMIN',
+      'ENTERED',
     ]);
   });
 

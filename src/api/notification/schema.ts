@@ -9,7 +9,7 @@ import { pageSchema } from '../shared/page';
  * 문구(`title`·`body`)는 서버가 완성해서 준다 — FE는 그대로 그리고 `type`으로 카테고리·아이콘·이동만 정한다(api-contract §10).
  */
 
-/** 알림 17종(api-contract §3). 순서는 백엔드 enum 그대로 */
+/** 알림 18종(api-contract §3). `FOLLOWED_HOST_EVENT_OPENED`(관심 호스트의 새 공연)는 Api 2.5.28(이슈 #578) */
 export const NOTIFICATION_TYPES = [
   'HOST_MEMBER_ADDED',
   'ORDER_PENDING_APPROVE',
@@ -28,9 +28,19 @@ export const NOTIFICATION_TYPES = [
   'GIFT_TICKET_CANCELED',
   'EVENT_REMINDER_D1',
   'EVENT_STARTING_SOON',
+  'FOLLOWED_HOST_EVENT_OPENED',
 ] as const;
 export const NotificationTypeSchema = openEnum('NotificationType', NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof NotificationTypeSchema>;
+
+/** 알림함 창(`NotificationBox`, Api 2.5.28 — 이슈 #578). 알림 종류마다 하나로 서버가 정한다 */
+export const NOTIFICATION_BOXES = ['AUDIENCE', 'HOST'] as const;
+export type NotificationBox = (typeof NOTIFICATION_BOXES)[number];
+export const NotificationBoxSchema = openEnum('NotificationBox', NOTIFICATION_BOXES);
+
+/** GN-1 `sort`(Api 2.5.28). 기본 LATEST */
+export const NOTIFICATION_SORTS = ['LATEST', 'OLDEST'] as const;
+export type NotificationSort = (typeof NOTIFICATION_SORTS)[number];
 
 /** 알림 이동 대상(`NotificationTargetType`). EVENT는 #810(공연 리마인더) */
 export const NOTIFICATION_TARGET_TYPES = ['HOST', 'ORDER', 'GIFT', 'EVENT'] as const;
@@ -56,6 +66,8 @@ export const NotificationSchema = z.object({
   /** PN-3 `notificationIds`에 넣는 값 */
   notificationId: z.number().int(),
   type: NotificationTypeSchema,
+  /** 이 알림이 드는 창 */
+  box: NotificationBoxSchema,
   title: z.string(),
   /** 서버 문자열. HTML로 넣지 않는다(patterns §21) */
   body: z.string(),
@@ -75,21 +87,26 @@ export type Notification = z.infer<typeof NotificationSchema>;
 export const NotificationPageSchema = pageSchema(NotificationSchema);
 export type NotificationPage = z.infer<typeof NotificationPageSchema>;
 
-/** GN-2 `V2UnreadCountResponse` — 벨 빨간 점은 `count > 0` */
-export const UnreadCountSchema = z.object({ count: z.number().int() });
+/** GN-2 `V2UnreadCountResponse` — 벨 빨간 점은 `count > 0`, 알림함 탭의 점은 창별 수(`count = audience + host`) */
+export const UnreadCountSchema = z.object({
+  count: z.number().int(),
+  audience: z.number().int(),
+  host: z.number().int(),
+});
 export type UnreadCount = z.infer<typeof UnreadCountSchema>;
 
-/** PN-3 `notificationIds` 상한(`@Size(max = 100)`) */
-export const READ_IDS_MAX = 100;
-
-/** PN-3 본문. 단건(목록에서 누름)은 `{notificationIds: [id]}`, 전체는 `{readAll: true}`(ids는 무시된다) */
-export type ReadNotificationsRequest = { notificationIds: number[] } | { readAll: true };
+/**
+ * PN-3 본문. 단건(목록에서 누름)은 `{notificationIds: [id]}`(상한 100), 전체는 `{readAll: true}`(ids는 무시된다) —
+ * `box`를 같이 보내면 그 창만(Api 2.5.28)
+ */
+export type ReadNotificationsRequest =
+  { notificationIds: number[] } | { readAll: true; box?: NotificationBox };
 
 /** PN-3 응답(`V2ReadNotificationsResponse`). `unreadCount`로 벨을 바로 갱신한다(patterns §21) */
 export const ReadNotificationsResultSchema = z.object({
   /** 이번 요청으로 읽음 처리된 건수(이미 읽은 것·남의 것 제외) */
   updatedCount: z.number().int(),
-  /** 처리 후 안 읽음 수 */
+  /** 처리 후 안 읽음 수 — `box`로 읽어도 창 구분 없는 전체 수다 */
   unreadCount: z.number().int(),
 });
 export type ReadNotificationsResult = z.infer<typeof ReadNotificationsResultSchema>;
