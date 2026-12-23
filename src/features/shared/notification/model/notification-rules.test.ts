@@ -5,7 +5,9 @@ import { NOTIFICATION_TYPES } from '@/api/notification/schema';
 
 import {
   affectsTicketNotice,
-  chunkReadIds,
+  boxOfTab,
+  countsAfterRead,
+  countsWithoutBox,
   notificationAudience,
   notificationHref,
   notificationIcon,
@@ -18,38 +20,47 @@ import {
   toNotificationView,
 } from './notification-kind';
 
-describe('알림 17종 → 창 · 이름 · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
-  it.each<[NotificationType, 'audience' | 'host', string, string]>([
-    ['HOST_MEMBER_ADDED', 'host', '호스트 멤버 추가', 'people'],
-    ['ORDER_PENDING_APPROVE', 'host', '신규 주문 알림', 'order-detail'],
-    ['ORDER_APPROVED', 'audience', '주문 승인', 'ticket'],
-    ['ORDER_REFUSED', 'audience', '주문 거절', 'ticket'],
-    ['ORDER_REFUND_REQUESTED', 'host', '주문 취소 요청', 'order-detail'],
-    ['ORDER_CANCELED_BY_USER', 'host', '주문 취소 알림', 'order-detail'],
-    ['ORDER_CANCELED_BY_HOST', 'audience', '주문 취소', 'ticket'],
-    ['ORDER_REFUND_COMPLETED', 'audience', '환불 완료', 'ticket'],
-    ['REFUND_ACCOUNT_CHANGED', 'host', '환불 계좌 변경', 'order-detail'],
-    ['GIFT_SENT', 'audience', '선물 발송 알림', 'gift'],
-    ['GIFT_ACCEPTED', 'audience', '선물 수령 알림', 'gift'],
-    ['GIFT_RECEIVED', 'audience', '선물 도착 알림', 'gift'],
-    ['GIFT_REJECTED', 'audience', '선물 반송 알림', 'gift'],
-    ['GIFT_RETURNED', 'audience', '선물 반환 알림', 'gift'],
-    ['GIFT_TICKET_CANCELED', 'audience', '선물 취소 알림', 'gift'],
-    ['EVENT_REMINDER_D1', 'audience', '공연 알림', 'clock'],
-    ['EVENT_STARTING_SOON', 'audience', '공연 알림', 'clock'],
-    ['UNKNOWN', 'audience', '알림', 'default'],
-  ])('%s → %s 창 · %s(%s)', (type, tab, label, icon) => {
-    expect(notificationTab(type)).toBe(tab);
+describe('알림 18종 → 이름 · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
+  it.each<[NotificationType, string, string]>([
+    ['HOST_MEMBER_ADDED', '호스트 멤버 추가', 'people'],
+    ['ORDER_PENDING_APPROVE', '신규 주문 알림', 'order-detail'],
+    ['ORDER_APPROVED', '주문 승인', 'ticket'],
+    ['ORDER_REFUSED', '주문 거절', 'ticket'],
+    ['ORDER_REFUND_REQUESTED', '주문 취소 요청', 'order-detail'],
+    ['ORDER_CANCELED_BY_USER', '주문 취소 알림', 'order-detail'],
+    ['ORDER_CANCELED_BY_HOST', '주문 취소', 'ticket'],
+    ['ORDER_REFUND_COMPLETED', '환불 완료', 'ticket'],
+    ['REFUND_ACCOUNT_CHANGED', '환불 계좌 변경', 'order-detail'],
+    ['GIFT_SENT', '선물 발송 알림', 'gift'],
+    ['GIFT_ACCEPTED', '선물 수령 알림', 'gift'],
+    ['GIFT_RECEIVED', '선물 도착 알림', 'gift'],
+    ['GIFT_REJECTED', '선물 반송 알림', 'gift'],
+    ['GIFT_RETURNED', '선물 반환 알림', 'gift'],
+    ['GIFT_TICKET_CANCELED', '선물 취소 알림', 'gift'],
+    ['EVENT_REMINDER_D1', '공연 알림', 'clock'],
+    ['EVENT_STARTING_SOON', '공연 알림', 'clock'],
+    ['FOLLOWED_HOST_EVENT_OPENED', '관심 호스트', 'favorite'],
+    ['UNKNOWN', '알림', 'default'],
+  ])('%s → %s(%s)', (type, label, icon) => {
     expect(notificationLabel(type)).toBe(label);
     expect(notificationIcon(type)).toBe(icon);
   });
 
-  it('호스트가 받는 주문 알림은 모두 호스트 창이다(멤버 추가도 호스트 창 — 받는 사람은 본인)', () => {
-    for (const t of NOTIFICATION_TYPES) {
-      if (notificationAudience(t) === 'host') expect(notificationTab(t)).toBe('host');
-    }
-    expect(notificationAudience('HOST_MEMBER_ADDED')).toBe('user');
-    expect(NOTIFICATION_TYPES.filter((t) => notificationTab(t) === 'host')).toHaveLength(5);
+  it('호스트가 받는 알림(예매자 관리로 이동)은 주문 알림 4종 — 멤버 추가는 받는 사람이 본인', () => {
+    expect(NOTIFICATION_TYPES.filter((t) => notificationAudience(t) === 'host')).toEqual([
+      'ORDER_PENDING_APPROVE',
+      'ORDER_REFUND_REQUESTED',
+      'ORDER_CANCELED_BY_USER',
+      'REFUND_ACCOUNT_CHANGED',
+    ]);
+  });
+
+  it('창은 서버 box가 정한다(#578) — 모르는 값은 관객 창', () => {
+    expect(notificationTab('HOST')).toBe('host');
+    expect(notificationTab('AUDIENCE')).toBe('audience');
+    expect(notificationTab('UNKNOWN')).toBe('audience');
+    expect(boxOfTab('host')).toBe('HOST');
+    expect(boxOfTab('audience')).toBe('AUDIENCE');
   });
 
   it('승인·거절 알림(ORDER_APPROVED·ORDER_REFUSED)만 티켓탭 공지 바를 푸는 알림이다(#208)', () => {
@@ -131,6 +142,11 @@ describe('알림을 누르면 갈 곳 — target.type별(Q1 기본안 + #810)', 
       '/events/101',
     ],
     [
+      'EVENT(관심 호스트의 새 공연 #578) → 공연 상세',
+      n('FOLLOWED_HOST_EVENT_OPENED', { type: 'EVENT', targetId: '102', eventId: 102 }),
+      '/events/102',
+    ],
+    [
       'EVENT(eventId 없음) → targetId로 공연 상세',
       n('EVENT_REMINDER_D1', { type: 'EVENT', targetId: '90', eventId: null }),
       '/events/90',
@@ -160,6 +176,7 @@ describe('행 값·PN-3 본문', () => {
     const base = {
       notificationId: 9,
       type: 'UNKNOWN' as const,
+      box: 'AUDIENCE' as const,
       title: '새 알림',
       body: '<b>본문</b>',
       target: { type: 'HOST' as const, targetId: '11', eventId: null },
@@ -179,22 +196,52 @@ describe('행 값·PN-3 본문', () => {
       href: '/hosts/11',
     });
     expect(toNotificationView({ ...base, body: '  ' }).text).toBe('새 알림');
+    // 모르는 타입도 서버가 준 창에 보인다
+    expect(toNotificationView({ ...base, box: 'HOST' }).tab).toBe('host');
   });
 
   it.each([
     ['단건', 7, { notificationIds: [7] }],
-    ['여러 건(창에서 본 알림)', [7, 8] as const, { notificationIds: [7, 8] }],
-    ['전체', 'all' as const, { readAll: true }],
+    ['관객 창 전체', { box: 'AUDIENCE' } as const, { readAll: true, box: 'AUDIENCE' }],
+    ['호스트 창 전체', { box: 'HOST' } as const, { readAll: true, box: 'HOST' }],
   ])('%s 읽음 본문', (_, target, body) => {
     expect(readRequestOf(target)).toEqual(body);
   });
 
-  it('읽음 대상에 그 알림이 드는지 · 100개씩 나누기', () => {
-    expect(readTargetIncludes(7, 7)).toBe(true);
-    expect(readTargetIncludes(7, 8)).toBe(false);
-    expect(readTargetIncludes([7, 8], 8)).toBe(true);
-    expect(readTargetIncludes('all', 1)).toBe(true);
-    expect(chunkReadIds([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
-    expect(chunkReadIds([], 100)).toEqual([]);
+  it('읽음 대상에 그 알림이 드는지 — 한 건은 id, 창 전체는 box', () => {
+    const row = { notificationId: 7, box: 'HOST' as const };
+    expect(readTargetIncludes(7, row)).toBe(true);
+    expect(readTargetIncludes(8, row)).toBe(false);
+    expect(readTargetIncludes({ box: 'HOST' }, row)).toBe(true);
+    expect(readTargetIncludes({ box: 'AUDIENCE' }, row)).toBe(false);
+  });
+});
+
+describe('안 읽은 수 — PN-3 응답은 창 구분 없는 전체 수(#578)', () => {
+  const before = { count: 5, audience: 4, host: 1 };
+  it.each([
+    ['관객 창 전체 → 남은 수는 모두 호스트', { box: 'AUDIENCE' }, null, 1, [1, 0, 1]],
+    ['호스트 창 전체 → 남은 수는 모두 관객', { box: 'HOST' }, null, 4, [4, 4, 0]],
+    ['관객 알림 한 건', 7, 'AUDIENCE', 4, [4, 3, 1]],
+    ['호스트 알림 한 건', 7, 'HOST', 4, [4, 4, 0]],
+    ['다른 기기에서 다 읽음 — 음수가 되지 않는다', 7, 'HOST', 0, [0, 0, 0]],
+  ] as const)('%s', (_, target, box, total, [count, audience, host]) => {
+    expect(countsAfterRead(target, box, total, before)).toEqual({ count, audience, host });
+  });
+
+  it('창 전체는 앞선 수가 없어도 정해지고, 한 건은 창이나 앞선 수를 모르면 null(다시 읽는다)', () => {
+    expect(countsAfterRead({ box: 'HOST' }, null, 3, undefined)).toEqual({
+      count: 3,
+      audience: 3,
+      host: 0,
+    });
+    expect(countsAfterRead(7, 'HOST', 3, undefined)).toBeNull();
+    expect(countsAfterRead(7, null, 3, before)).toBeNull();
+    expect(countsAfterRead(7, 'UNKNOWN', 3, before)).toBeNull();
+  });
+
+  it('낙관 표시는 그 창만 0', () => {
+    expect(countsWithoutBox(before, 'AUDIENCE')).toEqual({ count: 1, audience: 0, host: 1 });
+    expect(countsWithoutBox(before, 'HOST')).toEqual({ count: 4, audience: 4, host: 0 });
   });
 });

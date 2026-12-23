@@ -1,6 +1,7 @@
 import { http, type HttpHandler, HttpResponse } from 'msw';
 
 import {
+  MY_ORDER_SORTS,
   MY_ORDER_STATUS_FILTERS,
   type MyOrderDetail,
   type MyOrderElement,
@@ -301,16 +302,21 @@ const toElement = (o: MyOrderDetail): MyOrderElement => ({
   orderedAt: o.orderedAt,
 });
 
-/** O-2 — 최신 순(나중에 넣은 주문이 먼저). `status` 필터, 페이지 기본 20 · 최대 50(`V2Paging`) */
+/** O-2 — 기본 최신 순(나중에 넣은 주문이 먼저), `sort=OLDEST`면 반대. `status` 필터, 페이지 기본 20 · 최대 50(`V2Paging`) */
 function listOrders(request: Request, forcedSize?: number) {
   const url = new URL(request.url);
   const paging = readPageParams(url, 20);
   const status = url.searchParams.get('status') ?? 'ALL';
-  if (!paging || !(MY_ORDER_STATUS_FILTERS as readonly string[]).includes(status)) {
+  const sort = url.searchParams.get('sort') ?? 'LATEST';
+  if (
+    !paging ||
+    !(MY_ORDER_STATUS_FILTERS as readonly string[]).includes(status) ||
+    !(MY_ORDER_SORTS as readonly string[]).includes(sort)
+  ) {
     return errors.badRequest(request);
   }
-  const list = [...orders.values()]
-    .reverse()
+  const stored = [...orders.values()];
+  const list = (sort === 'OLDEST' ? stored : stored.reverse())
     .filter((o) => o.status !== null && (status === 'ALL' || o.status === status))
     .map(toElement);
   return ok(paginate(list, paging.page, forcedSize ?? paging.size));

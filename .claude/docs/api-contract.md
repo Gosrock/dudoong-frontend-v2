@@ -180,7 +180,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 알림 `target.type` | `HOST` · `ORDER` · `GIFT` · `EVENT`(#810, `targetId` = eventId) |
 | 공지 `target` | `ALL` · `HOST`(#832) |
 
-알림 17종: `HOST_MEMBER_ADDED` / `ORDER_PENDING_APPROVE` · `ORDER_APPROVED` · `ORDER_REFUSED` · `ORDER_REFUND_REQUESTED` · `ORDER_CANCELED_BY_USER` · `ORDER_CANCELED_BY_HOST` · `ORDER_REFUND_COMPLETED` · `REFUND_ACCOUNT_CHANGED` / `GIFT_SENT` · `GIFT_ACCEPTED` · `GIFT_RECEIVED` · `GIFT_REJECTED` · `GIFT_RETURNED` · `GIFT_TICKET_CANCELED` / `EVENT_REMINDER_D1` · `EVENT_STARTING_SOON`(#810 — 공연 리마인더, 앱 내 알림만. `NotificationType.kt` @432cce4).
+알림 18종(`FOLLOWED_HOST_EVENT_OPENED`는 2.5.28 — #578): `FOLLOWED_HOST_EVENT_OPENED`(관객 창 · 대상 `EVENT` = 공연 id · `extra` `hostName` · `eventName`, 공연 첫 등록 때 한 번, 그 호스트 멤버 제외) / `HOST_MEMBER_ADDED` / `ORDER_PENDING_APPROVE` · `ORDER_APPROVED` · `ORDER_REFUSED` · `ORDER_REFUND_REQUESTED` · `ORDER_CANCELED_BY_USER` · `ORDER_CANCELED_BY_HOST` · `ORDER_REFUND_COMPLETED` · `REFUND_ACCOUNT_CHANGED` / `GIFT_SENT` · `GIFT_ACCEPTED` · `GIFT_RECEIVED` · `GIFT_REJECTED` · `GIFT_RETURNED` · `GIFT_TICKET_CANCELED` / `EVENT_REMINDER_D1` · `EVENT_STARTING_SOON`(#810 — 공연 리마인더, 앱 내 알림만. `NotificationType.kt` @432cce4).
 
 ## 4. 입력 제한
 
@@ -245,7 +245,11 @@ GH-14 순서(**Api 2.5.28**, 백엔드 #1061 → #581): 예정(시작이 가까�
 
 **주문 상세 옵션 답 · 선물 메모**(Api **2.5.16**, #348 B67): `optionAnswers[]`에 `optionType: "SUBJECTIVE" | "YES_NO" | "MULTIPLE_CHOICE" | null`(옵션 삭제면 null) · `choices: string[] | null`(`YES_NO`는 `["예","아니요"]`, 객관식은 등록된 선택지, 주관식 null) — **지금 옵션 기준**(주문 때 값 아님). O-3 · R-2 · I-2 · T-2 · 선물 응답 모두 같은 형식. O-3 `issuedTickets[].giftMemo: string | null` — 선물 대기(PENDING) · 완료(SENT) 티켓만. 화면은 객관식을 [예][아니오] 버튼(서버 "아니요"는 표시만 "아니오"), 답이 지금 선택지에 없으면 입력칸으로. 모두 zod `nullable().optional()`
 
-**관심 호스트 정렬**(Api **2.5.16**, #348 B68): GM-4 `sort=FOLLOWED`(기본 — 최근 팔로우 순) · `LATEST_EVENT`(다가오는 공연(진행 중 · 예정, 취소 제외)의 시작이 가까운 호스트부터, 없는 호스트는 뒤에서 최근 팔로우 순). `status` 필터 · 페이지와 함께. 화면 라벨 "최신공연순"이라 `LATEST_EVENT`로 읽는다
+**관심 호스트 정렬**(Api **2.5.16**, #348 B68): GM-4 `sort=FOLLOWED`(기본 — 최근 팔로우 순) · `LATEST_EVENT`(다가오는 공연(진행 중 · 예정, 취소 제외)의 시작이 가까운 호스트부터, 없는 호스트는 뒤에서 최근 팔로우 순). `status` 필터 · 페이지와 함께. 화면 라벨 "최신공연순"이라 `LATEST_EVENT`로 읽는다 **2.5.28**(#581 B74): `NAME` 이름순 — 한글 → 영문 → 숫자 → 그 밖, `status` · 페이지와 함께.
+
+**주문 · 티켓 · 선물 내역의 공연 정보**(Api **2.5.28**, 백엔드 #1055 → Frontend #575 B100 · B104): 11/O-1~O-4 · 11/T-1 · T-2 · 선물 내역(G-7) 응답의 `event`에 `hostId` · `hostName` · `endAt`(`yyyy.MM.dd HH:mm`, 진행 시간이 없으면 null) · `runTime`(분) · `place`(`{name, address, detailAddress, latitude, longitude}`, GP-3과 같은 모양, 미입력이면 null) · `canceledAt`(취소된 공연만). 취소돼도 `displayStatus`는 `UPCOMING`일 수 있다 — 취소 여부는 `canceledAt`으로 본다. 선물 링크(랜딩) 응답의 `event`는 그대로다.
+
+**선물 취소 사유 `ENTERED`**(Api **2.5.28**, 백엔드 #1062 → Frontend #582): 호스트가 선물 대기 티켓을 QR · 번호로 입장 처리하면 선물이 취소되고 링크는 `viewState=CANCELED` · `cancelReason=ENTERED`(수락 불가).
 
 ### 공연 준비
 
@@ -295,7 +299,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | GF-3 | GET `/events/{eventId}/refunds/export` (#929 — **2.5.7**) | M+ |
 | PF-2 | POST `/events/{eventId}/refunds/{orderUuid}/complete` | M+ |
 | GI-1 | GET `/events/{eventId}/issued-tickets` | G+ |
-| GI-2 | GET `/events/{eventId}/issued-tickets/{ticketUuid}` | G+ |
+| GI-2 | GET `/events/{eventId}/issued-tickets/{ticketUuid}` — `giftAcceptedAt`(`yyyy.MM.dd HH:mm`, `giftState=ACCEPTED`만, 그 밖 null) **2.5.28**(#581 B66) | G+ |
 | GI-3 | GET `/events/{eventId}/issued-tickets/export` | M+ (#846 전 G+) |
 | Q-3 | POST `/events/{eventId}/issued-tickets/{ticketUuid}/entrance/cancel` — 입장 취소(#929 — **2.5.7**) | M+ |
 | GQ-1 | GET `/events/{eventId}/check-ins/stats` | G+ |
@@ -319,7 +323,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 |---|---|---|
 | G11/O-0 | GET `/events/{eventId}/ticket-items/{ticketItemId}/checkout` | U |
 | P11/O-1 | POST `/me/orders` | U |
-| G11/O-2 | GET `/me/orders` | U |
+| G11/O-2 | GET `/me/orders` (`status`, `sort=LATEST\|OLDEST` 기본 LATEST — 주문한 순서, **2.5.28** #578) | U |
 | G11/O-3 | GET `/me/orders/{orderUuid}` — `optionAnswers[].optionType` · `choices`, `issuedTickets[].giftMemo` **2.5.16**(#348 B67) | U |
 | P11/O-4 | POST `/me/orders/{orderUuid}/cancel` | U |
 | P11/O-5 | PUT `/me/orders/{orderUuid}/refund-account` | U |
@@ -347,11 +351,11 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | GM-1 | GET `/me` | U |
 | PM-2 | PATCH `/me` | U |
 | PM-3 | POST `/me/images` | U |
-| GM-4 | GET `/me/following-hosts` (`status=ALL\|ACTIVE\|ENDED`, `sort=FOLLOWED\|LATEST_EVENT` — **2.5.16**, #348 B68) | U |
+| GM-4 | GET `/me/following-hosts` (`status=ALL\|ACTIVE\|ENDED`, `sort=FOLLOWED\|LATEST_EVENT` — **2.5.16**, #348 B68 · `NAME` — **2.5.28**, #581 B74) | U |
 | GM-5 | GET `/me/archive` (`year`) | U |
-| GN-1 | GET `/me/notifications` | U |
-| GN-2 | GET `/me/notifications/unread-count` | U |
-| PN-3 | POST `/me/notifications/read` (`{notificationIds}` 또는 `{readAll: true}`) | U |
+| GN-1 | GET `/me/notifications` (`box=AUDIENCE\|HOST` 없으면 전체, `sort=LATEST\|OLDEST` 기본 LATEST — **2.5.28**, #578. 항목마다 `box`. 틀린 `box`는 400) | U |
+| GN-2 | GET `/me/notifications/unread-count` → `{count, audience, host}`(`count` = 전체, 창별 수는 **2.5.28** #578) | U |
+| PN-3 | POST `/me/notifications/read` (`{notificationIds}` 또는 `{readAll: true, box?}` — `box`가 있으면 그 창만, **2.5.28** #578) | U |
 | SYS-1 | GET `/health` | P |
 | G10/T-7 | GET `/banks` — 은행 목록 `[{code, name}]` 25개(금융결제원 3자리, 코드 순). 티켓 입금 계좌·환불 계좌 공통(#804). Swagger summary는 아직 "(로그인)"이지만 실제는 공개(#813, `SecurityConfig`) | P |
 
@@ -505,7 +509,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 탈퇴하면 내가 보낸 대기 중 선물이 취소된다. 탈퇴 확인 문구에 넣는다.
 - 탈퇴는 마스터인 호스트에 다른 활성 멤버나 OPEN·정산중 공연이 있으면 400 `USER_400_6` — "마스터를 양도한 뒤 탈퇴해 주세요".
 - 알림은 커밋 후 비동기로 저장돼 API 응답 직후 목록에 바로 없을 수 있다. 호스팅 센터와 사용자 앱이 같은 알림함을 쓴다.
-- 벨 빨간 점은 GN-2 `{count}`. PN-3 응답은 `{updatedCount, unreadCount}`.
+- 벨 빨간 점은 GN-2 `count`(전체), 알림함 탭 빨간 점은 창별 수(`audience` · `host`). PN-3 응답은 `{updatedCount, unreadCount}`이고 `unreadCount`는 **창 구분 없는 전체 수**다(2.5.28에서도) — 창별 수는 앞선 GN-2에서 계산하고, 모르면 GN-2를 다시 읽는다.
 
 ## 7. 예정된 변경
 

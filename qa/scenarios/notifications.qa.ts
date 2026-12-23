@@ -10,13 +10,13 @@ import { envelope, expect, scenario } from '../scenario';
  * 알림함 · 벨 빨간 점(plan P9b 완료 기준 V) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, #375 · #376),
  * 2026-12-17 판(#535 · #536 [모두 읽음] · 읽은 행 회색 바탕, #540 빈 상태 `2370:1544`). PC는 2026-12-20 판 카드 2열 `2394:1999`(1440) ·
  * `2404:2142`(1024)(#551 · #556 — 옛 한 열 `2370:1673` #541은 #550으로 지워짐).
- * mock 알림 25건(두 페이지)에 17종이 다 있다 — 호스트 창 5건(새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경)은 모두 첫 페이지.
+ * mock 알림 29건에 18종이 다 있다 — 관객 창 24건(두 페이지) · 호스트 창 5건(새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경).
  * 안 읽음은 관객 창 4건(승인 · 곧 시작 · 선물 도착 · 모르는 타입) + 호스트 창 1건(새 주문).
  * 브라우저 시계를 mock 알림 시각 근처(2026.10.25 21:30 KST)로 고정해 상대 시간이 "N분 전"·"N시간 전"으로 갈리게 한다.
  *
  * 범주 검토
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
- * - 권한: 비로그인 → 로그인(redirect 알림함)은 e2e `notifications.spec`이 본다. 창은 역할이 아니라 알림 `type`으로 나뉜다
+ * - 권한: 비로그인 → 로그인(redirect 알림함)은 e2e `notifications.spec`이 본다. 창은 역할이 아니라 서버가 알림마다 준 `box`로 나뉜다
  *   (호스트가 받은 주문 알림의 이동 경로는 e2e가 링크 주소로 본다)
  * - 에러: GN-1 5xx(첫 페이지 · 다음 페이지). PN-3 실패 되돌림 · 창 읽음 실패(토스트 없음)는 훅 테스트(`useNotification.test`)가 본다
  */
@@ -57,29 +57,32 @@ async function bellName(page: Page, isMobile: boolean) {
 
 scenario(
   'NOTI-1',
-  '관객 창 — 알림 이름 · 아이콘 · 서버 본문, [모두 읽음] · 정렬 "최신순"(오래된순 비활성), 호스트 탭에 빨간 점',
+  '관객 창 — 알림 이름 · 아이콘 · 서버 본문, [모두 읽음] · 정렬(최신순 · 오래된순), 호스트 탭에 빨간 점',
   {
     kind: '정상',
     summary:
-      '첫 페이지 20건 중 관객 창 15건 → 아래로 내리면 다음 페이지 5건(20). 행 머리는 알림 이름(주문 승인 · 공연 알림 · 선물 도착 알림 …) + 상대 시간, 아래 서버 본문. 모르는 타입은 벨 아이콘과 "알림". 호스트 창에 안 읽은 새 주문이 있어 호스트 탭에 빨간 점.',
+      '관객 창(GN-1 box=AUDIENCE) 첫 페이지 20건 → 아래로 내리면 다음 페이지 4건(24). 행 머리는 알림 이름(주문 승인 · 공연 알림 · 선물 도착 알림 · 관심 호스트 …) + 상대 시간, 아래 서버 본문. 모르는 타입은 벨 아이콘과 "알림". 호스트 창에 안 읽은 새 주문이 있어(GN-2 host) 호스트 탭에 빨간 점. 오래된순은 sort=OLDEST로 다시 읽는다.',
     basis: [
       'GUI 1047:4070 알림함 - 관객(#375)',
       'plan P9b 완료 기준 V',
-      'backend-questions B75(정렬 없음)',
+      'Frontend #578 알림함 창 · 정렬(Api 2.5.28)',
     ],
   },
   async ({ page, step }) => {
     await step(
-      '알림함을 열면 관객 창 15건이 이름 · 본문으로, 오른쪽 위 [모두 읽음] · "최신순"',
+      '알림함을 열면 관객 창 20건이 이름 · 본문으로, 오른쪽 위 [모두 읽음] · "최신순"',
       async () => {
         await open(page);
-        await expect(rows(page)).toHaveCount(15);
+        await expect(rows(page)).toHaveCount(20);
         await expect(tab(page, '관객')).toHaveAttribute('aria-selected', 'true');
         await expect(page.getByRole('button', { name: '모두 읽음' })).toBeEnabled();
         await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
         await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toContainText('주문 승인');
         await expect(row(page, '공연이 1시간 뒤에 시작됩니다!')).toContainText('공연 알림');
         await expect(row(page, '님에게 받은')).toContainText('선물 도착 알림');
+        await expect(row(page, '[소음공작소]의 새로운 공연이 등록되었습니다')).toContainText(
+          '관심 호스트',
+        );
         await expect(rows(page).first()).toContainText('30분 전');
         await expect(page.locator('[data-testid=notification][data-tab=host]')).toHaveCount(0);
       },
@@ -88,33 +91,31 @@ scenario(
       await expect(tab(page, '호스트')).toHaveAccessibleName('호스트 · 새 알림');
       await expect(tab(page, '관객')).toHaveAccessibleName('관객');
     });
-    await step(
-      '정렬을 누르면 메뉴 — 최신순 ✓, 오래된순은 서버 대기라 고를 수 없다(B75-2)',
-      async () => {
-        await page.getByRole('button', { name: '정렬: 최신순' }).click();
-        const menu = page.getByRole('menu');
-        await expect(menu.getByRole('menuitem', { name: '최신순' })).toHaveAttribute(
-          'data-selected',
-          'true',
-        );
-        await expect(menu.getByRole('menuitem', { name: '오래된순' })).toHaveAttribute(
-          'aria-disabled',
-          'true',
-        );
-        await page.keyboard.press('Escape');
-        await expect(menu).toHaveCount(0);
-      },
-    );
     await step('모르는 타입은 깨지지 않고 "알림" + 서버 본문으로 보인다', async () => {
       const unknown = row(page, '프론트가 아직 모르는 알림이에요.');
       await unknown.scrollIntoViewIfNeeded();
       await expect(unknown).toHaveAttribute('data-type', 'UNKNOWN');
       await expect(unknown).toContainText('알림');
     });
-    await step('맨 아래로 내리면 다음 페이지를 읽어 20건이 된다', async () => {
+    await step('맨 아래로 내리면 다음 페이지를 읽어 24건이 된다', async () => {
       await rows(page).last().scrollIntoViewIfNeeded();
-      await expect(rows(page)).toHaveCount(20);
+      await expect(rows(page)).toHaveCount(24);
       await rows(page).last().scrollIntoViewIfNeeded();
+    });
+    await step('정렬 메뉴에서 오래된순을 고르면 가장 오래된 알림부터 다시 읽는다', async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('button', { name: '정렬: 최신순' }).click();
+      const menu = page.getByRole('menu');
+      await expect(menu.getByRole('menuitem', { name: '최신순' })).toHaveAttribute(
+        'data-selected',
+        'true',
+      );
+      const listed = page.waitForRequest((r) => r.url().includes('sort=OLDEST'));
+      await menu.getByRole('menuitem', { name: '오래된순' }).click();
+      expect(new URL((await listed).url()).searchParams.get('box')).toBe('AUDIENCE');
+      await expect(page.getByRole('button', { name: '정렬: 오래된순' })).toBeVisible();
+      await expect(rows(page).first()).toContainText('공연까지 D-1 남았습니다');
+      await expect(rows(page).first()).not.toContainText('30분 전');
     });
   },
 );
@@ -125,12 +126,12 @@ scenario(
   {
     kind: '정상',
     summary:
-      '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 notificationIds = 관객 창 안 읽은 4건(호스트 창 새 주문은 빼고), 행은 바로 회색 글자 + (모바일) 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
+      '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 {readAll, box: AUDIENCE} — 관객 창만(호스트 창 새 주문은 그대로), 행은 바로 회색 글자 + (모바일) 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
     basis: [
       'GUI 1047:4070 알림함 - 관객(#535 — 모두 읽음 · 회색 배경 · 회색 글자)',
       'GUI 2394:1999 [WEB] 알림함 - 관객 - 카드 2열(#551 — PC 카드는 읽은 행 바탕 없음)',
       'patterns §21',
-      'backend-questions B75-1(창 한정 readAll 없음)',
+      'Frontend #578 창별 전체 읽음(Api 2.5.28)',
     ],
   },
   async ({ page, step, note, testInfo }) => {
@@ -164,17 +165,14 @@ scenario(
         expect(old.background).toBe(isMobile ? 'rgb(247, 247, 246)' : 'rgba(0, 0, 0, 0)');
       },
     );
-    await step(
-      '[모두 읽음]을 누르면 관객 창의 안 읽은 4건만 PN-3로 읽고 바로 회색, 버튼은 비활성',
-      async () => {
-        const body = readBody(page);
-        await page.getByRole('button', { name: '모두 읽음' }).click();
-        expect(await body).toEqual({ notificationIds: [125, 124, 123, 120] });
-        await expect(page.locator('[data-testid=notification][data-new=true]')).toHaveCount(0);
-        expect((await style('공연이 1시간 뒤에 시작됩니다!')).color).toBe('rgb(184, 183, 179)');
-        await expect(page.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
-      },
-    );
+    await step('[모두 읽음]을 누르면 관객 창만 PN-3로 읽고 바로 회색, 버튼은 비활성', async () => {
+      const body = readBody(page);
+      await page.getByRole('button', { name: '모두 읽음' }).click();
+      expect(await body).toEqual({ readAll: true, box: 'AUDIENCE' });
+      await expect(page.locator('[data-testid=notification][data-new=true]')).toHaveCount(0);
+      expect((await style('공연이 1시간 뒤에 시작됩니다!')).color).toBe('rgb(184, 183, 179)');
+      await expect(page.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
+    });
     await step('다시 들어와도 관객 창은 모두 회색, 호스트 탭 빨간 점은 그대로', async () => {
       await page.reload();
       await expect(rows(page).first()).toBeVisible();
@@ -226,10 +224,10 @@ scenario(
       await expect(row(page, '주문자에 의해 취소되었습니다')).toContainText('주문 취소 알림');
       await expect(row(page, '환불 계좌가 변경되었습니다')).toContainText('환불 계좌 변경');
     });
-    await step('호스트 창 [모두 읽음] — 새 주문 1건만 PN-3로 읽는다', async () => {
+    await step('호스트 창 [모두 읽음] — 호스트 창만 PN-3로 읽는다', async () => {
       const body = readBody(page);
       await page.getByRole('button', { name: '모두 읽음' }).click();
-      expect(await body).toEqual({ notificationIds: [122] });
+      expect(await body).toEqual({ readAll: true, box: 'HOST' });
       await expect(row(page, '주문(R3000101)이 접수되었습니다')).toHaveAttribute(
         'data-new',
         'false',
@@ -322,7 +320,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '두 번째 페이지(page=1) 5xx → 관객 창 15건은 그대로, 아래 "더 불러오지 못했어요" + [다시 시도]. 다시 누르면 20건.',
+      '두 번째 페이지(page=1) 5xx → 관객 창 20건은 그대로, 아래 "더 불러오지 못했어요" + [다시 시도]. 다시 누르면 24건.',
     basis: ['patterns §12 무한 목록', 'useNotificationInbox nextPageFailed'],
   },
   async ({ page, step }) => {
@@ -338,16 +336,16 @@ scenario(
             })
           : r.fallback(),
     );
-    await step('아래로 내리면 15건 아래에 "더 불러오지 못했어요"가 보인다', async () => {
+    await step('아래로 내리면 20건 아래에 "더 불러오지 못했어요"가 보인다', async () => {
       await open(page);
       await rows(page).last().scrollIntoViewIfNeeded();
       await expect(page.getByText('더 불러오지 못했어요.')).toBeVisible();
-      await expect(rows(page)).toHaveCount(15);
+      await expect(rows(page)).toHaveCount(20);
     });
-    await step('[다시 시도]를 누르면 나머지 5건이 붙는다', async () => {
+    await step('[다시 시도]를 누르면 나머지 4건이 붙는다', async () => {
       fail = false;
       await page.getByRole('button', { name: '다시 시도' }).click();
-      await expect(rows(page)).toHaveCount(20);
+      await expect(rows(page)).toHaveCount(24);
     });
   },
 );

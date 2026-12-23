@@ -23,7 +23,7 @@ import { useOrderDetail } from './model/useOrderDetail';
 import * as s from './ui/mypage.css';
 import { OrderCancelNotice } from './ui/OrderCancelNotice';
 import * as d from './ui/OrderDetail.css';
-import { OrderSummary, OrderSummaryWide, OrderTopLine } from './ui/OrderDetailHeader';
+import { OrderSummary, OrderTopLine } from './ui/OrderDetailHeader';
 import { CancelReason, RefundAccount, RefuseReason } from './ui/OrderDetailNotices';
 import { OrderAmountInfo, OrderPaymentInfo } from './ui/OrderDetailPayment';
 import { OrderOptionMode, OrderTickets } from './ui/OrderDetailTickets';
@@ -66,8 +66,8 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
   const onInquiry = contactsEventId !== null ? () => openHostInquiry(contactsEventId) : null;
   const top = (
     <>
-      <OrderTopLine detail={detail} desktop={desktop} />
-      {desktop ? <OrderSummaryWide detail={detail} /> : <OrderSummary detail={detail} />}
+      <OrderTopLine detail={detail} />
+      <OrderSummary detail={detail} desktop={desktop} />
       {cancel.kind === 'giftNotice' && (
         <div className={s.warningNotice} role="status" data-testid="gift-blocks-cancel">
           <Txt typography="labelMd">{cancel.message}</Txt>

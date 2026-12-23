@@ -42,8 +42,8 @@ function badgeChip(
 /**
  * `/mypage/following` 관심 호스트 — GUI `1175:20346` 관심호스트(2026-11-07 Ready, 모바일 390). PC는 `[WEB] 관심호스트` `2405:2157`
  * (Design Sync #557, 2026-12-20 Ready — 1440): 제목 24 · 정렬 오른쪽 · 카드 2열(테두리 · 모서리 16 · 안쪽 24, 카드를 누르면 호스트 홈) · 맨 위로.
- * 위 오른쪽 정렬(DS SortButton ▾ → DS `dropdown` — Design Sync #371 · #533 · #534: 공연임박순 `LATEST_EVENT` · 최근저장순 `FOLLOWED`,
- * 펼친 메뉴 GUI `2369:1149`. 이름순은 서버 값 대기 — B74, 펼친 메뉴에도 없다). 와이어 때의 상태 필터 드롭다운(서버 `status` 3값)은 GUI에 없어 뺐다(GUI가 이긴다 — 디자인 Q180, 서버 정렬 기준 B61).
+ * 위 오른쪽 정렬(DS SortButton ▾ → DS `dropdown` — Design Sync #371 · #533 · #534: 공연임박순 `LATEST_EVENT` · 최근저장순 `FOLLOWED` ·
+ * 이름순 `NAME`, 펼친 메뉴 GUI `2369:1149`). 와이어 때의 상태 필터 드롭다운(서버 `status` 3값)은 GUI에 없어 뺐다(GUI가 이긴다 — 디자인 Q180, 서버 정렬 기준 B61).
  * 행(#371): 호스트 영역(아바타 · 이름 · 대표 공연 제목 · 배지) 전체가 호스트 홈 링크, 아바타 오른쪽 아래 ♥는 관심 해제(목록에서 빠진다).
  */
 export function FollowingHostsView() {

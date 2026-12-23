@@ -398,6 +398,8 @@ describe('GI-1 · GI-2 발급 티켓', () => {
     const uuid = `${GUEST_ORDER.approved}-t2`;
     const d = await get<HostIssuedTicketDetail>(hostIssuedTicketQuery(EVENT, uuid));
     expect([d.buyerPhone, d.ownerPhone]).toEqual(['010-4567-8901', '010-5678-9012']);
+    // 선물 수락 일시(#581) — 선물 받음 티켓만
+    expect(d.giftAcceptedAt).toBe('2026.10.15 14:20');
     actAsRole(11, 'GUEST');
     const g = await get<HostIssuedTicketDetail>(hostIssuedTicketQuery(EVENT, uuid));
     expect([g.buyerPhone, g.ownerPhone]).toEqual(['010-****-8901', '010-****-9012']);

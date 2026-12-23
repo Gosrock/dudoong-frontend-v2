@@ -22,13 +22,14 @@ import { FOLLOWING_TABS, representativeBadge } from './lists';
 export const FOLLOWING_SORT = 'LATEST_EVENT' as const;
 
 /**
- * 정렬 고르기(GUI `1175:20346` annotation "최근공연순 / 최근저장순 / 이름순(가-하, A-Z)", Design Sync #371). 서버(GM-4)가 주는
- * `LATEST_EVENT` · `FOLLOWED` 둘만 둔다 — 이름순은 서버 값이 없어 대기(PR "사용자 대기"). 라벨은 #533(2026-12-17) "공연임박순" · "최근저장순" —
- * 펼친 메뉴 GUI `2369:1149`(#534)도 두 줄뿐이라 이름순 자리가 없다(B74 답이 와도 디자인이 정할 때까지 넣지 않는다)
+ * 정렬 고르기(GUI `1175:20346` annotation "최근공연순 / 최근저장순 / 이름순(가-하, A-Z)", Design Sync #371). 라벨은 #533(2026-12-17)
+ * "공연임박순" · "최근저장순". 이름순은 GM-4 `sort=NAME`(Api 2.5.28 — 이슈 #581, B74 답). 펼친 메뉴 GUI `2369:1149`(#534)는 두 줄뿐이라
+ * annotation 순서대로 맨 아래에 둔다(🤖)
  */
 export const FOLLOWING_SORT_OPTIONS = [
   { sort: 'LATEST_EVENT', label: '공연임박순' },
   { sort: 'FOLLOWED', label: '최근저장순' },
+  { sort: 'NAME', label: '이름순' },
 ] as const satisfies readonly { sort: FollowingHostSort; label: string }[];
 
 type FollowingPages = InfiniteData<Page<FollowingHost>, number>;

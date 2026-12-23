@@ -59,7 +59,7 @@ export const Default: Story = {
   },
 };
 
-/** 주문내역 · 알림함 — 서버 정렬이 하나라 다른 줄은 고를 수 없다(B75) */
+/** 서버에 아직 없는 정렬 — 메뉴에 보이되 고를 수 없다 */
 export const WithDisabled: Story = {
   render: () => (
     <SortButton

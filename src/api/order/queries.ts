@@ -10,6 +10,7 @@ import {
   type HostOrderStatusFilter,
   MyOrderDetailSchema,
   MyOrderPageSchema,
+  type MyOrderSort,
   type MyOrderStatusFilter,
   type OrderSearchType,
   RefundCountsSchema,
@@ -43,18 +44,19 @@ export const myOrderQuery = (orderUuid: string) =>
       api.get(`me/orders/${encodeURIComponent(orderUuid)}`, MyOrderDetailSchema, { signal }),
   });
 
-export type MyOrdersParams = PageParams & { status?: MyOrderStatusFilter };
+export type MyOrdersParams = PageParams & { status?: MyOrderStatusFilter; sort?: MyOrderSort };
 
 /** 내 주문 무한 목록의 접두 키 — 필터와 상관없이 목록 전부를 무효화할 때 쓴다 */
 export const MY_ORDERS_INFINITE_KEY = ['me', 'orders', 'infinite'] as const;
 
 /**
- * G11/O-2 내 주문 목록(로그인, 무한 목록 — patterns §12). 최신 순 하나. `status`는 서버가 받지만 화면 필터는 아직 없다(Q36) —
- * 기본(ALL)이면 보내지 않는다. 키는 `['me', 'orders', 'infinite', params]`라 `['me', 'orders']` 하나로 목록·상세를 같이 무효화한다.
+ * G11/O-2 내 주문 목록(로그인, 무한 목록 — patterns §12). `sort`는 최신순 · 오래된순(Api 2.5.28).
+ * `status`는 서버가 받지만 화면 필터는 아직 없다(Q36). 둘 다 기본값(ALL · LATEST)이면 보내지 않는다. 키는 `['me', 'orders', 'infinite', params]`라 `['me', 'orders']` 하나로 목록·상세를 같이 무효화한다.
  */
 export const myOrdersQuery = (params: MyOrdersParams = {}) => {
   const p = {
     ...(params.status && params.status !== 'ALL' && { status: params.status }),
+    ...(params.sort && params.sort !== 'LATEST' && { sort: params.sort }),
     ...(params.size !== undefined && { size: params.size }),
   };
   return infiniteQueryOptions({

@@ -1,29 +1,42 @@
 import { http, type HttpHandler } from 'msw';
 
 import {
+  NOTIFICATION_BOXES,
+  NOTIFICATION_SORTS,
+  type NotificationBox,
+} from '../notification/schema';
+import {
   listNotifications,
   readNotifications,
-  unreadNotificationCount,
+  unreadNotificationCounts,
 } from './fixtures/notification';
 import { errors, ok, paginate, readPageParams, requireAuth } from './respond';
 
 /**
- * 알림센터 — GN-1 목록(Slice, 기본 20 · 상한 100), GN-2 안 읽은 수, PN-3 읽음(멱등). 모두 로그인.
+ * 알림센터 — GN-1 목록(Slice, 기본 20 · 상한 100, `box` · `sort`), GN-2 안 읽은 수(전체 · 창별), PN-3 읽음(멱등, `readAll` + `box`). 모두 로그인.
  * 상태는 `fixtures/notification.ts` 저장소(승인 알림을 읽으면 티켓탭 T-3에서 빠진다).
  */
 
 const READ_IDS_MAX = 100;
+const isBox = (v: unknown): v is NotificationBox => NOTIFICATION_BOXES.some((b) => b === v);
 
 const list = http.get('*/api/v2/me/notifications', ({ request, cookies }) => {
   const denied = requireAuth(request, cookies);
   if (denied) return denied;
-  const params = readPageParams(new URL(request.url), 20, 100);
-  if (!params) return errors.badRequest(request);
-  return ok(paginate(listNotifications(), params.page, params.size, true));
+  const url = new URL(request.url);
+  const params = readPageParams(url, 20, 100);
+  const box = url.searchParams.get('box');
+  const sort = url.searchParams.get('sort') ?? 'LATEST';
+  if (!params || (box !== null && !isBox(box)) || !NOTIFICATION_SORTS.some((s) => s === sort)) {
+    return errors.badRequest(request);
+  }
+  const rows = listNotifications().filter((n) => box === null || n.box === box);
+  if (sort === 'OLDEST') rows.reverse();
+  return ok(paginate(rows, params.page, params.size, true));
 });
 
 const count = http.get('*/api/v2/me/notifications/unread-count', ({ request, cookies }) => {
-  return requireAuth(request, cookies) ?? ok({ count: unreadNotificationCount() });
+  return requireAuth(request, cookies) ?? ok(unreadNotificationCounts());
 });
 
 const read = http.post('*/api/v2/me/notifications/read', async ({ request, cookies }) => {
@@ -32,9 +45,12 @@ const read = http.post('*/api/v2/me/notifications/read', async ({ request, cooki
   const body = (await request.json().catch(() => null)) as {
     notificationIds?: unknown;
     readAll?: unknown;
+    box?: unknown;
   } | null;
   if (body === null || typeof body !== 'object') return errors.badRequest(request);
-  if (body.readAll === true) return ok(readNotifications('all'));
+  const box = body.box ?? null;
+  if (box !== null && !isBox(box)) return errors.badRequest(request);
+  if (body.readAll === true) return ok(readNotifications('all', box));
   const ids = body.notificationIds ?? [];
   if (!Array.isArray(ids) || ids.length > READ_IDS_MAX || !ids.every(Number.isInteger)) {
     return errors.badRequest(request);
@@ -57,7 +73,9 @@ export const notificationHandlers = {
       const params = readPageParams(new URL(request.url), 20, 100) ?? { page: 0, size: 20 };
       return ok(paginate([], params.page, params.size, true));
     }),
-    http.get('*/api/v2/me/notifications/unread-count', () => ok({ count: 0 })),
+    http.get('*/api/v2/me/notifications/unread-count', () =>
+      ok({ count: 0, audience: 0, host: 0 }),
+    ),
     http.post('*/api/v2/me/notifications/read', () => ok({ updatedCount: 0, unreadCount: 0 })),
   ] satisfies HttpHandler[],
   listServerError: [

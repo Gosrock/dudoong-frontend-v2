@@ -60,6 +60,12 @@ describe('입장 QR — qrValue가 있으면 그대로, 없으면 사유 안내'
     posterImageUrl: null,
     startAt: null,
     displayStatus: 'UPCOMING' as const,
+    hostId: 11,
+    hostName: '고스락',
+    endAt: null,
+    runTime: null,
+    place: null,
+    canceledAt: null,
   };
   const d = (patch: Partial<MyTicketDetail>) =>
     ({ qrValue: null, state: 'APPROVED', event, ...patch }) as Pick<
@@ -208,6 +214,12 @@ describe('캐러셀 순서(이슈 #93 §3)', () => {
     posterImageUrl: null,
     startAt: null,
     displayStatus,
+    hostId: 11,
+    hostName: '고스락',
+    endAt: null,
+    runTime: null,
+    place: null,
+    canceledAt: null,
   });
   it('다가오는·진행 중 → 지난 공연 → 삭제된 공연, 같은 무리 안은 서버 순서 그대로', () => {
     const groups = [
@@ -238,6 +250,12 @@ describe('공지 바(T-3 · Q55)', () => {
     posterImageUrl: null,
     startAt: null,
     displayStatus,
+    hostId: 11,
+    hostName: '고스락',
+    endAt: null,
+    runTime: null,
+    place: null,
+    canceledAt: null,
   });
   const ticket = {} as MyTicketGroup['tickets'][number];
   const groups = [

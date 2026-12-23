@@ -47,6 +47,22 @@ scenario(
       ).toHaveAttribute('aria-current', 'true');
       await expect(page.getByText('홍대 롤링홀').locator('visible=true').first()).toBeVisible();
     });
+    await step('장소에 카카오맵 [지도보기] · [길찾기] 새 탭 링크가 있다(#573)', async () => {
+      const info = page.getByRole('region', { name: '공연 정보' });
+      for (const [name, path] of [
+        ['지도보기', 'map'],
+        ['길찾기', 'to'],
+      ] as const) {
+        const link = info.getByRole('link', { name: `홍대 롤링홀 ${name}` });
+        await expect(link).toHaveCount(1); // 숨긴 쪽(모바일 · PC)은 접근성 트리에서 빠진다
+        await expect(link).toHaveAttribute(
+          'href',
+          `https://map.kakao.com/link/${path}/${encodeURIComponent('홍대 롤링홀')},37.5509,126.9219`,
+        );
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      }
+    });
     await step('티켓 옵션에 가격·잔여·매진이 보인다(GP-5는 브라우저만 부른다)', async () => {
       const tickets = page.getByRole('list', { name: '티켓 옵션' }).locator('visible=true');
       await expect(tickets.getByText('15,000 원')).toBeVisible();
