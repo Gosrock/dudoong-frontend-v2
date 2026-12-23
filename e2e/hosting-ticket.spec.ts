@@ -281,6 +281,12 @@ test.describe('목록 · ⋮ 메뉴', () => {
     await expect(page.getByTestId('ticket-locked')).toBeVisible();
     await expect(page.getByLabel('티켓 이름')).toHaveAttribute('readonly', '');
     await expect(page.getByLabel('가격')).toHaveAttribute('readonly', '');
+    // 흐린 묶음은 보조기기에도 비활성 — 눌리는 ⓘ와 안 잠긴 설명 칸은 아니다
+    await expect(page.getByLabel('티켓 이름')).toBeDisabled();
+    await expect(page.getByLabel('계좌번호')).toBeDisabled();
+    await expect(page.getByRole('switch', { name: '관리자 승인 여부' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '관리자 승인이란?' })).toBeEnabled();
+    await expect(page.getByLabel('티켓 설명')).toBeEnabled();
     await page.goto('/hosting/events/101/tickets/abc');
     await expect(page.getByText('찾을 수 없어요')).toBeVisible();
     await page.goto('/hosting/events/101/tickets/999');

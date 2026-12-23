@@ -1,7 +1,7 @@
 'use client';
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import type { TicketOptionType } from '@/api/ticket-item/schema';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -111,7 +111,8 @@ export function OptionRow({
 
 /**
  * 토글 칸(GUI 관리자 승인 여부 · 재고 정보 공개 · 구매 가능 매수 제한 · 판매 기간 설정 · '네' 선택 시 가격 추가하기):
- * 제목 `Heading/md2 - emphasized`(+ ⓘ) · 안내 `Body/md` | DS Toggle. 토글 이름은 제목. `children`은 토글 아래(금액 칸 등)
+ * 제목 `Heading/md2 - emphasized`(+ ⓘ) · 안내 `Body/md` | DS Toggle. 토글 이름은 제목, 설명은 안내(id로 묶어 토글이 막히면 두 글자도
+ * 비활성 컨트롤의 글자임이 드러난다 — ⓘ는 막히지 않아 칸 전체를 `aria-disabled`로 두지 않는다). `children`은 토글 아래(금액 칸 등)
  */
 export function ToggleSection({
   title,
@@ -138,15 +139,21 @@ export function ToggleSection({
   children?: ReactNode;
   testId?: string;
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
   return (
     <div
       className={[s.toggleSection, dimmed && s.dimmed].filter(Boolean).join(' ')}
+      // a11y e2e가 잠긴 칸의 안내 글만 대비에서 빼는 표시
+      data-locked={dimmed && disabled ? '' : undefined}
       data-testid={testId}
     >
       <div className={s.toggleHead}>
         <div className={s.toggleText}>
           <h2 className={s.toggleTitle}>
-            <Txt typography="headingMd2Emphasized">{title}</Txt>
+            <Txt id={titleId} typography="headingMd2Emphasized">
+              {title}
+            </Txt>
             {onInfo && (
               <button
                 type="button"
@@ -159,13 +166,14 @@ export function ToggleSection({
             )}
           </h2>
           {description && (
-            <Txt as="p" typography="bodyMd" className={s.preLine}>
+            <Txt as="p" id={descriptionId} typography="bodyMd" className={s.preLine}>
               {description}
             </Txt>
           )}
         </div>
         <Toggle
-          aria-label={title}
+          aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
           checked={checked}
           disabled={disabled}
           onCheckedChange={onCheckedChange}

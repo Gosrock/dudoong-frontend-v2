@@ -5113,4 +5113,18 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **남은 것**
 - (끝) mock의 선물 취소 이유 `ENTERED` 타입 단언은 `be-2528-audience`(#587)가 값을 더하면서 뺐다.
-- `e2e/a11y.spec.ts` "티켓 수정"의 색 대비 실패(잠긴 칸 40% — #577 디자인)는 이 작업과 무관하게 있다. 고치지 않았다.
+- ~~`e2e/a11y.spec.ts` "티켓 수정"의 색 대비 실패(잠긴 칸 40% — #577 디자인)~~ → 아래 "main CI 살리기"에서 고침.
+
+## main CI 살리기 — 이미지 빌드 · a11y 잠긴 칸(2026-12-23, `fix-main-ci-1223`, #589)
+
+**원인과 처리**
+- **이미지 빌드**(#586부터 실패 → 스테이징 배포 막힘): `staging/scenario.ts`가 `../qa/scenario`를 import하는데 `.dockerignore`는 `qa`만 뺐다. `staging` · `.auth`(어드민 세션 — 이미지 레이어에 들어가면 안 된다)를 뺐다. `tsconfig`는 나누지 않았다 — 로컬 `pnpm typecheck`는 전처럼 `staging`까지 본다.
+- **a11y "티켓 수정"**(#577부터): 잠긴 칸 40%는 그대로 두고 비활성임을 드러냈다. `FormSection`은 흐리면 `role="group"` + `aria-disabled`. `ToggleSection`은 ⓘ가 눌리므로 칸 전체가 아니라 제목 `aria-labelledby` · 안내 `aria-describedby`로 토글에 묶었다. 은행 목록을 못 불러와 [다시 불러오기]가 있는 동안은 계좌 묶음을 비활성으로 알리지 않는다.
+- **a11y 스펙 예외 하나**: axe는 `aria-describedby`를 보지 않아, 잠긴 토글 칸(`data-locked`)의 안내 글만 대비에서 뺀다("관리자 승인 여부" 한 줄). 버튼이 막힌 사유 같은 글은 빼지 않는다.
+- **가끔 실패하던 것 둘**: ① `mypage.spec` 아카이빙 포스터 — 4바이트짜리 가짜 JPEG라 디코딩 실패 뒤 자리표시로 바뀌었다. 1×1 진짜 JPEG로(20회 연속 통과). ② `a11y.spec` 기본 정보 30초 초과(50634059707) — 바깥 `dapi.kakao.com` 응답이 멈춰 `networkidle`에 닿지 못했다. 이 스펙에서는 부르지 않는다.
+
+**재발 방지**: PR gate에 `changes` → `image`(Dockerfile `builder`까지, 문서만 바뀌면 건너뜀) · `a11y`(화면 코드가 바뀐 PR만). `check`와 나란히 돈다.
+
+**결정**
+- 🤖 Claude 판단 — PR에서도 a11y e2e를 돌린다(2026-11-01 "e2e는 main push에서만"에서 이 스펙만 예외) / 되돌리려면 `pr-gate.yml`의 `a11y` job을 지운다.
+- 🤖 Claude 판단 — 잠긴 토글 칸의 안내 글은 대비에서 뺀다 / 되돌리려면 `a11y.spec.ts`의 `isLockedDescription`.
