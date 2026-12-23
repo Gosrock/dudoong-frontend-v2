@@ -1,5 +1,5 @@
-import type { TicketOptionManage } from '@/api/option/schema';
 import {
+  type AppliedTicketOption,
   type EditableTicketPayType,
   TICKET_OPTIONS_MAX,
   type TicketItemManage,
@@ -7,7 +7,7 @@ import {
 } from '@/api/ticket-item/schema';
 
 /**
- * 티켓 관리 목록(`/hosting/events/[eventId]/tickets`, plan P12) 규칙 — 잠금, ⋮ 메뉴, 판매 상태 칩, 추가 가능, 옵션 붙이기 선택지.
+ * 티켓 관리 목록(`/hosting/events/[eventId]/tickets`, plan P12) 규칙 — 잠금, ⋮ 메뉴, 판매 상태 칩, 추가 가능, 옵션 추가 가능.
  * 근거: api-contract §6 티켓·옵션, patterns §23·§24 P12, 백엔드 `V2TicketItemDomainService`(잠김 = 재고 감소 또는 승인 대기,
  * 삭제는 잠기지 않은 티켓만 `Ticket_Item_400_7`, 판매 중단·재개는 잠겨도 된다, PG 티켓은 v2 수정 불가 `Ticket_Item_400_11`)·
  * `TicketItem.addItemOptionGroup`(무료 티켓에 유료 옵션 `Item_Option_Group_400_4`) — 432cce4 → dev cb8d24e.
@@ -121,32 +121,18 @@ export const canAddTicket = (event: { hasTicket: boolean }, canEdit: boolean) =>
   canEdit && event.hasTicket;
 
 /** 유료 옵션('네' 추가금 > 0) */
-export const isPaidOption = (o: Pick<TicketOptionManage, 'yesAdditionalPrice'>) =>
+export const isPaidOption = (o: Pick<AppliedTicketOption, 'yesAdditionalPrice'>) =>
   (o.yesAdditionalPrice ?? 0) > 0;
 
-/** 이 티켓의 옵션을 바꿀(붙이기·떼기) 수 있는지 — 쓰기 가능 + 잠기지 않은 티켓(`Item_Option_Group_400_2`) */
+/** 이 티켓의 옵션을 추가 · 삭제할 수 있는지 — 쓰기 가능 + 잠기지 않은 티켓(`Item_Option_Group_400_2`) */
 export const canChangeTicketOptions = (
   t: Pick<TicketItemManage, 'isSold' | 'hasPendingOrders'>,
   canEdit: boolean,
 ) => canEdit && !isTicketLocked(t);
 
-/** 티켓당 옵션 10개까지(P10/O-5 `@Size`) */
+/** 티켓당 옵션 10개까지(O-6 `Item_Option_Group_400_5`) */
 export const canAttachMoreOptions = (t: Pick<TicketItemManage, 'options'>) =>
   t.options.length < TICKET_OPTIONS_MAX;
-
-/**
- * 이 티켓에 붙일 수 있는 풀 옵션 — 이미 붙은 것과, 무료 티켓이면 유료 옵션을 뺀다(patterns §24 `Item_Option_Group_400_4` "선택지에서 미리 뺀다").
- * 객관식(v1) 옵션도 그대로 붙일 수 있다(서버가 막지 않는다)
- */
-export function attachableOptionsOf(
-  t: Pick<TicketItemManage, 'payType' | 'options'>,
-  pool: readonly TicketOptionManage[],
-): TicketOptionManage[] {
-  const attached = new Set(t.options.map((o) => o.optionId));
-  return pool.filter(
-    (o) => !attached.has(o.optionId) && !(t.payType === 'FREE' && isPaidOption(o)),
-  );
-}
 
 /** 티켓 목록 주소(공연 메뉴 "티켓 관리") · 새 티켓 · 수정 */
 export const ticketsHref = (eventId: string | number) => `/hosting/events/${eventId}/tickets`;

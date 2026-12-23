@@ -12,19 +12,19 @@ import type { TicketNoCheckInState } from './useTicketNoCheckIn';
  * QR 체크인 결과 → 결과 카드(P13b-GUI). 근거는 GUI "QR 체크인 결과 문구 매핑 가이드"(`1411:7760`, 2026-11-11 — Design Sync #234)
  * 와 카드 모음 `QR 결과 카드_13종`(`1362:1695`) · Ready 컴포넌트 `QR 결과 카드`(`1362:1295`) · `티켓 번호 결과 카드`(`1368:4838`).
  *
- * 가이드는 호스트가 다음에 할 일이 같은 원인을 한 카드로 묶었다(13 → 10). **묶음은 화면에서만** — 서버 결과 · 에러 코드 · 로그는
+ * 가이드는 호스트가 다음에 할 일이 같은 원인을 한 카드로 묶었다(13 → 10, 지금은 선물 대기를 뺀 9). **묶음은 화면에서만** — 서버 결과 · 에러 코드 · 로그는
  * 원인별 그대로 두고(`result` · `failure.kind`) 카드의 `cause`로 남긴다(가이드 "개발 메모").
  * - 다시 시도하면 되는 것: 6 알 수 없는 결과(UNKNOWN) · 9 네트워크 · 10 서버 → "입장 처리를 하지 못했어요" [다시 시도]
  * - 잘못된 QR: 5 다른 공연 티켓(없는 티켓 포함) · 7 티켓 QR 아님 → "이 공연 티켓이 아니에요"(티켓 정보 숨김)
  * - 8 · 11 · 12는 합치지 않는다
+ * - 3 선물 대기 카드는 없앴다 — 선물 대기 티켓도 서버가 입장시켜 1 입장 완료로 온다(Api 2.5.28, #582)
  */
 
-/** 가이드의 "보여줄 결과 카드" — 카드 모음 레이어 이름과 같은 10종(+ 0 확인 중) */
+/** 가이드의 "보여줄 결과 카드" — 카드 모음 레이어 이름과 같은 9종(+ 0 확인 중) */
 export type ScanCardKind =
   | 'checking'
   | 'entered'
   | 'alreadyEntered'
-  | 'giftPending'
   | 'canceled'
   | 'notThisEvent'
   | 'failed'
@@ -53,10 +53,6 @@ export const SCAN_CARD_COPY = {
   checking: { title: '확인하는 중', description: null },
   entered: { title: '입장 완료', description: null },
   alreadyEntered: { title: '이미 입장한 티켓이에요', description: null },
-  giftPending: {
-    title: '선물 대기 중인 티켓이에요',
-    description: '보낸 분이 선물을 취소해야 입장할 수 있어요',
-  },
   canceled: { title: '취소된 티켓이에요', description: null },
   notThisEvent: { title: '이 공연 티켓이 아니에요', description: null },
   failed: { title: '입장 처리를 하지 못했어요', description: '잠시 후 다시 시도해 주세요' },
@@ -73,7 +69,6 @@ const TONE: Record<ScanCardKind, ScanCardTone> = {
   checking: 'checking',
   entered: 'success',
   alreadyEntered: 'warning',
-  giftPending: 'warning',
   canceled: 'error',
   notThisEvent: 'error',
   failed: 'error',
@@ -87,7 +82,8 @@ type ResultView = Extract<CheckInResultView, { kind: 'result' }>;
 const RESULT_KIND: Record<ResultView['result'], ScanCardKind> = {
   ENTERED: 'entered',
   ALREADY_ENTERED: 'alreadyEntered',
-  GIFT_PENDING: 'giftPending',
+  // 셀프 전용 — 호스트에는 오지 않는다(`checkInResultView`가 UNKNOWN으로 바꾼다)
+  GIFT_PENDING: 'failed',
   CANCELED: 'canceled',
   OTHER_EVENT: 'notThisEvent',
   UNKNOWN: 'failed',

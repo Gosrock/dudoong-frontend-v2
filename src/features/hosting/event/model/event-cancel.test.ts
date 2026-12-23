@@ -6,10 +6,11 @@ import {
   canCancelEvent,
   cancelConfirmNotice,
   cancelContactMessage,
+  cancelLeftCount,
   cancelLeftoverMessage,
+  cancelProcessedMessage,
   cancelReasonError,
   cancelRemainingState,
-  cancelResultSummary,
 } from './event-cancel';
 
 const OPEN_UPCOMING = { status: 'OPEN', displayStatus: 'UPCOMING', canceledAt: null } as const;
@@ -60,30 +61,37 @@ const result = (patch: Partial<EventCancelResult>): EventCancelResult => ({
   ...patch,
 });
 
-describe('cancelResultSummary — remaining > 0 또는 failed > 0이면 다시 처리', () => {
-  it('다 처리했으면 개수만', () => {
-    expect(cancelResultSummary(result({ refused: 2, canceled: 3 }))).toEqual({
-      processed: '주문 5건을 거절·취소했고, 환불 요청 3건이 생겼어요.',
-      leftCount: null,
-      needsRetry: false,
-    });
-    expect(cancelResultSummary(result({ refused: 2 })).processed).toBe(
-      '주문 2건을 거절·취소했어요.',
-    );
-  });
-
-  it('처리한 주문이 없으면 그렇게', () => {
-    expect(cancelResultSummary(result({})).processed).toBe('이번에 처리한 주문이 없어요.');
-  });
-
+describe('cancelProcessedMessage — GE-3 cancelResult(2.5.28, #581)', () => {
   it.each([
+    [
+      '환불 요청이 있으면 그 수를 그대로(무료 승인 주문은 환불 요청이 없다)',
+      { refused: 2, canceled: 3, refundRequested: 1 },
+      '주문 5건을 거절·취소했고, 환불 요청 1건이 생겼어요.',
+    ],
+    [
+      '환불 요청이 없으면 처리 수만',
+      { refused: 1, canceled: 1, refundRequested: 0 },
+      '주문 2건을 거절·취소했어요.',
+    ],
+    [
+      '처리한 주문이 없으면 그렇게',
+      { refused: 0, canceled: 0, refundRequested: 0 },
+      '처리한 주문이 없어요.',
+    ],
+    ['취소 안 된 공연', null, null],
+  ])('%s', (_, r, expected) => {
+    expect(cancelProcessedMessage(r)).toBe(expected);
+  });
+});
+
+describe('cancelLeftCount — remaining > 0 또는 failed > 0이면 다시 처리', () => {
+  it.each([
+    ['다 처리', {}, null],
     ['남은 주문(상한 초과)', { remaining: 40 }, 40],
     ['실패(remaining에 포함)', { failed: 2, remaining: 2 }, 2],
     ['실패만(remaining이 0이어도)', { failed: 1, remaining: 0 }, 1],
-  ])('%s → 다시 처리', (_, patch, left) => {
-    const s = cancelResultSummary(result({ refused: 1, ...patch }));
-    expect(s.needsRetry).toBe(true);
-    expect(s.leftCount).toBe(left);
+  ])('%s → %j', (_, patch, left) => {
+    expect(cancelLeftCount(result({ refused: 1, ...patch }))).toBe(left);
   });
 });
 

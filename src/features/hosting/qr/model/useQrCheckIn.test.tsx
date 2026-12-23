@@ -142,14 +142,15 @@ describe('[호스트가 스캔](PQ-2)', () => {
     ['ALREADY_ENTERED', 'warning', '이미 입장한 티켓이에요', true],
     ['OTHER_EVENT', 'error', '이 공연 티켓이 아니에요', false],
     ['CANCELED', 'error', '취소된 티켓이에요', true],
-    ['GIFT_PENDING', 'warning', '선물 대기 중인 티켓이에요', true],
+    // 선물 대기 티켓도 입장 완료(2.5.28, #582)
+    ['ENTERED', 'success', '입장 완료', true],
   ] as const)('result %s → %s "%s"', async (expected, tone, title, hasTicket) => {
     markTicketCanceled('mock-ticket-g3');
     const value = {
       ALREADY_ENTERED: TICKET_UUID.approved,
       OTHER_EVENT: TICKET_UUID.single,
       CANCELED: 'mock-ticket-g3',
-      GIFT_PENDING: TICKET_UUID.giftPending,
+      ENTERED: TICKET_UUID.giftPending,
     }[expected];
     const { result, clock: c } = await setupScan('101');
     if (expected === 'ALREADY_ENTERED') {

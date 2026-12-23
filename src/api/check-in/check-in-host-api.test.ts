@@ -130,7 +130,7 @@ describe('GQ-1 통계', () => {
 });
 
 describe('PQ-2 호스트 스캔(실패도 200 + result)', () => {
-  it('result 5종 — 입장 · 이미 입장 · 다른 공연 · 취소 · 선물 대기', async () => {
+  it('result 4종 — 입장 · 이미 입장 · 다른 공연 · 취소, 선물 대기 티켓도 입장(2.5.28, #582)', async () => {
     markTicketCanceled('mock-ticket-g3');
     expect(await scan(OPEN, TICKET_UUID.approved)).toMatchObject({
       result: 'ENTERED',
@@ -148,9 +148,10 @@ describe('PQ-2 호스트 스캔(실패도 200 + result)', () => {
     });
     expect(await scan(OPEN, 'mock-ticket-g3')).toMatchObject({ result: 'CANCELED' });
     expect(await scan(OPEN, TICKET_UUID.giftPending)).toMatchObject({
-      result: 'GIFT_PENDING',
-      ticket: { entrance: 'BEFORE' },
+      result: 'ENTERED',
+      ticket: { entrance: 'DONE' },
     });
+    expect(await scan(OPEN, TICKET_UUID.giftPending)).toMatchObject({ result: 'ALREADY_ENTERED' });
   });
 
   it('입장하면 GQ-1이 바뀐다', async () => {

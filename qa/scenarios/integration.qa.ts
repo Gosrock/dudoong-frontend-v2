@@ -151,7 +151,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'S1·S2 체크아웃 총액 = 주문 금액, S5 같은 주문이 호스트 예매자 관리에 승인 대기로, 승인하면 관객 티켓탭(NEW). S4 셀프 체크인(PQ-5)으로 들어간 티켓을 호스트가 찍으면 "이미 입장", 선물 대기 티켓은 선물 상태로 — 발급된 티켓 탭에도 같은 값.',
+      'S1·S2 체크아웃 총액 = 주문 금액, S5 같은 주문이 호스트 예매자 관리에 승인 대기로, 승인하면 관객 티켓탭(NEW). S4 셀프 체크인(PQ-5)으로 들어간 티켓을 호스트가 찍으면 "이미 입장", 선물 대기 티켓은 입장 완료로 바뀌고 선물이 취소된다(2.5.28 #582) — 발급된 티켓 탭에도 같은 값.',
     basis: [
       'plan §3 S1 · S2 · S4 · S5',
       'plan P13a HG-12 크리티컬 패스',
@@ -307,21 +307,25 @@ scenario(
       await scan(kept().ticketUuid!);
       await expect(result).toHaveAttribute('data-result', 'ALREADY_ENTERED');
     });
-    await step('[호스팅] 선물 링크를 보낸(수락 전) 티켓을 찍으면 선물 대기 결과', async () => {
-      await result.getByRole('button', { name: '다음 스캔' }).click();
-      await scan(gifted);
-      await expect(result).toHaveAttribute('data-result', 'GIFT_PENDING');
-    });
-    await step('[호스팅] 예매자 관리 발급된 티켓 탭 — 같은 두 장(입장 · 선물 대기)', async () => {
-      const giftedNo = tickets().find((t) => t.ticketUuid === gifted)!.issuedTicketNo!;
-      await page.goto('/hosting/events/101/guests?tab=tickets');
-      const row = (no: string) => page.getByTestId('ticket-row').filter({ hasText: no });
-      await expect(row(kept().issuedTicketNo!)).toBeVisible();
-      await expect(row(giftedNo).getByTestId('ticket-gift')).toHaveAttribute(
-        'aria-label',
-        '선물 대기',
-      );
-    });
+    await step(
+      '[호스팅] 선물 링크를 보낸(수락 전) 티켓을 찍으면 입장 완료(선물은 취소)',
+      async () => {
+        await result.getByRole('button', { name: '다음 스캔' }).click();
+        await scan(gifted);
+        await expect(result).toHaveAttribute('data-result', 'ENTERED');
+      },
+    );
+    await step(
+      '[호스팅] 예매자 관리 발급된 티켓 탭 — 같은 두 장(둘 다 입장, 선물 아이콘 없음)',
+      async () => {
+        const giftedNo = tickets().find((t) => t.ticketUuid === gifted)!.issuedTicketNo!;
+        await page.goto('/hosting/events/101/guests?tab=tickets');
+        const row = (no: string) => page.getByTestId('ticket-row').filter({ hasText: no });
+        await expect(row(kept().issuedTicketNo!)).toBeVisible();
+        await expect(row(giftedNo).getByTestId('ticket-entrance')).toHaveText('입장 완료');
+        await expect(row(giftedNo).getByTestId('ticket-gift')).toHaveCount(0);
+      },
+    );
   },
 );
 

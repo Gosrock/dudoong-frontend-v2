@@ -70,7 +70,7 @@ export const hostMembers: Record<number, HostMember[]> = {
 
 /**
  * 가입한 mock 사용자(멤버 초대 H-16 · H-17이 이메일로 찾는다 — H-17 닉네임은 가린 이름). 이메일은 대소문자를 가리지 않는다.
- * `twin@example.com`은 같은 이메일의 정상 계정이 둘이라 `HOST_400_18`이 난다.
+ * `twin@example.com`은 같은 이메일의 정상 계정이 둘 — 그대로 초대되고(#581 3번), H-17 닉네임 · 프로필은 null로 온다.
  */
 export const mockUsers: {
   userId: number;

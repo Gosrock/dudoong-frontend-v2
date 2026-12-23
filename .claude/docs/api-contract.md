@@ -55,7 +55,7 @@
 
 **코드가 아니라 HTTP 401이면 재발급을 시도한다.** 액세스 토큰 쿠키는 만료 = 토큰 수명이라, 만료되면 쿠키가 사라져 `AUTH_401_1`이 아니라 `AUTH_401_2`(토큰 없음)가 온다. 분기는 HTTP 상태로 한다(백엔드 `TokenAuthenticationEntryPoint` @432cce4 — 401은 모두 여기서 나온다). #808 뒤로 본문 `status`와 HTTP 상태가 다른 401은 없어졌지만, 403 호스트 권한 실패는 여전히 `code`가 `HOST_400_*`이라 HTTP 상태 분기 원칙은 그대로다.
 
-예외: 체크인 PQ-2는 항상 200 + `result`. PQ-5의 같은 공연 남의 티켓(400 `IssuedTicket_400_1`)과 10/O-5 본문의 다른 공연 `optionId`(400)는 **400 그대로다 — 바꿀 계획이 없고, 바뀌면 미리 알려 준다**(#905 §4. #758 L-3은 열린 이슈로 남아 있다).
+예외: 체크인 PQ-2는 항상 200 + `result`. PQ-5의 같은 공연 남의 티켓(400 `IssuedTicket_400_1`)은 **400 그대로다 — 바꿀 계획이 없고, 바뀌면 미리 알려 준다**(#905 §4. #758 L-3은 열린 이슈로 남아 있다).
 
 ### 페이지네이션
 
@@ -79,7 +79,7 @@
 ### 메서드 의미
 
 - **PATCH** 부분 수정: `null`(키 없음) = 변경 안 함. 객체·배열 필드는 통째 교체(PE-4 `place`·`contacts`·`tagIds`, PH-4 `contacts`). P10/T-3에서 "값 없음"은 `clear[]`.
-- **PUT** 전체 교체·upsert: PE-6 섹션, P10/O-5 옵션 지정, P11/O-5 환불 계좌, PH-13 팔로우. 빠진 항목은 지워진다. 본문은 객체로 감싼다(`{sections}`, `{optionIds}`).
+- **PUT** 전체 교체·upsert: PE-6 섹션, P11/O-5 환불 계좌, PH-13 팔로우. 빠진 항목은 지워진다. 본문은 객체로 감싼다(`{sections}`).
 - 같은 전이를 다시 보내면: 부작용 없는 전이는 200(판매 중단·재개, 환불 완료, 알림 읽음, 팔로우), 발급·환불 요청·알림이 따르는 전이는 400(승인·거절·취소·공연 등록·삭제·선물 회수·수락·거절). 400이면 최신 상태를 다시 읽는다.
 - **주문 생성 P11/O-1 중복 판정**(Backend #914 답 1 · #923 — 2.5.6 스테이징만, 운영은 컷오버 때):
   - 헤더 없음: 10초 안의 같은 요청(같은 사용자·티켓·수량·옵션 답·결제 방식·입금자명)에 앞 주문을 돌려준다(2.5.3까지 이것뿐).
@@ -228,7 +228,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | H-21 | POST `/host-invitations/{token}/reject` — **2.5.16**(#348 B72) | U |
 | H-22 | DELETE `/hosts/{hostId}` — **2.5.16**(#348 B73) | 활성 MS(아니면 403) |
 
-GH-14 = 최근 생성 순(id 내림차순 — `V2ReadHostEventsUseCase` `Sort.by(DESC, "id")` @fe423ed4). 공연 시작일 순이 아니다. **Api 2.5.15**(백엔드 #955 · PR #959 — 이슈 #274 §1-1): 항목에 `canceledAt: "yyyy.MM.dd HH:mm" | null`, 취소된 공연은 `dDay`가 null(`status`·`displayStatus`는 그대로 — 취소돼도 OPEN · UPCOMING일 수 있다). 프론트는 `canceledAt`으로 "취소됨"을 판정한다(zod `optional`).
+GH-14 순서(**Api 2.5.28**, 백엔드 #1061 → #581): 예정(시작이 가까운 순) → 일시 미정 → 지난 공연(최근 순), 페이지를 넘어 이어진다. 비멤버에게는 준비중 · 취소된 공연이 오지 않는다. **프론트는 다시 정렬하지 않고** 지난 공연을 `displayStatus` PAST로만 구분한다. **Api 2.5.15**(백엔드 #955 · PR #959 — 이슈 #274 §1-1): 항목에 `canceledAt: "yyyy.MM.dd HH:mm" | null`, 취소된 공연은 `dDay`가 null(`status`·`displayStatus`는 그대로 — 취소돼도 OPEN · UPCOMING일 수 있다). 프론트는 `canceledAt`으로 "취소됨"을 판정한다(zod `optional`).
 
 **공연 취소 E-11**(Api **2.5.8**, 백엔드 #932 — 이슈 #136 §7, B33①. 운영 2.5.3에는 없음 — 404). 마스터만(`@HostRolesAllowed(MASTER)`, SUPER_ADMIN 통과), **등록(OPEN) · 시작 전**만(준비중 `Event_400_28` → DE-9 삭제, 시작 · 정산중 · 지난 공연 `Event_400_29`, 사유 앞뒤 공백 제외 1~100자 `Event_400_31`). **새 상태 값이 없다** — `status`는 OPEN 그대로이고 `canceledAt`(+ `cancelReason`)이 있으면 취소된 공연. 표시 뒤 남은 주문을 오래된 순으로 한 번에 최대 100건(비동기 큐가 차면 더 일찍 멈춤): 승인 대기 → 거절(기타, "공연 취소: {사유}"), 승인 → 호스트 취소(입장 · 선물 티켓이 있어도, 입장한 티켓도 철회), 결제 금액이 있으면 환불 요청. `remaining`(실패 포함)·`failed`가 있으면 **같은 API를 다시**(멱등 — 이미 취소된 공연이면 표시 · 사유 검사를 건너뛰고 시작 시각이 지나도 된다). 취소 뒤: 새 주문 · 장바구니 · 승인 · 결제 확정 · 선물 보내기/받기 `Event_400_30`, 홈 · 목록 · 검색(지난 공연 포함) · 관심 호스트 대표 공연 · 비멤버 호스트 공개 공연 · 리마인더에서 빠짐, GP-3 · GE-3은 열리고 `canceledAt` · `cancelReason`(**Api 2.5.9** — GE-3 · PE-4 응답에 `cancelRemainingCount: number | null` = 아직 처리하지 못한 주문 수(E-11 `remaining`과 같은 조건 — 승인 대기 · 승인 · 결제 완료) · `cancelRetryable: boolean | null` = 지금 E-11을 다시 부르면 통과하는지(지난 공연 CLOSED이거나 정산 기록이 생기면 false — 다시 불러도 `Event_400_29`). 취소 안 된 공연이면 둘 다 null, 운영 2.5.3에는 없음 — 백엔드 #940 B44 · 이슈 #150), GE-1 카드에 `canceledAt`, GP-5 `isPurchasable=false`. 관객 알림은 기존 주문 거절 · 취소 알림(전용 알림 없음). 프론트: 새 필드는 zod `optional`, 시간 제한 60초(`CANCEL_EVENT_TIMEOUT_MS`).
 
@@ -257,7 +257,7 @@ GH-14 = 최근 생성 순(id 내림차순 — `V2ReadHostEventsUseCase` `Sort.by
 |---|---|---|
 | GE-1 | GET `/me/events?sort=SCHEDULE` | U |
 | PE-2 | POST `/events` | M+ |
-| GE-3 | GET `/events/{eventId}/manage` — PE-4 응답도 같은 모양. 취소된 공연이면 `cancelRemainingCount` · `cancelRetryable`(**Api 2.5.9**, B44) | G+ |
+| GE-3 | GET `/events/{eventId}/manage` — PE-4 응답도 같은 모양. 취소된 공연이면 `cancelRemainingCount` · `cancelRetryable`(**Api 2.5.9**, B44), `cancelResult: {refused, canceled, refundRequested}`(**2.5.28**, #581 B78 — 여러 번 처리한 합, `refundRequested`는 환불을 끝내도 줄지 않음, 취소 안 된 공연은 null) | G+ |
 | PE-4 | PATCH `/events/{eventId}/basic` | M+ |
 | GE-5 | GET `/events/{eventId}/sections` | P (준비중은 멤버만) |
 | PE-6 | PUT `/events/{eventId}/sections` | M+ |
@@ -279,11 +279,10 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | P10/T-3 | PATCH `/events/{eventId}/ticket-items/{ticketItemId}` | M+ |
 | D10/T-4 | DELETE `/events/{eventId}/ticket-items/{ticketItemId}` | M+ |
 | P10/T-5 · T-6 | POST `…/{ticketItemId}/suspend` · `/resume` | M+ |
-| G10/O-1 | GET `/events/{eventId}/options` | G+ |
-| P10/O-2 | POST `/events/{eventId}/options` | M+ |
-| P10/O-3 | PATCH `/events/{eventId}/options/{optionId}` | M+ |
-| D10/O-4 | DELETE `/events/{eventId}/options/{optionId}` | M+ |
-| P10/O-5 | PUT `/events/{eventId}/ticket-items/{ticketItemId}/options` | M+ |
+| P10/O-6 | POST `/events/{eventId}/ticket-items/{ticketItemId}/options` — `{options: [...]}` 1~10개, 전부 아니면 전무(**2.5.28**, #579) | M+ |
+| P10/O-7 | PATCH `/events/{eventId}/ticket-items/{ticketItemId}/options/{optionId}`(**2.5.28**) | M+ |
+| D10/O-8 | DELETE `/events/{eventId}/ticket-items/{ticketItemId}/options/{optionId}`(**2.5.28**) | M+ |
+| ~~10/O-1~O-5~~ | 공연 단위 옵션 풀 `/events/{eventId}/options…` · 옵션 지정 PUT — **프론트는 쓰지 않는다**(2026-12-23, #579. 백엔드 삭제 예정) | — |
 
 ### 공연 운영 (대시보드 · 주문 · 환불 · 발급 티켓 · 체크인)
 
@@ -403,10 +402,14 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - **무제한 + 재고 공개는 불가**(`Ticket_Item_400_15`). Figma 폼 기본값이 이 조합이라 그대로 저장하면 실패한다 — 무제한을 고르면 재고 공개를 끄고 비활성.
 - 잠긴 티켓은 설명·판매기간·재고 공개·매수 제한·수량 증가만 수정, 삭제 불가(판매 중단만).
 - P10/T-3: 보낸 필드만 바뀐다. 값을 비울 때는 `clear: ["SUPPLY_COUNT" | "PURCHASE_LIMIT" | "SALE_START_AT" | "SALE_END_AT" | "DESCRIPTION"]`. 이 5개 필드에 명시적 `null`을 보내면 400. `payType`을 바꾸면 `price`도 함께 보낸다.
-- 옵션은 공연 단위 풀에 있고 티켓에 붙인다. 티켓 폼 칩의 ⊗ = 이 티켓에서 떼기(P10/O-5), 옵션 상세 [삭제] = 옵션 자체 삭제(D10/O-4). 새 옵션은 P10/O-2 생성 + P10/O-5 지정 두 번 호출.
+- **옵션은 티켓 단위로 다룬다**(Api 2.5.28, 백엔드 #1059 → #579). O-6 · O-7 · O-8 응답은 모두 그 티켓 하나(T-1 모양).
+  - O-6 추가: 옵션 하나는 `{name, description, type, yesAdditionalPrice?}`. 잠긴 티켓 `Item_Option_Group_400_2`, 티켓당 10개 초과 `Item_Option_Group_400_5`(새 코드), 설명 `Option_Group_400_6` · 추가금 `Option_Group_400_3` · 형식 `Option_Group_400_4` · 무료 티켓에 유료 `Item_Option_Group_400_4`.
+  - O-7 수정: `type` 없음. 옛 데이터에서 여러 티켓이 같은 옵션을 쓰면 서버가 나눈다 — 안 잠긴 티켓을 고치면 그 티켓에 새 `optionId`, 잠긴 티켓을 고치면 원본이 바뀌고 안 잠긴 다른 티켓에 복사본이 생긴다. **성공하면 T-1을 다시 읽는다.** 잠긴 티켓은 이름 · 설명만(`Option_Group_400_5`).
+  - O-8 삭제: 이 티켓에서만 지운다(쓰는 티켓이 없으면 옵션도 지워진다). 잠김 `Option_Group_400_2`. 이 티켓의 옵션이 아니면 O-7 · O-8 모두 404 `Option_Group_404_1`.
+  - 예시 질문은 서버가 주지 않는다 — 프론트 상수(`example-options.ts` 🤖).
 - 무료 티켓에는 유료(추가금) 옵션을 붙일 수 없다.
 - **P12-L 소스 확인(2026-10-30, `432cce4` → dev `cb8d24e` — 티켓·옵션 변경은 #873 동의 필드뿐)**: 근거 `V2TicketItemController`·`V2TicketOptionController`·`V2*TicketItemUseCase`·`V2*TicketOptionUseCase`·`V2TicketItemRequest.kt`·`V2TicketOptionRequest.kt`·`V2TicketItemManageResponse.kt`·`V2TicketItemDomainService`·`V2TicketOptionDomainService`·`TicketItem`·`TicketItemErrorCode`·`V2BankController`·`BankCode`.
-  - T-1 응답: `saleState`(`BEFORE_SALE`·`SOLD`·`SUSPENDED` — 중단이 먼저), `isSold`, `hasPendingOrders`, `pendingApproveCount`, `isPurchasable`(결제 방식 무관), `remaining`(재고, 무제한 null), `soldCount`, `account`(두둥만, `bankCode`는 이름으로 추정 — 별칭 정규화, 모르면 null), `options[{optionId, name, type, yesAdditionalPrice}]`. 판매 중단 여부 필드(`isSellable`)는 따로 없다 — `saleState`로 본다. T-2·T-3·T-5·T-6·O-5 응답은 그 티켓 하나, T-4는 남은 목록. O-1·O-2·O-3 응답은 `{optionId, name, description, type, yesAdditionalPrice, appliedTicketItemIds, isLocked}`, O-4는 남은 풀.
+  - T-1 응답: `saleState`(`BEFORE_SALE`·`SOLD`·`SUSPENDED` — 중단이 먼저), `isSold`, `hasPendingOrders`, `pendingApproveCount`, `isPurchasable`(결제 방식 무관), `remaining`(재고, 무제한 null), `soldCount`, `account`(두둥만, `bankCode`는 이름으로 추정 — 별칭 정규화, 모르면 null), `options[{optionId, name, description, type, yesAdditionalPrice}]`(`description`은 2.5.28). 판매 중단 여부 필드(`isSellable`)는 따로 없다 — `saleState`로 본다. T-2·T-3·T-5·T-6·O-6·O-7·O-8 응답은 그 티켓 하나, T-4는 남은 목록.
   - 검사 순서: 본문 Bean Validation(400 `BAD_REQUEST` — 컨트롤러 단계라 권한보다 먼저, 모르는 `bankCode`·은행 없음 포함) → 권한(`@HostRolesAllowed`) → 유스케이스. T-2: 동의 → `Event_400_17` → `Ticket_Item_400_12` → 결제 방식별 가격(`400_3`)·계좌(`400_8`)·PG(`400_11`) → 이름·설명 길이(`400_15`) → 수량·매수 제한 범위(`400_2`) → 무제한 + 재고 공개(`400_15`) → 판매 기간(`400_13`). T-3: 명시적 null(`400_15`) → 티켓 404 → `Event_400_17` → (무료 → 두둥) 동의 → clear 충돌(`400_15`) → PG 티켓(`400_11`) → 폼 검사 → 잠금(`400_14`) → 무료 + 유료 옵션(`Item_Option_Group_400_4`). T-4: `Event_400_17` → 404 → 승인 대기·재고 감소(`400_7`) → **등록된(준비중 아님) 티켓 있음 공연의 마지막 티켓**(`400_16` "공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요." — Api 2.5.15, 백엔드 #956 · PR #960, 판매 중단 티켓도 남은 티켓으로 센다. 프론트는 그 티켓 ⋮ 메뉴에서 삭제 대신 판매 중단 — 이슈 #274 §1-2). T-5·T-6: 잠긴 티켓도 되고 멱등. O-5: `Event_400_17` → 티켓 404 → 옵션 404 → 다른 공연 옵션(`Option_Group_400_1`) → 같은 목록이면 그대로 200 → 잠금(`Item_Option_Group_400_2`) → 무료 티켓 + 유료 옵션(`400_4`)(`V2TicketItemDomainService.replaceOptions` @fe423ed4). O-3: 옵션 404 → `Event_400_17` → 추가금(잠김 `Option_Group_400_5`, 무료 티켓에 붙음 `Item_Option_Group_400_4`, 주관식 `400_3`) → 바뀐 설명 50자(`400_6`). O-4: 옵션 404 → `Event_400_17` → 잠김(`Option_Group_400_2`) → 붙은 판매 전 티켓에서 떼고 삭제. O-3·O-4의 404가 먼저인 것은 락 대상(옵션이 붙은 티켓)을 찾으며 옵션을 먼저 읽기 때문이다(`withAppliedTicketLocks` — 계약 대조 2026-10-31). O-3·O-4의 다른 공연 옵션은 404(`queryOptionGroup(eventId, id)`), O-5만 400.
   - 수정은 잠긴 필드를 저장값과 비교해 같으면 통과한다(전체 값을 다시 보내도 된다). 잠긴 티켓의 무제한 → 수량 지정은 수량 감소다(무제한 저장값 1,000,000 > 999,999). 이름·설명·옵션 설명 길이는 값이 바뀔 때만 검사한다(v1의 긴 값 호환). 옵션 풀 수 상한은 없다(티켓당 10개만).
 - **두둥티켓 생성 동의(#840)**: P10/T-2 본문에 `refundObligationAgreed`(호스트 환불 의무 동의)·`agreementVersion`. `payType=DUDOONG`일 때만 기록·강제(동의 강제가 켜지면 아니면 400 `Agreement_400_1`). 수정 P10/T-3에는 @432cce4에 없었고, **dev `cb8d24e`(#873 — 커밋 `f22fca0c`, 2026-10-25)에서 생겼다** — `V2UpdateTicketItemRequest`에 선택 필드 `refundObligationAgreed`·`agreementVersion`. 무료(또는 두둥이 아닌 것) → 두둥으로 바꾸는 수정에서만 검사·기록하고(이미 두둥이면 쓰지 않는다), 강제가 켜지면 `Agreement_400_1`. 검사 위치는 락 안, `validateEditable` 뒤·`applyUpdate` 앞(`V2TicketItemDomainService.updateTicketItem`의 `beforeConvertToDudoong`, `V2UpdateTicketItemUseCase` @cb8d24e). P12-L 반영: 사용자가 체크한 값만 싣는다(`ticket-form.ts` `needsRefundObligation` — 칸은 Q42 대기).
@@ -457,14 +460,14 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 
 - 호스트 스캔(PQ-2) `{ticketUuid}` — **QR 값 = 티켓 uuid**(G11/T-2 `qrValue`). 항상 200 + `result`. 잘못 입장 처리한 티켓은 **입장 취소 Q-3**(#929 — 2.5.7, 아래)로 되돌린다.
 - **입장 취소 Q-3(#929 B37 — 2.5.7 스테이징, 운영 2.5.3에는 없다)** `POST /events/{eventId}/issued-tickets/{ticketUuid}/entrance/cancel`, 본문 없음. 매니저 이상(일반 멤버 403 `HOST_400_1`), 공연 상태는 PQ-2와 같다(OPEN·정산중, 아니면 `Event_400_27`). 입장 완료 → 입장 전 + `enteredAt` 비움(다시 입장 가능, 입장 인원에서 빠진다). 에러: 입장 전 `IssuedTicket_400_9` · 취소 티켓 `IssuedTicket_400_3` · 다른 공연·없는 티켓 404 `IssuedTicket_404_1`. 응답은 GI-2 상세(연락처 원본). 다시 입장하면 입장 메일이 한 번 더 간다. 이게 생겨 수동 [입장 처리] 확인 팝업은 GUI대로 뺐다.
-- **티켓 번호 체크인(PQ-2b, #926 — 2.5.6)** `{ticketNo}`(`@NotBlank @Size(max = 20)`) — 카메라 없는 현장용. 권한(일반 멤버 이상) · 공연 상태(OPEN·정산중, 아니면 `Event_400_27`) · 응답(항상 200 + `result` 5종)이 PQ-2와 같다. 서버가 대소문자 · 앞뒤 공백을 무시하고 숫자만이면 `T`를 붙인다. 없는 번호 · 다른 공연 번호는 `OTHER_EVENT`(티켓 null). **번호는 추측할 수 있다** — 입장 처리 뒤 `ticket.ownerName`을 크게 보여 현장에서 이름을 확인한다(QR 체크인 화면 "티켓 번호로 입장").
+- **티켓 번호 체크인(PQ-2b, #926 — 2.5.6)** `{ticketNo}`(`@NotBlank @Size(max = 20)`) — 카메라 없는 현장용. 권한(일반 멤버 이상) · 공연 상태(OPEN·정산중, 아니면 `Event_400_27`) · 응답(항상 200 + `result` 4종)이 PQ-2와 같다. 서버가 대소문자 · 앞뒤 공백을 무시하고 숫자만이면 `T`를 붙인다. 없는 번호 · 다른 공연 번호는 `OTHER_EVENT`(티켓 null). **번호는 추측할 수 있다** — 입장 처리 뒤 `ticket.ownerName`을 크게 보여 현장에서 이름을 확인한다(QR 체크인 화면 "티켓 번호로 입장").
 - 호스트 스캔은 OPEN·CALCULATING 공연만(그 밖 400 `Event_400_27`). 셀프 체크인은 OPEN만.
 - 셀프 체크인 QR(GQ-4): 공연별 고정 토큰. 응답 `qrPath = /check-in?token=…`(origin은 프론트가 붙인다).
 - 관객 셀프 체크인(PQ-5) `{token, ticketUuid?}`: 입장 전 티켓이 여러 장이면 `SELECT_TICKET` + `candidates` → 하나를 골라 다시 요청.
 - 결과의 `buyerName` = 주문자, `ownerName` = 현재 소유자. **현장 확인은 `ownerName`으로.**
 - **P13b-L 소스 확인(2026-10-30, `432cce4` → dev `cb8d24e` — 체크인 변경 없음)**. 근거: `V2IssuedTicketController`(Q-1·Q-2·Q-4·Q-5), `V2CheckInUseCase`, `V2CheckInDomainService`, `V2OperationRequests.kt`, `V2CheckInResponses.kt`, `V2IssuedTicketResponses.kt`·`V2IssuedTicketQuery.stats`, `EventErrorCode`, `EventService.closeExpiredEventsEndAtBefore`·`DuDoong-Batch` `EventExpiration`.
   - GQ-1 `{issuedCount, enteredCount, notEnteredCount, entranceRate}` — 발급 = 입장 전 + 입장 완료(취소 제외, 탈퇴 회원 티켓 포함), 미입장 = 발급 − 입장, 입장률(%) 소수 첫째 자리 반올림, 발급 0이면 `0.0`. 일반 멤버 이상, 없는 공연 404.
-  - PQ-2 검사 순서: 본문 `@NotBlank @Size(max = 64)`(400 `BAD_REQUEST`) → `@HostRolesAllowed(GUEST)`(없는·지운 공연 404 `Event_404_1`, 비멤버 403 `HOST_400_2`) → 공연 상태(`Event_400_27` "입장 처리를 할 수 없는 공연 상태입니다.") → 판정. 판정은 티켓 행 잠금 후 `classify`: 없음·다른 공연 → `OTHER_EVENT`(티켓 null) → 취소 `CANCELED` → 입장 후 `ALREADY_ENTERED` → 선물 대기 `GIFT_PENDING` → `ENTERED`(입장 처리). 선물 수락으로 uuid가 바뀐 옛 QR은 `OTHER_EVENT`.
+  - PQ-2 검사 순서: 본문 `@NotBlank @Size(max = 64)`(400 `BAD_REQUEST`) → `@HostRolesAllowed(GUEST)`(없는·지운 공연 404 `Event_404_1`, 비멤버 403 `HOST_400_2`) → 공연 상태(`Event_400_27` "입장 처리를 할 수 없는 공연 상태입니다.") → 판정. 판정은 티켓 행 잠금 후 `classify`: 없음·다른 공연 → `OTHER_EVENT`(티켓 null) → 취소 `CANCELED` → 입장 후 `ALREADY_ENTERED` → `ENTERED`(입장 처리). **선물 대기 티켓도 `ENTERED`** — 그 선물은 사유 `ENTERED`로 취소된다(Api 2.5.28, 백엔드 #1064 → #582). `SELECT_TICKET` · `GIFT_PENDING`은 셀프(PQ-5) 전용. 선물 수락으로 uuid가 바뀐 옛 QR은 `OTHER_EVENT`.
   - GQ-4 `{token, qrPath}` — 토큰은 32바이트 base64url 43자, 처음 읽을 때 만든다. **공연 상태를 보지 않는다**(없는·지운 공연만 404) — 셀프 체크인이 되는지는 화면이 GE-3 `status`로 판정한다(P13b). `qrPath` = `/check-in?token=` + URL 인코딩 토큰.
   - 셀프 체크인 판정은 `status == OPEN`만 본다(표시 상태가 아니다) — 종료 시각이 지났어도 OPEN이면 된다.
   - **정산중(CALCULATING)이 되는 길**: v2에는 없다. v1 `PATCH` 공연 상태(`UpdateEventStatusUseCase`)로만 된다. 자동 만료 배치(`EventExpiration` → `closeExpiredEventsEndAtBefore`)는 종료된 OPEN 공연을 CALCULATING → CLOSED로 한 번에 바꿔 **CLOSED로 저장**한다 — 배치가 돈 뒤에는 호스트 스캔도 `Event_400_27`. 배치 주기는 Deploy `infra/batch.yml` `EventExpirationSchedule` — 매일 19:00~22:30 KST 30분마다, 실행 시각 기준(2026-10-31 확인). 22:30 뒤에 끝나는 공연은 다음 날 19:00까지 OPEN이다. **운영에서 켜져 있다**(백엔드 답변 2026-10-31, 운영·스테이징 — B7).

@@ -31,7 +31,6 @@ import {
   isTicketAgreementEnforced,
   isUnlimited,
   NO_PURCHASE_LIMIT,
-  optionsOfEvent,
   removeOption,
   removeTicket,
   saveOption,
@@ -43,13 +42,12 @@ import {
   storedTicket,
   ticketsOfEvent,
   ticketsWithOption,
-  toManageOption,
   toManageTicket,
   UNLIMITED_SUPPLY,
 } from './ticket-store';
 
 /**
- * 티켓·옵션 관리(P12) — G10/T-1 · P10/T-2 · T-3 · D10/T-4 · T-5 · T-6 · G10/O-1 · P10/O-2 · O-3 · D10/O-4 · P10/O-5.
+ * 티켓·옵션 관리(P12) — G10/T-1 · P10/T-2 · T-3 · D10/T-4 · T-5 · T-6 · P10/O-6 · O-7 · D10/O-8(티켓 단위 옵션 — 백엔드 #1059, Api 2.5.28).
  * GP-5(관객)는 `event.handlers.ts`가 같은 저장소(`ticket-store.ts`)를 읽는다. 은행 목록은 `bank.handlers.ts`.
  * 기준: 백엔드 `V2TicketItemController`·`V2TicketOptionController`·`V2*UseCase`·`V2TicketItemRequest`·`V2TicketOptionRequest`·
  * `V2TicketItemDomainService`·`V2TicketOptionDomainService`·`TicketItem`·`TicketItemErrorCode`·`AgreementService`(432cce4 → dev cb8d24e).
@@ -74,7 +72,6 @@ export const TICKET_ERROR_REASONS = {
   Ticket_Item_400_15: '티켓 입력값이 올바르지 않습니다.',
   Ticket_Item_400_16:
     '공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요.',
-  Option_Group_400_1: '해당 이벤트 소속 옵션그룹이 아닙니다.',
   Option_Group_400_2: '옵션그룹 삭제가 불가능한 상태입니다.',
   Option_Group_400_3: '설정할 수 없는 추가 가격입니다.',
   Option_Group_400_4: 'v2 에서는 주관식·네/아니오 옵션만 만들 수 있습니다.',
@@ -82,6 +79,7 @@ export const TICKET_ERROR_REASONS = {
   Option_Group_400_6: '옵션 설명은 50자까지 입력할 수 있습니다.',
   Item_Option_Group_400_2: '옵션 변경이 불가능한 상태입니다.',
   Item_Option_Group_400_4: '유료 옵션을 적용할 수 없습니다.',
+  Item_Option_Group_400_5: '옵션은 티켓마다 10개까지 추가할 수 있습니다.',
   Event_400_17: '종료된 공연은 수정할 수 없습니다.',
   Agreement_400_1: '필수 동의 또는 확인이 필요합니다.',
 } as const;
@@ -331,7 +329,7 @@ type OptionFields = {
   yesAdditionalPrice?: number;
 };
 
-/** O-2(`V2CreateTicketOptionRequest`) / O-3(`V2UpdateTicketOptionRequest` — `type` 없음, 키 없음 = 변경 안 함) */
+/** O-6 항목(`V2CreateTicketOptionRequest`) / O-7(`V2UpdateTicketOptionRequest` — `type` 없음, 키 없음 = 변경 안 함) */
 function readOptionFields(body: unknown, mode: 'create' | 'update'): OptionFields | null {
   if (!isObject(body)) return null;
   const out: OptionFields = {};
@@ -355,6 +353,14 @@ function readOptionFields(body: unknown, mode: 'create' | 'update'): OptionField
     out.yesAdditionalPrice = yesAdditionalPrice;
   }
   return out;
+}
+
+/** O-6 본문 `{ options: [...] }` — 1~10개(`@Size`) */
+function readOptionForms(raw: unknown): OptionFields[] | null {
+  if (!isObject(raw) || !Array.isArray(raw.options)) return null;
+  if (!inRange(raw.options.length, 1, TICKET_OPTIONS_MAX)) return null;
+  const forms = raw.options.map((o) => readOptionFields(o, 'create'));
+  return forms.every((f) => f !== null) ? forms : null;
 }
 
 /** 추가금 검사(`validatePrice`): 네/아니오 0~상한(없으면 0), 주관식은 0만, 객관식은 만들 수 없다 */
@@ -383,6 +389,28 @@ const optionIn = (eventId: number, raw: unknown) => {
   const o = id === null ? undefined : storedOption(id);
   return o && o.eventId === eventId ? o : undefined;
 };
+
+/**
+ * 여러 티켓이 같이 쓰는 옵션을 `mine`용으로 나눈다(`V2TicketOptionDomainService.separate`) → 고칠 옵션. 잠긴 티켓의 옵션은 바꿔 끼우지 않는다:
+ * `mine`이 안 잠겼으면 `mine`에 복사본, 잠겼으면 원본을 두고 안 잠긴 다른 티켓들에 복사본(잠긴 티켓끼리는 함께 바뀐다)
+ */
+function separateOption(o: StoredOption, mine: StoredTicket): StoredOption {
+  const applied = ticketsWithOption(o);
+  if (applied.length === 1) return o;
+  const replaceWithCopy = (t: StoredTicket) => {
+    const copy = createOption({ ...o });
+    saveTicket({
+      ...t,
+      optionIds: t.optionIds.map((id) => (id === o.optionId ? copy.optionId : id)),
+    });
+    return copy;
+  };
+  if (!isLocked(mine)) return replaceWithCopy(mine);
+  applied
+    .filter((t) => t.ticketItemId !== mine.ticketItemId && !isLocked(t))
+    .forEach(replaceWithCopy);
+  return o;
+}
 
 /** 경로 id 타입 오류는 권한보다 먼저(Spring 인자 변환) */
 const badPath = (request: Request, ...ids: unknown[]) =>
@@ -594,138 +622,119 @@ export const hostingTicketHandlers = [
     ),
   ),
 
-  // P10/O-5 — 본문(`@NotNull` · 10개) → 권한 → 수정 가능 → 티켓 404 → 옵션 404 → 다른 공연 옵션 → 같은 목록이면 그대로 → 잠금 → 무료 티켓 유료 옵션
-  http.put(
+  // P10/O-6 — 본문(1~10개) → 권한 → 수정 가능 → 티켓 404 → 잠금 → 10개 초과 → 옵션마다(설명 → 추가금 → 무료 티켓 유료 옵션). 전부 아니면 전무
+  http.post(
     '*/api/v2/events/:eventId/ticket-items/:ticketItemId/options',
     async ({ request, params, cookies }) => {
       const denied =
         requireAuth(request, cookies) ?? badPath(request, params.eventId, params.ticketItemId);
       if (denied) return denied;
-      const b = await body(request);
-      if (
-        !isObject(b) ||
-        !Array.isArray(b.optionIds) ||
-        b.optionIds.length > TICKET_OPTIONS_MAX ||
-        !b.optionIds.every(isInt)
-      ) {
-        return errors.badRequest(request);
-      }
+      const forms = readOptionForms(await body(request));
+      if (!forms) return errors.badRequest(request);
       const g = guard(request, cookies, params.eventId, 'MANAGER');
       if ('response' in g) return g.response;
       if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
       const item = ticketIn(g.event.eventId, params.ticketItemId);
       if (!item) return ticketError(request, 'Ticket_Item_404_1');
-      const ids = [...new Set(b.optionIds as number[])];
-      const opts: StoredOption[] = [];
-      for (const id of ids) {
-        const o = storedOption(id);
-        if (!o) return ticketError(request, 'Option_Group_404_1');
-        opts.push(o);
-      }
-      if (opts.some((o) => o.eventId !== g.event.eventId)) {
-        return ticketError(request, 'Option_Group_400_1');
-      }
-      const same =
-        ids.length === item.optionIds.length && ids.every((id) => item.optionIds.includes(id));
-      if (same) return ok(view(item, g.event));
       if (isLocked(item)) return ticketError(request, 'Item_Option_Group_400_2');
-      const added = opts.filter((o) => !item.optionIds.includes(o.optionId));
-      if (item.payType === 'FREE' && added.some((o) => (o.yesAdditionalPrice ?? 0) > 0)) {
-        return ticketError(request, 'Item_Option_Group_400_4');
+      if (item.optionIds.length + forms.length > TICKET_OPTIONS_MAX) {
+        return ticketError(request, 'Item_Option_Group_400_5');
       }
-      const next = { ...item, optionIds: ids };
+      const inputs: Omit<StoredOption, 'optionId'>[] = [];
+      for (const f of forms) {
+        if (f.description!.trim().length > OPTION_DESCRIPTION_MAX) {
+          return ticketError(request, 'Option_Group_400_6');
+        }
+        const price = optionPrice(f.type!, f.yesAdditionalPrice);
+        if (typeof price === 'string') return ticketError(request, price);
+        if (item.payType === 'FREE' && price > 0) {
+          return ticketError(request, 'Item_Option_Group_400_4');
+        }
+        inputs.push({
+          eventId: g.event.eventId,
+          name: f.name!.trim(),
+          description: f.description!.trim(),
+          type: f.type!,
+          yesAdditionalPrice: f.type === 'YES_NO' ? price : null,
+        });
+      }
+      const next = {
+        ...item,
+        optionIds: [...item.optionIds, ...inputs.map((o) => createOption(o).optionId)],
+      };
       saveTicket(next);
       return ok(view(next, g.event));
     },
   ),
 
-  // G10/O-1 — 일반 멤버 이상
-  http.get('*/api/v2/events/:eventId/options', ({ request, params, cookies }) => {
-    const g = guard(request, cookies, params.eventId, 'GUEST');
-    if ('response' in g) return g.response;
-    return ok(optionsOfEvent(g.event.eventId).map(toManageOption));
-  }),
+  // P10/O-7 — 본문 → 권한 → 옵션 404 → 수정 가능 → 이 티켓의 옵션 404 → 바뀐 값 없으면 그대로 → 추가금(잠금 · 무료 티켓) → 설명 50자 → 나누기.
+  // 옵션 404가 먼저인 것은 서버가 락 대상(옵션이 붙은 티켓)을 찾으며 옵션을 먼저 읽기 때문(`withAppliedTicketLocks`)
+  http.patch(
+    '*/api/v2/events/:eventId/ticket-items/:ticketItemId/options/:optionId',
+    async ({ request, params, cookies }) => {
+      const denied =
+        requireAuth(request, cookies) ??
+        badPath(request, params.eventId, params.ticketItemId, params.optionId);
+      if (denied) return denied;
+      const f = readOptionFields(await body(request), 'update');
+      if (!f) return errors.badRequest(request);
+      const g = guard(request, cookies, params.eventId, 'MANAGER');
+      if ('response' in g) return g.response;
+      const o = optionIn(g.event.eventId, params.optionId);
+      if (!o) return ticketError(request, 'Option_Group_404_1');
+      if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
+      const item = ticketIn(g.event.eventId, params.ticketItemId);
+      if (!item?.optionIds.includes(o.optionId)) return ticketError(request, 'Option_Group_404_1');
 
-  // P10/O-2 — 본문 → 권한 → 수정 가능 → 설명 50자 → 추가금
-  http.post('*/api/v2/events/:eventId/options', async ({ request, params, cookies }) => {
-    const denied = requireAuth(request, cookies) ?? badPath(request, params.eventId);
-    if (denied) return denied;
-    const f = readOptionFields(await body(request), 'create');
-    if (!f) return errors.badRequest(request);
-    const g = guard(request, cookies, params.eventId, 'MANAGER');
-    if ('response' in g) return g.response;
-    if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
-    if (f.description!.trim().length > OPTION_DESCRIPTION_MAX) {
-      return ticketError(request, 'Option_Group_400_6');
-    }
-    const price = optionPrice(f.type!, f.yesAdditionalPrice);
-    if (typeof price === 'string') return ticketError(request, price);
-    const created = createOption({
-      eventId: g.event.eventId,
-      name: f.name!.trim(),
-      description: f.description!.trim(),
-      type: f.type!,
-      yesAdditionalPrice: f.type === 'YES_NO' ? price : null,
-    });
-    return ok(toManageOption(created));
-  }),
-
-  // P10/O-3 — 본문 → 권한 → 옵션 404 → 수정 가능 → 추가금(잠금 · 무료 티켓) → 이름 → 설명 50자(바뀔 때만).
-  // 옵션 404가 먼저인 것은 서버가 락 대상(옵션이 붙은 티켓)을 찾으며 옵션을 먼저 읽기 때문(`withAppliedTicketLocks`, fe423ed4)
-  http.patch('*/api/v2/events/:eventId/options/:optionId', async ({ request, params, cookies }) => {
-    const denied =
-      requireAuth(request, cookies) ?? badPath(request, params.eventId, params.optionId);
-    if (denied) return denied;
-    const f = readOptionFields(await body(request), 'update');
-    if (!f) return errors.badRequest(request);
-    const g = guard(request, cookies, params.eventId, 'MANAGER');
-    if ('response' in g) return g.response;
-    const o = optionIn(g.event.eventId, params.optionId);
-    if (!o) return ticketError(request, 'Option_Group_404_1');
-    if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
-    const next: StoredOption = { ...o };
-    if (f.yesAdditionalPrice !== undefined) {
-      const price = optionPrice(o.type, f.yesAdditionalPrice);
-      if (typeof price === 'string') return ticketError(request, price);
-      if (o.type === 'YES_NO' && price !== (o.yesAdditionalPrice ?? 0)) {
-        const applied = ticketsWithOption(o);
-        if (applied.some(isLocked)) return ticketError(request, 'Option_Group_400_5');
-        if (price > 0 && applied.some((t) => t.payType === 'FREE')) {
+      const changed: Partial<StoredOption> = {};
+      if (
+        f.yesAdditionalPrice !== undefined &&
+        f.yesAdditionalPrice !== (o.yesAdditionalPrice ?? 0)
+      ) {
+        const price = optionPrice(o.type, f.yesAdditionalPrice);
+        if (typeof price === 'string') return ticketError(request, price);
+        if (isLocked(item)) return ticketError(request, 'Option_Group_400_5');
+        if (price > 0 && item.payType === 'FREE') {
           return ticketError(request, 'Item_Option_Group_400_4');
         }
-        next.yesAdditionalPrice = price;
+        changed.yesAdditionalPrice = price;
       }
-    }
-    if (f.name !== undefined) next.name = f.name.trim();
-    if (f.description !== undefined) {
-      const trimmed = f.description.trim();
-      if (trimmed !== o.description.trim() && trimmed.length > OPTION_DESCRIPTION_MAX) {
-        return ticketError(request, 'Option_Group_400_6');
+      if (f.name !== undefined && f.name.trim() !== o.name) changed.name = f.name.trim();
+      if (f.description !== undefined && f.description.trim() !== o.description) {
+        changed.description = f.description.trim();
+        if (changed.description.length > OPTION_DESCRIPTION_MAX) {
+          return ticketError(request, 'Option_Group_400_6');
+        }
       }
-      next.description = trimmed;
-    }
-    saveOption(next);
-    return ok(toManageOption(next));
-  }),
+      if (Object.keys(changed).length > 0) {
+        saveOption({ ...separateOption(o, item), ...changed });
+      }
+      return ok(view(storedTicket(item.ticketItemId)!, g.event));
+    },
+  ),
 
-  // D10/O-4 — 권한 → 옵션 404 → 수정 가능 → 잠금 → 붙은 티켓에서 떼고 삭제 → 남은 목록
-  http.delete('*/api/v2/events/:eventId/options/:optionId', ({ request, params, cookies }) => {
-    const denied =
-      requireAuth(request, cookies) ?? badPath(request, params.eventId, params.optionId);
-    if (denied) return denied;
-    const g = guard(request, cookies, params.eventId, 'MANAGER');
-    if ('response' in g) return g.response;
-    const o = optionIn(g.event.eventId, params.optionId);
-    if (!o) return ticketError(request, 'Option_Group_404_1');
-    if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
-    const applied = ticketsWithOption(o);
-    if (applied.some(isLocked)) return ticketError(request, 'Option_Group_400_2');
-    for (const t of applied) {
-      saveTicket({ ...t, optionIds: t.optionIds.filter((id) => id !== o.optionId) });
-    }
-    removeOption(o.optionId);
-    return ok(optionsOfEvent(g.event.eventId).map(toManageOption));
-  }),
+  // D10/O-8 — 권한 → 옵션 404 → 수정 가능 → 이 티켓의 옵션 404 → 잠금(이 티켓만) → 이 티켓에서 빼고, 쓰는 티켓이 더 없으면 옵션도 삭제
+  http.delete(
+    '*/api/v2/events/:eventId/ticket-items/:ticketItemId/options/:optionId',
+    ({ request, params, cookies }) => {
+      const denied =
+        requireAuth(request, cookies) ??
+        badPath(request, params.eventId, params.ticketItemId, params.optionId);
+      if (denied) return denied;
+      const g = guard(request, cookies, params.eventId, 'MANAGER');
+      if ('response' in g) return g.response;
+      const o = optionIn(g.event.eventId, params.optionId);
+      if (!o) return ticketError(request, 'Option_Group_404_1');
+      if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
+      const item = ticketIn(g.event.eventId, params.ticketItemId);
+      if (!item?.optionIds.includes(o.optionId)) return ticketError(request, 'Option_Group_404_1');
+      if (isLocked(item)) return ticketError(request, 'Option_Group_400_2');
+      const next = { ...item, optionIds: item.optionIds.filter((id) => id !== o.optionId) };
+      saveTicket(next);
+      if (ticketsWithOption(o).length === 0) removeOption(o.optionId);
+      return ok(view(next, g.event));
+    },
+  ),
 ];
 
 const itemsPath = (eventId: number, sub = '') => `*/api/v2/events/${eventId}/ticket-items${sub}`;
@@ -746,16 +755,22 @@ export const hostingTicketSets = {
   deleteFails: (eventId: number, code: TicketErrorCode) => [
     http.delete(itemsPath(eventId, '/:ticketItemId'), ({ request }) => ticketError(request, code)),
   ],
-  /** O-5(옵션 붙이기·떼기)가 이 코드로 실패한다 — 새 옵션 만들기(O-2) 뒤 지정 실패 시나리오 */
-  replaceOptionsFails: (eventId: number, code: TicketErrorCode | 'serverError') => [
-    http.put(itemsPath(eventId, '/:ticketItemId/options'), ({ request }) =>
+  /** O-6(티켓에 옵션 추가)이 이 코드로 실패한다 */
+  addOptionsFails: (eventId: number, code: TicketErrorCode | 'serverError') => [
+    http.post(itemsPath(eventId, '/:ticketItemId/options'), ({ request }) =>
       code === 'serverError' ? errors.serverError(request) : ticketError(request, code),
     ),
   ],
-  /** O-3이 이 코드로 실패한다 */
+  /** O-7이 이 코드로 실패한다 */
   updateOptionFails: (eventId: number, code: TicketErrorCode) => [
-    http.patch(`*/api/v2/events/${eventId}/options/:optionId`, ({ request }) =>
+    http.patch(itemsPath(eventId, '/:ticketItemId/options/:optionId'), ({ request }) =>
       ticketError(request, code),
+    ),
+  ],
+  /** O-8이 이 코드로 실패한다 */
+  deleteOptionFails: (eventId: number, code: TicketErrorCode | 'serverError') => [
+    http.delete(itemsPath(eventId, '/:ticketItemId/options/:optionId'), ({ request }) =>
+      code === 'serverError' ? errors.serverError(request) : ticketError(request, code),
     ),
   ],
   /** T-1 5xx */

@@ -8,7 +8,7 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import * as s from './GuestsView.css';
-import { CANCEL_ENTRANCE_CONFIRM, isGiftPending } from './model/guest-rules';
+import { CANCEL_ENTRANCE_CONFIRM, GIFT_PENDING_CHECK_IN_CONFIRM } from './model/guest-rules';
 import { useIssuedTicketList } from './model/useIssuedTicketList';
 import { DetailCell } from './ui/DetailCell';
 import { NameWithGift } from './ui/GiftIcon';
@@ -31,20 +31,28 @@ import { IssuedTicketDetailOverlay } from './ui/IssuedTicketDetailOverlay';
  * 발급된 티켓 탭(GI-1 · GI-2 · GI-3 · 수동 입장 PQ-2) — GUI `1030:8054`(PC) · `1003:3143`(모바일) · 입장 처리 완료 `1030:8448` ·
  * 검색 기준 열림 `1030:8703` · 티켓 상세 입장 전 `1030:8955` · 입장 완료 `1030:9136`.
  * 입장 취소(`1030:9318`)는 티켓 상세 [입장 취소](Q-3, 백엔드 #929 B37) → 토스트 "입장 처리를 취소했어요."(#161 `1228:10719` · `1228:10669`).
- * 검색 기준 "주문 번호 · 입금자명 · 티켓 번호"도 #929(B36). 선물 티켓(#160): 티켓 이름 옆 선물 아이콘, 선물 대기는 [입장 처리] 대신 입장 전 칩
+ * 검색 기준 "주문 번호 · 입금자명 · 티켓 번호"도 #929(B36). 선물 티켓(#160): 티켓 이름 옆 선물 아이콘, 선물 대기도 [입장 처리] — 서버가 입장시키고
+ * 선물을 취소한다(Api 2.5.28, #582). FIGMA-CUSTOM: GUI `1182:9802`의 입장 전 칩과 다르다
  */
 export function IssuedTicketsTab({ eventId }: { eventId: string }) {
   const list = useIssuedTicketList(eventId);
   const canCheckIn = list.checkIn.can && list.checkIn.blockMessage === null;
 
   // GUI(`1030:8448`)대로 확인 없이 바로 처리하고 토스트 — 잘못 누르면 매니저가 [입장 취소](Q-3)로 되돌린다(백엔드 #929 B37
-  // "수동 [입장 처리]의 확인 팝업은 GUI대로 빼도 돼요"). 예전 확인 팝업(#106 §5)은 뺐다
-  const checkIn = async (ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName'>) => {
+  // "수동 [입장 처리]의 확인 팝업은 GUI대로 빼도 돼요"). 예전 확인 팝업(#106 §5)은 뺐다.
+  // 선물 대기 티켓만 확인한다 — 선물 취소는 [입장 취소]로 되돌아오지 않는다. 실패는 목록 위 안내가 답이라 창은 늘 닫는다
+  const checkIn = async (
+    ticket: Pick<HostIssuedTicket, 'ticketUuid' | 'ownerName' | 'giftState'>,
+  ) => {
     const uuid = ticket.ticketUuid;
     if (!uuid) return;
-    const result = await list.checkIn.run(uuid);
-    if (result?.kind !== 'result') return;
-    toast(result.tone === 'success' ? '입장 처리했어요.' : result.title);
+    const run = async () => {
+      const result = await list.checkIn.run(uuid);
+      if (result?.kind !== 'result') return;
+      toast(result.tone === 'success' ? '입장 처리했어요.' : result.title);
+    };
+    if (ticket.giftState !== 'PENDING') return run();
+    await openConfirm({ ...GIFT_PENDING_CHECK_IN_CONFIRM, onConfirm: run });
   };
 
   const cancelEntrance = async (ticketUuid: string) => {
@@ -109,8 +117,7 @@ export function IssuedTicketsTab({ eventId }: { eventId: string }) {
       width: 152,
       mobileWidth: 100,
       cell: (r) => {
-        // 선물 대기 티켓은 서버가 입장시키지 않는다(GIFT_PENDING) — 버튼 대신 입장 전 칩, 이유는 상세에서
-        if (r.entrance === 'BEFORE' && canCheckIn && r.ticketUuid && !isGiftPending(r)) {
+        if (r.entrance === 'BEFORE' && canCheckIn && r.ticketUuid) {
           return (
             <StopRowClick>
               <Button

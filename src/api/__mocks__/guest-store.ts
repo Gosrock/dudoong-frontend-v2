@@ -769,10 +769,10 @@ export function hostCheckInGuestTicket(
         ? 'CANCELED'
         : t.entrance === 'DONE'
           ? 'ALREADY_ENTERED'
-          : t.giftState === 'PENDING'
-            ? 'GIFT_PENDING'
-            : 'ENTERED';
+          : 'ENTERED';
     if (result === 'ENTERED') {
+      // 선물 대기 티켓도 입장시키고 그 선물은 취소한다(Api 2.5.28 — 백엔드 #1064)
+      if (t.giftState === 'PENDING') t.giftState = 'NONE';
       t.entrance = 'DONE';
       t.enteredAt = mockNow();
     }
@@ -1209,6 +1209,7 @@ export function withdrawGuestOrdersForEventCancel(
       .sort((a, b) => a.seq - b.seq);
   let refused = 0;
   let canceled = 0;
+  let refundRequested = 0;
   const failed: string[] = [];
   for (const o of targets().slice(0, options.limit)) {
     if (options.failOnce.delete(o.orderUuid)) {
@@ -1238,6 +1239,7 @@ export function withdrawGuestOrdersForEventCancel(
     notify(next);
     if (pending) refused++;
     else canceled++;
+    if (paid) refundRequested++;
   }
-  return { refused, canceled, failed, remaining: targets().length };
+  return { refused, canceled, refundRequested, failed, remaining: targets().length };
 }

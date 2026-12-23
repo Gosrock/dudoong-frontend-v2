@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Bank } from '@/api/bank/schema';
-import type { TicketOptionManage } from '@/api/option/schema';
+import { CreateOptionRequestSchema, OPTION_DESCRIPTION_MAX } from '@/api/option/schema';
 import { AGREEMENT_VERSION } from '@/api/shared/agreement';
 import type { TicketItemManage } from '@/api/ticket-item/schema';
 import { editInRhf } from '@/features/hosting/shared/model/rhf-test';
 
 import { filterBanks } from './bank-select';
+import { EXAMPLE_OPTIONS, remainingExamplesOf } from './example-options';
 import {
   initialOptionFormValues,
   type OptionFormValues,
@@ -29,7 +30,6 @@ import {
   validateTicketForm,
 } from './ticket-form';
 import {
-  attachableOptionsOf,
   canAddTicket,
   canAttachMoreOptions,
   canChangeTicketOptions,
@@ -62,17 +62,6 @@ const ticket = (over: Partial<TicketItemManage> = {}): TicketItemManage => ({
   isPurchasable: false,
   account: { bankName: '신한은행', bankCode: '088', accountHolder: '고스락', accountNumber: '110' },
   options: [],
-  ...over,
-});
-
-const option = (over: Partial<TicketOptionManage> = {}): TicketOptionManage => ({
-  optionId: 1,
-  name: '옵션',
-  description: '설명',
-  type: 'SUBJECTIVE',
-  yesAdditionalPrice: null,
-  appliedTicketItemIds: [],
-  isLocked: false,
   ...over,
 });
 
@@ -176,21 +165,27 @@ describe('추가 · 옵션 붙이기', () => {
     expect(canChangeTicketOptions(ticket(), false)).toBe(false);
   });
 
-  it('붙일 수 있는 옵션: 이미 붙은 것 빼고, 무료 티켓이면 유료 옵션도 뺀다', () => {
-    const pool = [
-      option({ optionId: 1 }),
-      option({ optionId: 2, type: 'YES_NO', yesAdditionalPrice: 0 }),
-      option({ optionId: 3, type: 'YES_NO', yesAdditionalPrice: 5000 }),
-    ];
-    const attached = [
-      { optionId: 1, name: '옵션', type: 'SUBJECTIVE' as const, yesAdditionalPrice: null },
-    ];
-    expect(attachableOptionsOf(ticket({ options: attached }), pool).map((o) => o.optionId)).toEqual(
-      [2, 3],
-    );
-    expect(attachableOptionsOf(ticket({ payType: 'FREE' }), pool).map((o) => o.optionId)).toEqual([
-      1, 2,
-    ]);
+  it('예시 질문: 이름 · 형식이 같은 옵션이 붙어 있으면 뺀다', () => {
+    const names = EXAMPLE_OPTIONS.map((e) => e.name);
+    expect(remainingExamplesOf([]).map((e) => e.name)).toEqual(names);
+    expect(
+      remainingExamplesOf([
+        { name: names[0]!, type: 'SUBJECTIVE' },
+        // 이름만 같고 형식이 다르면 다른 질문이다
+        { name: names[1]!, type: 'YES_NO' },
+      ]).map((e) => e.name),
+    ).toEqual(names.slice(1));
+  });
+
+  it('예시 질문은 서버 규칙(이름 20자 · 설명 50자)에 맞고, 추가금이 없고, 이름이 겹치지 않는다', () => {
+    for (const e of EXAMPLE_OPTIONS) {
+      expect(CreateOptionRequestSchema.parse(e)).toEqual(e);
+      expect(e.description.length).toBeLessThanOrEqual(OPTION_DESCRIPTION_MAX);
+      expect(e.yesAdditionalPrice ?? 0).toBe(0);
+    }
+    expect(new Set(EXAMPLE_OPTIONS.map((e) => e.name)).size).toBe(EXAMPLE_OPTIONS.length);
+    // 서비스 밖 입금으로 이끄는 질문은 두지 않는다(약관 제19조⑥)
+    expect(EXAMPLE_OPTIONS.some((e) => /입금|계좌/.test(e.name + e.description))).toBe(false);
   });
 
   it('티켓당 옵션 10개까지', () => {
@@ -198,6 +193,7 @@ describe('추가 · 옵션 붙이기', () => {
       Array.from({ length: n }, (_, i) => ({
         optionId: i,
         name: null,
+        description: null,
         type: null,
         yesAdditionalPrice: null,
       }));

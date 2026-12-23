@@ -233,7 +233,7 @@ export const inviteField = style({
   gap: vars.space[2],
 });
 
-/** 줄바꿈이 있는 문구(설명 두 줄 · `HOST_400_18` 두 줄) */
+/** 줄바꿈이 있는 문구(설명 두 줄) */
 export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 이메일(넓게) + 역할 116, 간격 8 */

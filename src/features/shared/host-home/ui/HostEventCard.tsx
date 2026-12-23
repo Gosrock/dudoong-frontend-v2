@@ -18,7 +18,8 @@ export function hostEventCardDate(startAt: string | null): string | null {
  * 호스트 공연 카드 — DS `ConcertCard`(GUI `741:30947` 홈 가로 줄 · `1423:2673` 공연 리스트 2열). 카드 전체가 링크다
  * (준비중은 `/hosting/events/[id]`, 그 밖은 `/events/[id]` — `hostEventHref`).
  * 칩은 준비중만 — 포스터 오른쪽 위 DS `Concert state chip` ready small(`1478:15867` → `Chip` green weak, design-system §3 옛 Tag 대응).
- * GUI 카드에 D-day · 지난 공연 칩이 없어 와이어 때 붙인 칩을 뺐다(공개 공연 카드는 공연홈과 같은 모양).
+ * 지난 공연(`isPast`)은 공연 리스트와 같게 포스터 흐림 + 왼쪽 위 "공연종료"(GUI `939:34039` — 호스트 홈에는 디자인이 없어 🤖, #581 1번 · Q291).
+ * 목록이 예정 → 지난 순이라 경계가 보여야 한다. D-day 칩은 GUI에 없어 두지 않는다.
  * 호스트가 취소한 공연은 같은 자리에 "취소됨"(grey fill — 공연준비 홈 카드 `eventChipOf`와 같은 모양, 백엔드 #274 §1-1 · 디자인 없음 Q124 🤖).
  */
 export function HostEventCard({
@@ -29,6 +30,7 @@ export function HostEventCard({
   className?: string;
 }) {
   const { event, href } = item;
+  const ended = item.isPast && !item.isCanceled;
   return (
     <li className={className}>
       <ConcertCard
@@ -36,12 +38,19 @@ export function HostEventCard({
         title={event.name ?? UNNAMED_EVENT}
         date={hostEventCardDate(event.startAt)}
         posterUrl={event.posterImageUrl}
-        badgePlacement="end"
-        badge={hostEventChip(item)}
+        ended={ended}
+        badgePlacement={ended ? 'start' : 'end'}
+        badge={ended ? ENDED_CHIP : hostEventChip(item)}
       />
     </li>
   );
 }
+
+const ENDED_CHIP = (
+  <Chip size="sm" shape="round" color="grey" theme="weak">
+    공연종료
+  </Chip>
+);
 
 /** 포스터 오른쪽 위 칩 — 취소됨이 먼저, 그다음 준비중. 둘 다 아니면 없음(빈 칩 자리를 만들지 않게 요소 또는 null) */
 function hostEventChip(item: HostEventCardItem) {

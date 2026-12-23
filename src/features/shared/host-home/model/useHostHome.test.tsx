@@ -9,6 +9,7 @@ import { hostSets, resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { meHandlers } from '@/api/__mocks__/me.handlers';
 import { hasAccessToken } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
+import { hostEventsQuery } from '@/api/host/queries';
 import type { HostRole } from '@/api/shared/common-schema';
 import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient } from '@/test/render';
@@ -308,6 +309,16 @@ describe('호스트 홈 — 공연 목록(GH-14)', () => {
     expect(preparing?.href).toBe('/hosting/events/140');
     const open = result.current.events.items.find((e) => !e.isPreparing);
     expect(open?.href).toBe(`/events/${open?.event.eventId}`);
+  });
+
+  it('순서는 서버가 준 그대로(예정 → 지난, #581) — 지난 공연은 displayStatus로 구분한다', async () => {
+    const { result, queryClient } = await settled('12');
+    const items = result.current.events.items;
+    const fromServer = (
+      queryClient.getQueryData(hostEventsQuery('12').queryKey)?.pages ?? []
+    ).flatMap((p) => p.content.map((e) => e.eventId));
+    expect(items.map((i) => i.event.eventId)).toEqual(fromServer);
+    expect(items.map((i) => i.isPast)).toEqual(items.map((i) => i.event.displayStatus === 'PAST'));
   });
 
   it('공연이 없으면 empty', async () => {

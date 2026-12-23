@@ -12,12 +12,16 @@ import { useSession } from '@/features/shared/auth/model/useSession';
 import { hostEventHref } from './host-home-rules';
 import type { ViewerStatus } from './useHostFollow';
 
-/** `isCanceled` — 호스트가 취소한 공연(H-14 `canceledAt`, Api 2.5.15 — 상태는 OPEN 그대로라 이 값으로 판정) */
+/**
+ * `isCanceled` — 호스트가 취소한 공연(H-14 `canceledAt`, Api 2.5.15 — 상태는 OPEN 그대로라 이 값으로 판정).
+ * `isPast` — 지난 공연(`displayStatus` PAST — 종료 · 정산중 포함)
+ */
 export type HostEventCard = {
   event: HostEvent;
   href: string;
   isPreparing: boolean;
   isCanceled: boolean;
+  isPast: boolean;
 };
 
 /**
@@ -62,6 +66,7 @@ export function useHostViewer(hostId: string) {
 
 /**
  * 호스트 공연 목록(GH-14 무한 목록, 브라우저에서만 — patterns §4-2). 비멤버는 공개 키, 멤버는 viewer 키(준비중 포함).
+ * **순서는 서버가 정한다**(Api 2.5.28 — 예정 가까운 순 → 일시 미정 → 지난 공연 최근 순, 페이지를 넘어 이어진다. #581) — 다시 정렬하지 않는다.
  * 카드마다 이동 주소(`hostEventHref`). 호스트 홈 가로 줄과 공연 리스트 2열이 같이 쓴다(같은 캐시).
  */
 export function useHostEvents(
@@ -84,6 +89,7 @@ export function useHostEvents(
         href: hostEventHref(event),
         isPreparing: event.status === 'PREPARING',
         isCanceled: isEventCanceled(event),
+        isPast: event.displayStatus === 'PAST',
       })),
     [list.data],
   );

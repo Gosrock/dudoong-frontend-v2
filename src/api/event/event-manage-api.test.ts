@@ -494,6 +494,21 @@ describe('E-11 공연 취소(Api 2.5.8 — 백엔드 #932)', () => {
     expect(await codeOf(cancel(OPEN, '사유'))).toEqual([400, 'Event_400_29']);
   });
 
+  it('GE-3 cancelResult(Api 2.5.28 — #581): 취소 전 null, 여러 번 부르면 합, 환불 요청은 결제 금액이 있는 주문만', async () => {
+    expect((await get<EventManage>(eventManageQuery(OPEN))).cancelResult).toBeNull();
+    const all = targets();
+    const paid = all.filter((o) => o.totalAmount > 0).length;
+    setEventCancelScenario({ limit: 1 });
+    const first = await cancel(OPEN, '사유');
+    setEventCancelScenario({ limit: 100 });
+    const second = await cancel(OPEN, '사유');
+    expect((await get<EventManage>(eventManageQuery(OPEN))).cancelResult).toEqual({
+      refused: first.refused + second.refused,
+      canceled: first.canceled + second.canceled,
+      refundRequested: paid,
+    });
+  });
+
   it('취소된 공연은 GP-5 isPurchasable=false, GP-2 목록에서 빠진다', async () => {
     await cancel(OPEN, '사유');
     const tickets = await get<{ isPurchasable: boolean }[]>(eventTicketItemsQuery(OPEN));

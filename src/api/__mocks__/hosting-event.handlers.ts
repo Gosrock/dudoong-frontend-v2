@@ -97,6 +97,8 @@ function hostSummaryOf(hostId: number): StoredEvent['host'] | null {
   return created ? { hostId, name: created.name, profileImageUrl: created.profileImageUrl } : null;
 }
 
+const NO_CANCEL_RESULT = { refused: 0, canceled: 0, refundRequested: 0 };
+
 /** GE-3 · PE-4 응답 */
 export function toManage(e: StoredEvent, myRole: HostRole | null): EventManage {
   return {
@@ -122,6 +124,7 @@ export function toManage(e: StoredEvent, myRole: HostRole | null): EventManage {
     canceledAt: e.canceledAt ?? null,
     cancelReason: e.cancelReason ?? null,
     ...cancelRemainingOf(e),
+    cancelResult: e.canceledAt ? (e.cancelResult ?? NO_CANCEL_RESULT) : null,
   };
 }
 
@@ -173,6 +176,15 @@ async function cancelEvent(request: Request, cookies: Record<string, string>, ra
   }
   const result = withdrawGuestOrdersForEventCancel(event.eventId, event.cancelReason ?? '', {
     ...eventCancelScenario(),
+  });
+  const before = event.cancelResult ?? NO_CANCEL_RESULT;
+  saveStoredEvent({
+    ...event,
+    cancelResult: {
+      refused: before.refused + result.refused,
+      canceled: before.canceled + result.canceled,
+      refundRequested: before.refundRequested + result.refundRequested,
+    },
   });
   return ok({
     eventId: event.eventId,
