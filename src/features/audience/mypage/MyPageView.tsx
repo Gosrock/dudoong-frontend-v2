@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/api/me/schema';
+import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { useLogout } from '@/features/shared/auth/model/useLogout';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
@@ -169,7 +170,7 @@ export function MyPageView() {
         <button
           type="button"
           className={p.menuRow}
-          onClick={() => void logout.logout()}
+          onClick={() => void logoutOrRetry(logout.logout)}
           disabled={logout.disabled}
         >
           <Icon name="log-out" />

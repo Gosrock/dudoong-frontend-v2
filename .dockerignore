@@ -18,4 +18,14 @@ test-results
 playwright-report
 e2e
 qa
+staging
+# 스테이징 어드민 세션 — 이미지 레이어에 들어가면 안 된다
+.auth
 playwright.config.ts
+# 빌드가 읽지 않는 것 — 개발 스크립트(dev:mock · 측정) · Figma 플러그인 · 테스트 설정 · 캡처
+scripts
+tools
+vitest.config.mts
+vitest.setup.ts
+vitest.clock.ts
+components-input--matrix

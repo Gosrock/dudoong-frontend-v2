@@ -81,6 +81,22 @@ describe('연락처 → 라벨·링크(문의 버튼 = 연락처, design-request
     expect(contactLink({ type, value }).href).toBeNull();
   });
 
+  // 보안 점검 2026-12-23 — 메일 앱이 `?cc=…&body=…`를 헤더로 읽지 않게
+  it.each([
+    ['band@example.com?cc=evil@x.com', null],
+    ['band@example.com?body=hi', null],
+    ['band@example.com&bcc=x.y', null],
+    ['band@example.com#a.b', null],
+    ['band@example.com%3Fbody=a.b', null],
+    ['band@a.com,evil.com', null],
+    ['a?cc=b&body=c#d@x.com', 'mailto:a%3Fcc%3Db%26body%3Dc%23d@x.com'],
+    ['a%3Fcc@x.com', 'mailto:a%253Fcc@x.com'],
+    ['r&d+live@x.com', 'mailto:r%26d%2Blive@x.com'],
+    ['\ud800@x.com', null],
+  ])('이메일 %s → %s(메일 헤더를 덧붙일 수 없다)', (value, href) => {
+    expect(contactLink({ type: 'EMAIL', value }).href).toBe(href);
+  });
+
   it('http(s) 링크만 외부 링크(새 탭)로 본다', () => {
     expect(contactLink({ type: 'OPEN_CHAT', value: 'https://open.kakao.com/o/x' }).external).toBe(
       true,
