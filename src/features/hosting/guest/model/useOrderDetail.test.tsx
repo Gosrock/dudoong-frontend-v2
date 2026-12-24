@@ -20,7 +20,7 @@ import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
-import { fastForward, loseResponse } from '@/test/lost-response';
+import { fastForward, holdResponse, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -451,4 +451,71 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     expect(await act(() => result.current.detail.completeRefund())).toBe(true);
     expect(result.current.detail.detail?.order.refundStatus).toBe('COMPLETED');
   });
+});
+
+describe('닫은 주문의 늦은 실패(전수 리뷰 6-6)', () => {
+  const A = GUEST_ORDER.pendingTransfer;
+  const B = GUEST_ORDER.pendingToss;
+
+  async function approveThenMove(code: 'Ticket_Item_400_1' | 'Order_404_1', next: string | null) {
+    const hook = setup(A);
+    await loaded(hook.result);
+    server.use(...hostingGuestHandlers.approveFails(code));
+    const gate = holdResponse('post', '*/orders/:orderUuid/approve');
+    let approving: Promise<unknown> = Promise.resolve();
+    act(() => void (approving = hook.result.current.detail.approve()));
+    await gate.arrived;
+    hook.rerender({ uuid: next });
+    if (next) {
+      await waitFor(() => expect(hook.result.current.detail.detail?.order.orderUuid).toBe(next));
+    }
+    hook.onMissing.mockClear();
+    gate.release();
+    await act(() => approving);
+    return hook;
+  }
+
+  it('A 승인 → 응답 전에 B를 엶 → A 실패: B에는 안내가 없고 토스트로 알린다', async () => {
+    const { result } = await approveThenMove('Ticket_Item_400_1', B);
+    expect(result.current.detail.actionError).toBeNull();
+    expect(errorToast).toHaveBeenCalledWith(
+      APPROVE_ERROR_MESSAGE.Ticket_Item_400_1,
+      'mutation:Ticket_Item_400_1',
+    );
+  });
+
+  it('A를 닫기만 했어도 토스트로 알린다', async () => {
+    await approveThenMove('Ticket_Item_400_1', null);
+    expect(errorToast).toHaveBeenCalledWith(
+      APPROVE_ERROR_MESSAGE.Ticket_Item_400_1,
+      'mutation:Ticket_Item_400_1',
+    );
+  });
+
+  it('A가 없는 주문이어도 열려 있는 B를 닫지 않는다', async () => {
+    const { onMissing } = await approveThenMove('Order_404_1', B);
+    expect(onMissing).not.toHaveBeenCalled();
+    expect(errorToast).toHaveBeenCalledWith(DETAIL_MISSING_MESSAGE, 'mutation:Order_404_1');
+  });
+});
+
+it('닫은 주문의 거절이 "공연 시작"(Order_400_9)으로 실패해도 공연 정보를 다시 읽는다(#600 리뷰)', async () => {
+  const hook = setup(GUEST_ORDER.pendingTransfer);
+  await loaded(hook.result);
+  server.use(...hostingGuestHandlers.refuseFails('Order_400_9'));
+  const gate = holdResponse('post', '*/orders/:orderUuid/refuse');
+  act(() => {
+    hook.result.current.detail.refuseForm.setReasonType('ETC');
+    hook.result.current.detail.refuseForm.setReasonText('사유');
+  });
+  let refusing: Promise<unknown> = Promise.resolve();
+  act(() => void (refusing = hook.result.current.detail.refuse()));
+  await gate.arrived;
+  hook.rerender({ uuid: null });
+  const sent = recordRequests();
+  gate.release();
+  await act(() => refusing);
+  await waitFor(async () =>
+    expect((await sent.list()).map((r) => r.path)).toContain('/api/v2/events/101/manage'),
+  );
 });

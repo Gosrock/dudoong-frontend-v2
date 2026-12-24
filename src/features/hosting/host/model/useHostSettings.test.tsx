@@ -17,6 +17,7 @@ import { hostingAccessOfError } from '@/features/hosting/access/model/hosting-ac
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -419,4 +420,69 @@ describe('호스트 설정 — 다시 읽은 서버 값(코드 리뷰 5-2)', () 
     await act(() => queryClient.refetchQueries(hostViewerQuery('11')));
     expect(result.current.values.name).toBe('쓰는 중');
   });
+});
+
+describe('호스트 설정 — 요청 중에 한 일(전수 리뷰 5-5 · 7-2)', () => {
+  it('저장 요청 중에 고친 칸은 남고, 저장한 이미지 key는 다시 보내지 않는다(5-5)', async () => {
+    const { result } = setup();
+    await loaded(result);
+    await act(() => result.current.images.COVER.change(png()));
+    const gate = holdResponse('patch', '*/api/v2/hosts/:hostId');
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => void (saving = result.current.save()));
+    await gate.arrived;
+    typeInto(result.current.form, 'introduce', '이어서 쓴 소개');
+    act(() => result.current.images.PROFILE.reset());
+    gate.release();
+    await act(() => saving);
+    expect(result.current.values.introduce).toBe('이어서 쓴 소개');
+    expect(result.current.images.COVER.changed).toBe(false);
+    expect(result.current.dirty).toBe(true);
+    const sent = recordRequests();
+    await act(() => result.current.save());
+    expect((await writes(sent))[0]!.body).toEqual({
+      introduce: '이어서 쓴 소개',
+      profileImageKey: '',
+    });
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('프로필을 올리는 동안 고른 커버도 올라간다(7-2)', async () => {
+    const { result } = setup();
+    await loaded(result);
+    const gate = holdResponse('put', `${MOCK_S3_ORIGIN}/*`);
+    let profile: Promise<unknown> = Promise.resolve();
+    act(() => void (profile = result.current.images.PROFILE.change(png())));
+    await gate.arrived;
+    expect(result.current.images.PROFILE.uploading).toBe(true);
+    expect(result.current.images.COVER.uploading).toBe(false);
+    await act(() => result.current.images.COVER.change(png()));
+    expect(result.current.images.COVER.changed).toBe(true);
+    // 하나라도 올리는 중이면 저장하지 않는다
+    expect(result.current.canSave).toBe(false);
+    expect(result.current.images.PROFILE.uploading).toBe(true);
+    gate.release();
+    await act(() => profile);
+    expect(result.current.images.PROFILE.changed).toBe(true);
+    expect(result.current.canSave).toBe(true);
+  });
+});
+
+it('저장 요청 중에 [다시 시도]가 같은 문구로 또 실패하면 안내가 남는다(#600 리뷰)', async () => {
+  const { result } = setup();
+  await loaded(result);
+  server.use(http.put(`${MOCK_S3_ORIGIN}/*`, () => new HttpResponse(null, { status: 403 })));
+  await act(() => result.current.images.COVER.change(png()));
+  const message = result.current.images.COVER.error;
+  expect(message).not.toBeNull();
+  typeInto(result.current.form, 'introduce', '새 소개');
+  const gate = holdResponse('patch', '*/api/v2/hosts/:hostId');
+  let saving: Promise<unknown> = Promise.resolve();
+  act(() => void (saving = result.current.save()));
+  await gate.arrived;
+  await act(() => result.current.images.COVER.retry());
+  gate.release();
+  await act(() => saving);
+  expect(result.current.values.introduce).toBe('새 소개');
+  expect(result.current.images.COVER.error).toBe(message);
 });

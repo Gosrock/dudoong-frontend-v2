@@ -20,6 +20,7 @@ import {
 import { type EventManage, UpdateEventBasicRequestSchema } from '@/api/event/schema';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -504,5 +505,85 @@ describe('기본 정보 — 다시 읽은 서버 값(코드 리뷰 5-2)', () => 
     renameByOther();
     await act(() => queryClient.refetchQueries(eventManageQuery(PREPARING)));
     expect(result.current.values.name).toBe('쓰는 중');
+  });
+});
+
+describe('기본 정보 — 저장(전수 리뷰 5-3 · 5-4 · 5-5)', () => {
+  /** 다시 읽은 값이 훅에 닿을 때까지(구독 알림은 setTimeout 0) */
+  const rendered = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  it('칸 오류가 있어도 [저장하기]를 누를 수 있고, 누르면 요청 없이 오류가 보인다(5-3)', async () => {
+    const { result } = setup(PREPARING);
+    await loaded(result);
+    act(() => result.current.edit('name', ''));
+    expect(result.current.status.canSave).toBe(true);
+    expect(result.current.status.valid).toBe(false);
+    expect(result.current.status.canPreview).toBe(false);
+    const sent = recordRequests();
+    expect(await save(result)).toBe(false);
+    expect(await writes(sent)).toEqual([]);
+    expect(result.current.status.attempted).toBe(true);
+    expect(result.current.errors.name).toEqual(expect.any(String));
+  });
+
+  it('여는 사이 다른 매니저가 문의처를 바꿨으면 이름만 고친 저장에 옛 문의처를 싣지 않는다(5-4)', async () => {
+    const { result, queryClient } = setup(OPEN);
+    await loaded(result);
+    act(() => result.current.edit('name', '이름만 바꿈'));
+    saveStoredEvent({
+      ...storedEvent(101)!,
+      contacts: [{ type: 'EMAIL', value: 'other@example.com' }],
+    });
+    await act(() => queryClient.refetchQueries(eventManageQuery(OPEN)));
+    await rendered();
+    const sent = recordRequests();
+    expect(await save(result)).toBe(true);
+    expect((await writes(sent))[0]!.body).toEqual({ name: '이름만 바꿈' });
+    expect(storedEvent(101)!.contacts).toEqual([{ type: 'EMAIL', value: 'other@example.com' }]);
+  });
+
+  it('미리 채운 뒤 다른 매니저가 문의처를 넣었으면 미리 채운 값으로 덮지 않는다(5-4)', async () => {
+    const { result, queryClient } = setup(PREPARING);
+    await waitFor(() => expect(result.current?.values.contacts).toHaveLength(3));
+    act(() => result.current.edit('name', '이름만 바꿈'));
+    saveStoredEvent({
+      ...storedEvent(140)!,
+      contacts: [{ type: 'EMAIL', value: 'other@example.com' }],
+    });
+    await act(() => queryClient.refetchQueries(eventManageQuery(PREPARING)));
+    await rendered();
+    const sent = recordRequests();
+    expect(await save(result)).toBe(true);
+    expect((await writes(sent))[0]!.body).toEqual({ name: '이름만 바꿈' });
+  });
+
+  it('저장 요청 중에 고친 칸은 남고, 다음 저장에 그 칸만 보낸다(5-5)', async () => {
+    const { result } = setup(OPEN);
+    await loaded(result);
+    act(() => result.current.edit('name', '첫 이름'));
+    const gate = holdResponse('patch', '*/api/v2/events/:eventId/basic');
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => void (saving = result.current.save()));
+    await gate.arrived;
+    act(() => {
+      result.current.edit('name', '이어서 고친 이름');
+      result.current.contacts.add();
+    });
+    const last = result.current.values.contacts.length - 1;
+    act(() => {
+      result.current.contacts.setType(last, 'EMAIL');
+      result.current.edit(`contacts.${last}.value`, 'more@example.com');
+    });
+    gate.release();
+    await act(() => saving);
+    expect(result.current.values.name).toBe('이어서 고친 이름');
+    expect(result.current.values.contacts.at(-1)!.value).toBe('more@example.com');
+    expect(result.current.contacts.rows).toHaveLength(result.current.values.contacts.length);
+    expect(result.current.status.dirty).toBe(true);
+    const sent = recordRequests();
+    expect(await save(result)).toBe(true);
+    const body = (await writes(sent))[0]!.body as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['contacts', 'name']);
+    expect(result.current.status.dirty).toBe(false);
   });
 });

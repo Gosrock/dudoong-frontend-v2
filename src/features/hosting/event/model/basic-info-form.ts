@@ -214,6 +214,19 @@ export function fieldsToSend(
   };
 }
 
+/**
+ * 폼의 처음 값이 호스트 대표 연락처로 미리 채운 문의처인지 — 서버는 아직 비어 있고 처음 값이 그 연락처 그대로일 때.
+ * 다른 매니저가 그사이 문의처를 넣거나 지웠으면 아니다(폼의 옛 문의처로 덮지 않게)
+ */
+export const hasPrefilledContacts = (
+  base: BasicInfoValues,
+  event: EventManage,
+  hostContacts: readonly Contact[] = [],
+) =>
+  event.contacts.length === 0 &&
+  base.contacts.some((c) => !isBlankContact(c)) &&
+  sameContacts(base.contacts, basicInfoDefaultsOf(event, hostContacts).contacts);
+
 export const isBasicInfoDirty = (
   base: BasicInfoValues,
   values: BasicInfoValues,

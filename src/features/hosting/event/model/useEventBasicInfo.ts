@@ -18,6 +18,7 @@ import { emptyContact } from '@/features/hosting/shared/model/host-fields';
 import {
   dirtyKeysOf,
   EDIT_FORM_OPTIONS,
+  resetToSaved,
   resolverFrom,
   serverErrorOf,
   useClearServerErrors,
@@ -41,6 +42,7 @@ import {
   basicInfoValuesOf,
   canAddEventContact,
   hasBasicInfoErrors,
+  hasPrefilledContacts,
   isBasicInfoDirty,
   toggleTag,
   toUpdateEventBasicBody,
@@ -62,6 +64,16 @@ const SERVER_FIELDS = {
   hasTicket: ['hasTicket'],
 } as const satisfies Record<BasicInfoServerField, readonly string[]>;
 const SERVER_FIELD_NAMES = Object.keys(SERVER_FIELDS) as BasicInfoServerField[];
+/** PE-4가 받는 단위 — 저장 요청 중에 고친 칸은 남긴다(`resetToSaved`) */
+const SAVED_FIELDS = [
+  'poster',
+  'name',
+  'schedule',
+  'place',
+  'contacts',
+  'tagIds',
+  'hasTicket',
+] as const satisfies readonly (keyof BasicInfoValues)[];
 
 /** 등록 뒤 티켓 여부 변경(`Event_400_18`) */
 const HAS_TICKET_LOCKED_ERROR = '등록된 공연은 티켓 여부를 바꿀 수 없어요';
@@ -71,8 +83,8 @@ export type SavedNotice = 'saved' | 'registeredChanged';
 
 /**
  * 공연 기본 정보(`/hosting/events/[eventId]/info`, PE-4 · PE-10 · GE-11, plan P11). 값·칸 오류·동작만 돌려준다(plan §0).
- * 공연 스코프 레이아웃 안에서 쓴다 — GE-3(`useEventScope`)을 RHF `defaultValues`로 **한 번만** 채운다(patterns §4-4). 저장이 성공한 뒤에만
- * `reset(응답)`이 새 기준이다. 폼은 RHF(patterns §23 — 문의처 반복 · 장소·일정·포스터 얽힘 · 칸별 서버 에러). 검증은 `validateBasicInfo`를
+ * 공연 스코프 레이아웃 안에서 쓴다 — GE-3(`useEventScope`)을 RHF `defaultValues`로 채우고, 손대지 않은 동안은 다시 온 값을
+ * 따라간다(`useFollowServer`, patterns §4-4 — 편집 중인 값은 덮지 않는다). 저장이 성공하면 응답이 새 기준이고, 요청 중에 고친 칸은 남는다(`resetToSaved`). 폼은 RHF(patterns §23 — 문의처 반복 · 장소·일정·포스터 얽힘 · 칸별 서버 에러). 검증은 `validateBasicInfo`를
  * resolver로(`rhf-form.ts`). 글자 칸은 V가 `register`, 그 밖(드롭다운·태그·라디오·좌표)은 이 훅의 동작으로 — 읽기 전용이면 바꾸지 않는다
  *
  * - 읽기 전용: 일반 멤버·정산중·지난 공연(`readOnlyReason`) — 저장·업로드하지 않는다
@@ -107,7 +119,6 @@ export function useEventBasicInfo(
   const wantsPrefill = canEdit && openedEmpty && scope.event.contacts.length === 0;
   const hostQuery = useQuery({ ...hostViewerQuery(scope.event.hostId), enabled: wantsPrefill });
   const hostContacts = wantsPrefill ? hostQuery.data?.contacts : undefined;
-  /** 서버 값(미리 채우기 전) — 미리 채운 문의처를 저장 때 같이 보낼지 가른다(`fieldsToSend`) */
   const serverValues = basicInfoValuesOf(scope.event);
 
   const form = useForm<BasicInfoValues>({
@@ -117,7 +128,7 @@ export function useEventBasicInfo(
       validateBasicInfo(
         base,
         v,
-        { registered: scope.registered, now: now(), saved: serverValues },
+        { registered: scope.registered, now: now(), saved: unfilled },
         dirtyKeys,
       ),
     ),
@@ -127,14 +138,19 @@ export function useEventBasicInfo(
   const { defaultValues, dirtyFields, isDirty, isSubmitted, errors: formErrors } = form.formState;
   const base = defaultValues as BasicInfoValues;
   const dirtyKeys = dirtyKeysOf(dirtyFields);
+  // 폼의 처음 값이 **미리 채운** 문의처일 때만 다른 칸과 같이 보낸다(Q76). 그사이 서버 문의처가 바뀐 것까지 "다르다"로 보면 이름만 고친
+  // 저장이 다른 매니저의 문의처를 옛 값으로 되돌린다(전수 리뷰 5-4)
+  const unfilled = hasPrefilledContacts(base, scope.event, hostContacts) ? serverValues : base;
   useClearServerErrors(form, SERVER_FIELDS);
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [posterError, setPosterError] = useState<string | null>(null);
+  // 같은 문구로 다시 실패한 것도 새 오류로 가려지게 객체로 둔다(저장 뒤 정리)
+  const [posterError, setPosterError] = useState<{ message: string } | null>(null);
   const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [placeLookupFailed, setPlaceLookupFailed] = useState<PlaceLookupFailure | null>(null);
   const lastPosterFile = useRef<File | null>(null);
+  const posterTries = useRef(0);
   // [다시 시도]로 같은 파일을 다시 올려도 되는지 — 서버가 파일 탓으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다
   const [posterRetryable, setPosterRetryable] = useState(true);
   const geocodeSeq = useRef(0);
@@ -154,7 +170,7 @@ export function useEventBasicInfo(
   const errors = validateBasicInfo(
     base,
     values,
-    { registered: scope.registered, now: now(), saved: serverValues },
+    { registered: scope.registered, now: now(), saved: unfilled },
     dirtyKeys,
   );
   const dirty = isDirty && isBasicInfoDirty(base, values, dirtyKeys);
@@ -182,6 +198,7 @@ export function useEventBasicInfo(
     async (file: File) => {
       if (!canEdit || posterMutation.isPending) return;
       lastPosterFile.current = file;
+      posterTries.current += 1;
       setPosterRetryable(true);
       setPosterError(null);
       setSavedNotice(null);
@@ -191,7 +208,10 @@ export function useEventBasicInfo(
         form.setValue('poster', { url: uploaded.url, key: uploaded.key }, { shouldDirty: true });
       } catch (e) {
         // 포스터 자리 오류(공용 업로드 문구 — A10). 표에 없는 실패(429·네트워크·403 등)는 공용 토스트
-        handleError(e, handlersFrom(UPLOAD_ERROR_MESSAGE, setPosterError));
+        handleError(
+          e,
+          handlersFrom(UPLOAD_ERROR_MESSAGE, (message) => setPosterError({ message })),
+        );
       }
     },
     [canEdit, form, posterMutation],
@@ -270,17 +290,18 @@ export function useEventBasicInfo(
    */
   const save = async (): Promise<boolean | 'shown'> => {
     const wasRegistered = scope.registered;
+    const triesBefore = posterTries.current;
     let shown = false;
-    const saved = await form.handleSubmit(async (valid) => {
+    const done = await form.handleSubmit(async (valid) => {
       if (blocked || !dirty || inflight.current) return;
       inflight.current = true;
       setFormError(null);
       try {
-        const result = await saveMutation.mutateAsync(
-          toUpdateEventBasicBody(base, valid, dirtyKeys, serverValues),
+        const saved = await saveMutation.mutateAsync(
+          toUpdateEventBasicBody(base, valid, dirtyKeys, unfilled),
         );
         inflight.current = false;
-        return result;
+        return { saved: basicInfoValuesOf(saved), sent: valid };
       } catch (e) {
         inflight.current = false;
         const field = (code: FieldCode) => () => {
@@ -323,20 +344,22 @@ export function useEventBasicInfo(
       }
     })();
     // `handleError`는 표의 처리를 동기로 부른다 — 여기서 `shown`이 정해져 있다
-    if (!saved) return shown ? 'shown' : false;
+    if (!done) return shown ? 'shown' : false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 저장한 값이 새 기준 — 문의처를 비워 저장했으면 다시 채우지 않는다(Q76 "지우면 빈 채로")
-    form.reset(basicInfoValuesOf(saved));
-    markSeen(basicInfoValuesOf(saved));
+    resetToSaved(form, { ...done, fields: SAVED_FIELDS });
+    markSeen(done.saved);
     savedHere.current = true;
-    setPosterError(null);
-    lastPosterFile.current = null;
+    // 저장을 누를 때 있던 오류만 지운다 — 요청 중에 고른 포스터가 실패했으면 그 안내와 [다시 시도]는 남긴다
+    setPosterError((now) => (now === posterError ? null : now));
+    if (posterTries.current === triesBefore) lastPosterFile.current = null;
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
   };
 
   const dismissSavedNotice = useCallback(() => setSavedNotice(null), []);
-  const canSave = !blocked && dirty && !hasBasicInfoErrors(errors);
+  const canSave = !blocked && dirty;
+  const valid = !hasBasicInfoErrors(errors);
   const serverErrors: ServerErrors = {};
   for (const f of SERVER_FIELD_NAMES) {
     const message = serverErrorOf(formErrors, f);
@@ -361,7 +384,7 @@ export function useEventBasicInfo(
       url: values.poster.url,
       changed: values.poster.key !== undefined,
       uploading: posterMutation.isPending,
-      error: posterError ?? serverErrors.poster ?? null,
+      error: posterError?.message ?? serverErrors.poster ?? null,
       change: changePoster,
       remove: removePoster,
       retry: retryPoster,
@@ -426,9 +449,12 @@ export function useEventBasicInfo(
       /** 저장하지 않은 변경(`formState.isDirty` + 값 비교 — 이탈 확인은 V) */
       dirty,
       saving: saveMutation.isPending,
+      /** 버튼을 누를 수 있는지 — 칸 오류는 누른 뒤 보이므로(`attempted`) 막지 않는다(전수 리뷰 5-3) */
       canSave,
+      /** 칸 오류가 없는지 */
+      valid,
       /** [미리보기]는 저장할 수 있을 때만 연다(plan P11 V — 코멘트 Nemin 09-20) */
-      canPreview: canSave,
+      canPreview: canSave && valid,
     },
     save,
     /** 저장 결과 안내(`registeredChanged` → 등록된 공연 저장 안내 팝업, V) */

@@ -1,4 +1,4 @@
-import type { ElementType, ReactNode } from 'react';
+import type { ElementType, MouseEvent, ReactNode } from 'react';
 
 import { Badge } from '../Badge/Badge';
 import * as s from './SidebarMenu.css';
@@ -18,7 +18,7 @@ export type SidebarMenuItemProps = {
   badgeLabel?: string;
   /** 링크 컴포넌트(기본 `<a>`). 앱에서는 next/link를 넘긴다 — src/ui는 next에 묶이지 않는다 */
   linkAs?: ElementType;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
   /** 오버레이(드로어) 안 이동 — `replace`로 연다(patterns §6). `linkAs`가 next/link일 때만 뜻이 있다 */
   replace?: boolean;
 };

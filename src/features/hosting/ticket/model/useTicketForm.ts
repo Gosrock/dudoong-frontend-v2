@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { handleError } from '@/api/handle-error';
@@ -80,6 +80,17 @@ const SERVER_FIELDS = {
 } as const satisfies Record<TicketFormField, readonly (keyof TicketFormValues)[]>;
 const SERVER_FIELD_NAMES = Object.keys(SERVER_FIELDS) as TicketFormField[];
 
+/** 잠긴 티켓(판매 · 승인 대기)에서 바꿀 수 없는 칸(`Ticket_Item_400_14`) */
+const LOCKED_FIELDS = [
+  'payType',
+  'name',
+  'price',
+  'bankCode',
+  'accountHolder',
+  'accountNumber',
+  'approvalRequired',
+] as const satisfies readonly (keyof TicketFormValues)[];
+
 /**
  * 티켓 폼(`/hosting/events/[eventId]/tickets/new` · `…/tickets/[ticketItemId]`, P10/T-2 · T-3 · 은행 목록, plan P12).
  * RHF(patterns §23 — 무제한 ↔ 재고 공개 · 결제 방식 ↔ 가격 · 판매 기간이 얽힘 · 칸별 서버 에러). 값·칸 잠금·칸 오류·저장만 돌려준다(plan §0). 공연 스코프 레이아웃 안에서 쓴다. 수정은 T-1 목록에서 그 티켓을 찾는다(없으면 `missing`).
@@ -132,10 +143,29 @@ export function useTicketForm(
   const [agreed, setAgreed] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   // 폼 오류는 어느 칸이든 고치면 지운다(전환 전과 같다)
-  useFieldChange(form, () => setFormError(null));
+  const reverting = useRef(false);
+  useFieldChange(form, () => {
+    if (!reverting.current) setFormError(null);
+  });
   const inflight = useRef(false);
 
   const locks = ticketFieldLocksOf(values, ticket);
+  // 고치는 사이 티켓이 잠겼으면(첫 주문) 잠긴 칸을 처음 값으로 되돌린다 — 남겨 두면 사용자가 되돌릴 수도 없고, 저장할 때마다
+  // `Ticket_Item_400_14`라 설명 같은 허용되는 변경까지 막힌다(전수 리뷰 7-4). 이유(폼 오류 · 잠김 안내)는 그대로 보인다
+  const revertLocked = useEffectEvent(() => {
+    if (base === null) return;
+    reverting.current = true;
+    for (const key of LOCKED_FIELDS) {
+      if (form.getValues(key) !== base[key]) {
+        form.setValue(key, base[key], { shouldDirty: true });
+      }
+    }
+    reverting.current = false;
+  });
+  useEffect(() => {
+    if (locks.locked) revertLocked();
+  }, [locks.locked]);
+
   const lockedField = (field: TicketFormField | 'approval' | 'unlimited') => {
     if (!canEdit) return true;
     switch (field) {

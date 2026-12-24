@@ -191,7 +191,7 @@ function ChecklistSection({ d }: { d: Dashboard }) {
         '등록하면 모든 사용자에게 공개되고 삭제할 수 없어요. 공연 시작 전에는 대시보드에서 공연을 취소할 수 있어요.',
       cancelLabel: '돌아가기',
       confirmLabel: '등록하기',
-      // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채
+      // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채, 표의 코드(`'reread'`)는 닫고 체크리스트의 안내가 답한다
       onConfirm: () => d.register(),
     });
   return (

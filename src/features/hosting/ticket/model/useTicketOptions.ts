@@ -200,7 +200,10 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     createOption,
     remove,
     pending: addMutation.isPending || deleteMutation.isPending,
+    /** 안내 — 서버가 거절한 이유, 없으면 추가하는 사이 더는 바꿀 수 없게 된 이유(시트가 말없이 멈춘 것처럼 보이지 않게) */
     error,
+    blockedMessage:
+      canChange || ticket === null ? null : scope.canEdit ? LOCKED_MESSAGE : scope.readOnlyMessage,
     dismissError: () => setError(null),
   };
 }

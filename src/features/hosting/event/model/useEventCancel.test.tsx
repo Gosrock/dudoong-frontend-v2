@@ -343,3 +343,14 @@ describe('느린 서버 · 끊긴 취소(스테이징 테스트 버그 4)', () =
     expect(result.current.canceled).toBe(false);
   });
 });
+
+it('지난 오류를 지우면 다시 연 창에 남지 않는다(전수 리뷰 5-9)', async () => {
+  server.use(...hostingEventSets.cancelFails(Number(EVENT), 'Event_400_29'));
+  const { result } = setup();
+  await loaded(result);
+  act(() => result.current.setReason('공연장 사정'));
+  await act(() => result.current.cancel());
+  expect(result.current.error).toBe(CANCEL_EVENT_ERROR_MESSAGE.Event_400_29);
+  act(() => result.current.dismissError());
+  expect(result.current.error).toBeNull();
+});

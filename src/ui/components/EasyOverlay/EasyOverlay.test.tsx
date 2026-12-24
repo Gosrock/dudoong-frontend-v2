@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '@/test/render';
 import { Button } from '@/ui/components/Button/Button';
@@ -97,5 +97,28 @@ describe('EasyOverlay 확인 창 계약(patterns §6 — 실패하면 열린 채
     await act(async () => resolve(true));
     await waitFor(() => expect(screen.getByText('결과: true')).toBeInTheDocument());
     expect(calls).toBe(1);
+  });
+});
+
+describe('onCancel — [취소] 버튼을 직접 눌렀을 때만(전수 리뷰 7-5)', () => {
+  async function openWith(variant?: 'responsive') {
+    const onCancel = vi.fn();
+    const { user } = renderWithProviders(
+      <Button onClick={() => void openConfirm({ title: TITLE, onCancel, variant })}>열기</Button>,
+    );
+    await user.click(screen.getByRole('button', { name: '열기' }));
+    await screen.findByText(TITLE);
+    return { user, onCancel };
+  }
+
+  it.each([undefined, 'responsive'] as const)('variant %s', async (variant) => {
+    const { user, onCancel } = await openWith(variant);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
+    expect(onCancel).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '열기' }));
+    await user.click(await screen.findByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 });

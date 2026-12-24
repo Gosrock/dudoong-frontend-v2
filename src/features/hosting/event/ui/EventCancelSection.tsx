@@ -142,12 +142,17 @@ export function EventCancelSection({
   }
   const close = () => {
     // 취소됐는지 모르는 채 닫으면 사유를 남긴다 — 대시보드 [주문 처리하기]가 그 사유로 이어서 처리한다
-    if (!cancel.canRetry) cancel.setReason('');
+    // 그 밖에는 사유와 지난 오류를 지운다 — 다시 연 창에 남지 않게
+    if (!cancel.canRetry) {
+      cancel.setReason('');
+      cancel.dismissError();
+    }
     setChecked(false);
     setOpen(false);
   };
   // 뒤로가기는 여기서 맡는다 — 취소에 성공하면 닫힘과 아래 `return null`이 같은 렌더라, 창이 맡으면 기록이 남는다(patterns §6)
-  useCloseOnBack(open, close);
+  // 요청 중에는 닫지 않는다 — 결과(실패 안내)가 이 창에만 보인다
+  useCloseOnBack(open, close, { hold: cancel.pending });
   // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 창이 닫힐 때까지는 붙여 둔다
   if (!cancel.canCancel && !open) return null;
   const submit = async () => {
@@ -185,6 +190,7 @@ export function EventCancelSection({
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : close())}
         closeOnBack={false}
+        dismissible={!cancel.pending}
         title="공연을 취소할까요?"
         // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat) · 분홍 안내는 제목 묶음(설명 자리)
         titleSize="md2"
@@ -199,7 +205,13 @@ export function EventCancelSection({
         }
         footer={
           <Flex gap={2} fullWidth>
-            <Button variant="secondary" size="lg" fullWidth onClick={close}>
+            <Button
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={cancel.pending}
+              onClick={close}
+            >
               돌아가기
             </Button>
             <Button

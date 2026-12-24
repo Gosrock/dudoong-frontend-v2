@@ -1,7 +1,7 @@
 'use client';
 
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { isForbidden, isNotFound, isUncertainChange } from '@/api/errors';
 import { cancelEventMutation } from '@/api/event/mutations';
@@ -114,6 +114,9 @@ export function useEventCancel(eventId: string) {
   const [result, setResult] = useState<EventCancelResult | null>(null);
   const [uncertain, setUncertain] = useState<'cancel' | 'retry' | null>(null);
 
+  // 취소됐는지 모른 채 창에서 사유를 지웠을 때 [주문 처리하기]가 보낼 사유 — 서버는 빈 사유를 거절한다(전수 리뷰 5-9)
+  const sentReason = useRef('');
+
   const mutation = useMutation({
     mutationFn: (body: { reason: string }) =>
       confirmLost(cancelEventMutation(eventId).mutationFn, () =>
@@ -195,7 +198,8 @@ export function useEventCancel(eventId: string) {
       setReasonError(invalid);
       return false;
     }
-    const ok = await run({ reason: reason.trim() });
+    sentReason.current = reason.trim();
+    const ok = await run({ reason: sentReason.current });
     if (ok) setReasonState('');
     return ok;
   }, [event, reason, role, run]);
@@ -206,7 +210,7 @@ export function useEventCancel(eventId: string) {
    */
   const retry = useCallback(async () => {
     const ok = await run({
-      reason: event.cancelReason ?? result?.cancelReason ?? reason.trim(),
+      reason: event.cancelReason ?? result?.cancelReason ?? (reason.trim() || sentReason.current),
     });
     if (ok) setReasonState('');
     return ok;

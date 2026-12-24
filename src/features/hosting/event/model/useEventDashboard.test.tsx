@@ -136,7 +136,7 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
     await checklistLoaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const sent = recordRequests();
-    let ok = false;
+    let ok: unknown = false;
     await act(async () => {
       ok = await result.current.register();
     });
@@ -182,11 +182,12 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
       const { result, queryClient } = setup(id);
       await checklistLoaded(result);
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-      let ok = true;
+      let ok: unknown = true;
       await act(async () => {
         ok = await result.current.register();
       });
-      expect(ok).toBe(false);
+      // `false`면 확인 창이 열린 채 이유를 가리고 같은 요청을 되풀이한다 — 표의 코드는 창을 닫는다(5-7, patterns §6)
+      expect(ok).toBe('reread');
       expect(result.current.registerError).toBe(message);
       const keys = {
         checklist: eventChecklistQuery(id).queryKey,

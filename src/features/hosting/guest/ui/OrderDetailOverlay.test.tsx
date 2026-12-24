@@ -1,0 +1,43 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { GUEST_ORDER, patchGuestOrder } from '@/api/__mocks__/guest-store';
+import { resetHostMockState } from '@/api/__mocks__/host.handlers';
+import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
+import { installLoggedInFetch } from '@/test/login-fetch';
+import { renderWithProviders } from '@/test/render';
+
+import { WITHDRAW_ERROR_MESSAGE } from '../model/guest-rules';
+import { useOrderDetail } from '../model/useOrderDetail';
+import { OrderDetailOverlay } from './OrderDetailOverlay';
+
+let restore: () => void;
+beforeEach(() => {
+  resetHostMockState();
+  resetHostingStore();
+  restore = installLoggedInFetch();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  restore();
+  resetHostMockState();
+  resetHostingStore();
+});
+
+function Detail() {
+  const state = useOrderDetail('101', GUEST_ORDER.pendingTransfer, { onMissing: () => {} });
+  return <OrderDetailOverlay state={state} onClose={() => {}} />;
+}
+
+it('사유를 고르는 사이 다른 매니저가 거절했으면 사유 단계를 닫고 상세에 이유를 보인다(전수 리뷰 6-12)', async () => {
+  const { user } = renderWithProviders(<Detail />);
+  await user.click(await screen.findByRole('button', { name: '거절' }));
+  const dialog = screen.getByRole('dialog', { name: /거절 사유를 선택해 주세요/ });
+  await user.click(within(dialog).getAllByRole('radio')[0]!);
+  patchGuestOrder(GUEST_ORDER.pendingTransfer, { status: 'REFUSED' });
+  await user.click(within(dialog).getByRole('button', { name: '거절' }));
+  await waitFor(() => expect(screen.getByTestId('detail-status')).toBeInTheDocument());
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByRole('button', { name: '거절' })).toBeNull();
+  expect(screen.getByText(WITHDRAW_ERROR_MESSAGE.Order_400_5)).toBeInTheDocument();
+});

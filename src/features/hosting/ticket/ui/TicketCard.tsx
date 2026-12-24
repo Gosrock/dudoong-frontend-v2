@@ -225,14 +225,14 @@ export function TicketCard({
           {options.error}
         </p>
       )}
-      {changeable && (
-        <AddOptionsOverlay
-          eventId={eventId}
-          ticketItemId={t.ticketItemId}
-          open={adding}
-          onClose={() => setAdding(false)}
-        />
-      )}
+      {/* `changeable`로 떼지 않는다 — 추가하는 사이 티켓이 잠기면 시트가 이유 없이 사라지고, 풀리면 저절로 열렸다(전수 리뷰 7-7).
+          판매가 끝난 티켓에는 옵션을 추가하지 않으므로(#46) 그때는 닫는다 */}
+      <AddOptionsOverlay
+        eventId={eventId}
+        ticketItemId={t.ticketItemId}
+        open={adding && card.chip !== 'ended'}
+        onClose={() => setAdding(false)}
+      />
       {detail && (
         <OptionDetailOverlay
           // 열 때마다 새로 — 폼은 연 때의 옵션 값으로 시작한다(`useOptionEditor`)

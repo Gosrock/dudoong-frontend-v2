@@ -28,6 +28,11 @@ export type ConfirmOptions = {
    * 실패 안내는 onConfirm 쪽이 맡는다(`handleError` — patterns §4-5).
    */
   onConfirm?: () => Promise<unknown>;
+  /**
+   * [취소] 버튼을 **직접** 눌렀을 때만 부른다(Esc · ✕ · 바깥 · 뒤로가기는 아니다). [취소] 자리가 되돌릴 수 없는 쪽일 때 —
+   * 예: [닫기]가 입력을 버리는 "그만둘까요?" 창(`confirmDiscard`). 창은 그대로 닫히고 결과는 `false`다
+   */
+  onCancel?: () => void;
   /** popup(기본) = 확인 팝업(342 · PC만 ✕ — Q275), responsive = PC 모달 · 모바일 바텀시트 */
   variant?: 'popup' | 'responsive';
   /** popup에서 PC(1024~)만 [취소]를 숨긴다 — ✕가 취소, 확인 하나가 꽉 참(GUI 권한 변경 PC `1496:10331`, `Popup` 같은 이름) */
@@ -68,6 +73,7 @@ export function EasyOverlay({
   confirmLabel = '확인',
   cancelLabel = '취소',
   onConfirm,
+  onCancel,
   variant = 'popup',
   hideCancelOnDesktop,
   intent = 'default',
@@ -114,6 +120,7 @@ export function EasyOverlay({
         confirmLabel={confirmLabel}
         cancelLabel={cancelLabel}
         onConfirm={handleConfirm}
+        onCancel={onCancel}
         loading={pending}
         closeOnBack={false}
         onExited={onExited}
@@ -142,7 +149,10 @@ export function EasyOverlay({
               variant="secondary"
               size="lg"
               disabled={pending}
-              onClick={() => handleOpenChange(false)}
+              onClick={() => {
+                onCancel?.();
+                handleOpenChange(false);
+              }}
             >
               {cancelLabel}
             </Button>

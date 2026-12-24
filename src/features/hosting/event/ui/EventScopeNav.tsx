@@ -71,18 +71,19 @@ function EventSidebarBody({
   scope: Scope;
   active: EventMenuKey | null;
   /**
-   * 드로어 안 — 이동은 `replace`(patterns §6, 오버레이 history 항목 위에 쌓지 않는다). 경로가 바뀌면 `OverlayRouteReset`이 닫는다.
-   * 지금 화면 메뉴를 누르면 경로가 안 바뀌므로 그때만 직접 닫는다
+   * 드로어 안 — 이동은 `replace`(patterns §6, 오버레이 history 항목 위에 쌓지 않는다). 경로가 바뀌면 `OverlayRouteReset`이 닫고,
+   * 경로가 같으면(지금 화면 · 쿼리만 다름) `useDrawerNavigate`가 닫은 뒤 옮긴다
    */
-  inOverlay?: { close: () => void };
+  inOverlay?: boolean;
 }) {
   const { event } = scope;
   const badge = useGuestsBadge(scope);
+  const drawerNavigate = useDrawerNavigate();
   return (
     <>
       {/* GUI `사이드바_공연 정보`(`1861:2065`, Design Sync #335 — 2026-11-21): "← 내 공연" · 공연명 · 호스트 · D-n(포스터 카드 대신) */}
       <div className={s.info} data-testid="event-card">
-        <Link href="/hosting" className={s.back} replace={Boolean(inOverlay)}>
+        <Link href="/hosting" className={s.back} replace={inOverlay}>
           <Icon name="backward" />
           <Txt typography="labelMd">내 공연</Txt>
         </Link>
@@ -106,8 +107,8 @@ function EventSidebarBody({
                   linkAs={Link}
                   href={m.href}
                   selected={selected}
-                  replace={Boolean(inOverlay)}
-                  onClick={selected ? inOverlay?.close : undefined}
+                  replace={inOverlay}
+                  onClick={inOverlay ? drawerNavigate : undefined}
                   icon={
                     selected && m.key === 'dashboard' ? (
                       <Icon name="dashboard" variant="filled" />
@@ -250,7 +251,7 @@ function openEventMenuDrawer(scope: Scope, active: EventMenuKey | null) {
       headerTrailing={<DrawerBell />}
     >
       <nav aria-label="공연 메뉴" className={`${s.sidebar} ${s.drawerSidebar}`}>
-        <EventSidebarBody scope={scope} active={active} inOverlay={{ close }} />
+        <EventSidebarBody scope={scope} active={active} inOverlay />
       </nav>
     </Drawer>
   ));

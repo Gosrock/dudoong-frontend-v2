@@ -80,6 +80,7 @@ export function AddOptionsOverlay({
     yesAdditionalPrice: form.serverErrors.yesAdditionalPrice ?? createErrors.yesAdditionalPrice,
   };
   const freeTicket = options.ticket?.payType === 'FREE';
+  const notice = options.error ?? options.blockedMessage;
 
   return (
     <ResponsiveOverlay
@@ -138,10 +139,10 @@ export function AddOptionsOverlay({
         )
       }
     >
-      {options.error && (
+      {notice && (
         <p role="alert">
           <Txt typography="bodyMd" color={colors.textDangerLabel}>
-            {options.error}
+            {notice}
           </Txt>
         </p>
       )}

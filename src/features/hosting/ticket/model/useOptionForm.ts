@@ -59,12 +59,21 @@ export function useOptionForm(
     resolver: resolverFrom((v: OptionFormValues) => validate(v, base)),
   });
   const values = useWatch({ control: form.control }) as OptionFormValues;
-  const { defaultValues, dirtyFields, isDirty, isSubmitted, errors: rhfErrors } = form.formState;
+  const {
+    defaultValues,
+    dirtyFields,
+    isDirty,
+    isSubmitted,
+    isSubmitting,
+    errors: rhfErrors,
+  } = form.formState;
   const base = defaultValues as OptionFormValues;
   useClearServerErrors(form, SERVER_FIELDS);
 
-  const setField = <K extends keyof OptionFormValues>(key: K, value: OptionFormValues[K]) =>
-    form.setValue(key, value as never, { shouldDirty: true });
+  // 요청 중에는 바꾸지 않는다 — 성공하면 시트가 닫히므로 받아 두면 이어 쓴 내용이 말없이 사라진다(전수 리뷰 5-5와 같은 꼴)
+  const setField = <K extends keyof OptionFormValues>(key: K, value: OptionFormValues[K]) => {
+    if (!isSubmitting) form.setValue(key, value as never, { shouldDirty: true });
+  };
 
   const serverErrors: OptionFormApi['serverErrors'] = {};
   for (const field of Object.keys(SERVER_FIELDS) as OptionFormField[]) {
