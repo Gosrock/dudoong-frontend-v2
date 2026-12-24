@@ -16,12 +16,13 @@ import { useLeaveGuard } from '../shared/ui/EditorParts';
 import { EventScopeView } from './EventScopeView';
 
 const push = vi.hoisted(() => vi.fn());
+const segment = vi.hoisted(() => ({ current: 'detail' }));
 
 // 모바일 머리 ▾ 화면 메뉴(DropdownMenu → router.push — GUI `1880:34018`)
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-  useSelectedLayoutSegment: () => 'detail',
+  useSelectedLayoutSegment: () => segment.current,
 }));
 
 /**
@@ -36,6 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  segment.current = 'detail';
   restore();
   resetHostMockState();
   resetHostingStore();
@@ -170,6 +172,27 @@ describe('공연 스코프 — 메뉴 · 읽기 전용', () => {
   it('일반 멤버는 읽기 전용 안내', async () => {
     actAsRole(11, 'GUEST');
     renderWithProviders(<EventScopeView eventId="140">x</EventScopeView>);
+    expect(await screen.findByTestId('read-only')).toHaveTextContent(
+      '일반 멤버는 공연 정보를 볼 수만 있어요',
+    );
+  });
+
+  it('끝난 공연 안내는 회색 줄 — QR 체크인에서만 그 화면의 노란 상자에 맡긴다(#605)', async () => {
+    const { unmount } = renderWithProviders(<EventScopeView eventId="90">x</EventScopeView>);
+    expect(await screen.findByTestId('read-only')).toHaveTextContent(
+      '끝난 공연은 수정할 수 없어요',
+    );
+    unmount();
+    segment.current = 'qr';
+    renderWithProviders(<EventScopeView eventId="90">하위 화면</EventScopeView>);
+    expect(await screen.findByText('하위 화면')).toBeInTheDocument();
+    expect(screen.queryByTestId('read-only')).not.toBeInTheDocument();
+  });
+
+  it('일반 멤버 안내는 QR 체크인에서도 회색 줄 그대로', async () => {
+    segment.current = 'qr';
+    actAsRole(11, 'GUEST');
+    renderWithProviders(<EventScopeView eventId="101">x</EventScopeView>);
     expect(await screen.findByTestId('read-only')).toHaveTextContent(
       '일반 멤버는 공연 정보를 볼 수만 있어요',
     );
