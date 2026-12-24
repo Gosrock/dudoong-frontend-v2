@@ -87,6 +87,13 @@ export function normalizeScanValue(raw: string): ScanValue {
   return { kind: 'ticket', ticketUuid: value };
 }
 
+/**
+ * 여러 QR이 같이 잡혔을 때 티켓을 고르는 기준 — 보낼 수 있는 값이면서 주소(`https:` 등)가 아닌 것. 티켓 QR 값은 uuid라 주소일 수
+ * 없다. 하나만 잡힌 값의 판정은 지금처럼 서버가 한다(`normalizeScanValue`)
+ */
+export const looksLikeTicket = (raw: string): boolean =>
+  normalizeScanValue(raw).kind === 'ticket' && !/^\s*[a-z][a-z\d+.-]*:/i.test(raw);
+
 // ─── 티켓 번호 입력(PQ-2b — 백엔드 #926) ─────────────────────
 
 export type TicketNoInput =
@@ -117,19 +124,37 @@ export const TICKET_NO_INVALID_MESSAGE = '티켓 번호를 확인해 주세요 (
 
 // ─── 연속 스캔 스로틀(patterns §19) ──────────────────────────
 
-/** 같은 값의 재인식을 무시하는 시간(ms). 잠정 */
+/** 같은 값이 이만큼 안 보여야 다시 비춘 것으로 본다(ms). 잠정 */
 export const SCAN_COOLDOWN_MS = 3000;
 
-/** 마지막으로 보낸 값과 끝난 시각(요청 중이면 보낸 시각) */
-export type LastScan = { value: string; at: number };
+/** 이미 처리한 값 → 마지막으로 보인 시각(요청이 끝난 때가 더 늦으면 그때) */
+export type SeenScans = Map<string, number>;
 
-/** 같은 값을 쿨다운 안에 다시 인식했는지 — 카메라가 같은 QR을 계속 읽어도 한 번만 보낸다 */
+/**
+ * 이미 처리한 값이 아직 카메라 앞에 있는지 — 카메라는 보이는 QR을 0.5초마다 다시 넘긴다. 쿨다운은 처리한 때가 아니라
+ * **마지막으로 보인 때**부터 센다: 계속 비추는 티켓은 한 번만 보내고, 치웠다가 다시 비추면 다시 보낸다(코드 전수 리뷰 6-1).
+ * 값마다 따로 기억한다 — 하나만 기억하면 같이 잡힌 QR 두 개를 번갈아 다시 보낸다(6-2).
+ */
 export const isRepeatedScan = (
   value: string,
-  last: LastScan | null,
+  seen: ReadonlyMap<string, number>,
   now: number,
   cooldownMs = SCAN_COOLDOWN_MS,
-) => last !== null && last.value === value && now - last.at < cooldownMs;
+) => {
+  const at = seen.get(value);
+  return at !== undefined && now - at < cooldownMs;
+};
+
+/** 값이 방금 보였다고 적는다. 쿨다운이 지난 값은 지운다 */
+export function markSeen(
+  seen: SeenScans,
+  value: string,
+  now: number,
+  cooldownMs = SCAN_COOLDOWN_MS,
+) {
+  for (const [v, at] of seen) if (now - at >= cooldownMs) seen.delete(v);
+  seen.set(value, now);
+}
 
 // ─── PQ-2 실패 분류 ──────────────────────────────────────────
 

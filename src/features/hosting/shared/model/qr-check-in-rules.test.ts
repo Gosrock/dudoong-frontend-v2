@@ -6,6 +6,7 @@ import {
   hostScanBlockOf,
   hostScanErrorOutcome,
   isRepeatedScan,
+  markSeen,
   normalizeScanValue,
   normalizeTicketNoInput,
   SCAN_COOLDOWN_MS,
@@ -79,12 +80,30 @@ describe('스캔 값', () => {
 
 describe('연속 스캔 스로틀', () => {
   it.each([
-    ['처음', null, 0, false],
-    ['같은 값, 쿨다운 안', { value: 'a', at: 1000 }, 1000 + SCAN_COOLDOWN_MS - 1, true],
-    ['같은 값, 쿨다운 경계', { value: 'a', at: 1000 }, 1000 + SCAN_COOLDOWN_MS, false],
-    ['다른 값', { value: 'b', at: 1000 }, 1001, false],
-  ] as const)('%s → 무시 %s', (_, last, now, ignored) => {
-    expect(isRepeatedScan('a', last, now)).toBe(ignored);
+    ['처음', [], 0, false],
+    ['같은 값, 쿨다운 안', [['a', 1000]], 1000 + SCAN_COOLDOWN_MS - 1, true],
+    ['같은 값, 쿨다운 경계', [['a', 1000]], 1000 + SCAN_COOLDOWN_MS, false],
+    ['다른 값', [['b', 1000]], 1001, false],
+    [
+      '다른 값을 처리한 뒤에도 아직 보이는 값',
+      [
+        ['a', 1000],
+        ['b', 1500],
+      ],
+      1600,
+      true,
+    ],
+  ] as const)('%s → 무시 %s', (_, seen, now, ignored) => {
+    expect(isRepeatedScan('a', new Map(seen), now)).toBe(ignored);
+  });
+
+  it('markSeen은 시각을 새로 적고 쿨다운이 지난 값을 지운다', () => {
+    const seen = new Map([
+      ['a', 1000],
+      ['b', 3000],
+    ]);
+    markSeen(seen, 'b', 1000 + SCAN_COOLDOWN_MS);
+    expect([...seen]).toEqual([['b', 1000 + SCAN_COOLDOWN_MS]]);
   });
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { overlay } from 'overlay-kit';
-import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 
 import { SHRINK_JPEG_QUALITY } from '@/features/shared/image-upload/shrink-image';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
@@ -31,11 +31,20 @@ import * as s from './ImageCropSheet.css';
 export const IMAGE_ACCEPT = 'image/jpeg,image/png';
 
 const ZOOM_STEP = 0.1;
+/** 화살표 키 한 번에 사진이 움직이는 거리(화면 px) — 🤖 */
+const MOVE_STEP = 10;
+
+const ARROWS: Record<string, Offset> = {
+  ArrowLeft: { x: -MOVE_STEP, y: 0 },
+  ArrowRight: { x: MOVE_STEP, y: 0 },
+  ArrowUp: { x: 0, y: -MOVE_STEP },
+  ArrowDown: { x: 0, y: MOVE_STEP },
+};
 
 /**
  * "이미지 위치 조정"(GUI `1458:4961` 프로필 · `1476:8399` 커버, Design Sync #260) — 모바일 바텀시트 · PC 모달.
  * 어두운 자르기 칸(342 정사각, 모서리 12)에 사진을 깔고, 가이드(프로필 흰 원 290 · 커버 흰 직사각) 밖은 어둡게 한다.
- * 끌어서 옮기고, 아래 [− 막대 +](GUI 로컬 "확대 축소" `1452:40749`)로 1~3배. [다시 선택]은 파일을 다시 고르고, [적용]은 가이드 안을
+ * 끌거나 화살표 키로 옮기고(사진이 화살표 쪽으로 간다 — 끌기와 같은 방향), 아래 [− 막대 +](GUI 로컬 "확대 축소" `1452:40749`)로 1~3배. [다시 선택]은 파일을 다시 고르고, [적용]은 가이드 안을
  * 잘라 새 파일로 돌려준다(canvas — 의존성 없음). 닫으면(✕ · 뒤로가기 · 바깥) `null`.
  */
 export function openImageCrop(file: File, slot: HostImageSlot): Promise<File | null> {
@@ -247,6 +256,16 @@ function CropArea({
       }),
     );
   };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const move = ARROWS[e.key];
+    if (!move || !natural) return;
+    // 시트 · 화면이 같이 스크롤되지 않게
+    e.preventDefault();
+    setOffset((o) => {
+      const from = clampOffset(natural, guide, zoom, o);
+      return clampOffset(natural, guide, zoom, { x: from.x + move.x, y: from.y + move.y });
+    });
+  };
   const endDrag = () => {
     drag.current = null;
   };
@@ -269,8 +288,11 @@ function CropArea({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        role="img"
-        aria-label="자를 영역 — 끌어서 위치를 옮겨요"
+        onKeyDown={onKeyDown}
+        tabIndex={0}
+        // 화면낭독기가 화살표 키를 가로채지 않고 넘기게
+        role="application"
+        aria-label="자를 영역 — 끌거나 화살표 키로 위치를 옮겨요"
       >
         {src && (
           // 고른 파일 미리보기(blob 주소) — next/image가 필요 없다

@@ -50,6 +50,9 @@ function httpUrl(value: string): string | null {
   try {
     const url = new URL(withScheme);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    // 사용자 정보(`@` 앞)가 든 주소는 링크로 만들지 않는다 — 이메일(`hello@band.com`)이 band.com으로 가는 링크가 되고,
+    // `open.kakao.com@evil.example`처럼 다른 도메인으로 보이게 할 수 있다
+    if (url.username !== '' || url.password !== '') return null;
     // 점이 없는 호스트(`foo`)는 주소로 보지 않는다
     if (!url.hostname.includes('.')) return null;
     return url.href;

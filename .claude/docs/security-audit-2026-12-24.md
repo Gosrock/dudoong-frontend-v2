@@ -30,7 +30,7 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 
 | # | 문제 | 위치 | 근거 · 영향 | 몫 | 고치는 방향 | 크기 | 확인 |
 |---|---|---|---|---|---|---|---|
-| M1 | 개발 서버의 원격 코드 실행 취약점(`vite` 8.3.4, GHSA-p4f5-76q4-ffq7, critical) | `pnpm-lock.yaml`(`@storybook/react-vite` 경유), `progress.md` "iOS Safari 실기기 확인(SHELL-7)" | 권고는 개발 서버를 네트워크에 연 경우만 해당한다고 한다. 기본 `pnpm storybook`은 `127.0.0.1`에만 열리지만(재현), 문서의 `--host 0.0.0.0`은 같은 네트워크에 연다. 그동안 같은 네트워크의 누군가가 개발 기기에서 코드를 실행할 수 있다. 운영 이미지에는 들어가지 않는다 | 프론트 | `pnpm.overrides`로 8.3.7 이상. 그때까지 `--host`를 쓰지 않는다 | S | 버전 · 바인딩은 재현, Storybook 경유로도 닿는지는 추론 |
+| M1 | 개발 서버의 원격 코드 실행 취약점(`vite` 8.3.4, GHSA-p4f5-76q4-ffq7, critical) | `pnpm-lock.yaml`(`@storybook/react-vite` 경유), `progress.md` "iOS Safari 실기기 확인(SHELL-7)" | 권고는 개발 서버를 네트워크에 연 경우만 해당한다고 한다. 기본 `pnpm storybook`은 `127.0.0.1`에만 열리지만(재현), 문서의 `--host 0.0.0.0`은 같은 네트워크에 연다. 그동안 같은 네트워크의 누군가가 개발 기기에서 코드를 실행할 수 있다. 운영 이미지에는 들어가지 않는다 | 프론트 | `pnpm.overrides`로 8.3.7 이상. 그때까지 `--host`를 쓰지 않는다 | S | 버전 · 바인딩은 재현, Storybook 경유로도 닿는지는 추론 → 고침(#595) |
 
 ## 낮음
 
@@ -65,14 +65,14 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 | I6 | 로그인을 그만두면 초대 토큰이 탭 저장소에 남는다 | `host-invitation/model/invite-token.ts` | 프론트 S |
 | I7 | 권한을 잃어 재조회가 403이어도 이미 받은 예매자 정보가 화면에 남는다. 새 데이터는 서버가 막는다 | `useEventScope.ts:24` | 프론트 S~M |
 | I8 | 본문 없는 변경 POST는 사전 요청이 없어 CSRF 방어를 SameSite에만 기댄다. 운영 쿠키가 `Domain=.dudoong.com`(문서)이라 형제 서브도메인은 막지 못한다 | `src/api/client.ts` · 각 `mutations.ts` | 백엔드(#1068 1번의 근거) |
-| I9 | 임시 화면 `/gate-check`가 운영 라우트에 남아 있다. 유출은 없다 | `(protected)/gate-check` | 프론트 S |
+| I9 | 임시 화면 `/gate-check`가 운영 라우트에 남아 있다. 유출은 없다 | `(protected)/gate-check` | 프론트 S → 고침(#595) |
 | I10 | 예매자 검색어(이름 · 전화번호)가 API GET 쿼리에 실린다. 페이지 주소에는 없다. ALB · 백엔드 로그에 남는지 미확인 | `src/api/order/queries.ts` · `issued-ticket/queries.ts` | 백엔드 · 인프라 |
 | I11 | 오프라인에서 누른 변경이 연결된 뒤 늦게 나갈 수 있다(라이브러리 기본 동작, 미확인) | `src/api/query-client.ts` | 프론트 S |
 | I12 | 티켓 입금 계좌번호를 서버가 형식 검사하지 않는다(문서) | api-contract 192줄 | 백엔드 |
-| I13 | QR 주입 코드가 운영 번들에 **남아 있다**. 듣지는 않지만 `scan-injection.ts` 주석의 "인라인돼 빠진다"는 사실과 다르다 — 플래그가 없으면 치환되지 않고 실행 때 비교한다 | `scan-injection.ts:19` | 프론트 S(주석을 고치거나 기본값 `0`을 준다) |
-| I14 | `pnpm audit --prod` 5건(모두 중간 등급): `css-what` 3 · `semver` 2. 빌드 도구 경로이고 사용자 입력이 닿는 곳은 찾지 못했다 | `pnpm-lock.yaml` | 프론트 S |
-| I15 | 개발 의존성까지 16건. M1 말고 critical 1 · high 2(`cross-spawn`)는 Windows만 해당, high 2(`ws` · `parse5`)는 로컬 테스트 도구의 서비스 거부 | `pnpm-lock.yaml` | 프론트 S |
-| I16 | Docker 기반 이미지가 `node:22-alpine` 태그라 빌드마다 바뀔 수 있다. 루트가 아닌 `node`로 실행하고 산출물만 담는 것은 좋다 | `Dockerfile` | 프론트 S |
+| I13 | QR 주입 코드가 운영 번들에 **남아 있다**. 듣지는 않지만 `scan-injection.ts` 주석의 "인라인돼 빠진다"는 사실과 다르다 — 플래그가 없으면 치환되지 않고 실행 때 비교한다 | `scan-injection.ts:19` | 프론트 S(주석을 고치거나 기본값 `0`을 준다) → 고침(#595) |
+| I14 | `pnpm audit --prod` 5건(모두 중간 등급): `css-what` 3 · `semver` 2. 빌드 도구 경로이고 사용자 입력이 닿는 곳은 찾지 못했다 | `pnpm-lock.yaml` | 프론트 S → 고침(#595) |
+| I15 | 개발 의존성까지 16건. M1 말고 critical 1 · high 2(`cross-spawn`)는 Windows만 해당, high 2(`ws` · `parse5`)는 로컬 테스트 도구의 서비스 거부 | `pnpm-lock.yaml` | 프론트 S → 고침(#595) |
+| I16 | Docker 기반 이미지가 `node:22-alpine` 태그라 빌드마다 바뀔 수 있다. 루트가 아닌 `node`로 실행하고 산출물만 담는 것은 좋다 | `Dockerfile` | 프론트 S → 고정하지 않기로(#595, 🤖 — 갱신 도구가 없어 보안 패치가 멈춘다) |
 
 ## 2026-12-23 점검 · Backend #1068과 겹치는 것
 

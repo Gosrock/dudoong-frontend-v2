@@ -1479,7 +1479,7 @@ Figma "GUI 화면" 파일(`1Cn4WOu6TDaSajbFIuH6fO`)을 읽었다. 화면 목록�
 - 서비스 배너는 바 아래 흐름 안으로 옮겼다(위에 두면 fixed 바가 덮는다). 스크롤하면 바 밑으로 사라지는 것은 그대로.
 - 스크롤은 계속 문서가 한다. 버린 후보: ① 내부 스크롤 컨테이너(바를 스크롤 영역 밖에) — 주소창 숨김 · 당겨서 새로고침 · Next 스크롤 복원 · `scroll-padding` 앵커가 모두 window 기준이라 깨진다. ② `html { overscroll-behavior: none }` — 고무줄 자체를 없애 바는 안 움직이지만 Android 당겨서 새로고침도 꺼지고, 이슈의 기대("콘텐츠만 오버스크롤")와 다르다.
 - 화면 높이를 채우는 대기 화면(`LoginGate` · `ScreenLoader fullScreen`)은 `calc(100dvh - var(--shell-bar-space))` — 셸 루트가 변수에 바 높이를 넣는다(셸 밖은 0). 전에는 `100dvh`라 셸 안에서 바 높이만큼 넘쳤다.
-- 말풍선이 그림과 같이 움직여야 하는 곳은 흐름 안 `TooltipBubble`(Tooltip과 같은 모양, 포털 없음). 로그인이 첫 사용처.
+- 말풍선이 그림과 같이 움직여야 하는 곳은 흐름 안에 그린다(포털 없음). 이때 만든 `TooltipBubble`은 쓰는 곳이 없어져 2026-12-24에 지웠다(#595).
 - 루트 `viewport`에 `interactiveWidget: 'resizes-content'` — Android Chrome에서 키보드가 올라오면 레이아웃 뷰포트가 줄어 하단 sticky 버튼이 키보드 위에 선다. iOS는 읽지 않는다.
 
 **확인.** 자동: `e2e/shell.spec.ts` "상단 바 고정"(스크롤 끝에서 바 fixed · top 0, 맨 위에서 첫 내용이 바 아래), QA SHELL-9 · SHELL-11. 고무줄 자체는 자동 검사로 재현할 수 없어 실기기 QA SHELL-12(사람 몫).

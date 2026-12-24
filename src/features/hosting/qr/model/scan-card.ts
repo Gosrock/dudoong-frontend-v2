@@ -42,7 +42,7 @@ export type ScanCard = {
   description: string | null;
   /** 이름 · 티켓 · 티켓 번호(가이드 "티켓 정보 보임") — 5 · 7은 다른 공연 정보를 보이지 않는다 */
   ticket: CheckInTicketSummary | null;
-  /** 카드 버튼 — `next` [다음 스캔] · `retry` [다시 시도](마지막 요청을 다시 보낸다) · `none`(확인 중) */
+  /** 카드 버튼 — `next` [다음 스캔] · `retry` [다시 시도](마지막 요청을 다시 보낸다) + [다음 스캔] · `none`(확인 중) */
   action: 'next' | 'retry' | 'none';
   /** 묶기 전 원인(서버 `result` 또는 실패 종류) — 화면 표시 · 로그 · 테스트용 */
   cause: string;

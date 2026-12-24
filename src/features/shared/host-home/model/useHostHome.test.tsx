@@ -103,6 +103,17 @@ describe('호스트 홈 — 시점별 노출(can + viewer)', () => {
     },
   );
 
+  // 코드 전수 리뷰 8-8
+  it('보는 중에 멤버에서 빠지면(viewer 재조회 `myRole` null) 이미 읽은 멤버 줄도 지운다', async () => {
+    given('GUEST');
+    const { result, queryClient } = await settled();
+    await waitFor(() => expect(result.current.members).not.toBeNull());
+    given('audience');
+    await act(() => queryClient.invalidateQueries({ queryKey: ['hosts', '11', 'viewer'] }));
+    await waitFor(() => expect(result.current.myRole).toBeNull());
+    expect(result.current.members).toBeNull();
+  });
+
   it('비로그인: 사용자별 요청(GH-3 viewer·GH-6·PH-13)을 하나도 보내지 않고 공개 GET은 쿠키 없이 보낸다', async () => {
     const sent = recordRequests();
     const { result } = await settled();

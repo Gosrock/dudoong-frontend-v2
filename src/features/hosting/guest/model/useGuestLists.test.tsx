@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { MutationObserver, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
 import { server } from '@/api/__mocks__/server';
+import { completeRefundMutation } from '@/api/order/mutations';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
@@ -21,6 +22,7 @@ import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 import { saveBlob } from '@/utils/download';
 
+import { applyChangedOrder } from './guest-cache';
 import {
   BUYER_INFO_MASKED_NOTICE,
   CANCEL_ENTRANCE_ERROR_MESSAGE,
@@ -325,23 +327,22 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
   });
 });
 
-describe('환불 탭(GF-1 · PF-2)', () => {
-  it('[환불 완료]는 REQUESTED + 매니저만 — 누르면 COMPLETED로, 필터는 요청에 실린다', async () => {
-    const { result } = setup(() => useRefundList('101'));
+describe('환불 탭(GF-1)', () => {
+  it('주문 상세에서 환불 완료하면 다시 읽기 전에 행이 응답 값으로 바뀐다, 필터는 요청에 실린다', async () => {
+    const { result, queryClient } = setup(() => useRefundList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
-    expect(result.current.rows.map((r) => [r.refund.orderUuid, r.canComplete])).toEqual([
-      [GUEST_ORDER.refusedNoAccount, true],
-      [GUEST_ORDER.userRefunded, true],
-      [GUEST_ORDER.hostCanceled, true],
-      [GUEST_ORDER.refusedEtc, false],
+    expect(result.current.rows.map((r) => r.refund.orderUuid)).toEqual([
+      GUEST_ORDER.refusedNoAccount,
+      GUEST_ORDER.userRefunded,
+      GUEST_ORDER.hostCanceled,
+      GUEST_ORDER.refusedEtc,
     ]);
-    await act(async () => {
-      await result.current.complete(GUEST_ORDER.userRefunded);
-    });
+    // 상세의 [환불 완료]가 하는 일(`useOrderDetail`) — PF-2 응답을 캐시에 넣는다
+    const done = await new MutationObserver(queryClient, completeRefundMutation('101')).mutate(
+      GUEST_ORDER.userRefunded,
+    );
+    act(() => applyChangedOrder(queryClient, '101', done, { ticketAvailabilityChanged: false }));
     // 다시 읽기를 기다리지 않아도 행은 응답으로 바로 바뀐다(#106 §5 — 누른 뒤 목록이 그대로이던 것)
-    expect(result.current.rows[1]!.refund.refundStatus).toBe('COMPLETED');
-    expect(result.current.rows[1]!.canComplete).toBe(false);
-    expect(result.current.pendingUuid).toBeNull();
     await waitFor(() => expect(result.current.rows[1]!.refund.refundStatus).toBe('COMPLETED'));
     const sent = recordRequests();
     act(() => result.current.setStatus('REQUESTED'));
@@ -360,14 +361,12 @@ describe('환불 탭(GF-1 · PF-2)', () => {
     );
   });
 
-  it('환불 계좌는 매니저 이상에게만 — 일반 멤버는 null + 버튼 없음', async () => {
+  it('환불 계좌는 매니저 이상에게만 — 일반 멤버는 null', async () => {
     actAsRole(11, 'GUEST');
     const { result } = setup(() => useRefundList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.canSeeRefundAccount).toBe(false);
-    expect(
-      result.current.rows.every((r) => r.refund.refundAccount === null && !r.canComplete),
-    ).toBe(true);
+    expect(result.current.rows.every((r) => r.refund.refundAccount === null)).toBe(true);
   });
 
   it('목록 5xx는 error 상태 + 다시 시도', async () => {

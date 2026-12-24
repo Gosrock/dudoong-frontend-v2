@@ -3,7 +3,7 @@ import type { ApiCall } from '../../e2e/support/mock-backend';
 import { expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
- * 세션 · 401 처리 · 로그인 게이트(plan P4a). 보호 화면은 임시 라우트 `/gate-check`(실제 보호 화면이 생기면 옮긴다).
+ * 세션 · 401 처리 · 로그인 게이트(plan P4a). 보호 화면은 마이페이지(`/mypage`)로 본다.
  * 근거: plan P4a 완료 기준, tech-decisions §4 인증 표, patterns §5-1, api-contract §1·§9.
  *
  * 범주 검토
@@ -34,10 +34,10 @@ scenario(
   async ({ page, mockApi, step, note }) => {
     await setMockSession(page, 'loggedIn');
     await step('보호 화면을 열면 로그인한 사용자 이름이 보인다', async () => {
-      await page.goto('/gate-check');
-      await expect(page.getByRole('heading', { name: '보호 화면 확인' })).toBeVisible();
-      await expect(page.getByText('두둥이님으로 로그인했어요.')).toBeVisible();
-      await expect(page).toHaveURL(/\/gate-check$/);
+      await page.goto('/mypage');
+      await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible();
+      await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
+      await expect(page).toHaveURL(/\/mypage$/);
     });
     await step(
       'GM-1은 브라우저에서 한 번만, 서버에서는 0번 불린다',
@@ -63,8 +63,8 @@ scenario(
   async ({ page, mockApi, step, note }) => {
     await setMockSession(page, 'anonymous');
     await step('보호 화면을 열면 로그인 화면(자리표시)으로 바뀐다', async () => {
-      await page.goto('/gate-check');
-      await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
+      await page.goto('/mypage');
+      await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
       await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible();
     });
     await step(
@@ -91,9 +91,9 @@ scenario(
   async ({ page, mockApi, step, note }) => {
     await setMockSession(page, 'expired');
     await step('보호 화면을 열면 잠시 뒤 화면이 보인다(이동 없음)', async () => {
-      await page.goto('/gate-check');
-      await expect(page.getByText('두둥이님으로 로그인했어요.')).toBeVisible();
-      await expect(page).toHaveURL(/\/gate-check$/);
+      await page.goto('/mypage');
+      await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
+      await expect(page).toHaveURL(/\/mypage$/);
     });
     await step(
       'GM-1 401 → 재발급 1회 → GM-1 200 순서',
@@ -129,8 +129,8 @@ scenario(
   async ({ page, mockApi, step, note }) => {
     await setMockSession(page, 'expiredRefreshFails');
     await step('보호 화면을 열면 만료 안내(자리표시)로 바뀐다', async () => {
-      await page.goto('/gate-check');
-      await expect(page).toHaveURL(/\/login\/expired\?redirect=%2Fgate-check$/);
+      await page.goto('/mypage');
+      await expect(page).toHaveURL(/\/login\/expired\?redirect=%2Fmypage$/);
       await expect(page.getByRole('heading', { name: '로그인이 만료됐어요' })).toBeVisible();
     });
     await step(
@@ -172,18 +172,18 @@ scenario(
     meFailures = 0;
     await setMockSession(page, 'loggedIn');
     await step('보호 화면을 열면 "불러오지 못했어요"와 [다시 시도]가 보인다', async () => {
-      await page.goto('/gate-check');
+      await page.goto('/mypage');
       await expect(page.getByRole('alert').filter({ hasText: '불러오지 못했어요' })).toBeVisible();
       // 셸 메뉴도 GM-1 실패면 [다시 시도]를 그린다 — 게이트(alert) 안의 것을 본다
       await expect(
         page.getByRole('alert').getByRole('button', { name: '다시 시도' }),
       ).toBeVisible();
-      await expect(page).toHaveURL(/\/gate-check$/);
+      await expect(page).toHaveURL(/\/mypage$/);
       expect(await readSessionFlag(page)).not.toBeNull();
     });
     await step('[다시 시도]를 누르면 화면이 보인다', async () => {
       await page.getByRole('alert').getByRole('button', { name: '다시 시도' }).click();
-      await expect(page.getByText('두둥이님으로 로그인했어요.')).toBeVisible();
+      await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
     });
   },
 );
@@ -274,29 +274,26 @@ scenario(
     await setMockSession(page, 'loggedIn');
     const other = await page.context().newPage();
     await step('두 탭에서 보호 화면을 연다', async () => {
-      await page.goto('/gate-check');
-      await other.goto('/gate-check');
-      await expect(page.getByText('두둥이님으로 로그인했어요.')).toBeVisible();
-      await expect(other.getByText('두둥이님으로 로그인했어요.')).toBeVisible();
+      await page.goto('/mypage');
+      await other.goto('/mypage');
+      await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
+      await expect(other.getByTestId('profile-name')).toHaveText('두둥이');
     });
     await step('탭 A에서 로그아웃하면 탭 A는 / 로 간다', async () => {
-      await page.getByRole('button', { name: '로그아웃' }).click();
+      await page.getByRole('main').getByRole('button', { name: '로그아웃' }).click();
       await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
       expect(await readSessionFlag(page)).toBeNull();
     });
-    await step(
-      '탭 B는 /login?redirect=%2Fgate-check 로 바뀌고 이전 사용자 이름이 없다',
-      async () => {
-        await expect(other).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
-        await expect(other.getByText('두둥이님으로 로그인했어요.')).toHaveCount(0);
-        await note(`탭 B 주소: ${other.url()}`);
-      },
-    );
+    await step('탭 B는 /login?redirect=%2Fmypage 로 바뀌고 이전 사용자 이름이 없다', async () => {
+      await expect(other).toHaveURL(/\/login\?redirect=%2Fmypage$/);
+      await expect(other.getByText('두둥이')).toHaveCount(0);
+      await note(`탭 B 주소: ${other.url()}`);
+    });
     await step(
       '탭 B에서 뒤로 가 보호 화면을 다시 열어도 로그인으로 간다(쿠키가 지워졌다)',
       async () => {
-        await other.goto('/gate-check');
-        await expect(other).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
+        await other.goto('/mypage');
+        await expect(other).toHaveURL(/\/login\?redirect=%2Fmypage$/);
       },
     );
     await other.close();

@@ -1,9 +1,4 @@
-import type { AssignableHostRole } from '@/api/host/schema';
-import {
-  HOST_INVITATION_PATH_PREFIX,
-  type HostInvitation,
-  type HostInvitationCreated,
-} from '@/api/host-invitation/schema';
+import type { HostInvitation } from '@/api/host-invitation/schema';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
@@ -12,34 +7,10 @@ import { type ActorRole, can } from '@/features/shared/permission/model/can';
  * 초대는 매니저 이상, 매니저는 GUEST만(`inviteRoleOptions`와 같은 `can()`).
  */
 
-/**
- * 공유할 링크 = 지금 출처 + 서버 경로. 경로 모양이 `/host-invitations/{토큰}` 하나가 아니면(다른 출처 · 경로 끼워 넣기) 토큰으로 경로를 만든다
- * — 서버 값을 그대로 링크로 쓰지 않는다
- */
-export function inviteUrlOf(
-  created: Pick<HostInvitationCreated, 'inviteUrlPath' | 'token'>,
-  origin: string,
-) {
-  const path = created.inviteUrlPath;
-  const rest = path.startsWith(HOST_INVITATION_PATH_PREFIX)
-    ? path.slice(HOST_INVITATION_PATH_PREFIX.length)
-    : '';
-  const safe = rest !== '' && /^[A-Za-z0-9_-]+$/.test(rest);
-  return `${origin}${safe ? path : `${HOST_INVITATION_PATH_PREFIX}${encodeURIComponent(created.token)}`}`;
-}
-
 /** 이 초대를 취소할 수 있는지 — 매니저는 GUEST 초대만(서버 H-18 · `HOST_400_11`과 같은 기준, `can()`) */
 export function canCancelInvitation(
   myRole: ActorRole | null | undefined,
   role: HostInvitation['role'],
-) {
-  return role === 'GUEST' ? can(myRole, 'manageMembers') : can(myRole, 'manageManagers');
-}
-
-/** 이 역할로 링크를 만들 수 있는지(H-16 — 매니저는 GUEST만) */
-export function canCreateInvitation(
-  myRole: ActorRole | null | undefined,
-  role: AssignableHostRole,
 ) {
   return role === 'GUEST' ? can(myRole, 'manageMembers') : can(myRole, 'manageManagers');
 }

@@ -96,30 +96,37 @@ export function unwrap<T>(
   return parsed.data;
 }
 
-/** 본문 읽기에도 시간 제한을 건다. 끊기면 NETWORK, 시간을 넘기면 TIMEOUT, 호출자가 취소하면 그 사유를 던진다. */
-async function readBody(res: Response, deadline: number, route: string, signal?: AbortSignal) {
-  return readWithin(res, (r) => r.text(), deadline, route, signal);
+/** 요청 하나를 끊는 손잡이. 호출자의 취소도 여기로 모은다 */
+function abortWith(signal?: AbortSignal): AbortController {
+  const abort = new AbortController();
+  if (signal?.aborted) abort.abort(signal.reason);
+  else signal?.addEventListener('abort', () => abort.abort(signal.reason), { once: true });
+  return abort;
 }
 
+/**
+ * 본문 읽기에도 시간 제한을 건다(ky의 timeout은 헤더까지다). 끊기면 NETWORK, 시간을 넘기면 TIMEOUT, 호출자가 취소하면 그 사유를
+ * 던진다. 시간을 넘기면 요청 자체를 끊는다 — 읽는 중인 본문은 잠겨 있어 `res.body.cancel()`이 거절되고 연결이 남는다
+ */
 async function readWithin<T>(
-  res: Response,
-  read: (res: Response) => Promise<T>,
+  read: () => Promise<T>,
   deadline: number,
   route: string,
+  abort: AbortController,
   signal?: AbortSignal,
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
       () => {
-        void res.body?.cancel();
         reject(new ApiError(0, 'TIMEOUT', '', route));
+        abort.abort();
       },
       Math.max(0, deadline - performance.now()),
     );
   });
   try {
-    return await Promise.race([read(res), timeout]);
+    return await Promise.race([read(), timeout]);
   } catch (e) {
     if (signal?.aborted) throw signal.reason;
     if (e instanceof ApiError) throw e;
@@ -165,6 +172,7 @@ export async function request<T>(
   // Date.now()는 Cache Components 프리렌더에서 금지된다 — 시간 측정은 performance.now()
   const timeout = opts.timeout ?? REQUEST_TIMEOUT_MS;
   const deadline = performance.now() + timeout;
+  const abort = abortWith(opts.signal);
   let res: Response;
   try {
     res = await kyBase(path, {
@@ -173,7 +181,7 @@ export async function request<T>(
       prefix: prefix(),
       json: body,
       searchParams: opts.searchParams,
-      signal: opts.signal,
+      signal: abort.signal,
       credentials: opts.public ? 'omit' : 'include',
       headers: opts.headers,
     });
@@ -182,7 +190,7 @@ export async function request<T>(
     if (isNetworkError(e)) throw new ApiError(0, 'NETWORK', '', route);
     throw e;
   }
-  const text = await readBody(res, deadline, route, opts.signal);
+  const text = await readWithin(() => res.text(), deadline, route, abort, opts.signal);
   return unwrap(res, text, schema, route);
 }
 
@@ -233,13 +241,14 @@ export async function requestFile(
 ): Promise<Downloaded> {
   const route = `GET ${routePattern(path)}`;
   const deadline = performance.now() + DOWNLOAD_TIMEOUT_MS;
+  const abort = abortWith(opts.signal);
   let res: Response;
   try {
     res = await kyBase(path, {
       method: 'get',
       prefix: prefix(),
       searchParams: opts.searchParams,
-      signal: opts.signal,
+      signal: abort.signal,
       timeout: DOWNLOAD_TIMEOUT_MS,
     });
   } catch (e) {
@@ -249,12 +258,12 @@ export async function requestFile(
   }
   const isJson = (res.headers.get('content-type') ?? '').includes('json');
   if (!res.ok || isJson) {
-    const text = await readWithin(res, (r) => r.text(), deadline, route, opts.signal);
+    const text = await readWithin(() => res.text(), deadline, route, abort, opts.signal);
     unwrap(res, text, z.unknown(), route);
     // 성공 래퍼가 왔다 — 파일이 아니다
     throw new ApiError(res.status, 'BAD_ENVELOPE', '', route);
   }
-  const blob = await readWithin(res, (r) => r.blob(), deadline, route, opts.signal);
+  const blob = await readWithin(() => res.blob(), deadline, route, abort, opts.signal);
   return {
     blob,
     filename: parseContentDispositionFilename(res.headers.get('content-disposition')),

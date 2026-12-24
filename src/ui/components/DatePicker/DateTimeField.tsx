@@ -28,6 +28,9 @@ export type DateTimeFieldProps = Omit<
   className?: string;
 };
 
+/** 날짜 칸 기본 상한. 없으면 브라우저가 연도를 6자리까지 받아 `20261017`을 이어 칠 때 월로 넘어가지 않는다 */
+const DATE_MAX = '9999-12-31';
+
 /** DatePicker · TimePicker 공용 본체 */
 export function DateTimeField({
   kind,
@@ -43,6 +46,7 @@ export function DateTimeField({
   value,
   defaultValue,
   placeholder,
+  max = kind === 'date' ? DATE_MAX : undefined,
   onChange,
   onClick,
   ...rest
@@ -80,6 +84,7 @@ export function DateTimeField({
           disabled={disabled}
           required={required}
           readOnly={readOnly}
+          max={max}
           value={value}
           defaultValue={defaultValue}
           aria-invalid={error ? true : undefined}

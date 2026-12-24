@@ -173,6 +173,7 @@ scenario(
     await step(
       '티켓 QR이 아닌 값(64자 넘음)도 "이 공연 티켓이 아니에요"(가이드 7 → 5와 같은 카드)',
       async () => {
+        await result(page).getByRole('button', { name: '다음 스캔' }).click();
         await scan(page, 'https://example.com/'.padEnd(80, 'x'));
         await expect(result(page)).toHaveAttribute('data-status', 'invalidQr');
         await expect(result(page)).toHaveAttribute('data-card', 'notThisEvent');
@@ -188,7 +189,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '입장 처리 요청이 끊기면 빨간 실패 카드 "입장 처리를 하지 못했어요 / 잠시 후 다시 시도해 주세요" + [다시 시도](가이드 6 · 9 · 10 묶음). 연결 뒤 다시 시도하면 입장 완료.',
+      '입장 처리 요청이 끊기면 빨간 실패 카드 "입장 처리를 하지 못했어요 / 잠시 후 다시 시도해 주세요" + [다시 시도](가이드 6 · 9 · 10 묶음) · [다음 스캔]. 연결 뒤 다시 시도하면 입장 완료.',
     basis: [
       'plan P13b 완료 기준 V(네트워크 차단 시 명확한 실패 UI)',
       'GUI 1365:4662 · 1365:4488 · 매핑 가이드 1411:7760',
@@ -204,7 +205,8 @@ scenario(
       await expect(result(page)).toHaveAttribute('data-status', 'failed');
       await expect(result(page)).toHaveAttribute('data-card', 'failed');
       await expect(result(page).getByRole('alert')).toContainText('입장 처리를 하지 못했어요');
-      await expect(result(page).getByRole('button', { name: '다음 스캔' })).toHaveCount(0);
+      // 성공이 아닌 결과는 남으므로(사용자 결정 2026-12-24) 실패 카드에도 넘기는 버튼이 있다
+      await expect(result(page).getByRole('button', { name: '다음 스캔' })).toBeVisible();
     });
     await step('연결된 뒤 [다시 시도]를 누르면 입장 완료', async () => {
       await page.unroute('**/api/v2/events/101/check-ins');
@@ -487,7 +489,7 @@ scenario(
 scenario.manual('QR-8', '실기기 3종 이상에서 티켓 QR 판독', {
   kind: '정상',
   basis: ['plan P13b 완료 기준 V(실기기 3종 이상에서 판독)'],
-  how: 'D2 스테이징(HTTPS — 카메라는 보안 출처에서만 켜진다)에서 iPhone Safari · Android Chrome · 태블릿(또는 노트북 Chrome)으로 QR 체크인 → [호스트가 스캔]을 열고, 다른 폰 티켓탭의 입장 QR을 비춘다. 입장 완료 · 같은 티켓 다시(이미 입장) · 카메라 권한 거부 화면을 기기마다 본다. iPhone은 BarcodeDetector가 없어 판독 엔진(wasm)을 jsdelivr에서 받는다 — 처음 판독이 늦지 않은지도 본다.',
+  how: 'D2 스테이징(HTTPS — 카메라는 보안 출처에서만 켜진다)에서 iPhone Safari · Android Chrome · 태블릿(또는 노트북 Chrome)으로 QR 체크인 → [호스트가 스캔]을 열고, 다른 폰 티켓탭의 입장 QR을 비춘다. 입장 완료 · 같은 티켓 다시(이미 입장) · 카메라 권한 거부 화면을 기기마다 본다. 같은 QR을 계속 비추면 결과가 그대로인지, 3초 넘게 치웠다가 다시 비추면 이미 입장이 뜨는지, QR 두 개를 같이 비추면 둘 다 처리되는지, 취소된 티켓 뒤에 다른 티켓을 비춰도 [다음 스캔] 전까지 취소 결과가 남는지 본다. 판독 엔진(wasm, 약 0.9MB)을 처음 받을 때 늦지 않은지도 본다.',
 });
 
 scenario.manual('QR-9', '[관객이 스캔] QR을 실제 폰으로 찍어 /check-in 입장', {

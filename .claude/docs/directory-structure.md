@@ -174,7 +174,7 @@ src/features/
 └─ shared/                     # 관객·호스팅 양쪽이 쓰는 것
    ├─ routes.ts                # 공개 화면 주소 `eventHref` · `hostHref` · `orderHref`(A36 — 2026-11-03 `audience`에서 옮김: 알림 · 셸 · 호스트 홈 · 호스팅도 쓴다)
    ├─ event-labels.ts          # 공연명 대체 문구 `UNNAMED_EVENT` · `DELETED_EVENT`(A37 — 2026-11-03 `audience`에서 옮김)
-   ├─ auth/                    # P4a/P4b  (로직은 모두 `auth/model/` — A40 2026-11-03) LoginGate(pending 스켈레톤 · 익명이면 항상 /login · error면 전체 화면 재시도), useSession, registerAuth(queryClient) — setAuthHandlers 등록(재발급 HTTP 호출 refreshTokens + onSessionLost) + storage·pageshow 감시, handleSessionLost(한 번만, 보호 영역은 /login/expired, 그 밖은 reload), useProtectedArea(보호 영역 판정 = 게이트 마운트 수), LoginRequiredLink·useRequireLogin, useLogout, loginHref·expiredHref. P4b: LoginView, KakaoCallbackView(최소 마크업 — V에서 교체), model/(auth-outcome·login-redirect·register-form·finish-login, useKakaoLogin·useKakaoCallback·useRegisterForm). 임시 GateCheckView(+ (protected)/gate-check — 실제 보호 화면이 생기면 지운다)
+   ├─ auth/                    # P4a/P4b  (로직은 모두 `auth/model/` — A40 2026-11-03) LoginGate(pending 스켈레톤 · 익명이면 항상 /login · error면 전체 화면 재시도), useSession, registerAuth(queryClient) — setAuthHandlers 등록(재발급 HTTP 호출 refreshTokens + onSessionLost) + storage·pageshow 감시, handleSessionLost(한 번만, 보호 영역은 /login/expired, 그 밖은 reload), useProtectedArea(보호 영역 판정 = 게이트 마운트 수), LoginRequiredLink·useRequireLogin, useLogout, loginHref·expiredHref. P4b: LoginView, KakaoCallbackView(최소 마크업 — V에서 교체), model/(auth-outcome·login-redirect·register-form·finish-login, useKakaoLogin·useKakaoCallback·useRegisterForm)
    ├─ host-home/               # P5c  HostHome — 공개 필드는 hostDetailQuery, myRole별 뷰와 로그인 사용자의 연락처 원문(#846)은 hostViewerQuery. model/: host-home-rules, useHostFollow(♡ 직렬화), useHostHome
    ├─ section-viewer/          # P5b  model/: render-section(contentFormat → marked → sanitize-html), sanitize-section-html, section-tabs(서버 섹션 없으면 기본 4탭). 뷰는 V
    ├─ contact/                 # P5b  model/contact-link — 연락처 6종 + UNKNOWN → 표시·링크(tel·mailto·http(s)만, 가린 값 `*`은 링크 없음 — #846). model/viewer-contacts(`resolveContacts` — 로그인 사용자 원문 연락처 상태, 2026-10-25 A안). P5c·P9 재사용
@@ -210,13 +210,13 @@ src/ui/
 ├─ icons/                      # Figma ic 세트에서 뽑은 SVG → <Icon name size variant />. 라이선스 고지(lucide ISC) 포함
 └─ components/                 # 컴포넌트마다 Foo.tsx + Foo.css.ts + Foo.stories.tsx
    ├─ Button/ Fab/              # Fab: 56 원형 아이콘 버튼(Figma Button type=round). 아이콘만 있는 일반 버튼은 Button iconOnly
-   ├─ Input/ SearchField/ TextArea/ Dropdown/ SelectButton/ Counter/ DropZone/ TagButton/   # SelectButton = GUI 로컬 `Check Button`(예/아니오, 결제방식 선택)
+   ├─ Input/ SearchField/ TextArea/ Dropdown/ SelectButton/ Counter/ TagButton/   # SelectButton = GUI 로컬 `Check Button`(예/아니오, 결제방식 선택)
    ├─ Checkbox/ Radio/ Toggle/ Tabs/   # Radix Checkbox·RadioGroup·Switch·Tabs + vanilla-extract (design-system.md §3)
    ├─ Badge/ Avatar/ FilterChip/ Chip/   # Chip: Ticket·Concert 상태, role, tag, money option(formatOptionAmount). formatDday는 src/api/shared/dday를 다시 내보낸다
    ├─ DatePicker/ TimePicker/
    ├─ BottomSheet/ Modal/ Popup/ Drawer/ EasyOverlay/   # BottomSheet/ResponsiveOverlay: PC=Modal, 모바일=시트. Drawer: vaul 드로어(셸 메뉴). EasyOverlay: openConfirm() → Promise<boolean> — onConfirm이 false·throw면 열린 채(patterns §6)
    ├─ Toast/                   # 명령형 toast() — 훅이 아니어서 QueryCache.onError에서도 부른다
-   ├─ Popover/ Tooltip/ DropdownMenu/   # Radix 래퍼. 모바일 ⓘ 설명은 Popover(Tooltip은 터치로 안 열린다)
+   ├─ Popover/ DropdownMenu/   # Radix 래퍼. 모바일 ⓘ 설명은 Popover(hover 툴팁은 터치로 안 열린다)
    ├─ Loader/ Skeleton/ EmptyState/ LinkProgress/ LoadMoreSentinel/   # LinkProgress: 카드 <Link> 안의 인라인 이동 표시(useLinkStatus, 100ms 지연). LoadMoreSentinel: 무한 목록 하단(infiniteListControls)
    ├─ InlineError/             # 2026-11-02(A7)  "불러오지 못했어요 + 다시 시도"(column · row)
    ├─ NotFoundView/ ForbiddenView/ RouteErrorView/   # P2  클라이언트 조회 화면용 공용 404·403 안내(ForbiddenView는 HostingAccessRejected가 쓴다). RouteErrorView: 라우트 error.tsx·global-error.tsx 공용(2026-11-02 A5)
@@ -225,7 +225,7 @@ src/ui/
    ├─ Popup/ AccountMenu/ TopBar/ SidebarMenu/   # Popup: DS 다이얼로그(alertdialog). AccountMenu: PC 아바타 ▾ 메뉴. TopBar: PC `Top bar_Host`(58). SidebarMenu·SidebarMenuItem: 호스팅 공연 사이드바
    ├─ ConcertCard/ EntranceCard/ SalesCard/ StatCard/ Schedule/   # DS 카드(공연 카드 · 대시보드 입장·판매·통계·일정 — 쓰는 곳 1곳이어도 DS 컴포넌트라 여기)
    ├─ QrCode/ UploadedImage/   # QrCode: 입장·체크인 QR. UploadedImage: 서버 이미지(next/image 최적화 + 실패 fallback — 호출 쪽에서 실패 상태를 또 두지 않는다)
-   ├─ Accordion/ Header/ ListHeader/ InfoRow/   # Footer·NavBar는 쓰는 곳이 없어 보류(P2)   # Header = Figma Top app bar(관객·호스팅 공용, 뒤로가기·제목·공연 전환형). 로고 헤더(GUI 로컬 `basic title` 관객, `host title` 호스팅)는 각 셸이 Header의 변형으로 그린다. InfoRow = Figma list(라벨 + 값 행, 펼침형은 Accordion)
+   ├─ Accordion/ Header/ InfoRow/   # Footer·NavBar는 쓰는 곳이 없어 보류(P2)   # Header = Figma Top app bar(관객·호스팅 공용, 뒤로가기·제목·공연 전환형). 로고 헤더(GUI 로컬 `basic title` 관객, `host title` 호스팅)는 각 셸이 Header의 변형으로 그린다. InfoRow = Figma list(라벨 + 값 행, 펼침형은 Accordion)
    └─ DataTable/
 ```
 

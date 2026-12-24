@@ -59,6 +59,19 @@ async function createNoTicketEvent(page: Page, name = '여름 버스킹') {
 }
 
 test.describe('간편 공연 만들기', () => {
+  // 코드 전수 리뷰 2-7 — 상한이 없으면 연도 칸이 6자리까지 받아 값이 비었다
+  test('날짜 칸에 숫자를 이어 쳐도 연도가 네 자리를 넘지 않는다', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '손으로 치는 날짜 칸은 데스크탑뿐');
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/new/events');
+    await page.getByRole('button', { name: /고스락/ }).click();
+    const date = page.getByLabel('날짜');
+    await date.focus();
+    // 연 · 월 · 일 칸의 순서는 브라우저 언어를 따른다 — 어느 순서든 상한이 없으면 연도가 다섯 자리를 넘는 숫자열
+    await page.keyboard.type('101720261');
+    await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
   test('일반 멤버인 호스트는 고를 수 없다 — 마스터 호스트를 골라 Step2 → 만들면 대시보드(?created=1)', async ({
     page,
     mockApi,

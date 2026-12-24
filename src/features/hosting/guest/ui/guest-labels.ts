@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 import type { HostGiftState } from '@/api/issued-ticket/schema';
-import type { EntranceStateSchema, HostOrderStatus, RefundStatus } from '@/api/order/schema';
+import type { EntranceStateSchema, HostOrderStatus } from '@/api/order/schema';
 import { formatKstDotDateTimeWeekday, isKstDateTime } from '@/api/shared/date';
 import type { TicketPayType } from '@/api/ticket-item/schema';
 import type { ChipColor, ChipTheme } from '@/ui/components/Chip/Chip';
@@ -56,25 +56,6 @@ export const PAY_TYPE_CHIP_LABEL: Record<TicketPayType, string | null> = {
   UNKNOWN: null,
 };
 
-/** 와이어 "환불 여부" 열 — 없으면 빈 칸 */
-export const REFUND_STATUS_LABEL: Record<RefundStatus, string> = {
-  NONE: '',
-  REQUESTED: '환불 요청',
-  COMPLETED: '환불 완료',
-  UNKNOWN: '',
-};
-
-export const ENTRANCE_LABEL: Record<EntranceState, string> = {
-  BEFORE: '입장 전',
-  DONE: '입장 완료',
-  CANCELED: '취소된 티켓',
-  UNKNOWN: '알 수 없음',
-};
-
-/** 와이어 "체크인" 열 — 입장했으면 입장 시각, 아니면 "입장 전" */
-export const entranceTextOf = (entrance: EntranceState, enteredAt: string | null) =>
-  entrance === 'DONE' && enteredAt ? dateTimeText(enteredAt) : ENTRANCE_LABEL[entrance];
-
 /**
  * 발급 티켓 선물 상태 아이콘의 읽는 이름(`aria-label` — GUI #160은 글자 없이 아이콘만) — 선물이 없으면 빈 값(아이콘 없음)
  */
@@ -83,14 +64,6 @@ export const GIFT_STATE_LABEL: Record<HostGiftState, string> = {
   PENDING: '선물 대기',
   ACCEPTED: '선물 받음',
   UNKNOWN: '',
-};
-
-/** 와이어 "티켓 종류" 칩 */
-export const PAY_TYPE_LABEL: Record<TicketPayType, string> = {
-  DUDOONG: '두둥',
-  FREE: '무료',
-  PRICE: '유료',
-  UNKNOWN: '—',
 };
 
 /** 서버 일시 → "2026.03.25"(환불 계좌 수정일 · 환불 완료일 — GUI `1029:8733`) */
