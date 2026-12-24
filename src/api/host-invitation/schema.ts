@@ -20,7 +20,7 @@ export const CreateHostInvitationRequestSchema = z.object({
 });
 export type CreateHostInvitationRequest = z.infer<typeof CreateHostInvitationRequestSchema>;
 
-/** H-16 응답. `inviteUrlPath`는 경로만(`/host-invitations/{token}`) — origin은 프론트가 붙인다 */
+/** H-16 응답. `inviteUrlPath`는 경로만(`/host-invitations/{token}`) — 메일로 보내는 링크라 화면은 쓰지 않는다 */
 export const HostInvitationCreatedSchema = z.object({
   invitationId: z.number().int(),
   token: z.string().min(1),
@@ -88,6 +88,3 @@ export const HostInvitationRejectSchema = z.object({
   hostName: z.string().nullable(),
 });
 export type HostInvitationReject = z.infer<typeof HostInvitationRejectSchema>;
-
-/** `inviteUrlPath`의 모양. 다르면 토큰으로 경로를 만든다(서버 값을 그대로 링크로 쓰지 않는다) */
-export const HOST_INVITATION_PATH_PREFIX = '/host-invitations/';

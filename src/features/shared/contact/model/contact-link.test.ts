@@ -81,6 +81,25 @@ describe('연락처 → 라벨·링크(문의 버튼 = 연락처, design-request
     expect(contactLink({ type, value }).href).toBeNull();
   });
 
+  // 코드 전수 리뷰 8-5 — 이메일을 적으면 `https://hello@band.com/`(band.com으로 가는 주소)이 됐다
+  it.each<[Contact['type'], string]>([
+    ['ETC', 'hello@band.com'],
+    ['OPEN_CHAT', 'hello@band.com'],
+    ['UNKNOWN', 'hello@band.com'],
+    ['INSTAGRAM', 'hello@band.com'],
+    ['YOUTUBE', 'hello@band.com'],
+    ['ETC', 'https://open.kakao.com@evil.example/o/x'],
+    ['ETC', 'https://user:pw@evil.example/'],
+  ])('%s에 사용자 정보(@)가 든 주소(%s)는 링크로 만들지 않는다', (type, value) => {
+    expect(contactLink({ type, value })).toMatchObject({ value, href: null, external: false });
+  });
+
+  it('경로의 @(유튜브 핸들 주소)는 그대로 링크다', () => {
+    expect(contactLink({ type: 'YOUTUBE', value: 'youtube.com/@gosrock' }).href).toBe(
+      'https://youtube.com/@gosrock',
+    );
+  });
+
   // 보안 점검 2026-12-23 — 메일 앱이 `?cc=…&body=…`를 헤더로 읽지 않게
   it.each([
     ['band@example.com?cc=evil@x.com', null],

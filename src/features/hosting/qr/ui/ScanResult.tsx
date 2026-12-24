@@ -21,7 +21,8 @@ type Props = {
 
 /**
  * [호스트가 스캔] 판독 결과 카드 — 카메라 위 아래쪽에 겹친다(GUI `QR 결과 카드` `1362:1295`, 10종은 `scan-card.ts` 표).
- * 카메라는 멈추지 않는다 — 다음 티켓을 비추면 결과가 바뀐다. [다음 스캔]은 결과를 지우고, [다시 시도]는 마지막 요청을 다시 보낸다.
+ * 카메라는 멈추지 않는다 — 입장 완료면 다음 티켓을 비출 때 결과가 바뀌고, 성공이 아니면 [다음 스캔]을 누를 때까지 남는다
+ * (사용자 결정 2026-12-24 — `useHostScan`). [다시 시도]는 마지막 요청을 다시 보낸다.
  * 기다림(`idle`)에는 카드가 없다(안내 알약은 `HostScan`이 그린다).
  */
 export function ScanResult({ state, onRetry, onNext, fullscreen }: Props) {
@@ -93,8 +94,14 @@ function ResultCard({
           다시 시도
         </Button>
       )}
-      {card.action === 'next' && (
-        <Button variant="primary" size="md" fullWidth onClick={onNext}>
+      {/* 실패 카드도 넘길 수 있어야 한다 — 결과가 남아 있는 동안 다음 티켓을 읽지 않는다. 🤖 GUI 카드에는 [다시 시도]만 있다 */}
+      {(card.action === 'next' || card.action === 'retry') && (
+        <Button
+          variant={card.action === 'retry' ? 'secondary' : 'primary'}
+          size="md"
+          fullWidth
+          onClick={onNext}
+        >
           다음 스캔
         </Button>
       )}

@@ -163,7 +163,7 @@ function StatBox({ label, value, testId }: { label: string; value: string; testI
 function HostScan({ eventId }: { eventId: string }) {
   const scan = useHostScan(eventId);
   const { ref: stageRef, open: full, enter, close } = useStageFullscreen();
-  const { submitScan } = scan;
+  const { submitScan, submitFrame } = scan;
   const [phase, setPhase] = useState<CameraPhase>('starting');
   const blocked = scan.blockMessage !== null;
 
@@ -192,7 +192,7 @@ function HostScan({ eventId }: { eventId: string }) {
       data-camera={phase}
       data-fullscreen={full || undefined}
     >
-      <CameraScanner onScan={submitScan} onPhaseChange={setPhase} />
+      <CameraScanner onScan={submitFrame} onPhaseChange={setPhase} />
       {/* 전체화면 모바일은 카드가 뜨면 가이드를 올린다(`1367:4189`) */}
       {showGuide && <ScanGuide fullscreen={full} raised={full && status !== 'idle'} />}
       {showHint && (

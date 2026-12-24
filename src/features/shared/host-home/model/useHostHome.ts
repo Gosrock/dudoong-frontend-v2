@@ -71,7 +71,8 @@ export function useHostHome(hostId: string) {
     myRole,
     follow,
     manage,
-    members: membersQuery.data ?? null,
+    // 조회를 꺼도 캐시 값은 남는다 — 역할을 잃으면 이미 읽은 멤버도 비운다
+    members: myRole !== null ? (membersQuery.data ?? null) : null,
     events,
   };
 }

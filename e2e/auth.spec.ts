@@ -13,10 +13,11 @@ import { expect, test } from './support/fixtures';
 /**
  * 인증 라우트 로직(plan P4b-L) — 카카오 콜백 성공·실패 이동, redirect 복귀, 오픈 리다이렉트 차단, SameSite=Strict, bfcache.
  * 카카오는 가짜 인증 화면(`/api/__mock/kakao/authorize`, `src/api/__mocks__/auth.handlers.ts`)이 대신한다. 캡처는 없다(V).
- * 보호 화면은 임시 라우트 `/gate-check`(P4a)다.
+ * 보호 화면은 마이페이지(`/mypage`)로 본다 — 프로필 이름이 보이면 게이트를 지난 것이다.
  */
 
-const LOGGED_IN_TEXT = '두둥이님으로 로그인했어요.';
+const USER = '두둥이';
+const profileName = (page: Page) => page.getByTestId('profile-name');
 const here = (page: Page) => new URL(page.url());
 
 /** 로그인 화면에서 [카카오 로그인] → 가짜 카카오에서 고른다 */
@@ -32,13 +33,13 @@ test.describe('카카오 로그인 콜백', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'anonymous');
-    await page.goto('/gate-check?tab=1');
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check%3Ftab%3D1$/);
+    await page.goto('/mypage?tab=1');
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage%3Ftab%3D1$/);
 
     await loginWithKakao(page, '기존 사용자로 로그인');
 
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
-    expect(`${here(page).pathname}${here(page).search}`).toBe('/gate-check?tab=1');
+    await expect(profileName(page)).toHaveText(USER);
+    expect(`${here(page).pathname}${here(page).search}`).toBe('/mypage?tab=1');
     expect(await readSessionFlag(page)).not.toBeNull();
     // 콜백 주소(쓴 인가 코드)는 기록에 남지 않는다 — 뒤로 가면 카카오 화면
     await page.goBack();
@@ -58,7 +59,7 @@ test.describe('카카오 로그인 콜백', () => {
 
   test('신규 사용자는 가입 폼(필수 동의)을 거쳐 원래 화면으로 돌아온다', async ({ page }) => {
     await setMockSession(page, 'anonymous');
-    await page.goto('/gate-check');
+    await page.goto('/mypage');
     await loginWithKakao(page, '신규 사용자(가입)');
 
     await expect(page).toHaveURL(/\/kakao\/callback\?/);
@@ -73,8 +74,8 @@ test.describe('카카오 로그인 콜백', () => {
     await page.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' }).check();
     await submit.click();
 
-    await expect(page).toHaveURL(/\/gate-check$/);
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
+    await expect(page).toHaveURL(/\/mypage$/);
+    await expect(profileName(page)).toHaveText(USER);
   });
 
   test('동의 강제 백엔드(Agreement_400_1): 거절되면 동의가 풀리고 다시 체크해 가입한다 — 본문에 만 14세·이용약관', async ({
@@ -92,7 +93,7 @@ test.describe('카카오 로그인 콜백', () => {
       ...authHandlers.registerAgreementEnforced,
     );
     await setMockSession(page, 'anonymous');
-    await page.goto('/gate-check');
+    await page.goto('/mypage');
     await loginWithKakao(page, '신규 사용자(가입)');
     const submit = page.getByRole('button', { name: '동의하고 시작하기' });
     await page.getByRole('checkbox', { name: '전체 동의' }).check();
@@ -117,12 +118,12 @@ test.describe('카카오 로그인 콜백', () => {
       termsAgreed: true,
       agreementVersion: AGREEMENT_VERSION,
     });
-    await expect(page).toHaveURL(/\/gate-check$/);
+    await expect(page).toHaveURL(/\/mypage$/);
   });
 
   test('정지 계정이면 "이용이 제한된 계정이에요"가 뜨고 로그인되지 않는다', async ({ page }) => {
     await setMockSession(page, 'anonymous');
-    await page.goto('/login?redirect=%2Fgate-check');
+    await page.goto('/login?redirect=%2Fmypage');
     await loginWithKakao(page, '정지 계정');
 
     await expect(
@@ -132,7 +133,7 @@ test.describe('카카오 로그인 콜백', () => {
     expect(await readSessionFlag(page)).toBeNull();
     await expect(page.getByRole('link', { name: '다시 로그인' })).toHaveAttribute(
       'href',
-      '/login?redirect=%2Fgate-check',
+      '/login?redirect=%2Fmypage',
     );
   });
 
@@ -141,10 +142,10 @@ test.describe('카카오 로그인 콜백', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'anonymous');
-    await page.goto('/login?redirect=%2Fgate-check');
+    await page.goto('/login?redirect=%2Fmypage');
     await loginWithKakao(page, 'state 불일치');
 
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
     await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
     const exchange = mockApi.calls().filter((c) => c.path.startsWith('/api/v1/auth/oauth/kakao?'));
     expect(exchange.map((c) => c.status)).toEqual([400]);
@@ -156,9 +157,9 @@ test.describe('카카오 로그인 콜백', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'anonymous');
-    await page.goto('/login?redirect=%2Fgate-check');
+    await page.goto('/login?redirect=%2Fmypage');
     await loginWithKakao(page, '동의 취소');
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
     expect(mockApi.calls().filter((c) => c.path.startsWith('/api/v1/auth/oauth/kakao?'))).toEqual(
       [],
     );
@@ -169,10 +170,10 @@ test.describe('카카오 로그인 콜백', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'forged');
-    await page.goto('/login?redirect=%2Fgate-check');
+    await page.goto('/login?redirect=%2Fmypage');
     await loginWithKakao(page, '기존 사용자로 로그인');
-    await expect(page).toHaveURL(/\/gate-check$/);
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
+    await expect(page).toHaveURL(/\/mypage$/);
+    await expect(profileName(page)).toHaveText(USER);
     // 카카오 흐름(링크·코드 교환·로그인)에는 401이 없다
     expect(
       mockApi
@@ -204,9 +205,9 @@ test.describe('세션 상태별 보호 화면 진입', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'expired');
-    await page.goto('/gate-check');
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
-    await expect(page).toHaveURL(/\/gate-check$/);
+    await page.goto('/mypage');
+    await expect(profileName(page)).toHaveText(USER);
+    await expect(page).toHaveURL(/\/mypage$/);
     expect(
       mockApi.calls().filter((c) => c.path.startsWith('/api/v1/auth/token/refresh')).length,
     ).toBe(1);
@@ -217,9 +218,9 @@ test.describe('세션 상태별 보호 화면 진입', () => {
     mockApi,
   }) => {
     await setMockSession(page, 'forged');
-    await page.goto('/gate-check');
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
-    await expect(page).toHaveURL(/\/gate-check$/);
+    await page.goto('/mypage');
+    await expect(profileName(page)).toHaveText(USER);
+    await expect(page).toHaveURL(/\/mypage$/);
     expect(
       mockApi.calls().filter((c) => c.path.startsWith('/api/v1/auth/token/refresh')).length,
     ).toBe(1);
@@ -231,8 +232,8 @@ test.describe('세션 상태별 보호 화면 진입', () => {
   }) => {
     mockApi.use(...meHandlers.anonymous, ...authHandlers.refreshSuspended);
     await setMockSession(page, 'loggedIn');
-    await page.goto('/gate-check');
-    await expect(page).toHaveURL(/\/login\/expired\?redirect=%2Fgate-check$/);
+    await page.goto('/mypage');
+    await expect(page).toHaveURL(/\/login\/expired\?redirect=%2Fmypage$/);
     await expect(page.getByRole('heading', { name: '로그인이 만료됐어요' })).toBeVisible();
     expect(await readSessionFlag(page)).toBeNull();
   });
@@ -254,16 +255,17 @@ test.describe('로그아웃 뒤 뒤로가기(bfcache)', () => {
   }) => {
     await markRestores(page);
     await setMockSession(page, 'loggedIn');
-    await page.goto('/gate-check');
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
+    await page.goto('/mypage');
+    await expect(profileName(page)).toHaveText(USER);
 
-    await page.getByRole('button', { name: '로그아웃' }).click();
+    await page.getByRole('main').getByRole('button', { name: '로그아웃' }).click();
     await expect(page).toHaveURL(`${MOCK_ORIGIN}/`);
 
     // Playwright는 Chromium을 --disable-back-forward-cache로 띄운다 — 새로 읽고 게이트가 로그인으로 보낸다
     await page.goBack();
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
-    await expect(page.getByText(LOGGED_IN_TEXT)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
+    await expect(profileName(page)).toHaveCount(0);
+    await expect(page.getByText(USER)).toHaveCount(0);
     expect(await restoredPath(page)).toBeNull();
   });
   // 실제 bfcache 복원은 e2e/auth-bfcache.spec.ts(브라우저 옵션이 달라 파일을 나눴다)
@@ -279,7 +281,7 @@ test.describe('SameSite=Strict(운영 쿠키) 재현', () => {
     await page.route(`${EXTERNAL}/**`, (route) =>
       route.fulfill({
         contentType: 'text/html; charset=utf-8',
-        body: `<!doctype html><meta charset="utf-8"><a href="${MOCK_ORIGIN}/gate-check">두둥 공연 보러 가기</a>`,
+        body: `<!doctype html><meta charset="utf-8"><a href="${MOCK_ORIGIN}/mypage">두둥 공연 보러 가기</a>`,
       }),
     );
     // 카카오 인증 화면을 다른 사이트에 두고 바로 콜백으로 돌려보낸다(카카오가 하는 cross-site 302)
@@ -314,12 +316,12 @@ test.describe('SameSite=Strict(운영 쿠키) 재현', () => {
     // 1) 외부 사이트 → 보호 화면 → 게이트가 로그인으로
     await page.goto(EXTERNAL);
     await page.getByRole('link', { name: '두둥 공연 보러 가기' }).click();
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
 
     // 2) 카카오(다른 사이트)에서 복귀 → 콜백 → 로그인 → 원래 화면
     await page.getByRole('button', { name: '카카오 로그인' }).click();
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
-    await expect(page).toHaveURL(/\/gate-check$/);
+    await expect(profileName(page)).toHaveText(USER);
+    await expect(page).toHaveURL(/\/mypage$/);
     const tokenCookies = (await page.context().cookies(MOCK_ORIGIN)).filter((c) =>
       ['accessToken', 'refreshToken'].includes(c.name),
     );
@@ -333,13 +335,13 @@ test.describe('SameSite=Strict(운영 쿠키) 재현', () => {
     mockApi.setTokenCookieSameSite('Strict');
     await page.goto(EXTERNAL);
     const navigation = page.waitForRequest(
-      (r) => r.isNavigationRequest() && r.url() === `${MOCK_ORIGIN}/gate-check`,
+      (r) => r.isNavigationRequest() && r.url() === `${MOCK_ORIGIN}/mypage`,
     );
     await page.getByRole('link', { name: '두둥 공연 보러 가기' }).click();
     const documentCookie = (await (await navigation).allHeaders()).cookie ?? '';
     expect(documentCookie).not.toContain('accessToken=');
-    await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
-    await expect(page).toHaveURL(/\/gate-check$/);
+    await expect(profileName(page)).toHaveText(USER);
+    await expect(page).toHaveURL(/\/mypage$/);
     expect(
       mockApi
         .calls()

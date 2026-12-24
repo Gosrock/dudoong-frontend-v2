@@ -75,7 +75,6 @@ const SCREENS: Screen[] = [
   { name: '주문 상세', path: `/orders/${P9_ORDER.approvedPaid}`, session: 'loggedIn' },
   { name: '티켓탭', path: '/tickets', session: 'loggedIn' },
   { name: '셀프 체크인', path: `/check-in?token=${CHECK_IN_TOKEN.multi}`, session: 'loggedIn' },
-  { name: '입장 확인', path: '/gate-check', session: 'loggedIn' },
   { name: '마이페이지', path: '/mypage', session: 'loggedIn' },
   { name: '관심 호스트', path: '/mypage/following', session: 'loggedIn' },
   { name: '아카이빙', path: '/mypage/archive', session: 'loggedIn' },

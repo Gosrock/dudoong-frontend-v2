@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { server } from './__mocks__/server';
@@ -93,6 +93,56 @@ describe('요청 시간 제한', () => {
   it('timeout을 늘린 요청은 그 안의 응답을 받는다(주문 생성 — 이슈 #92-4)', async () => {
     server.use(slowEcho(100));
     await expect(api.post('echo', Echo, {}, { timeout: 1_000 })).resolves.toEqual({ value: 1 });
+  });
+});
+
+describe('본문이 늦는 응답(헤더만 먼저 온다)', () => {
+  // 코드 전수 리뷰 1-2 — 읽는 중(잠긴) 본문의 `cancel()`은 거절되고 연결도 끊지 못한다
+  it.each([
+    ['api.post', () => api.post('echo', Echo, {}, { timeout: 30 })],
+    [
+      'api.get(호출자 신호도 있음)',
+      () => api.get('echo', Echo, { timeout: 30, signal: new AbortController().signal }),
+    ],
+  ])('%s — TIMEOUT으로 끝나고 요청이 끊기며 처리 안 된 거절이 없다', async (_, call) => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    let sent: AbortSignal | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      sent = init?.signal ?? (input as Request).signal;
+      const body = new ReadableStream({
+        start: (c) => sent?.addEventListener('abort', () => c.error(sent?.reason)),
+      });
+      return new Response(body, { headers: { 'content-type': 'application/json' } });
+    });
+    try {
+      await expect(call()).rejects.toMatchObject({ status: 0, code: 'TIMEOUT' });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(sent?.aborted).toBe(true);
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('본문을 읽는 중에 호출자가 취소하면 그 사유를 던지고 요청도 끊는다', async () => {
+    const caller = new AbortController();
+    let sent: AbortSignal | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      sent = init?.signal ?? (input as Request).signal;
+      const body = new ReadableStream({
+        start: (c) => sent?.addEventListener('abort', () => c.error(sent?.reason)),
+      });
+      setTimeout(() => caller.abort(new Error('그만')), 10);
+      return new Response(body, { headers: { 'content-type': 'application/json' } });
+    });
+    try {
+      await expect(api.get('echo', Echo, { signal: caller.signal })).rejects.toThrow('그만');
+      expect(sent?.aborted).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

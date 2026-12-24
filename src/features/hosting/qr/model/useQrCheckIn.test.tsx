@@ -169,7 +169,7 @@ describe('[호스트가 스캔](PQ-2)', () => {
     expect(state.view.ticket !== null).toBe(hasTicket);
   });
 
-  it('같은 값은 끝난 뒤 쿨다운 동안 무시하고, 지나면 다시 보낸다', async () => {
+  it('같은 값은 마지막으로 보인 뒤 쿨다운 동안 무시하고, 그만큼 안 보이면 다시 보낸다', async () => {
     const sent = recordRequests();
     const { result, clock: c } = await setupScan('101');
     act(() => void result.current.scan.submitScan(TICKET_UUID.approved));
@@ -180,7 +180,13 @@ describe('[호스트가 스캔](PQ-2)', () => {
       outcome = result.current.scan.submitScan(TICKET_UUID.approved);
     });
     expect(outcome).toBe('ignored');
-    c.advance(1);
+    // 계속 비추고 있다 — 끝난 뒤로는 쿨다운이 지났지만 마지막으로 보인 때부터는 아니다(전수 리뷰 6-1)
+    c.advance(2_999);
+    act(() => {
+      outcome = result.current.scan.submitScan(TICKET_UUID.approved);
+    });
+    expect(outcome).toBe('ignored');
+    c.advance(3_000);
     act(() => {
       outcome = result.current.scan.submitScan(TICKET_UUID.approved);
     });
@@ -211,6 +217,106 @@ describe('[호스트가 스캔](PQ-2)', () => {
       value: TICKET_UUID.received,
       view: { result: 'ENTERED' },
     });
+  });
+
+  it('같이 잡힌 QR 둘은 한 번씩만 보낸다 — 둘 다 계속 보여도 번갈아 다시 보내지 않는다(6-2)', async () => {
+    const sent = recordRequests();
+    const { result, clock: c } = await setupScan('101');
+    const both = [TICKET_UUID.approved, TICKET_UUID.received];
+    act(() => result.current.scan.submitFrame(both));
+    await waitFor(async () => expect(await scanPosts(sent)).toHaveLength(2));
+    await scanDone(result);
+    for (let i = 0; i < 10; i++) {
+      c.advance(500);
+      act(() => result.current.scan.submitFrame(both));
+    }
+    expect(result.current.scan.state).toMatchObject({ value: TICKET_UUID.received });
+    expect(await scanPosts(sent)).toHaveLength(2);
+  });
+
+  // 64자 이하 주소는 `normalizeScanValue`가 티켓 값으로 본다(판정은 서버) — 같이 잡혔을 때는 티켓이 이긴다
+  it.each([
+    ['긴 주소', `https://example.com/${'x'.repeat(64)}`],
+    ['짧은 주소', 'https://dudoong.com/e/1'],
+  ])(
+    '티켓과 같이 잡힌 다른 QR(%s)은 버리고, 티켓을 치운 뒤에도 결과를 덮지 않는다',
+    async (_, poster) => {
+      const sent = recordRequests();
+      const { result, clock: c } = await setupScan('101');
+      act(() => result.current.scan.submitFrame([poster, TICKET_UUID.approved]));
+      await scanDone(result);
+      expect(result.current.scan.state).toMatchObject({ view: { result: 'ENTERED' } });
+      // 티켓만 치웠고 포스터는 계속 보인다
+      for (let i = 0; i < 10; i++) {
+        c.advance(500);
+        act(() => result.current.scan.submitFrame([poster]));
+      }
+      expect(result.current.scan.state).toMatchObject({ view: { result: 'ENTERED' } });
+      act(() => result.current.scan.submitFrame([poster, TICKET_UUID.received]));
+      await scanDone(result);
+      expect(result.current.scan.state).toMatchObject({
+        value: TICKET_UUID.received,
+        view: { result: 'ENTERED' },
+      });
+      expect(await scanPosts(sent)).toHaveLength(2);
+    },
+  );
+
+  it('티켓이 아닌 QR만 비추면 안내한다', async () => {
+    const { result } = await setupScan('101');
+    act(() => result.current.scan.submitFrame([`https://example.com/${'x'.repeat(64)}`]));
+    expect(result.current.scan.state).toEqual({ status: 'invalidQr' });
+  });
+
+  it('성공이 아닌 결과는 남고, 대기 값은 reset()을 눌러야 보낸다(6-3)', async () => {
+    markTicketCanceled(TICKET_UUID.received);
+    const sent = recordRequests();
+    const { result } = await setupScan('101');
+    act(() => {
+      result.current.scan.submitScan(TICKET_UUID.received);
+      result.current.scan.submitScan(TICKET_UUID.approved);
+    });
+    await scanDone(result);
+    expect(result.current.scan.state).toMatchObject({ view: { result: 'CANCELED' } });
+    // 떠 있는 동안 새로 보이는 값도 보내지 않는다
+    let outcome: string | undefined;
+    act(() => {
+      outcome = result.current.scan.submitScan(TICKET_UUID.giftPending);
+    });
+    expect(outcome).toBe('held');
+    expect(await scanPosts(sent)).toHaveLength(1);
+
+    act(() => result.current.scan.reset());
+    await scanDone(result);
+    expect(result.current.scan.state).toMatchObject({
+      value: TICKET_UUID.approved,
+      view: { result: 'ENTERED' },
+    });
+    expect(await scanPosts(sent)).toHaveLength(2);
+  });
+
+  it('실패 뒤 retry()가 성공하면 대기 값을 이어서 보낸다', async () => {
+    server.use(...hostCheckInSets.scanNetworkError);
+    const { result } = await setupScan('101');
+    act(() => {
+      result.current.scan.submitScan(TICKET_UUID.approved);
+      result.current.scan.submitScan(TICKET_UUID.received);
+    });
+    await scanDone(result);
+    expect(result.current.scan.state).toMatchObject({
+      status: 'failed',
+      value: TICKET_UUID.approved,
+    });
+    server.resetHandlers();
+    act(() => result.current.scan.retry());
+    await waitFor(
+      () =>
+        expect(result.current.scan.state).toMatchObject({
+          value: TICKET_UUID.received,
+          view: { result: 'ENTERED' },
+        }),
+      SLOW,
+    );
   });
 
   it('빈 값은 무시, 64자 넘는 값은 요청 없이 invalidQr', async () => {

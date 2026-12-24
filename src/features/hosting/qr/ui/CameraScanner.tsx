@@ -21,8 +21,8 @@ applySelfHostedZxing();
 export type CameraPhase = 'starting' | 'live' | 'problem';
 
 type Props = {
-  /** 인식한 값 — 그대로 `submitScan`에 넘긴다(같은 값이 계속 보이면 라이브러리가 다시 부르지 않는다) */
-  onScan: (value: string) => void;
+  /** 한 화면에서 읽은 값 모두 — 그대로 `submitFrame`에 넘긴다. **보이는 동안 0.5초마다 다시 부른다**(중복은 `useHostScan`이 거른다) */
+  onScan: (values: string[]) => void;
   /** 카메라 단계 — 화면이 검정 바탕 · 가이드 · 안내 알약 · [전체화면 전환]을 영상이 나올 때(`live`)만 그린다 */
   onPhaseChange?: (phase: CameraPhase) => void;
 };
@@ -98,10 +98,10 @@ export function CameraScanner({ onScan, onPhaseChange }: Props) {
       )}
       <Scanner
         key={attempt}
-        onScan={(codes) => {
-          const value = codes[0]?.rawValue;
-          if (value) onScan(value);
-        }}
+        onScan={(codes) => onScan(codes.map((c) => c.rawValue))}
+        // 라이브러리의 중복 제거를 끈다 — 마지막으로 읽은 값을 화면에서 사라진 뒤에도 기억해, 같은 QR을 다시 비추거나 같이 잡힌
+        // 둘째 QR만 남기면 부르지 않는다(코드 전수 리뷰 6-1 · 6-2)
+        allowMultiple
         onError={(e: IScannerError) => setProblem(cameraProblemOf(e.kind))}
         constraints={{ facingMode: 'environment' }}
         formats={['qr_code']}

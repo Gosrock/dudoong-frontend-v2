@@ -82,6 +82,11 @@ const cspHeader = {
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // 값이 없으면 `NEXT_PUBLIC_*`는 치환되지 않고 실행 때 비교하는 코드로 남는다 — 언제나 값을 줘서 꺼진 빌드에서는 주입 코드가
+  // 번들에서 빠지게 한다(보안 전수 검토 I13, `features/hosting/qr/ui/scan-injection.ts`)
+  env: {
+    NEXT_PUBLIC_QR_SCAN_INJECTION: process.env.NEXT_PUBLIC_QR_SCAN_INJECTION === '1' ? '1' : '0',
+  },
   // 글꼴 파일을 import하면 URL을 돌려준다(설치본 turbopack.md "Module types") — 카트라이더체 라우트별 preload에 쓴다
   // (`src/ui/theme/KartriderPreload.tsx`). next/font가 내보낸 파일과 같은 URL이다.
   turbopack: { rules: { '*.otf': { type: 'asset' } } },
