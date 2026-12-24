@@ -29,6 +29,11 @@ import {
 
 type InviteValues = { rows: InviteRow[] };
 
+/** 제출 결과 — 모두 초대 `true` · 보낸 것은 모두 초대했지만 보내는 중에 고친 줄이 남음 `'kept'` · 그 밖 `false` */
+export type InviteSubmitResult = boolean | 'kept';
+
+const sameRow = (a: InviteRow, b: InviteRow) => a.email === b.email && a.role === b.role;
+
 const initialInviteValues = (): InviteValues => ({ rows: [emptyInviteRow()] });
 /** 줄 서버 오류 자리(`root.row<i>`) — 줄 수가 바뀌면 모두 지운다 */
 const rowErrorKey = (index: number) => `row${index}` as const;
@@ -43,7 +48,10 @@ const rowErrorKey = (index: number) => `row${index}` as const;
  * - 여러 줄이면 **줄마다 차례로 H-16**(묶음 API 없음). 성공한 줄은 폼에서 빠지고, 실패한 줄은 남아 그 줄에 사유가 붙는다.
  *   `HOST_400_15`(이미 멤버) · `HOST_400_21`(발급 한도)은 그 줄 사유(`rowErrors`), 그 밖(400 · 403 · 5xx)은 공용 토스트 — 한도 · 그 밖
  *   실패면 남은 줄은 보내지 않는다(같은 실패가 반복된다)
- * - 하나라도 보냈으면 H-17(대기 초대)을 무효화한다. 모두 보냈으면 폼을 한 줄로 비우고 `submit()`이 `true`
+ * - 보내는 중에 고친 줄은 결과와 상관없이 **고친 값으로 남는다**(🤖 #600 남은 것) — 아직 보내지 않은 새 줄이라 옛 값의 사유를 붙이지 않는다.
+ *   줄 더하기 · 빼기는 보내는 중에 받지 않는다(결과를 줄 자리로 잇는다)
+ * - 하나라도 보냈으면 H-17(대기 초대)을 무효화한다. 모두 보냈으면 폼을 한 줄로 비우고 `submit()`이 `true`,
+ *   고친 줄만 남았으면 그 줄을 새 줄로 두고 `'kept'`
  */
 export function useInviteMembers(hostId: string, myRole: ActorRole | null | undefined) {
   const queryClient = useQueryClient();
@@ -67,12 +75,13 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
 
   const mutation = useMutation(createHostInvitationMutation(hostId));
 
-  /** 모두 초대했으면 `true`. 초대할 수 없는 역할·칸 오류·요청 중·실패면 `false` */
-  const submit = useCallback(async () => {
-    const invited = await form.handleSubmit(async (valid) => {
-      if (roleOptions.length === 0 || inflight.current) return false;
+  /** 초대할 수 없는 역할·칸 오류·요청 중·실패면 `false` */
+  const submit = useCallback(async (): Promise<InviteSubmitResult> => {
+    const edited = await form.handleSubmit(async (valid) => {
+      if (roleOptions.length === 0 || inflight.current) return null;
       inflight.current = true;
-      const failed: { row: InviteRow; message: string }[] = [];
+      /** 초대하지 못한 줄 자리 → 사유(없으면 빈 글자) */
+      const failed = new Map<number, string>();
       let sent = 0;
       try {
         for (const [i, row] of valid.rows.entries()) {
@@ -90,9 +99,9 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
             const { message } = hit;
             // 이미 멤버는 그 줄만의 문제 — 다음 줄은 계속. 한도 · 그 밖 실패는 남은 줄도 같으니 멈춘다
             // 표에 없는 실패(공용 토스트)도 줄은 남긴다 — 사유 문구만 없다
-            failed.push({ row, message: message ?? '' });
+            failed.set(i, message ?? '');
             if (message !== INVITE_ERROR_MESSAGE.HOST_400_15) {
-              failed.push(...valid.rows.slice(i + 1).map((r) => ({ row: r, message: '' })));
+              for (let rest = i + 1; rest < valid.rows.length; rest += 1) failed.set(rest, '');
               break;
             }
           }
@@ -107,18 +116,23 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
           });
         }
       }
-      if (failed.length === 0) return true;
-      // 실패한 줄만 남기고(성공한 줄은 뺀다) 그 줄에 사유
-      form.reset({ rows: failed.map((f) => f.row) }, { keepIsSubmitted: true });
-      failed.forEach((f, i) => {
-        if (f.message) form.setError(`root.${rowErrorKey(i)}`, { message: f.message });
+      // 실패한 줄과 보내는 중에 고친 줄만 남긴다. 사유는 보낸 값 그대로인 줄에만
+      const kept = structuredClone(form.getValues('rows')).flatMap((row, i) => {
+        const changed = !sameRow(row, valid.rows[i]!);
+        if (!changed && !failed.has(i)) return [];
+        return [{ row, message: changed ? '' : (failed.get(i) ?? '') }];
       });
-      return false;
+      if (failed.size === 0) return kept.map((k) => k.row);
+      form.reset({ rows: kept.map((k) => k.row) }, { keepIsSubmitted: true });
+      kept.forEach((k, i) => {
+        if (k.message) form.setError(`root.${rowErrorKey(i)}`, { message: k.message });
+      });
+      return null;
     })();
-    if (!invited) return false;
-    // `handleSubmit`이 끝난 뒤에 한 줄로 비운다 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
-    form.reset(initialInviteValues());
-    return true;
+    if (!edited) return false;
+    // `handleSubmit`이 끝난 뒤에 비운다 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
+    form.reset(edited.length > 0 ? { rows: edited } : initialInviteValues());
+    return edited.length > 0 ? 'kept' : true;
   }, [form, hostId, mutation, queryClient, roleOptions.length]);
 
   return {
@@ -135,10 +149,11 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
       }
     },
     addRow: () => {
-      if (canAddInviteRow(form.getValues('rows'))) rowKeys.append(emptyInviteRow());
+      if (!inflight.current && canAddInviteRow(form.getValues('rows')))
+        rowKeys.append(emptyInviteRow());
     },
     removeRow: (index: number) => {
-      if (canRemoveInviteRow(form.getValues('rows'))) rowKeys.remove(index);
+      if (!inflight.current && canRemoveInviteRow(form.getValues('rows'))) rowKeys.remove(index);
     },
     canAddRow: canAddInviteRow(rows),
     canRemoveRow: canRemoveInviteRow(rows),

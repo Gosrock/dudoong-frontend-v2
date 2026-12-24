@@ -71,11 +71,10 @@ export function TicketFormToggles({ form, readOnly, err }: TicketSectionProps) {
 }
 
 /**
- * 날짜 · 시각 칸 자리 글자 — GUI `767:46664` · `821:25649` 회색 placeholder "2026-10-11" · "21:00"(Q283 ② 🤖 Ready 그대로, 2026-12-07).
- * 되돌리려면 "날짜 선택" · "시간 선택"
+ * 날짜 · 시각 칸 자리 글자 — GUI `767:46664` · `821:25649`(디자이너 답 2026-12-20, Figma 코멘트 2036118517 · Q283 ②)
  */
-const DATE_PLACEHOLDER = '2026-10-11';
-const TIME_PLACEHOLDER = '21:00';
+const DATE_PLACEHOLDER = '날짜 선택';
+const TIME_PLACEHOLDER = '시간 선택';
 
 /** 판매 시작(즉시 체크 · 날짜 · 시각) · 판매 종료(날짜 · 시각) */
 function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {

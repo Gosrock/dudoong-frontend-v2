@@ -393,11 +393,11 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     await waitFor(() => expect(result.current?.items.length).toBeGreaterThan(0));
     expect(result.current.tab).toBe('host');
     expect(result.current.items.map((i) => [i.type, i.label, i.icon])).toEqual([
-      ['ORDER_PENDING_APPROVE', '신규 주문 알림', 'order-detail'],
-      ['HOST_MEMBER_ADDED', '호스트 멤버 추가', 'people'],
-      ['ORDER_REFUND_REQUESTED', '주문 취소 요청', 'order-detail'],
-      ['ORDER_CANCELED_BY_USER', '주문 취소 알림', 'order-detail'],
-      ['REFUND_ACCOUNT_CHANGED', '환불 계좌 변경', 'order-detail'],
+      ['ORDER_PENDING_APPROVE', '새 주문이 승인을 기다리고 있어요', 'order-detail'],
+      ['HOST_MEMBER_ADDED', '호스트 멤버로 추가되었어요', 'people'],
+      ['ORDER_REFUND_REQUESTED', '주문자가 환불을 요청했어요', 'order-detail'],
+      ['ORDER_CANCELED_BY_USER', '주문자가 주문을 취소했어요', 'order-detail'],
+      ['REFUND_ACCOUNT_CHANGED', '환불 계좌가 변경되었어요', 'order-detail'],
     ]);
   });
 
@@ -473,7 +473,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     expect(reads.map((r) => r.body)).toEqual([{ readAll: true, box: 'HOST' }]);
   });
 
-  it('모르는 타입 · 모르는 대상이 와도 깨지지 않고 관객 창에 기본 아이콘 + 이름 "알림" + 서버 본문으로 나온다', async () => {
+  it('모르는 타입 · 모르는 대상이 와도 깨지지 않고 관객 창에 기본 아이콘 + 서버 이름 + 서버 본문으로 나온다', async () => {
     loggedIn();
     const { wrapper } = setup();
     const { result } = renderHook(() => useNotificationInbox(), { wrapper });
@@ -482,7 +482,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     expect(unknown).toMatchObject({
       type: 'UNKNOWN',
       tab: 'audience',
-      label: '알림',
+      label: '새로운 종류의 알림',
       icon: 'default',
       href: '/events/101',
     });

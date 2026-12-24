@@ -314,7 +314,7 @@ GUI 화면 파일에서 본 것(2026-10-15):
 | Ticket state chip 승인대기 | grey weak | 글자 Neutral 300 → 400(`surface/strong-border`, 조금 진해짐) |
 | (임시) 환불·입장 등 중립 · 거절·취소 | grey border · red border | 옛 임시 모양과 같은 생각(테두리형). 색 요청(§5)은 그대로 |
 | tag 공연 태그 · 티켓 수 | grey weak round · grey border round | 공연 태그 글자 Neutral 500 → 400. 티켓 수의 흰 배경 → 테두리형. 높이 24 → 22 |
-| role chip 마스터 · 매니저 | purple · cyan weak, lg, round | 같은 색. 높이 24 → 25 |
+| role chip 마스터 · 매니저 | ~~purple~~ violet(2026-12-25 — GUI 공연준비 홈 줄이 `#633EE7` · `#F2EEFF`) · cyan weak, lg, round | 높이 24 → 25 |
 | Concert state chip 준비중 · D-day · 공연중 · 지난 공연 | green weak · red weak · red fill · grey weak(sm) | 같은 색. 좌우 8 그대로 |
 | money option chip | violet fill | 배경 Violet 400 그대로, 글자 `text/inverse` → `brand/primary-subtle`(거의 같은 흰색). 최소 폭 72 없음 |
 

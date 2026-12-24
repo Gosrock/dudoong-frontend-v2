@@ -2,8 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
+import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { setTicketPendingOrders } from '@/api/__mocks__/ticket-store';
+import { saveTicket, setTicketPendingOrders, storedTicket } from '@/api/__mocks__/ticket-store';
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
@@ -73,6 +74,38 @@ describe('옵션 만들기를 그만둘지 묻는 창(전수 리뷰 7-5)', () =>
     // 아래 버튼 줄의 [닫기] — PC의 ✕도 이름이 "닫기"라 글자로 고른다
     await user.click(within(confirm).getByText('닫기'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('옵션 상세의 [옵션 삭제](GUI `943:2200` · `943:2398`)', () => {
+  async function openDetail(ticketName: string) {
+    const view = renderWithProviders(<TicketListView eventId="101" />);
+    const card = (await screen.findByRole('heading', { name: ticketName })).closest('li')!;
+    await view.user.click(within(card).getAllByRole('button', { name: /옵션 상세$/ })[0]!);
+    return { ...view, detail: await screen.findByTestId('option-detail') };
+  }
+
+  it('바꿀 수 있는 티켓: 누르면 확인 창이 뜬다', async () => {
+    saveTicket({ ...storedTicket(INVITE)!, optionIds: [702] });
+    const { user, detail } = await openDetail('초대권');
+    expect(within(detail).queryByText('판매된 옵션은 삭제할 수 없어요.')).toBeNull();
+    await user.click(within(detail).getByRole('button', { name: /^옵션 삭제/ }));
+    expect(
+      await screen.findByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' }),
+    ).toBeInTheDocument();
+  });
+
+  it('판매된 티켓: 비활성으로 남고 이유가 붙는다', async () => {
+    const { detail } = await openDetail('일반 예매');
+    const remove = within(detail).getByRole('button', { name: /^옵션 삭제/ });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription('판매된 옵션은 삭제할 수 없어요.');
+  });
+
+  it('일반 멤버에게는 없다', async () => {
+    actAsRole(11, 'GUEST');
+    const { detail } = await openDetail('일반 예매');
+    expect(within(detail).queryByRole('button', { name: /^옵션 삭제/ })).toBeNull();
   });
 });
 

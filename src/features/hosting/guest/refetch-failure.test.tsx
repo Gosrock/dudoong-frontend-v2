@@ -9,6 +9,7 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventManageQuery } from '@/api/event/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { holdResponse } from '@/test/lost-response';
 import { failGets, refetchFails, renderQueryHook } from '@/test/refetch-failure';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -98,6 +99,30 @@ it('6-7 수동 입장이 "이미 입장"으로 끝나도 표가 최신 상태로
   });
   await waitFor(() =>
     expect(result.current.rows.find((t) => t.ticketUuid === uuid)!.entrance).toBe('DONE'),
+  );
+});
+
+it('입장 처리 중 상세를 닫고 다른 티켓을 열어도 그 상세는 자기 상태 그대로다(#600 남은 것)', async () => {
+  const { user } = renderWithProviders(<IssuedTicketsTab eventId="101" />);
+  const rows = await screen.findAllByTestId('ticket-row');
+  const waiting = rows.filter((r) => within(r).queryByRole('button', { name: '입장 처리' }));
+  expect(waiting.length).toBeGreaterThan(1);
+  const [first, second] = waiting;
+  const held = holdResponse('post', '*/api/v2/events/101/check-ins');
+  await user.click(first!);
+  const openedFirst = await screen.findByRole('dialog');
+  await user.click(await within(openedFirst).findByRole('button', { name: '입장 처리' }));
+  await held.arrived;
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(second!);
+  const dialog = await screen.findByRole('dialog');
+  await within(dialog).findByText('티켓 정보');
+  held.release();
+  await waitFor(() => expect(within(first!).getByTestId('ticket-entrance')).toBeInTheDocument());
+  expect(within(dialog).getByTestId('ticket-detail-entrance')).toHaveTextContent('입장 전');
+  await waitFor(() =>
+    expect(within(dialog).getByRole('button', { name: '입장 처리' })).toBeEnabled(),
   );
 });
 

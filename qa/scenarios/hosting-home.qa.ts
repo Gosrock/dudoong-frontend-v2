@@ -1,4 +1,5 @@
 import { setMockSession } from '../../e2e/support/auth';
+import { saveStoredEvent, storedEvent } from '../../src/api/__mocks__/event-store';
 import { hostingSets, resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
 import { hostingEventSets } from '../../src/api/__mocks__/hosting-event.handlers';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
@@ -43,6 +44,18 @@ scenario(
     await step('일정순(GE-1 sort=SCHEDULE, B32) — 지난 공연 카드가 맨 아래', async () => {
       await expect(page.getByTestId('my-event').last()).toContainText('지난 공연');
     });
+    await step(
+      '공연이 진행 중이면 칩이 보라 채움 "공연중 ON AIR"(칩 정의 GUI 2440:41630)',
+      async () => {
+        saveStoredEvent({ ...storedEvent(101)!, displayStatus: 'ONGOING' });
+        await page.reload();
+        const chip = page.getByTestId('my-event').getByText('공연중 ON AIR', { exact: true });
+        await expect(chip).toBeVisible();
+        resetHostingStore();
+        await page.reload();
+        await expect(page.getByTestId('my-event')).toHaveCount(4);
+      },
+    );
     await step('준비중 카드에는 "준비중" 칩과 ⋮가 있고, 지난 공연 카드에는 ⋮가 없다', async () => {
       const prep = page
         .getByTestId('my-event')

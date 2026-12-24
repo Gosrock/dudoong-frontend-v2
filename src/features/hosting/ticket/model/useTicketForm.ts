@@ -80,7 +80,7 @@ const SERVER_FIELDS = {
 } as const satisfies Record<TicketFormField, readonly (keyof TicketFormValues)[]>;
 const SERVER_FIELD_NAMES = Object.keys(SERVER_FIELDS) as TicketFormField[];
 
-/** 잠긴 티켓(판매 · 승인 대기)에서 바꿀 수 없는 칸(`Ticket_Item_400_14`) */
+/** 잠긴 티켓(판매 · 승인 대기)에서 바꿀 수 없는 칸(`Ticket_Item_400_14`) — 되돌리기(`revertLocked`)와 입력 막기(`lockedField`)가 같이 쓴다 */
 const LOCKED_FIELDS = [
   'payType',
   'name',
@@ -168,19 +168,9 @@ export function useTicketForm(
 
   const lockedField = (field: TicketFormField | 'approval' | 'unlimited') => {
     if (!canEdit) return true;
-    switch (field) {
-      case 'payType':
-      case 'name':
-      case 'price':
-      case 'bankCode':
-      case 'accountHolder':
-      case 'accountNumber':
-        return locks.locked;
-      case 'approval':
-        return locks.approval;
-      default:
-        return false;
-    }
+    // 승인은 잠긴 티켓 말고 두둥 티켓에서도 잠긴다
+    if (field === 'approval') return locks.approval;
+    return locks.locked && (LOCKED_FIELDS as readonly string[]).includes(field);
   };
 
   /** 칸을 바꾸고 칸 사이 규칙을 맞춘다 — 달라진 칸만 `setValue`(바뀐 칸 표시) */

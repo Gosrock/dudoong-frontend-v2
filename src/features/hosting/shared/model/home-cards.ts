@@ -8,7 +8,7 @@ import { HOST_ROLE_LABEL } from './host-role';
 
 /**
  * 공연준비 홈 카드의 표시값(plan P10a V). 칩 색은 design-system §3 "옛 Tag → tag_v2" 표 그대로 —
- * role chip 마스터 purple · 매니저 cyan(weak, lg, round), Concert state chip 준비중 green · D-day red · 공연중 red fill · 지난 공연 grey.
+ * role chip 매니저 cyan(weak, lg, round — 마스터는 GUI 홈 줄 `2332:3526` · `2332:3721`대로 violet `#633EE7`, 2026-12-25), Concert state chip 준비중 green · D-day red · 공연중 red fill · 지난 공연 grey.
  */
 
 export type ChipLook = { label: string; color: ChipColor; theme: ChipTheme };
@@ -18,7 +18,7 @@ export type ChipLook = { label: string; color: ChipColor; theme: ChipTheme };
  * 모르는 역할(`UNKNOWN`)은 배지 없음.
  */
 const ROLE_CHIP: Record<HostRole, ChipLook | null> = {
-  MASTER: { label: HOST_ROLE_LABEL.MASTER, color: 'purple', theme: 'weak' },
+  MASTER: { label: HOST_ROLE_LABEL.MASTER, color: 'violet', theme: 'weak' },
   MANAGER: { label: HOST_ROLE_LABEL.MANAGER, color: 'cyan', theme: 'weak' },
   GUEST: { label: HOST_ROLE_LABEL.GUEST, color: 'grey', theme: 'weak' },
   UNKNOWN: null,
@@ -54,9 +54,10 @@ export function eventChipOf(
 }
 
 /**
- * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 purple weak · D-day purple fill, PC `2332:2741` 준비중 purple weak).
+ * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 violet weak · D-day violet fill, PC `2332:2741` 준비중 violet weak).
  * 디자이너 답(Figma 코멘트 2043454682, 2026-12-12): DS Concert state chip(초록 · 빨강)은 옛것이라 화면을 따른다. 대시보드는 아직 `eventChipOf`.
- * 공연중(ONGOING)은 화면에 없어 D-day와 같은 purple fill(🤖). 지난 공연 · 취소됨은 grey weak 그대로(PC `2332:2751` 지난 공연)
+ * 공연중(ONGOING)은 "공연중 ON AIR" violet fill — 디자이너가 PC 홈 왼쪽에 둔 칩 정의 `2440:41630`(답 2026-12-20, Figma 코멘트 2045048578).
+ * 같은 정의의 "공연종료"(`2440:41627`)는 관객 카드 문구라, Ready 카드(PC `2332:2751`)에 그려진 "지난 공연"을 그대로 둔다 🤖. 취소됨은 grey weak
  */
 export function homeEventChipOf(
   event: Pick<MyEvent, 'displayStatus' | 'dDay' | 'canceledAt'>,
@@ -65,11 +66,11 @@ export function homeEventChipOf(
   if (!base || event.canceledAt) return base;
   switch (event.displayStatus) {
     case 'PREPARING':
-      return { ...base, color: 'purple', theme: 'weak' };
+      return { ...base, color: 'violet', theme: 'weak' };
     case 'UPCOMING':
-      return { ...base, color: 'purple', theme: event.dDay === 0 ? 'fill' : 'weak' };
+      return { ...base, color: 'violet', theme: event.dDay === 0 ? 'fill' : 'weak' };
     case 'ONGOING':
-      return { ...base, color: 'purple', theme: 'fill' };
+      return { label: '공연중 ON AIR', color: 'violet', theme: 'fill' };
     default:
       return base;
   }

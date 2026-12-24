@@ -363,13 +363,13 @@ test.describe('멤버 관리 — 변경', () => {
     await dialog.getByRole('button', { name: '초대하기' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('초대장을 보냈어요')).toBeVisible();
-    // 수락 전이라 멤버가 아니다 — 대기 목록에 그 계정의 가린 이름(H-17 inviteeNickname — Backend #999)과 초대한 이메일로 생긴다(GUI `1476:7882`)
+    // 수락 전이라 멤버가 아니다 — 대기 목록에 이메일 줄로 생긴다. 가입한 계정이어도 이름은 보이지 않는다(디자이너 답 2026-12-20)
     await expect(roles(page)).toHaveCount(4);
     await expect(page.getByTestId('invitation-row')).toHaveCount(4);
     const added = page.getByTestId('invitation-row').last();
-    await expect(added).toContainText('박*타');
     await expect(added).toContainText('guitar@example.com');
-    await expect(added).not.toContainText('박기타');
+    await expect(added).toContainText(/일반 · \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}까지/);
+    await expect(added).not.toContainText(/박.타/);
     expect(
       mockApi
         .calls()
@@ -472,16 +472,16 @@ test.describe('멤버 관리 — 초대 대기', () => {
     ).toEqual([['/api/v2/hosts/11/invitations', 200]]);
   });
 
-  test('이름 줄(가입한 계정이 하나) — 아바타 + 닉네임 + 역할, [취소]는 이메일로 부른다', async ({
+  test('가입한 계정이 있는 초대도 이메일 + 역할 · 만료만 — 가린 이름 · 아바타 없음, [취소]는 이메일로 부른다', async ({
     page,
   }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/hosts/11/members');
-    // 이름은 서버가 가린 값(Backend #999) — 누구인지 알 수 있게 초대한 이메일을 이름 아래에 같이 보인다(🤖 Q312)
-    const named = page.getByTestId('invitation-row').filter({ hasText: '두*이' });
-    await expect(named).toHaveAttribute('data-kind', 'name');
-    await expect(named).toContainText('매니저');
-    await expect(named).toContainText('dudoong@example.com');
+    // 디자이너 답 2026-12-20(Figma 2045065082) — 미가입 이메일 줄과 같은 모양
+    const named = page.getByTestId('invitation-row').filter({ hasText: 'dudoong@example.com' });
+    await expect(named).toContainText(/매니저 · \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}까지/);
+    await expect(named).not.toContainText('두*이');
+    await expect(named.getByRole('img')).toHaveCount(0);
     await expect(
       named.getByRole('button', { name: 'dudoong@example.com 초대 취소' }),
     ).toBeVisible();

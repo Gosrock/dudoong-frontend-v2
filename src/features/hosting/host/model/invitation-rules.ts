@@ -16,9 +16,8 @@ export function canCancelInvitation(
 }
 
 /**
- * 대기 초대 줄. 초대 이메일로 가입한 계정의 닉네임이 있으면(H-17 `inviteeNickname` — Api 2.5.16, #348 B71) 이름 줄
- * (`name` · `profileImageUrl` — GUI `1476:7882` 아바타 + 이름 + 역할), 없으면 이메일 줄(`1452:57010` 이메일 + "역할 · 만료까지").
- * 닉네임은 서버가 가린 이름(`박*타` — Backend #999, Frontend #445)이다. 원문이 와도(배포 전 서버) 받은 그대로 보인다 — 화면은 가리지 않는다
+ * 대기 초대 줄 — 가입 여부와 상관없이 이메일 + "역할 · 만료까지"(`1452:57010`). 서버의 이름 · 사진(H-17 `inviteeNickname` ·
+ * `inviteeProfileImageUrl`)은 쓰지 않는다 — 가린 이름(`박*타`)은 표시하지 않는다(디자이너 답 2026-12-20, Figma 코멘트 2045065082)
  */
 export function invitationRowsOf(
   list: readonly HostInvitation[],
@@ -27,8 +26,6 @@ export function invitationRowsOf(
   return list.map((i) => ({
     invitationId: i.invitationId,
     email: i.email,
-    name: i.inviteeNickname?.trim() || null,
-    profileImageUrl: i.inviteeProfileImageUrl ?? null,
     roleLabel: HOST_ROLE_LABEL[i.role],
     expiresAt: i.expiresAt,
     cancelable: canCancelInvitation(myRole, i.role),

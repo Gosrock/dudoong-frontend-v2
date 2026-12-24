@@ -17,10 +17,7 @@ import {
   hostScanBlockOf,
 } from '@/features/hosting/shared/model/qr-check-in-rules';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
-import {
-  type CheckInResultView,
-  checkInResultView,
-} from '@/features/shared/checkin-result/model/checkin-result';
+import { checkInResultView } from '@/features/shared/checkin-result/model/checkin-result';
 import { can } from '@/features/shared/permission/model/can';
 
 import { invalidateGuestLists } from './guest-cache';
@@ -91,7 +88,6 @@ export function useIssuedTicketList(eventId: string) {
   // ─── 수동 입장 처리(PQ-2 — QR 값 = 티켓 uuid, 스테이징 QA #106 §5) ───
   // 카메라 고장·QR이 안 읽힐 때 상세에서 바로 입장. 스캔과 같은 API·권한(일반 멤버 이상)·공연 상태(OPEN·정산중)
   const checkInM = useMutation(hostCheckInMutation(eventId));
-  const [checkInResult, setCheckInResult] = useState<CheckInResultView | null>(null);
   const checkInBlock = hostScanBlockOf(scope.event.status);
   const canManualCheckIn = can(scope.role, 'checkIn');
   // 확인 없이 바로 보내는 버튼이라 두 번 빨리 누르면 `isPending`이 바뀌기(다시 그리기) 전에 둘째 요청이 갔다
@@ -101,11 +97,9 @@ export function useIssuedTicketList(eventId: string) {
     async (ticketUuid: string) => {
       if (!canManualCheckIn || checkInBlock !== null || checkInBusy.current) return null;
       checkInBusy.current = true;
-      setCheckInResult(null);
       try {
         const res = await checkInM.mutateAsync({ ticketUuid });
         const view = checkInResultView(res, 'host');
-        setCheckInResult(view);
         // 결과와 상관없이 다시 읽는다 — 이미 입장 · 취소됨으로 끝났으면 표가 옛 값이다(코드 전수 리뷰 6-7)
         void invalidateAfterScan(queryClient, eventId, 'ENTERED');
         return view;
@@ -221,23 +215,17 @@ export function useIssuedTicketList(eventId: string) {
     selectedTicketUuid: selected,
     openTicket: (ticketUuid: string) => {
       setMissingNotice(null);
-      setCheckInResult(null);
       setSelected(ticketUuid);
     },
-    closeTicket: () => {
-      setSelected(null);
-      setCheckInResult(null);
-    },
+    closeTicket: () => setSelected(null),
     /**
-     * [수동 입장 처리] — 일반 멤버 이상, 입장 전(`BEFORE`) 티켓만 보인다. 공연이 OPEN·정산중이 아니면 버튼 대신 `checkInBlockMessage`
+     * [수동 입장 처리] — 결과는 `run`이 돌려준다(훅에 두면 그사이 연 다른 티켓의 상세에 앞 결과가 남는다 — #600 남은 것). 일반 멤버 이상, 입장 전(`BEFORE`) 티켓만 보인다. 공연이 OPEN·정산중이 아니면 버튼 대신 `checkInBlockMessage`
      */
     checkIn: {
       can: canManualCheckIn,
       blockMessage: checkInBlock ? HOST_SCAN_BLOCK_MESSAGE[checkInBlock] : null,
       run: manualCheckIn,
       pending: checkInM.isPending,
-      /** 마지막 수동 입장 결과(상세를 닫으면 지운다) */
-      result: checkInResult,
     },
     /** [입장 취소] — 매니저 이상 + 공연 OPEN·정산중, 입장 완료(`DONE`) 티켓 상세에만. 취소했으면 `true`, 표의 코드면 `'reread'`, 그 밖 실패 `false` */
     entranceCancel: {

@@ -468,9 +468,10 @@ function InviteSheet({
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          void inviteForm.submit().then((ok) => {
-            if (!ok) return;
-            onClose();
+          void inviteForm.submit().then((result) => {
+            if (!result) return;
+            // 보내는 사이 다른 이메일로 고쳤으면(`'kept'`) 시트를 열어 둔다 — 고친 이메일은 아직 보내지 않았다
+            if (result === true) onClose();
             toast('초대장을 보냈어요');
           });
         }}
@@ -523,8 +524,8 @@ function InviteSheet({
 
 /**
  * "초대 대기"(H-17, `1452:56710` · `1452:57010`) — 매니저 이상. 모든 초대(가입한 이메일 포함 — #348 B71)가 수락 · 거절 · 만료 전까지 있다.
- * 줄마다 [취소](H-18, 매니저는 일반 초대만 — `can()`). 초대 이메일로 가입한 계정의 닉네임이 있으면 아바타 + 이름 + 역할(`1476:7882` 첫 줄 —
- * 멤버 행과 같은 모양). 닉네임은 서버가 가린 이름(`박*타` — Backend #999)이라 이름 아래에 초대한 이메일을 같이 보인다(🤖 Q312), 없으면 이메일 + "역할 · 만료까지"(`초대 대기 행` `1468:5362`). 링크(토큰)는 다시 받을 수 없어 목록에 없다.
+ * 줄마다 [취소](H-18, 매니저는 일반 초대만 — `can()`). 가입 여부와 상관없이 이메일 + "역할 · 만료까지"(`초대 대기 행` `1468:5362` —
+ * 가린 이름은 보이지 않는다, 디자이너 답 2026-12-20 Q312). 링크(토큰)는 다시 받을 수 없어 목록에 없다.
  * 서버에 API가 없으면(운영 2.5.3 404) 숨기고, 그 밖 실패는 이 자리만 `InlineError`.
  */
 function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorRole | null }) {
@@ -564,44 +565,19 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
       )}
       <ul aria-label="초대 대기 목록" className={s.pendingList}>
         {inv.rows.map((row) => (
-          <li
-            key={row.invitationId}
-            className={s.pendingRow}
-            data-testid="invitation-row"
-            data-kind={row.name ? 'name' : 'email'}
-          >
-            {row.name ? (
-              <div className={s.memberMain}>
-                <Avatar size={60} className={s.memberAvatar} src={row.profileImageUrl} />
-                <div className={s.memberText}>
-                  <Txt typography="headingSmEmphasized" lines={1}>
-                    {row.name}
-                  </Txt>
-                  {/* 🤖 Claude 판단(Q312): 이름이 가린 값(`박*타` — Backend #999)이라 누구인지 알 수 있게 초대한 이메일을 같이.
-                      `1476:7882`에는 없는 줄 — 되돌리려면 이 Txt를 지운다 */}
-                  <Txt typography="labelMd" color={colors.textSecondaryLabel} lines={1}>
-                    {row.email}
-                  </Txt>
-                  <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                    {row.roleLabel}
-                  </Txt>
-                </div>
-              </div>
-            ) : (
-              <div className={s.memberText}>
-                <Txt typography="headingSm" lines={1}>
-                  {row.email}
-                </Txt>
-                <Txt typography="labelMd" color={colors.textSecondaryLabel}>
-                  {row.roleLabel} · {row.expiresAt}까지
-                </Txt>
-              </div>
-            )}
+          <li key={row.invitationId} className={s.pendingRow} data-testid="invitation-row">
+            <div className={s.memberText}>
+              <Txt typography="headingSm" lines={1}>
+                {row.email}
+              </Txt>
+              <Txt typography="labelMd" color={colors.textSecondaryLabel}>
+                {row.roleLabel} · {row.expiresAt}까지
+              </Txt>
+            </div>
             {row.cancelable && (
               <Button
                 variant="secondary"
                 size="sm"
-                // 이름 줄도 이메일로 부른다 — 같은 닉네임이 여럿일 수 있다
                 aria-label={`${row.email} 초대 취소`}
                 disabled={inv.pendingId !== null}
                 onClick={() => cancel(row.invitationId)}

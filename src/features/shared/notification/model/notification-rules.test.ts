@@ -20,7 +20,7 @@ import {
   toNotificationView,
 } from './notification-kind';
 
-describe('알림 18종 → 이름 · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
+describe('알림 18종 → 폴백 이름(서버 title이 비었을 때) · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
   it.each<[NotificationType, string, string]>([
     ['HOST_MEMBER_ADDED', '호스트 멤버 추가', 'people'],
     ['ORDER_PENDING_APPROVE', '신규 주문 알림', 'order-detail'],
@@ -188,14 +188,22 @@ describe('행 값·PN-3 본문', () => {
       id: 9,
       type: 'UNKNOWN',
       tab: 'audience',
-      label: '알림',
+      label: '새 알림',
       icon: 'default',
       text: '<b>본문</b>',
       createdAt: null,
       isRead: false,
       href: '/hosts/11',
     });
-    expect(toNotificationView({ ...base, body: '  ' }).text).toBe('새 알림');
+    // 이름은 서버 `title`(디자이너 답 2026-12-17, Figma 2018351486). 본문이 비면 이름만 — 같은 말을 두 번 적지 않는다
+    expect(toNotificationView({ ...base, body: '  ' })).toMatchObject({
+      label: '새 알림',
+      text: '',
+    });
+    // 서버 이름이 비었을 때만 종류 이름
+    expect(toNotificationView({ ...base, type: 'ORDER_APPROVED', title: ' ' }).label).toBe(
+      '주문 승인',
+    );
     // 모르는 타입도 서버가 준 창에 보인다
     expect(toNotificationView({ ...base, box: 'HOST' }).tab).toBe('host');
   });

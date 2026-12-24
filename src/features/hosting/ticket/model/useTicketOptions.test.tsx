@@ -308,6 +308,20 @@ describe('옵션 상세 — 수정(O-7)', () => {
     await waitFor(() => expect(result.current.priceLocked).toBe(true));
   });
 
+  it('칸 오류가 있어도 [저장]을 누를 수 있고, 누르면 요청 없이 이유가 보인다(5-3과 같은 꼴)', async () => {
+    saveTicket({ ...storedTicket(503)!, optionIds: [702] });
+    const { result } = setupEditor('101', 503, 702);
+    await loaded(result);
+    expect(result.current.canSave).toBe(false);
+    act(() => result.current.fields.set.name(''));
+    expect(result.current.canSave).toBe(true);
+    const sent = recordRequests();
+    expect(await act(() => result.current.save())).toBe(false);
+    expect(await writes(sent)).toEqual([]);
+    expect(result.current.fields.attempted).toBe(true);
+    expect(result.current.fields.errors.name).toEqual(expect.any(String));
+  });
+
   it('이 티켓에 없는 옵션이면 missing', async () => {
     const { result } = setupEditor('101', 503, 701);
     await loaded(result);
