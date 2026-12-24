@@ -14,6 +14,7 @@ import { hostViewerQuery } from '@/api/host/queries';
 import { FOLLOWING_HOSTS_KEY, followingHostsQuery } from '@/api/me/queries';
 import type { FollowingHost, FollowingHostFilter, FollowingHostSort } from '@/api/me/schema';
 import { filterPages, flattenPages, infiniteListControls, type Page } from '@/api/shared/page';
+import { queryStatus } from '@/api/shared/query-status';
 import { eventHref, hostHref } from '@/features/shared/routes';
 
 import { FOLLOWING_TABS, representativeBadge } from './lists';
@@ -103,6 +104,7 @@ export function useFollowingHosts() {
     [list.data],
   );
 
+  const listStatus = queryStatus(list);
   return {
     tabs: FOLLOWING_TABS,
     status,
@@ -112,8 +114,8 @@ export function useFollowingHosts() {
     sortOptions: FOLLOWING_SORT_OPTIONS,
     hosts,
     /** 첫 페이지 상태(`pending` 동안 목록 자리 스켈레톤, `error`면 `retry`) */
-    listStatus: list.status,
-    empty: list.status === 'success' && hosts.length === 0,
+    listStatus,
+    empty: listStatus === 'success' && hosts.length === 0,
     ...infiniteListControls(list),
     unfollow,
     isUnfollowing: (hostId: number) => unfollowing.has(hostId),

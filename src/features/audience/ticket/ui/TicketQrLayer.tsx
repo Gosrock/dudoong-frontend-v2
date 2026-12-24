@@ -8,6 +8,7 @@ import { type MouseEvent, useEffect } from 'react';
 import { isSessionLost } from '@/api/errors';
 import type { MyTicketElement } from '@/api/my-ticket/schema';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
+import { DefaultErrorFallback } from '@/ui/components/ErrorBoundary/ErrorBoundary';
 import { Fab } from '@/ui/components/Fab/Fab';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { QrCode } from '@/ui/components/QrCode/QrCode';
@@ -68,7 +69,15 @@ export function TicketQrLayer({
           <VisuallyHidden asChild>
             <Dialog.Title>입장 QR</Dialog.Title>
           </VisuallyHidden>
-          <AsyncBoundary holdOn={isSessionLost}>
+          {/* 실패 화면도 층 안쪽이다 — [다시 시도]가 "바깥 누름"으로 층을 닫지 않게 */}
+          <AsyncBoundary
+            holdOn={isSessionLost}
+            rejected={(props) => (
+              <div data-keep-open>
+                <DefaultErrorFallback {...props} />
+              </div>
+            )}
+          >
             <QrLayerBody
               group={group}
               index={index}

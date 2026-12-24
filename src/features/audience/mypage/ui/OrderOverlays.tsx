@@ -5,6 +5,7 @@ import { overlay } from 'overlay-kit';
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
+import { queryStatus } from '@/api/shared/query-status';
 import { ContactList } from '@/features/shared/contact/ui/ContactList';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
@@ -53,7 +54,7 @@ export const CANCEL_TOAST = {
  * 환불 계좌 칸 세 개 — 은행(서버 목록 `GET /api/v2/banks`에서 고름, `bankCode`) · 예금주 · 계좌번호. GUI·와이어에 환불 계좌 화면이 없어
  * DS `Dropdown`·`Input`만으로 만들었다(Figma 코멘트 — 디자인 없음). 제출 버튼은 시트 footer에 두고 `form` 속성으로 묶는다.
  */
-function RefundAccountFields({
+export function RefundAccountFields({
   formId,
   defaults,
   errors,
@@ -82,7 +83,10 @@ function RefundAccountFields({
           options={(banks.data ?? []).map((b) => ({ value: b.code, label: b.name }))}
           value={values.bankCode}
           onValueChange={set('bankCode')}
-          error={errors.bankCode ?? (banks.isError ? '은행 목록을 불러오지 못했어요' : undefined)}
+          error={
+            errors.bankCode ??
+            (queryStatus(banks) === 'error' ? '은행 목록을 불러오지 못했어요' : undefined)
+          }
         />
         <Input
           label="예금주"

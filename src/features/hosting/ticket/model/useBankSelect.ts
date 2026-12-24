@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
+import { queryStatus } from '@/api/shared/query-status';
 
 import { filterBanks } from './bank-select';
 
@@ -19,7 +20,7 @@ export function useBankSelect(value: string, onSelect: (code: string) => void) {
   const banks = useMemo(() => query.data ?? [], [query.data]);
   const filtered = useMemo(() => filterBanks(banks, keyword), [banks, keyword]);
   return {
-    status: query.status,
+    status: queryStatus(query),
     retry: () => void query.refetch(),
     /** 은행 목록(코드 순) */
     banks,

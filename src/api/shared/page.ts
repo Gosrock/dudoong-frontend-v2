@@ -100,13 +100,16 @@ export type InfiniteListQuery = {
  * - `retry`: 다음 페이지 실패면 그 페이지만 다시, 아니면 목록 전체를 다시 읽는다
  */
 export function infiniteListControls(list: InfiniteListQuery): InfiniteListControls {
+  // 렌더 중에 읽는다 — 누를 때 읽으면 TanStack이 추적하지 못해 다시 읽기가 끝나도 화면이 그대로고, `isFetching`이 옛 `true`에 남아
+  // 다음 페이지를 영영 읽지 않는다(코드 전수 리뷰 2-1)
+  const { hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = list;
   return {
-    hasNextPage: list.hasNextPage,
-    isFetchingNextPage: list.isFetchingNextPage,
-    nextPageError: list.isFetchNextPageError,
+    hasNextPage,
+    isFetchingNextPage,
+    nextPageError: isFetchNextPageError,
     loadMore: () => {
-      if (list.hasNextPage && !list.isFetching) void list.fetchNextPage({ cancelRefetch: false });
+      if (hasNextPage && !isFetching) void list.fetchNextPage({ cancelRefetch: false });
     },
-    retry: () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()),
+    retry: () => void (isFetchNextPageError ? list.fetchNextPage() : list.refetch()),
   };
 }

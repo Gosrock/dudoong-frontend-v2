@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { handleError } from '@/api/handle-error';
 import { formatKstDateTime } from '@/api/shared/date';
+import { queryStatus } from '@/api/shared/query-status';
 import {
   deleteTicketItemMutation,
   resumeTicketItemMutation,
@@ -184,7 +185,7 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
     canEdit: scope.canEdit,
     readOnlyMessage: scope.readOnlyMessage,
     /** T-1 상태 */
-    status: list.status,
+    status: queryStatus(list),
     retry: () => void list.refetch(),
     /** 티켓 없음 공연 — 추가 버튼 없이 안내(V) */
     noTicketEvent: !scope.event.hasTicket,
@@ -193,7 +194,7 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
     newHref: newTicketHref(eventId),
     cards,
     /** 빈 목록("만든 티켓이 없어요") */
-    empty: list.status === 'success' && tickets.length === 0,
+    empty: queryStatus(list) === 'success' && tickets.length === 0,
     suspend: (ticketItemId: number) => run(ticketItemId, 'suspend'),
     resume: (ticketItemId: number) => run(ticketItemId, 'resume'),
     remove: (ticketItemId: number) => run(ticketItemId, 'delete'),

@@ -12,6 +12,7 @@ import {
 } from '@/api/order/mutations';
 import { hostOrderQuery } from '@/api/order/queries';
 import type { HostOrderDetail } from '@/api/order/schema';
+import { queryStatus } from '@/api/shared/query-status';
 import { confirmLost } from '@/api/uncertain';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
@@ -235,7 +236,8 @@ export function useOrderDetail(
     /** 주소에 `?order=`가 있는지 */
     open: orderUuid !== null,
     /** GR-2 상태 */
-    status: orderUuid === null ? ('idle' as const) : notFound ? ('missing' as const) : query.status,
+    status:
+      orderUuid === null ? ('idle' as const) : notFound ? ('missing' as const) : queryStatus(query),
     retry: () => void query.refetch(),
     detail,
     /** 처리 버튼(매니저 이상만) */
