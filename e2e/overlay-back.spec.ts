@@ -142,7 +142,8 @@ test.describe('닫기를 묻는 시트(2-3)', () => {
       await expect(create.getByLabel('옵션 이름')).toHaveValue('좋은 자리');
     }
     await page.goBack();
-    await confirm.getByRole('button', { name: '닫기' }).first().click();
+    // PC 창의 ✕도 이름이 "닫기"다 — ✕는 묻는 창만 닫으므로 글자가 보이는 아래 버튼을 고른다
+    await confirm.getByRole('button', { name: '닫기' }).filter({ hasText: '닫기' }).click();
     await expect(confirm).toHaveCount(0);
     await expect(create).toHaveCount(0);
     await page.goBack();

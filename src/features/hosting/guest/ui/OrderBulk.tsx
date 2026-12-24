@@ -96,10 +96,12 @@ export function RefuseOverlay({
       sheetVariant="flat"
       open={open}
       onOpenChange={(v) => !v && close()}
+      // 요청 중에는 닫지 않는다 — 실패하면 고른 사유로 다시 누른다
+      dismissible={!pending}
       title={count > 1 ? `${count}건의 거절 사유를 선택해 주세요.` : '거절 사유를 선택해 주세요.'}
       footer={
         <Flex gap={2} fullWidth>
-          <Button variant="secondary" size="lg" fullWidth onClick={close}>
+          <Button variant="secondary" size="lg" fullWidth disabled={pending} onClick={close}>
             돌아가기
           </Button>
           <Button

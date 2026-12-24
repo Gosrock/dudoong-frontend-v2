@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,7 @@ import { addTicketOptionsMutation } from '@/api/option/mutations';
 import { UpdateOptionRequestSchema } from '@/api/option/schema';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -311,5 +313,27 @@ describe('옵션 상세 — 수정(O-7)', () => {
     await loaded(result);
     expect(result.current.missing).toBe(true);
     expect(result.current.canEdit).toBe(false);
+  });
+});
+
+describe('요청 중에는 옵션 칸을 바꾸지 않는다(전수 리뷰 5-5와 같은 꼴) — 끝나면 시트가 닫혀 이어 쓴 내용이 말없이 사라진다', () => {
+  it('새 옵션: 추가하는 중의 입력은 받지 않고, 실패하면 보낸 값이 남아 다시 고칠 수 있다', async () => {
+    const { result } = setupOptions('101', 503);
+    await loaded(result);
+    act(() => {
+      result.current.newOption.set.name('좋은 자리');
+      result.current.newOption.set.description('앞자리를 드려요');
+    });
+    server.use(http.post(`*${OPTIONS_503}`, () => new HttpResponse(null, { status: 500 })));
+    const held = holdResponse('post', `*${OPTIONS_503}`);
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.createOption()));
+    await act(() => held.arrived);
+    act(() => result.current.newOption.set.name('좋은 자리 이어서'));
+    expect(result.current.newOption.values.name).toBe('좋은 자리');
+    held.release();
+    expect(await act(() => done)).toBe(false);
+    act(() => result.current.newOption.set.name('좋은 자리 다시'));
+    expect(result.current.newOption.values.name).toBe('좋은 자리 다시');
   });
 });
