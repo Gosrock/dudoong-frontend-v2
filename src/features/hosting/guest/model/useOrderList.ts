@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { exportOrdersMutation } from '@/api/order/mutations';
 import { hostOrdersQuery } from '@/api/order/queries';
 import type { HostOrderStatusFilter, OrderSearchType } from '@/api/order/schema';
+import { queryStatus } from '@/api/shared/query-status';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 
 import {
@@ -57,10 +58,11 @@ export function useOrderList(eventId: string) {
     `orders-${eventId}.xlsx`,
   );
 
+  const listStatus = queryStatus(query);
   return {
     event: scope.event,
     /** GR-1 상태(`pending` 첫 조회, `error` 실패 — 이전 행이 있으면 그대로 둔다) */
-    status: query.status,
+    status: listStatus,
     retry: () => void query.refetch(),
     /** 다음 페이지·필터를 받는 중(이전 행을 보인다) */
     fetching: query.isFetching,
@@ -94,7 +96,7 @@ export function useOrderList(eventId: string) {
     /** 가림 기간이 지난 공연 안내(#447) — 가린 값이 보였을 때만 */
     maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
-    empty: query.status === 'success' && data?.orders.content.length === 0,
+    empty: listStatus === 'success' && data?.orders.content.length === 0,
     pagination: {
       page,
       totalPages: data?.orders.totalPages ?? null,

@@ -104,7 +104,19 @@ export const hasOverlayEntry = () => readMark() != null;
  * 오버레이 **안에서** 화면을 옮길 때 — 먼저 옮기면 닫힘의 `history.back()`이 이동을 되돌리고, 그냥 `replace`하면 콜백 주소처럼
  * 아래 항목을 바꿔야 하는 곳에서 옛 주소가 남는다.
  */
-export async function leaveOverlayEntry(): Promise<void> {
+export function leaveOverlayEntry(): Promise<void> {
+  leaving ??= leaveOnce().finally(() => {
+    leaving = null;
+  });
+  return leaving;
+}
+
+/** 도는 `leaveOverlayEntry` — 빠르게 두 번 눌러도 같이 끝난다(각자 뒤로 가면 한 화면 더 간다 — PR #596 리뷰) */
+let leaving: Promise<void> | null = null;
+
+async function leaveOnce() {
+  // 깨어난 자리에서 다시 본다 — `whenIdle()`로 한 번 더 기다리면 함께 기다린 둘이 모두 뒤로 간다
+  while (step) await step;
   if (!hasOverlayEntry()) return;
   await stepBack();
   await sweep();
@@ -188,17 +200,26 @@ export function useCloseOnBack(open: boolean, onClose: () => void, options: Opti
     };
   }, [open, enabled]);
 
-  /** 내 항목이 맨 위면 소비하고 popstate까지 기다린다. 아니면 바로 끝난다 */
-  const release = async (): Promise<void> => {
+  const releasing = useRef<Promise<void> | null>(null);
+  const releaseOnce = async (): Promise<void> => {
     const id = markRef.current;
     markRef.current = null;
     if (id === null) return;
+    while (step) await step;
     if (readMark() !== id) {
       orphans.add(id);
       return;
     }
     await stepBack();
     await sweep();
+  };
+
+  /** 내 항목이 맨 위면 소비하고 popstate까지 기다린다. 아니면 바로 끝난다. 도는 중에 또 부르면 같이 끝난다 */
+  const release = (): Promise<void> => {
+    releasing.current ??= releaseOnce().finally(() => {
+      releasing.current = null;
+    });
+    return releasing.current;
   };
 
   return { release };

@@ -224,13 +224,14 @@ export function useHostInvitation(routeToken: string | null) {
     }
     if (rejected) return { status: 'rejected', result: rejected };
     if (acceptInvalid) return { status: 'invalid', reason: acceptInvalid };
-    if (landing.status === 'error') {
-      const invalid = invalidOf(landing.error);
-      return invalid
-        ? { status: 'invalid', reason: invalid }
-        : { status: 'error', retry: () => void landing.refetch() };
+    // 쓸 수 없게 된 초대는 받아 둔 값이 있어도 무효. 그 밖의 다시 읽기 실패는 받은 초대를 유지한다(`queryStatus`)
+    const invalid = landing.isError ? invalidOf(landing.error) : null;
+    if (invalid) return { status: 'invalid', reason: invalid };
+    if (!landing.data) {
+      return landing.isError
+        ? { status: 'error', retry: () => void landing.refetch() }
+        : { status: 'checking' };
     }
-    if (landing.status === 'pending') return { status: 'checking' };
     return { status: 'ready', landing: landing.data };
   })();
 

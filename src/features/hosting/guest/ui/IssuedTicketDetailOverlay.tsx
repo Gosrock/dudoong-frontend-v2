@@ -6,6 +6,7 @@ import type { HostIssuedTicket } from '@/api/issued-ticket/schema';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
+import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -74,6 +75,9 @@ export function IssuedTicketDetailOverlay({
     >
       <Flex direction="column" gap={5} data-testid="ticket-detail">
         {list.detailStatus === 'pending' && <ListLoading />}
+        {list.detailStatus === 'error' && (
+          <InlineError message="티켓을 불러오지 못했어요." onRetry={list.retryDetail} />
+        )}
         {t && (
           <>
             <Section title="티켓 정보">

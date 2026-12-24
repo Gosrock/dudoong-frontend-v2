@@ -8,6 +8,7 @@ import { getErrorCode } from '@/api/errors';
 import { eventListQuery, eventTagsQuery } from '@/api/event/queries';
 import { infiniteListControls } from '@/api/shared/page';
 import { flattenPages } from '@/api/shared/page';
+import { queryStatus } from '@/api/shared/query-status';
 import { useDebouncedValue } from '@/ui/hooks/useDebouncedValue';
 
 import {
@@ -142,7 +143,7 @@ export function useEventList() {
     hasConditions: filter.keyword !== '' || filter.tagIds.length > 0,
     setIncludePast: (includePast: boolean) => update({ includePast }),
     tags: {
-      status: tagsQuery.isPending ? 'pending' : tagsQuery.isError ? 'error' : 'success',
+      status: queryStatus(tagsQuery),
       groups: tagPanel.groups,
       selectedCount: tagPanel.selectedCount,
       /** 고른 태그(패널 순서) — 패널 위쪽 칩 · 목록 위 태그 줄(#395 · #396) */

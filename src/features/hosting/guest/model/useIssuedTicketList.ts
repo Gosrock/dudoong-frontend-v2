@@ -8,6 +8,7 @@ import { handleError } from '@/api/handle-error';
 import { cancelEntranceMutation, exportIssuedTicketsMutation } from '@/api/issued-ticket/mutations';
 import { hostIssuedTicketQuery, hostIssuedTicketsQuery } from '@/api/issued-ticket/queries';
 import type { EntranceFilter, IssuedTicketSearchType } from '@/api/issued-ticket/schema';
+import { queryStatus } from '@/api/shared/query-status';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { invalidateAfterScan } from '@/features/hosting/shared/model/qr-cache';
 import {
@@ -105,7 +106,8 @@ export function useIssuedTicketList(eventId: string) {
         const res = await checkInM.mutateAsync({ ticketUuid });
         const view = checkInResultView(res, 'host');
         setCheckInResult(view);
-        void invalidateAfterScan(queryClient, eventId, res.result);
+        // 결과와 상관없이 다시 읽는다 — 이미 입장 · 취소됨으로 끝났으면 표가 옛 값이다(코드 전수 리뷰 6-7)
+        void invalidateAfterScan(queryClient, eventId, 'ENTERED');
         return view;
       } catch (e) {
         handleError(e, {
@@ -175,8 +177,9 @@ export function useIssuedTicketList(eventId: string) {
     `issued-tickets-${eventId}.xlsx`,
   );
 
+  const listStatus = queryStatus(query);
   return {
-    status: query.status,
+    status: listStatus,
     retry: () => void query.refetch(),
     fetching: query.isFetching,
     /** 입장 상태별 건수(검색어 반영) */
@@ -207,7 +210,7 @@ export function useIssuedTicketList(eventId: string) {
     /** 가림 기간이 지난 공연 안내(#447) */
     maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
-    empty: query.status === 'success' && data?.tickets.content.length === 0,
+    empty: listStatus === 'success' && data?.tickets.content.length === 0,
     pagination: {
       page,
       totalPages: data?.tickets.totalPages ?? null,
@@ -242,7 +245,9 @@ export function useIssuedTicketList(eventId: string) {
       run: cancelEntrance,
       pending: cancelEntranceM.isPending,
     },
-    detailStatus: selected === null ? ('idle' as const) : detailQuery.status,
+    /** 티켓 상세 조회 — 실패(`error`)면 그 자리 안내 + `retryDetail` */
+    detailStatus: selected === null ? ('idle' as const) : queryStatus(detailQuery),
+    retryDetail: () => void detailQuery.refetch(),
     detail: selected !== null ? (detailQuery.data ?? null) : null,
     missingNotice,
     dismissMissingNotice: () => setMissingNotice(null),

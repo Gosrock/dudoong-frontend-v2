@@ -164,8 +164,11 @@ function PickHostStep({ w }: { w: Wizard }) {
             })}
           </ul>
         )}
-        {h.hasNextPage && (
-          <Button variant="secondary" size="sm" onClick={h.loadMore}>
+        {h.nextPageError && (
+          <InlineError layout="row" message="더 불러오지 못했어요." onRetry={h.retry} />
+        )}
+        {h.hasNextPage && !h.nextPageError && (
+          <Button variant="secondary" size="sm" loading={h.isFetchingNextPage} onClick={h.loadMore}>
             더 보기
           </Button>
         )}

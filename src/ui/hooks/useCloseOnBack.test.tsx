@@ -136,3 +136,62 @@ describe('useCloseOnBack', () => {
     expect(back).not.toHaveBeenCalled();
   });
 });
+
+describe('빠르게 두 번 눌러도 한 번만 뒤로 간다(PR #596 리뷰 55)', () => {
+  it('leaveOverlayEntry — 둘째 호출은 첫째와 같이 끝난다', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    mount();
+    await act(() => Promise.all([leaveOverlayEntry(), leaveOverlayEntry()]));
+    await settle();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect([atPage(), onMark()]).toEqual([true, false]);
+  });
+
+  it('release — 둘째 호출도 항목이 빠진 뒤에 끝난다', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    const a = mount();
+    const { release } = a.result.current;
+    void release();
+    await act(() => release());
+    expect(onMark()).toBe(false);
+    await settle();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(atPage()).toBe(true);
+  });
+
+  it('leaveOverlayEntry와 release가 겹쳐도 한 화면만 뒤로 간다', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    const a = mount();
+    await act(() => Promise.all([leaveOverlayEntry(), a.result.current.release()]));
+    await settle();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect([atPage(), onMark()]).toEqual([true, false]);
+  });
+
+  it('위 확인 창을 걷는 뒤로가기가 도는 중이면 끝난 뒤에 아래 시트를 뺀다', async () => {
+    mount();
+    const confirm = mount();
+    confirm.rerender({ open: false });
+    await act(async () => {
+      await Promise.resolve();
+      await leaveOverlayEntry();
+    });
+    await settle();
+    expect([atPage(), onMark()]).toEqual([true, false]);
+  });
+
+  it('위 항목을 걷는 중에 leaveOverlayEntry와 release가 함께 기다려도 한 번씩만 뒤로 간다', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    const sheet = mount();
+    const confirm = mount();
+    confirm.rerender({ open: false });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.all([leaveOverlayEntry(), sheet.result.current.release()]);
+    });
+    await settle();
+    // 확인 창 하나 + 시트 하나
+    expect(back).toHaveBeenCalledTimes(2);
+    expect([atPage(), onMark()]).toEqual([true, false]);
+  });
+});

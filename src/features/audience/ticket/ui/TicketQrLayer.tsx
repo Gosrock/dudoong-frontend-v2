@@ -3,11 +3,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { assignInlineVars } from '@vanilla-extract/dynamic';
-import { type MouseEvent, useEffect } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import type { MyTicketElement } from '@/api/my-ticket/schema';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
+import { DefaultErrorFallback } from '@/ui/components/ErrorBoundary/ErrorBoundary';
 import { Fab } from '@/ui/components/Fab/Fab';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { QrCode } from '@/ui/components/QrCode/QrCode';
@@ -68,7 +69,15 @@ export function TicketQrLayer({
           <VisuallyHidden asChild>
             <Dialog.Title>입장 QR</Dialog.Title>
           </VisuallyHidden>
-          <AsyncBoundary holdOn={isSessionLost}>
+          {/* 실패 화면도 층 안쪽이다 — [다시 시도]가 "바깥 누름"으로 층을 닫지 않게 */}
+          <AsyncBoundary
+            holdOn={isSessionLost}
+            rejected={(props) => (
+              <div data-keep-open>
+                <DefaultErrorFallback {...props} />
+              </div>
+            )}
+          >
             <QrLayerBody
               group={group}
               index={index}
@@ -107,7 +116,9 @@ function QrLayerBody({
     scrollTo,
   } = useSnapCarousel({ count: tickets.length, initial: index, onChange: onIndexChange });
   const current = tickets[activeIndex] ?? null;
-  const state = useTicketDetail(current ? cardTarget(current) : null);
+  /** 선물 시트가 열려 있음 — 안내를 읽을 때까지 층을 닫지 않는다 */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const state = useTicketDetail(current ? cardTarget(current) : null, { hold: sheetOpen });
   const view = state.status === 'ready' ? state : null;
   const gone = state.status === 'gone';
   useEffect(() => {
@@ -121,6 +132,7 @@ function QrLayerBody({
           <TicketGiftButton
             key={current?.ticketUuid ?? `i${activeIndex}`}
             view={view}
+            onSheetOpenChange={setSheetOpen}
             onGone={onClose}
             onDone={onGiftDone}
           />

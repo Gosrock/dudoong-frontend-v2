@@ -7,6 +7,7 @@ import { isApiError } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import { cancelHostInvitationMutation } from '@/api/host-invitation/mutations';
 import { hostInvitationsQuery } from '@/api/host-invitation/queries';
+import { queryStatus, type QueryViewStatus } from '@/api/shared/query-status';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 import { tryCatch } from '@/utils/try-catch';
 
@@ -62,7 +63,7 @@ export function useHostInvitations(hostId: string, myRole: ActorRole | null) {
     [cancelMutation, query, rows],
   );
 
-  const status = invitationsStatusOf(enabled, query.status, query.error);
+  const status = invitationsStatusOf(enabled, queryStatus(query), query.error);
 
   return {
     /** `hidden` — 권한 없음 또는 서버에 API가 없음(운영 2.5.3 404) */
@@ -90,10 +91,10 @@ function isInvitationsApiMissing(error: unknown) {
 /** 목록 자리 상태 — 권한이 없거나 API가 없으면 숨김, 그 밖 실패는 그 자리 오류 */
 function invitationsStatusOf(
   enabled: boolean,
-  queryStatus: 'pending' | 'error' | 'success',
+  listStatus: QueryViewStatus,
   error: unknown,
 ): InvitationsStatus {
   if (!enabled) return 'hidden';
-  if (queryStatus !== 'error') return queryStatus;
+  if (listStatus !== 'error') return listStatus;
   return isInvitationsApiMissing(error) ? 'hidden' : 'error';
 }

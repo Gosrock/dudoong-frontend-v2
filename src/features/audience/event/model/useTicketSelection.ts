@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import type { EventDisplayStatus } from '@/api/event/schema';
 import { orderTotalAmount } from '@/api/order/price';
+import { queryStatus } from '@/api/shared/query-status';
 import { eventTicketItemsQuery } from '@/api/ticket-item/queries';
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
 
@@ -97,7 +98,7 @@ export function useTicketSelection(
 
   return {
     /** GP-5 조회 상태. 실패 화면·스켈레톤은 V가 정한다 */
-    status: query.status,
+    status: queryStatus(query),
     refetch: query.refetch,
     tickets,
     /** 목록 전체 상태(매진·판매 불가·지난 공연·없음). 조회 전에는 `null` */

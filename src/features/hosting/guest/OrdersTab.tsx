@@ -61,16 +61,24 @@ export function OrdersTab({
       return next;
     });
 
-  const report = (result: Awaited<ReturnType<typeof bulk.approveMany>>) => {
+  const report = (
+    uuids: readonly string[],
+    result: Awaited<ReturnType<typeof bulk.approveMany>>,
+  ) => {
     if (!result) return false;
     toast(bulkResultMessage(result));
     setBulkNotice(bulkFailureNotice(result));
-    // 처리한 주문은 선택에서 빼고 못 한 주문은 골라 둔다 — 바로 [거절]로 정리하게(GUI `1268:11182` · `1268:11906`, #175).
+    // 이번에 보낸 주문만 — 행 [승인]은 골라 둔 다른 주문을 건드리지 않는다. 처리한 주문은 선택에서 빼고 못 한 주문은 골라 둔다 — 바로 [거절]로 정리하게(GUI `1268:11182` · `1268:11906`, #175).
     // 그 사이 처리돼 고를 수 없게 된 주문은 `selected`가 거른다
-    setPicked(new Set(result.failed.map((f) => f.orderUuid)));
+    setPicked((prev) => {
+      const next = new Set(prev);
+      uuids.forEach((uuid) => next.delete(uuid));
+      result.failed.forEach((f) => next.add(f.orderUuid));
+      return next;
+    });
     return true;
   };
-  const approve = async (uuids: readonly string[]) => report(await bulk.approveMany(uuids));
+  const approve = async (uuids: readonly string[]) => report(uuids, await bulk.approveMany(uuids));
 
   const failed = list.status === 'error';
 
@@ -283,7 +291,10 @@ export function OrdersTab({
         dudoong={refusingDudoong}
         pending={bulk.pending === 'refuse'}
         onClose={() => setRefusing(null)}
-        onSubmit={async (body) => report(await bulk.refuseMany(refusing ?? [], body))}
+        onSubmit={async (body) => {
+          const uuids = refusing ?? [];
+          return report(uuids, await bulk.refuseMany(uuids, body));
+        }}
       />
     </div>
   );

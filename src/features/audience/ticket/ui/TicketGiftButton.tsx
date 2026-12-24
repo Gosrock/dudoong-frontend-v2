@@ -61,15 +61,23 @@ export type GiftDone =
  */
 export function TicketGiftButton({
   view,
+  onSheetOpenChange,
   onGone,
   onDone,
 }: {
   view: TicketDetailView | null;
+  /** 시트가 열리고 닫힘(`useState` setter처럼 바뀌지 않는 함수) */
+  onSheetOpenChange: (open: boolean) => void;
   /** 티켓이 없어짐(반환 중 `gone`) — 층을 닫는다 */
   onGone: () => void;
   onDone: (done: GiftDone) => void;
 }) {
   const [sheet, setSheet] = useState<Sheet>(null);
+  const sheetOpen = sheet !== null;
+  useEffect(() => {
+    onSheetOpenChange(sheetOpen);
+    return () => onSheetOpenChange(false);
+  }, [sheetOpen, onSheetOpenChange]);
   const [sendTarget, setSendTarget] = useState<MyTicketDetail | null>(null);
   /** 연 순간의 대기 중 선물 — 취소가 끝나 T-2가 다시 와서 `pendingGift`가 없어져도 시트가 끝까지 남아 결과를 알린다 */
   const [cancelTarget, setCancelTarget] = useState<{

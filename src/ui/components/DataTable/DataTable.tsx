@@ -83,15 +83,13 @@ export function DataTable<T extends RowData>({
   alwaysShowPagination = false,
   footerEnd,
 }: DataTableProps<T>) {
+  // 칸 내용은 아래에서 직접 부른다 — `FlexRender`는 함수를 컴포넌트로 그려, 렌더마다 새 `columns`를 주면 칸이 통째로 다시 만들어지고
+  // 체크박스의 키보드 포커스가 날아간다(코드 전수 리뷰 6-8)
   const defs = useMemo(() => {
     const helper = createColumnHelper<typeof features, T>();
-    return columns.map((col) =>
-      helper.display({
-        id: col.id,
-        header: () => col.header,
-        cell: (ctx) => col.cell(ctx.row.original, ctx.row.index),
-      }),
-    ) as Array<ColumnDef<typeof features, T>>;
+    return columns.map((col) => helper.display({ id: col.id })) as Array<
+      ColumnDef<typeof features, T>
+    >;
   }, [columns]);
 
   const table = useTable({
@@ -180,7 +178,7 @@ export function DataTable<T extends RowData>({
         {row.getAllCells().map((cell) => {
           return (
             <td key={cell.id} className={cellClass(s.td, cell.column.id)}>
-              <table.FlexRender cell={cell} />
+              {meta(cell.column.id)?.cell(row.original, row.index)}
             </td>
           );
         })}
@@ -206,7 +204,7 @@ export function DataTable<T extends RowData>({
                       className={cellClass(s.th, header.column.id)}
                       style={widthStyle(header.column.id)}
                     >
-                      <table.FlexRender header={header} />
+                      {meta(header.column.id)?.header}
                     </th>
                   );
                 })}

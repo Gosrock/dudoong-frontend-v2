@@ -1,4 +1,11 @@
-import { infiniteQueryOptions, QueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+} from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -138,5 +145,37 @@ describe('infiniteListControls', () => {
     infiniteListControls(first).retry();
     expect(first.refetch).toHaveBeenCalledOnce();
     expect(first.fetchNextPage).not.toHaveBeenCalled();
+  });
+
+  it('2-1 캐시로 돌아온 목록도 배경 재조회가 끝나면 다음 페이지를 읽는다(누를 때의 옛 값에 갇히지 않는다)', async () => {
+    const requested: string[] = [];
+    const options = (tag: string) =>
+      infiniteQueryOptions({
+        ...pageInfinite,
+        queryKey: ['items', 'infinite', tag],
+        queryFn: async ({ pageParam }) => {
+          requested.push(`${tag}${pageParam}`);
+          await new Promise((r) => setTimeout(r, 5));
+          return page(pageParam, [pageParam * 2 + 1, pageParam * 2 + 2], pageParam === 0);
+        },
+      });
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+    const { result, rerender } = renderHook(
+      ({ tag }) => infiniteListControls(useInfiniteQuery(options(tag))),
+      { wrapper, initialProps: { tag: 'a' } },
+    );
+    const idle = () => waitFor(() => expect(client.isFetching()).toBe(0));
+    await idle();
+    rerender({ tag: 'b' });
+    await idle();
+    rerender({ tag: 'a' });
+    await idle();
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    requested.length = 0;
+    act(() => result.current.loadMore());
+    await idle();
+    expect(requested).toEqual(['a1']);
   });
 });

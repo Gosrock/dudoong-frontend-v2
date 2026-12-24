@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { checkInQrQuery } from '@/api/check-in/queries';
+import { queryStatus } from '@/api/shared/query-status';
 import {
   HOST_SCAN_BLOCK_MESSAGE,
   hostScanBlockOf,
@@ -30,12 +31,13 @@ export function useSelfCheckInQr(eventId: string, { origin = browserOrigin } = {
   const hostBlock = hostScanBlockOf(event.status);
   const q = useQuery({ ...checkInQrQuery(eventId), enabled: block === null });
   const qrUrl = q.data ? selfCheckInUrl(origin(), q.data.qrPath) : null;
+  const loaded = queryStatus(q);
   const status: 'blocked' | 'pending' | 'error' | 'ready' =
     block !== null
       ? 'blocked'
-      : q.status === 'pending'
+      : loaded === 'pending'
         ? 'pending'
-        : q.status === 'error' || qrUrl === null
+        : loaded === 'error' || qrUrl === null
           ? 'error'
           : 'ready';
   return {
