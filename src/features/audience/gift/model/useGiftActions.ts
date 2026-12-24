@@ -263,7 +263,15 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
     onSuccess: ({ cancelReason }) => {
       if (ctx.ticketUuid) {
         queryClient.setQueryData(myTicketQuery(ctx.ticketUuid).queryKey, (prev) =>
-          prev ? { ...prev, giftState: 'NONE' as const, gift: null } : prev,
+          prev
+            ? {
+                ...prev,
+                // 다시 내 티켓 — QR · [선물하기]는 다시 읽은 값으로
+                state: 'APPROVED' as const,
+                giftState: 'NONE' as const,
+                gift: null,
+              }
+            : prev,
         );
       }
       if (ctx.giftToken) {

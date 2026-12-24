@@ -413,6 +413,20 @@ describe('느린 서버 — 변경 뒤 다시 읽기가 멈춰도 버튼 · 시�
     await waitFor(() => expect(result.current.hook.done).toBe(true));
   });
 
+  it('선물 취소(DG-2) — 티켓에 "선물중인 티켓"이 남지 않는다', async () => {
+    const uuid = TICKET_UUID.giftPending;
+    const result = await open(uuid, () => useCancelGift(PENDING_GIFT_ID, { ticketUuid: uuid }));
+    expect(result.current.ticket.data?.state).toBe('GIFT_PENDING');
+    expect(await run(() => result.current.hook.cancel())).toBe(true);
+    await waitFor(() =>
+      expect(result.current.ticket.data).toMatchObject({
+        state: 'APPROVED',
+        giftState: 'NONE',
+        gift: null,
+      }),
+    );
+  });
+
   it('선물 반환(PG-6)', async () => {
     const uuid = TICKET_UUID.received;
     const result = await open(uuid, () => useReturnGift(uuid));
