@@ -1,8 +1,10 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { FALLBACK_ERROR_MESSAGE, notifyError } from '@/api/error-toast';
+import { getErrorCode } from '@/api/errors';
 import { type ErrorCodeHandlers, handleError } from '@/api/handle-error';
 import {
   approveOrderMutation,
@@ -44,6 +46,18 @@ import {
 import { readProcessedOrder } from './lost-order';
 import { useMissingDetail } from './useMissingDetail';
 
+/** 열려 있지 않은 주문의 처리 실패 문구 — 상세 안에 보이는 것과 같은 표 */
+function elsewhereMessage(key: OrderActionKey, code: string): string {
+  if (code === 'Order_404_1') return DETAIL_MISSING_MESSAGE;
+  const table: Record<string, string> =
+    key === 'approve'
+      ? APPROVE_ERROR_MESSAGE
+      : key === 'completeRefund'
+        ? REFUND_ERROR_MESSAGE
+        : WITHDRAW_ERROR_MESSAGE;
+  return table[code] ?? FALLBACK_ERROR_MESSAGE;
+}
+
 const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
 
 /**
@@ -56,6 +70,7 @@ const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
  *   안내 + GR-2·GE-3 다시 읽기(운영자 대리 처리 #828도 이 길로 흡수)
  * - 거절: 사유 4종, 기타는 문구 1~100자(`Order_400_18`은 칸 오류, #921). 입금 미확인은 환불 요청이 생기지 않는다는 안내(#929 B35).
  *   승인 후 취소: 사유 선택 100자. 입장·선물한 티켓이 있으면 막고, 서버가 `Order_400_30`이면 안내 + 다시 읽기
+ * - 처리하는 사이 상세를 닫거나 다른 주문을 열었으면 안내를 그 상세에 붙이지 않고 토스트로 알린다(전수 리뷰 6-6)
  * - 404 `Order_404_1`(다른 공연·없는 주문 — 조회·처리 모두): 공용 404가 아니라 `onMissing()`(닫기) + 목록 다시 읽기 + `missingNotice`
  * - 약관 안내(legal-copy C-2~C-4): 두둥 주문이면 거절·취소 확인에 직접 환불 안내 줄(`refuseConfirm`·`cancelConfirm`)
  */
@@ -94,6 +109,15 @@ export function useOrderDetail(
     setCancelReasonState('');
     setCancelReasonType(null);
   }
+
+  // 지금 열린 주문 — 처리 응답이 왔을 때 시작한 주문과 같은지 본다. 화면을 떠나면(숨긴 `<Activity>` 포함) 없음
+  const openUuid = useRef(orderUuid);
+  useEffect(() => {
+    openUuid.current = orderUuid;
+    return () => {
+      openUuid.current = null;
+    };
+  }, [orderUuid]);
 
   const missing = useCallback(() => {
     setMissingNotice(DETAIL_MISSING_MESSAGE);
@@ -218,11 +242,20 @@ export function useOrderDetail(
       }
       const [, error] = result;
       if (!error) return true;
+      // 닫았거나 다른 주문을 열었다 — 그 상세에 남의 안내를 붙이지 않고 토스트로 알린 뒤, 시작한 주문을 다시 읽는다
+      const code = getErrorCode(error);
+      if (openUuid.current !== orderUuid && code !== null && Object.hasOwn(codes, code)) {
+        notifyError(elsewhereMessage(key, code), `mutation:${code}`);
+        void refetchOrder(queryClient, eventId, orderUuid);
+        void invalidateGuestLists(queryClient, eventId);
+        if (code.startsWith('Event_')) void invalidateEventStatus(queryClient, eventId);
+        return false;
+      }
       // 표의 코드는 화면이, 그 밖은 공용 토스트
       handleError(error, codes);
       return false;
     },
-    [orderUuid, actions],
+    [orderUuid, actions, eventId, queryClient],
   );
 
   const refuseErrors = refuseAttempted ? validateRefuse(refuse) : {};

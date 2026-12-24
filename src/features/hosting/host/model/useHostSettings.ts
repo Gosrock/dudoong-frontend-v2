@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQueryClient, useSuspenseQueries } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
-import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { useRef, useState } from 'react';
+import { type FieldPath, useFieldArray, useForm, useWatch } from 'react-hook-form';
 
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateHostMutation } from '@/api/host/mutations';
@@ -20,6 +20,7 @@ import {
 import {
   dirtyKeysOf,
   EDIT_FORM_OPTIONS,
+  resetToSaved,
   resolverFrom,
   serverErrorOf,
   useClearServerErrors,
@@ -44,7 +45,25 @@ import {
 /** 서버 칸 → 그 칸을 이루는 값(고치면 서버 오류를 지운다) */
 const SERVER_FIELDS = { contacts: ['contacts'] } as const;
 
+/** PH-4가 받는 단위 — 저장 요청 중에 고친 칸은 남긴다(`resetToSaved`). 이미지는 칸마다(저장한 key를 다시 보내지 않게) */
+const SAVED_FIELDS = [
+  'name',
+  'introduce',
+  'contacts',
+  'images.PROFILE',
+  'images.COVER',
+] as const satisfies readonly FieldPath<HostSettingsValues>[];
+
 const noImageErrors = (): Record<HostImageSlot, string | null> => ({ PROFILE: null, COVER: null });
+
+/** 이미지 한 칸 올리기(PH-15 발급 → S3) */
+function useSlotUpload(hostId: string, slot: HostImageSlot) {
+  return useMutation({
+    mutationKey: ['hosts', hostId, 'image-upload', slot],
+    mutationFn: (file: File) =>
+      uploadShrunkImage({ target: { kind: 'host', hostId: Number(hostId), purpose: slot }, file }),
+  });
+}
 
 /**
  * 호스트 설정(`/hosting/hosts/[hostId]/settings`, PH-4 · PH-15, plan P10b). 값·칸 오류·이미지 업로드·저장만 돌려주고 UI 동작은 없다(plan §0).
@@ -55,8 +74,8 @@ const noImageErrors = (): Record<HostImageSlot, string | null> => ({ PROFILE: nu
  *   GH-6이 성공했는데 `myRole`이 null이면 멤버가 아닌 SUPER_ADMIN이라 매니저처럼 편집할 수 있다(`superAdminOrRole`, 사용자 결정
  *   2026-10-31). 모르는 역할은 `access: 'forbidden'`(P10a `hostingAccessOfRole`). 없는 호스트는 404 → 경계.
  *   일반 멤버는 읽기 전용(`canEdit: false` — patterns §22 "일반 멤버 = 읽기 전용", 저장하지 않는다)
- * - 폼: RHF(patterns §23 — 연락처 반복 · 이미지 2칸). 처음 받은 값을 `defaultValues`로 한 번만 채운다 — 다시 온 조회가 편집 중인 값을
- *   덮지 않는다(patterns §4-4). 저장이 끝나면 `reset(응답)`이 새 기준이다. 검증은 `validateHostSettings`를 resolver로(`rhf-form.ts`)
+ * - 폼: RHF(patterns §23 — 연락처 반복 · 이미지 2칸). 처음 받은 값을 `defaultValues`로 채우고, 손대지 않은 동안은 다시 온 값을 따라간다
+ *   (`useFollowServer`, patterns §4-4 — 편집 중인 값은 덮지 않는다). 저장이 끝나면 응답이 새 기준이고, 요청 중에 고친 칸은 남는다(`resetToSaved`). 검증은 `validateHostSettings`를 resolver로(`rhf-form.ts`)
  * - 저장: 바뀐 필드만 PH-4(patterns §23 — `dirtyFields` → 공백 비교). 바뀐 것이 없거나 칸 오류가 있으면 요청하지 않는다. 성공하면 응답을 viewer 키에 넣고
  *   공개 GH-3·GH-1·GE-1·GM-1을 무효화한다(`applyUpdatedHost`)
  * - 이미지: `images.PROFILE|COVER.change(file)` = 브라우저에서 줄이기(#465) → PH-15 발급 → S3 PUT(`uploadShrunkImage`) → 폼 값에 `key`(저장 때 PH-4로).
@@ -89,60 +108,49 @@ export function useHostSettings(hostId: string) {
   useClearServerErrors(form, SERVER_FIELDS);
 
   const [imageErrors, setImageErrors] = useState(noImageErrors);
-  const lastFiles = useRef<Partial<Record<HostImageSlot, File>>>({});
   const inflight = useRef(false);
 
   const errors = validateHostSettings(base, values, dirtyKeys);
   const dirty = isDirty && isHostSettingsDirty(base, values, dirtyKeys);
 
   // ─── 이미지(발급 → S3, 저장은 PH-4) ───
-  const imageMutation = useMutation({
-    mutationKey: ['hosts', hostId, 'image-upload'],
-    mutationFn: ({ slot, file }: { slot: HostImageSlot; file: File }) =>
-      uploadShrunkImage({ target: { kind: 'host', hostId: Number(hostId), purpose: slot }, file }),
-  });
-  const uploadingSlot = imageMutation.isPending ? (imageMutation.variables?.slot ?? null) : null;
+  // 칸마다 따로 올린다 — 하나로 묶으면 한 칸이 올리는 동안 고른 다른 칸의 이미지가 말없이 버려진다(전수 리뷰 7-2)
+  const uploads: Record<HostImageSlot, ReturnType<typeof useSlotUpload>> = {
+    PROFILE: useSlotUpload(hostId, 'PROFILE'),
+    COVER: useSlotUpload(hostId, 'COVER'),
+  };
+  const uploading = HOST_IMAGE_SLOTS.some((slot) => uploads[slot].isPending);
 
-  const changeImage = useCallback(
-    async (slot: HostImageSlot, file: File) => {
-      if (!canEdit || imageMutation.isPending) return;
-      lastFiles.current[slot] = file;
-      setImageErrors((prev) => ({ ...prev, [slot]: null }));
-      try {
-        const uploaded = await imageMutation.mutateAsync({ slot, file });
-        form.setValue(
-          `images.${slot}`,
-          { url: uploaded.url, key: uploaded.key },
-          { shouldDirty: true },
-        );
-      } catch (e) {
-        // 그 자리의 업로드 오류(GUI `1525:13546` — 형식 · S3 · 네트워크 · 시간 초과 · 429). 표에 없는 실패(403 등)는 공용 토스트
-        handleError(
-          e,
-          handlersFrom(HOST_IMAGE_UPLOAD_ERROR, (message) =>
-            setImageErrors((prev) => ({ ...prev, [slot]: message })),
-          ),
-        );
-      }
-    },
-    [canEdit, form, imageMutation],
-  );
-  const resetImage = useCallback(
-    (slot: HostImageSlot) => {
-      if (!canEdit || imageMutation.isPending) return;
-      setImageErrors((prev) => ({ ...prev, [slot]: null }));
-      form.setValue(`images.${slot}`, { url: null, key: '' }, { shouldDirty: true });
-    },
-    [canEdit, form, imageMutation.isPending],
-  );
-
-  const retryImage = useCallback(
-    (slot: HostImageSlot) => {
-      const file = lastFiles.current[slot];
-      return file ? changeImage(slot, file) : Promise.resolve();
-    },
-    [changeImage],
-  );
+  const changeImage = async (slot: HostImageSlot, file: File) => {
+    if (!canEdit || uploads[slot].isPending) return;
+    setImageErrors((prev) => ({ ...prev, [slot]: null }));
+    try {
+      const uploaded = await uploads[slot].mutateAsync(file);
+      form.setValue(
+        `images.${slot}`,
+        { url: uploaded.url, key: uploaded.key },
+        { shouldDirty: true },
+      );
+    } catch (e) {
+      // 그 자리의 업로드 오류(GUI `1525:13546` — 형식 · S3 · 네트워크 · 시간 초과 · 429). 표에 없는 실패(403 등)는 공용 토스트
+      handleError(
+        e,
+        handlersFrom(HOST_IMAGE_UPLOAD_ERROR, (message) =>
+          setImageErrors((prev) => ({ ...prev, [slot]: message })),
+        ),
+      );
+    }
+  };
+  const resetImage = (slot: HostImageSlot) => {
+    if (!canEdit || uploads[slot].isPending) return;
+    setImageErrors((prev) => ({ ...prev, [slot]: null }));
+    form.setValue(`images.${slot}`, { url: null, key: '' }, { shouldDirty: true });
+  };
+  const retryImage = (slot: HostImageSlot) => {
+    // 마지막으로 고른 파일 — 변경의 `variables`
+    const file = uploads[slot].variables;
+    return file ? changeImage(slot, file) : Promise.resolve();
+  };
 
   // ─── 저장(PH-4) ───
   // 캐시 반영·무효화는 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
@@ -153,21 +161,21 @@ export function useHostSettings(hostId: string) {
 
   // 손대지 않은 폼은 다시 온 서버 값을 따라간다(patterns §4-4)
   const { markSeen } = useFollowServer(hostSettingsValuesOf(host), {
-    idle: !dirty && !imageMutation.isPending && !saveMutation.isPending,
+    idle: !dirty && !uploading && !saveMutation.isPending,
     follow: (next) => form.reset(next),
   });
 
   /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드 중·저장 중이면 요청하지 않고 `false` */
   const save = async () => {
-    const saved = await form.handleSubmit(async (valid) => {
+    const done = await form.handleSubmit(async (valid) => {
       if (!canEdit || !dirty) return;
-      if (imageMutation.isPending || inflight.current) return;
+      if (uploading || inflight.current) return;
       inflight.current = true;
       const body = toUpdateHostBody(base, valid, dirtyKeys);
       try {
         const updated = await saveMutation.mutateAsync(body);
         inflight.current = false;
-        return updated;
+        return { saved: hostSettingsValuesOf(updated), sent: valid };
       } catch (e) {
         inflight.current = false;
         // 이번에 새로 올려 보낸 자리를 모두 버리고(지운 자리 `''`는 남긴다) 그 자리에 오류 — 어느 자리의 key인지 서버가 말하지 않는다.
@@ -194,12 +202,15 @@ export function useHostSettings(hostId: string) {
         });
       }
     })();
-    if (!saved) return false;
+    if (!done) return false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
-    form.reset(hostSettingsValuesOf(saved));
-    markSeen(hostSettingsValuesOf(saved));
-    setImageErrors(noImageErrors());
-    lastFiles.current = {};
+    resetToSaved(form, { ...done, fields: SAVED_FIELDS });
+    markSeen(done.saved);
+    // 저장을 누를 때 있던 오류만 지운다 — 요청 중에 고른 이미지가 실패했으면 그 안내는 남긴다
+    setImageErrors((now) => ({
+      PROFILE: now.PROFILE === imageErrors.PROFILE ? null : now.PROFILE,
+      COVER: now.COVER === imageErrors.COVER ? null : now.COVER,
+    }));
     return true;
   };
 
@@ -208,7 +219,7 @@ export function useHostSettings(hostId: string) {
     url: values.images[slot].url,
     /** 저장하면 바뀌는지 */
     changed: values.images[slot].key !== undefined,
-    uploading: uploadingSlot === slot,
+    uploading: uploads[slot].isPending,
     error: imageErrors[slot],
     change: (file: File) => changeImage(slot, file),
     reset: () => resetImage(slot),
@@ -258,11 +269,7 @@ export function useHostSettings(hostId: string) {
     saving: saveMutation.isPending,
     /** 저장할 수 있는 상태(버튼 활성 기준) */
     canSave:
-      canEdit &&
-      dirty &&
-      !hasHostSettingsErrors(errors) &&
-      !imageMutation.isPending &&
-      !saveMutation.isPending,
+      canEdit && dirty && !hasHostSettingsErrors(errors) && !uploading && !saveMutation.isPending,
     save,
   };
 }

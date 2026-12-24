@@ -76,6 +76,18 @@ function EventDetail({ eventId }: { eventId: string }) {
   useLeaveGuard(form.canEdit && status.dirty);
 
   const [pendingSelect, setPendingSelect] = useState<Set<string> | null>(null);
+  // 이미지를 올리는 중인 탭은 고르지 않아도 떼지 않는다 — 떼면 에디터가 사라져 다 올린 이미지가 말없이 빠진다(전수 리뷰 5-8)
+  const [uploadingTabs, setUploadingTabs] = useState<readonly string[]>([]);
+  const uploadImage = async (key: string, file: File) => {
+    setUploadingTabs((prev) => [...prev, key]);
+    try {
+      return await form.image.upload(file);
+    } finally {
+      // 에디터가 이미지를 넣은 다음에 — 같은 탭에서 여럿 올리는 중이면 하나만 뺀다
+      setTimeout(() => setUploadingTabs((prev) => prev.filter((_, i) => i !== prev.indexOf(key))));
+    }
+  };
+
   const add = () => {
     const before = new Set(form.sections.map((x) => x.key));
     tabs.add();
@@ -256,14 +268,20 @@ function EventDetail({ eventId }: { eventId: string }) {
               {form.sections.map((sec) => {
                 const error = status.attempted ? form.errors[sec.key] : undefined;
                 return (
-                  <TabPanel key={sec.key} value={sec.key} className={s.panel}>
+                  <TabPanel
+                    key={sec.key}
+                    value={sec.key}
+                    className={s.panel}
+                    forceMount={uploadingTabs.includes(sec.key) || undefined}
+                    hidden={sec.key !== selectedKey}
+                  >
                     <SectionEditor
                       key={`${sec.key}:${form.revision}`}
                       label={`${sec.title || '새 탭'} 본문`}
                       content={sec.content}
                       readOnly={readOnly}
                       onChange={(html) => tabs.setContent(sec.key, html)}
-                      uploadImage={form.image.upload}
+                      uploadImage={(file) => uploadImage(sec.key, file)}
                       uploading={form.image.uploading}
                     />
                     <FieldError>{error?.title}</FieldError>

@@ -69,7 +69,7 @@ function EventInfo({ eventId }: { eventId: string }) {
             e.preventDefault();
             // 등록된 공연은 저장 전에 묻는다(GUI `1595:2407`, #319). 칸 오류가 있으면 묻지 않고 저장 시도로 오류를 보인다.
             // 서버 칸 오류면 `save()`가 'shown'을 돌려 창이 닫힌다 — 열린 채면 창이 칸 오류를 가린다(patterns §6)
-            if (info.registered && status.canSave) {
+            if (info.registered && status.canSave && status.valid) {
               void openConfirm({
                 title: REGISTERED_SAVE_TITLE,
                 description: REGISTERED_SAVE_DESCRIPTION,

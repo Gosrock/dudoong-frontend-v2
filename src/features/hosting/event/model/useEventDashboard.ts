@@ -101,8 +101,11 @@ export function useEventDashboard(eventId: string) {
     checklist?.canOpen === true &&
     !registerMutation.isPending;
 
-  /** 등록했으면 `true`. 등록할 수 없는 상태·요청 중이면 요청하지 않고 `false` */
-  const register = useCallback(async () => {
+  /**
+   * 확인 창에서 부른다(patterns §6). 등록했으면 `true`, 표의 코드(조건 미충족 · 이미 등록 · 시작 지남)는 안내와 다시 읽은 화면이 답이라
+   * `'reread'`(창을 닫는다), 그 밖 실패 · 등록할 수 없는 상태 · 요청 중은 `false`
+   */
+  const register = useCallback(async (): Promise<boolean | 'reread'> => {
     if (!canRegister) return false;
     setRegisterErrorCode(null);
     try {
@@ -111,12 +114,17 @@ export function useEventDashboard(eventId: string) {
       setJustCompleted(false);
       return true;
     } catch (e) {
+      let result: false | 'reread' = false;
+      const reread = (code: RegisterErrorCode) => () => {
+        refetchAfter(code);
+        result = 'reread';
+      };
       handleError(e, {
-        Event_400_7: () => refetchAfter('Event_400_7'),
-        Event_400_8: () => refetchAfter('Event_400_8'),
-        Event_400_15: () => refetchAfter('Event_400_15'),
+        Event_400_7: reread('Event_400_7'),
+        Event_400_8: reread('Event_400_8'),
+        Event_400_15: reread('Event_400_15'),
       });
-      return false;
+      return result;
     }
   }, [canRegister, refetchAfter, registerMutation]);
 

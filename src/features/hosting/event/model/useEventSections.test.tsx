@@ -18,6 +18,7 @@ import {
 import { UpdateEventSectionsRequestSchema } from '@/api/event/schema';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -226,5 +227,41 @@ describe('상세 정보 — 다시 읽은 서버 값(코드 리뷰 5-2)', () => 
     await act(() => queryClient.refetchQueries(eventSectionsManageQuery('140')));
     expect(result.current.sections).toHaveLength(4);
     expect(result.current.sections[0]!.content).toBe('<p>쓰는 중</p>');
+  });
+});
+
+describe('상세 정보 — 저장(전수 리뷰 5-3 · 5-5)', () => {
+  it('칸 오류가 있어도 [저장하기]를 누를 수 있고, 누르면 요청 없이 오류가 보인다(5-3)', async () => {
+    const { result } = setup('140');
+    await loaded(result);
+    act(() => result.current.tabs.setTitle(result.current.sections[0]!.key, ' '));
+    expect(result.current.status.canSave).toBe(true);
+    expect(result.current.status.canPreview).toBe(false);
+    const sent = recordRequests();
+    expect(await save(result)).toBe(false);
+    expect(await writes(sent)).toEqual([]);
+    expect(result.current.status.attempted).toBe(true);
+  });
+
+  it('저장 요청 중에 이어 쓴 본문 · 더한 탭은 남고 저장하지 않은 변경으로 본다(5-5)', async () => {
+    const { result } = setup('140');
+    await loaded(result);
+    const key = result.current.sections[0]!.key;
+    act(() => result.current.tabs.setContent(key, '<p>처음 글</p>'));
+    const gate = holdResponse('put', '*/api/v2/events/:eventId/sections');
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => void (saving = result.current.save()));
+    await gate.arrived;
+    act(() => result.current.tabs.setContent(key, '<p>처음 글 이어서</p>'));
+    act(() => result.current.tabs.add());
+    gate.release();
+    await act(() => saving);
+    expect(result.current.sections[0]).toMatchObject({ key, content: '<p>처음 글 이어서</p>' });
+    expect(result.current.sections).toHaveLength(5);
+    expect(result.current.status.dirty).toBe(true);
+    expect(result.current.status.canSave).toBe(true);
+    expect(await save(result)).toBe(true);
+    expect(storedEvent(140)!.sections!.map((s) => s.content)[0]).toBe('<p>처음 글 이어서</p>');
+    expect(result.current.status.dirty).toBe(false);
   });
 });

@@ -1,6 +1,11 @@
 'use client';
 
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
@@ -14,6 +19,7 @@ import {
 import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import {
   EDIT_FORM_OPTIONS,
+  resetToSaved,
   resolverFrom,
   useFieldChange,
   useFollowServer,
@@ -93,14 +99,17 @@ export function useEventSections(eventId: string) {
   };
 
   // ─── 본문 이미지 ───
+  const imageKey = ['events', eventId, 'section-image-upload'];
   const imageMutation = useMutation({
-    mutationKey: ['events', eventId, 'section-image-upload'],
+    mutationKey: imageKey,
     mutationFn: (file: File) =>
       uploadShrunkImage({
         target: { kind: 'event', eventId: Number(eventId), purpose: 'SECTION' },
         file,
       }),
   });
+  // `isPending`은 마지막에 고른 것만 본다 — 끌어 놓기 · 탭 바꾸기로 여럿이 돌 수 있어 센다(먼저 고른 것이 도는 중에 저장하지 않게)
+  const uploading = useIsMutating({ mutationKey: imageKey }) > 0;
   /** 올린 이미지 주소(에디터가 `<img src>`로 넣는다). 실패·읽기 전용이면 `null` */
   const uploadSectionImage = useCallback(
     async (file: File): Promise<string | null> => {
@@ -127,7 +136,7 @@ export function useEventSections(eventId: string) {
   // 저장은 전체 교체라, 손대지 않은 폼은 다시 온 서버 값을 따라간다. 에디터는 `content` 변경을 받지 않아 새로 만든다(`revision`)
   const [revision, setRevision] = useState(0);
   const { markSeen } = useFollowServer(sectionInputsOf(saved), {
-    idle: !dirty && !saveMutation.isPending && !imageMutation.isPending,
+    idle: !dirty && !saveMutation.isPending && !uploading,
     same: (a, b) => !isSectionsDirty(a, b),
     follow: (next) => {
       form.reset({ sections: withKeysKept(form.getValues('sections'), next) });
@@ -135,7 +144,7 @@ export function useEventSections(eventId: string) {
     },
   });
 
-  const blocked = !canEdit || imageMutation.isPending || saveMutation.isPending;
+  const blocked = !canEdit || uploading || saveMutation.isPending;
 
   /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드·저장 중이면 요청하지 않고 `false` */
   const save = async () => {
@@ -147,7 +156,7 @@ export function useEventSections(eventId: string) {
       try {
         const next = await saveMutation.mutateAsync(toUpdateSectionsBody(valid.sections));
         inflight.current = false;
-        return next;
+        return { next: sectionInputsOf(next), sent: valid };
       } catch (e) {
         inflight.current = false;
         handleError(e, {
@@ -162,14 +171,19 @@ export function useEventSections(eventId: string) {
     if (!result) return false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 고른 탭·에디터가 그대로 남게 지금 키를 잇는다(`withKeysKept`)
-    form.reset({ sections: withKeysKept(form.getValues('sections'), sectionInputsOf(result)) });
-    markSeen(sectionInputsOf(result));
+    // 요청 중에 이어 쓴 본문 · 더하거나 뺀 탭은 남는다(전수 리뷰 5-5)
+    resetToSaved(form, {
+      saved: { sections: withKeysKept(result.sent.sections, result.next) },
+      sent: result.sent,
+      fields: ['sections'],
+    });
+    markSeen(result.next);
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
   };
 
   const dismissSavedNotice = useCallback(() => setSavedNotice(null), []);
-  const canSave = !blocked && dirty && !hasSectionErrors(errors);
+  const canSave = !blocked && dirty;
 
   return {
     /** RHF 폼 — 탭 이름은 `register('sections.<i>.title')`(V) */
@@ -200,7 +214,7 @@ export function useEventSections(eventId: string) {
     },
     image: {
       upload: uploadSectionImage,
-      uploading: imageMutation.isPending,
+      uploading,
       error: imageError,
     },
     /** 섹션 키 → 칸 오류 */
@@ -211,9 +225,10 @@ export function useEventSections(eventId: string) {
       attempted: isSubmitted,
       dirty,
       saving: saveMutation.isPending,
+      /** 버튼을 누를 수 있는지 — 칸 오류는 누른 뒤 보이므로(`attempted`) 막지 않는다(전수 리뷰 5-3) */
       canSave,
       /** [미리보기]는 저장할 수 있을 때만(plan P11 V) */
-      canPreview: canSave,
+      canPreview: canSave && !hasSectionErrors(errors),
     },
     save,
     savedNotice: { kind: savedNotice, dismiss: dismissSavedNotice },

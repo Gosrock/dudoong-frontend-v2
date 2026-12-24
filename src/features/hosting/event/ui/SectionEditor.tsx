@@ -43,8 +43,11 @@ export function SectionEditor({
   const editorRef = useRef<Editor | null>(null);
   const insert = async (editor: Editor, file: File, pos?: number) => {
     const url = await uploadImage(file);
-    if (!url) return;
-    const chain = editor.chain().focus();
+    // 올리는 사이 그 탭을 지웠으면 넣을 곳이 없다
+    if (!url || editor.isDestroyed) return;
+    // 다른 탭을 보는 중이면 포커스를 가져오지 않는다
+    const visible = editor.view.dom.offsetParent !== null;
+    const chain = visible ? editor.chain().focus() : editor.chain();
     (pos !== undefined
       ? chain.insertContentAt(pos, { type: 'image', attrs: { src: url } })
       : chain.setImage({ src: url })

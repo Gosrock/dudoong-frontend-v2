@@ -46,6 +46,17 @@ export function OrderDetailOverlay({
   const [step, setStep] = useState<OrderDetailStep>('detail');
   const detail = state.detail;
 
+  // 그새 처리됐거나 공연이 시작해 더는 할 수 없는 동작이면 사유 단계를 닫는다 — 눌러도 반응 없는 [거절]이 남지 않게, 이유는 상세의
+  // 안내가 말한다(전수 리뷰 6-12). 요청 중에는 결과를 기다린다. 렌더 중 상태 조정이라 이펙트를 쓰지 않는다
+  if (
+    step !== 'detail' &&
+    detail &&
+    state.pending === null &&
+    !state.actions.some((a) => a.key === step && a.enabled)
+  ) {
+    setStep('detail');
+  }
+
   const back = () => {
     state.dismissActionError();
     setStep('detail');

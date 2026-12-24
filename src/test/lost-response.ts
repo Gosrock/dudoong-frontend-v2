@@ -58,3 +58,24 @@ export async function fastForward<T>(run: () => Promise<T>): Promise<T> {
     vi.useRealTimers();
   }
 }
+
+/**
+ * 변경 요청 하나를 붙잡아 둔다 — `arrived`는 요청이 닿은 때, `release()`를 부르면 그때의 핸들러(테스트가 `server.use`로 바꾼 것 포함)로
+ * 답한다. 응답을 기다리는 동안 사용자가 한 일을 재현한다(전수 리뷰 5-5 · 6-6 · 7-2). 처음 한 번만 붙잡는다
+ */
+export function holdResponse(method: Method, path: string) {
+  const arrived = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<void>();
+  server.use(
+    http[method](
+      path,
+      async () => {
+        arrived.resolve();
+        await gate.promise;
+        // 아무것도 돌려주지 않으면 MSW가 다음 핸들러로 넘긴다
+      },
+      { once: true },
+    ),
+  );
+  return { arrived: arrived.promise, release: () => gate.resolve() };
+}

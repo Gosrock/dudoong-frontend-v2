@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
@@ -60,6 +61,8 @@ export function QrCheckInView({ eventId }: { eventId: string }) {
 
 function QrCheckIn({ eventId }: { eventId: string }) {
   const [mode, setMode] = useState<Mode>('host');
+  // 다시 들어오면 빈 번호 칸(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 앞 관객의 번호가 남지 않게
+  const { bfcacheId } = useRouter();
   return (
     <section aria-labelledby="qr-title" className={s.page}>
       <h1 id="qr-title" className={s.desktopTitle}>
@@ -79,7 +82,7 @@ function QrCheckIn({ eventId }: { eventId: string }) {
           <AudienceScan eventId={eventId} />
         </TabPanel>
       </Tabs>
-      {mode === 'host' && <TicketNoCheckIn eventId={eventId} />}
+      {mode === 'host' && <TicketNoCheckIn key={bfcacheId} eventId={eventId} />}
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingTicketSets } from '@/api/__mocks__/hosting-ticket.handlers';
 import { errors } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
-import { setTicketAgreementEnforced } from '@/api/__mocks__/ticket-store';
+import { setTicketAgreementEnforced, setTicketPendingOrders } from '@/api/__mocks__/ticket-store';
 import { createEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
 import { AGREEMENT_REJECTED_MESSAGE, AGREEMENT_VERSION } from '@/api/shared/agreement';
@@ -354,5 +354,32 @@ describe('티켓 수정(P10/T-3)', () => {
     await loaded(result);
     expect(result.current.missing).toBe(true);
     expect(result.current.access.canEdit).toBe(false);
+  });
+});
+
+describe('고치는 사이 잠긴 티켓(전수 리뷰 7-4)', () => {
+  /** 101 '초대권' — 판매 전이라 모두 고칠 수 있다 */
+  const UNSOLD = 503;
+
+  it('잠긴 칸은 처음 값으로 돌아가고, 허용되는 변경은 저장된다', async () => {
+    const { result, queryClient } = setup('101', UNSOLD);
+    await loaded(result);
+    const before = result.current.values.name;
+    act(() => {
+      result.current.set.name('바꾼 이름');
+      result.current.set.description('바꾼 설명');
+    });
+    setTicketPendingOrders(UNSOLD, 1);
+    // 첫 저장 — 서버가 잠김으로 거절하고 목록을 다시 읽는다
+    expect(await save(result)).toBe(false);
+    await waitFor(() => expect(result.current.locks.locked).toBe(true));
+    await waitFor(() => expect(result.current.values.name).toBe(before));
+    expect(result.current.values.description).toBe('바꾼 설명');
+    // 왜 저장되지 않았는지는 남는다
+    expect(result.current.feedback.form).toEqual(expect.any(String));
+    const sent = recordRequests();
+    expect(await save(result)).toBe(true);
+    expect((await writes(sent))[0]!.body).toEqual({ description: '바꾼 설명' });
+    expect(queryClient.isMutating()).toBe(0);
   });
 });
