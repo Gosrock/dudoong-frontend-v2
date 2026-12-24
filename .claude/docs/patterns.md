@@ -114,7 +114,7 @@ vanilla-extract 함정(회고 2026-11-01): `display`를 지정한 요소는 `&[h
 - 스크롤은 문서(window)만 한다. 페이지 바깥 틀에 `overflow`·고정 `height`를 걸지 않는다.
 - 상단 바는 `fixedBar`(`src/features/shared/shell/shell.css.ts`) — 자리는 셸 `barSpace`가 잡으니 페이지 안 헤더(하위 화면 · 공연 · 폼)도 자리를 따로 두지 않는다. sticky로 되돌리지 않는다(고무줄 때 같이 밀린다).
 - 화면 높이를 채울 때 `100dvh`·`calc(100dvh - 58px)`를 쓰지 않는다 — 셸 안 본문은 `flex`로 남은 높이, 대기 화면은 `FULL_SCREEN_MIN_HEIGHT`(`src/ui/theme/bars.ts`).
-- 그림·내용과 같이 움직여야 하는 늘 열린 말풍선은 `TooltipBubble`(흐름 안). `Tooltip open`은 포털 fixed라 따로 논다.
+- 그림·내용과 같이 움직여야 하는 늘 열린 말풍선은 흐름 안에 그린다. 포털 fixed로 띄우면 따로 논다.
 - 화면 위 sticky 카드(공연 상세 PC 오른쪽 카드 · 공연 사이드바)는 `maxHeight: calc(100dvh - 바 …)` + `overflowY: auto` — 낮은 화면에서 아래가 안 닿지 않게.
 - **공지 배너도 상단 바 바로 아래 고정**(사용자 요청 2026-12-20). 배너가 그려지는 동안 그 높이가 문서 변수 `--notice-banner-h`(`NOTICE_BANNER_HEIGHT`, 없거나 닫으면 0 · 모바일 몰입 화면 `SHELL_IMMERSIVE_ATTR`은 배너가 흐름 안이라 0)다. **바 아래에 붙는 것은 바 높이에 이 값을 더한다** — sticky `top`은 `belowBars(TOP_BAR_HEIGHT | HEADER_HEIGHT, 더할 값?)`, `maxHeight`는 `- NOTICE_BANNER_HEIGHT`, 문서 `scroll-padding-top`(global.css)과 `useStickyOffset`(문서 변수가 바뀌면 다시 잰다)은 이미 더한다. 아래(`bottom: 0`)에 붙는 바 · 시트 · 모달 안은 해당 없음.
 
@@ -763,8 +763,7 @@ useEffect(() => {
 | P10b | 호스트 설정 | `HOST_400_16` | 연락처 칸 오류. 서버가 줄을 알려 주지 않아 연락처 영역 전체 오류(P10a와 같은 문구), 연락처를 고치면 지운다(`useHostSettings`) |
 | P10b | 호스트 설정 | `HOST_400_17` | 이 호스트에 올린 이미지가 아님. 어느 자리인지 서버가 말하지 않아 이번에 새로 올려 보낸 자리(프로필·커버)를 모두 버리고 그 자리에 "이미지를 다시 올려 주세요" — 업로드 처음부터(`retry()`는 발급부터). 다른 칸 변경은 남긴다 |
 | P10b | 호스트 이미지 | `UPLOAD_INVALID_EXTENSION` · `UPLOAD_TOO_LARGE` · `UPLOAD_PUT_FAILED` | 그 자리 오류(GUI `1525:13546` 문구). `UPLOAD_TOO_LARGE`는 브라우저에서 줄인 뒤 10MB 초과(#465 — 발급 전). 발급의 429·네트워크는 전역 토스트 |
-| P10b | 멤버 초대 | `HOST_400_13` · `14` · `15` | 미가입 · 중복 · 이미 멤버. 백엔드가 `reason` 끝 괄호에 문제 이메일을 `, `로 붙인다(`"가입되지 않은 이메일입니다. (a@x.com)"`, `HostErrorCode.toDetailException` @432cce4) — 대소문자·공백 무시로 줄에 맞춰 사유 표시(`inviteServerErrors`). 맞는 줄이 없으면 폼 오류. 그 줄을 고치면 지운다. 한 번에 한 사유만 온다(검사 순서 14 → 18 → 13 → 15) |
-| P10b | 초대 링크(H-16) | `HOST_400_15` · `HOST_400_21` | 이미 멤버인 계정의 이메일 · 발급 한도 — 초대 팝업 [초대 링크 만들기] 아래 사유("이미 이 호스트의 멤버예요" · "초대 링크를 너무 많이 만들었어요. 잠시 후 다시 시도해 주세요"). 그 밖(403 `HOST_400_11` · 운영 2.5.3 404 · DDL 전 500)은 공용 토스트(`useCreateInviteLink`, 2026-11-04) |
+| P10b | 멤버 초대(H-16) | `HOST_400_15` · `HOST_400_21` | 이미 멤버 · 발급 한도. 줄마다 차례로 H-16을 보내고(`useInviteMembers`) 실패한 줄 아래 사유(`INVITE_ERROR_MESSAGE`). `15`는 다음 줄을 계속 보내고 `21`과 그 밖(공용 토스트)은 멈춘다. 그 줄을 고치면 지운다. 옛 즉시 추가 PH-7(`HOST_400_13` · `14`)과 [초대 링크 만들기]는 없다 |
 | P10b | 초대 대기(H-17 · H-18) | 404(코드가 `HOST_`가 아님) · 5xx · `HOST_404_3` | 목록 404 = 서버에 API 없음(운영 2.5.3) → 목록 숨김, 5xx → 그 자리 `InlineError`(멤버 화면은 그대로). 취소가 `HOST_404_3`이면 이미 없는 초대 — 목록을 다시 읽고 "이미 없는 초대예요. 목록을 새로 불러왔어요"(`useHostInvitations`) |
 | 초대 수락 | `/host-invitations` | `HOST_400_19` · `HOST_400_20` · `HOST_404_3` | 만료 · 이미 사용 · 없음(취소 · 옛 링크) → 안내 화면 + [홈으로]. 그 밖 H-19 실패는 [다시 시도], H-20 실패는 공용 토스트(`useHostInvitation`, 2026-11-04) |
 | P10b | 멤버 관리 | `HOST_404_2` | 이미 없는 멤버(역할 변경·삭제·양도). GH-6 다시 읽기 + 안내 문구(`actionError`) |

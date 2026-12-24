@@ -45,7 +45,7 @@
 | `BottomSheet` · `ResponsiveOverlay` | GUI `994:1154` 호스팅 시트 · `908:12096` 선물 확인 시트(2026-11-08 #172 — 옛 근거 `759:21725`, `vaul`) | 모든 시트 · 모바일 오버레이. **지금 모양**: `variant="flat"`(호스팅 — 위 모서리 16 · 막대 손잡이 · ✕ · 위 12 · 좌우 24 · 사이 24 · 테두리/그림자 · 구분선 없음) · `"raised"`(선물 확인 — 막대 · 제목 24 가운데 · 위 테두리 + 그림자 · 버튼 사이 12). `default`(⌄ 손잡이 · 왼쪽 제목 · ✕ 없음)는 Ready 근거가 아직 없는 시트만 |
 | `Drawer` | 와이어 `128:2875` · `128:2931` 햄버거 | 관객 · 호스팅 드로어 |
 | `Popover` | GUI `759:12049` · `1231:2003` 태그 패널 상자(Ready 밖 — 사용자 결정 2026-11-08 Figma대로, #172) | 태그 패널. 지금 모양: 흰 판 · 테두리 `#dddcda` · 모서리 8 · 그림자 drop(Figma와 같음) |
-| `Tooltip` | GUI `331:11622` 말풍선 · 와이어 로그인 말풍선 | 로그인 말풍선 |
+| `Tooltip` (2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8) | GUI `331:11622` 말풍선 · 와이어 로그인 말풍선 | 로그인 말풍선 |
 | `DropdownMenu`(⋮ 메뉴) | GUI `958:20518` = DS `dropdown` 면(2026-11-08 #172) | 공연 카드 · 티켓 ⋮. 면은 `theme/surface.css` `dropdownSurface`(Select 열린 목록과 같이), 항목 28h |
 | `DataTable` | GUI `1026:4526` 예매자 관리 표(직접 그린 상자) | 예매자 관리 표 |
 | `Counter` | GUI `759:22015` 수량 줄 | 티켓 선택 |
@@ -54,9 +54,9 @@
 | `EmptyState` | GUI `37:758` · `579:2210` · `567:9821`(배치) | 빈 화면 · `NotFoundView` · `ForbiddenView` · `RouteErrorView` |
 | `Accordion` | 없음(Radix) | 체크아웃 규정 보기 · 판매정보 · 호스트 제공 동의 |
 | `DatePicker` · `TimePicker` | 트리거만 icon input Field, 피커는 브라우저 기본 | 공연 · 티켓 날짜 |
-| `DropZone` · `UploadedImage` | GUI `748:33351` 이미지 업로드 칸 | 포스터 · 호스트 이미지 |
+| `UploadedImage`(`DropZone`은 2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8) | GUI `748:33351` 이미지 업로드 칸 | 포스터 · 호스트 이미지 |
 | `TextArea` | 없음 | 소개글 등 |
-| `Skeleton` · `LoadMoreSentinel` · `LinkProgress` · `InlineError` · `ListHeader` | 없음 | 로딩 · 더 보기 · 이동 표시 · 실패 줄 |
+| `Skeleton` · `LoadMoreSentinel` · `LinkProgress` · `InlineError` | 없음 | 로딩 · 더 보기 · 이동 표시 · 실패 줄 |
 | `QrCode` | 없음(`qr-code-styling`) | 티켓 QR · 셀프 체크인 QR |
 | `AsyncBoundary` · `ErrorBoundary` · `EasyOverlay` | 모양 없음(동작만) | — |
 

@@ -415,7 +415,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 - 툴팁(ⓘ 아이콘은 있음, 내용 팝업은 없음)
 - "NEW" 글자 배지 — 승인 대기 표시(GD-1). Badge는 숫자와 점뿐이다
 - 거절 사유 시트 — 사유 4종 선택
-- `ListHeader` — plan P2에 있고 Figma에 없다
+- `ListHeader` — plan P2에 있고 Figma에 없다 (2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8)
 - 링크 이동 표시(`LinkProgress`) — tech-decisions §3
 - 에디터 툴바 — 상세 정보(`525:4137`)는 탭 틀만 있다(Tiptap, P11)
 
@@ -518,7 +518,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | Button | `variant="dark"`(검정 채움 — 빈 화면·주문 완료 버튼), `loading`(라벨 폭 유지 + 스피너, `aria-busy`, 변형 색 유지) 추가 | GUI가 Primary 채움을 검정으로 덮어써 쓴다 |
 | 칩 neutral·danger | `Chip.css.ts` 안에서 기존 의미 토큰을 조합(neutral = surface.container 배경 + defaultBorder + text.secondary, danger = 배경 없음 + dangerLabel) | 디자이너 색이 오기 전 임시(§3 "없는 상태") |
 | Footer · NavBar | 만들지 않음(보류) | plan·storyboard·GUI·v1 어디에도 쓰는 곳이 없다. GUI는 햄버거 드로어 |
-| Tooltip | 터치로 열리지 않으므로 모바일 ⓘ 설명은 Popover | Radix Tooltip 동작 |
+| Tooltip (2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8) | 터치로 열리지 않으므로 모바일 ⓘ 설명은 Popover | Radix Tooltip 동작 |
 | DropdownMenu | `modal={false}` | 메뉴 항목에서 확인 팝업을 열 때 body `pointer-events`가 남는 문제 회피 |
 
 **react-hook-form 연결**
@@ -529,7 +529,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | Dropdown · Checkbox · Toggle · Radio · SelectButton | `Controller` | Radix(button 기반), 값은 콜백으로만 나온다. `field.ref`는 트리거에 붙어 검증 포커스가 간다 |
 | Counter | `Controller` | 값이 number, 입력 칸이 없다. `field.ref`는 줄이기 버튼(min에서 비활성이면 포커스 못 받음) |
 | TagButtonGroup | `Controller` | 값이 string[]. `field.ref`는 첫 칩 |
-| DropZone | 폼 밖 | `onFile` 콜백뿐. 업로드 결과 키를 `setValue`로 넣는다(P3 upload.ts, P11) |
+| DropZone (2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8) | 폼 밖 | `onFile` 콜백뿐. 업로드 결과 키를 `setValue`로 넣는다(P3 upload.ts, P11) |
 
 예제: `src/ui/stories/FormWithRHF.stories.tsx`(zod + 제출 play).
 
