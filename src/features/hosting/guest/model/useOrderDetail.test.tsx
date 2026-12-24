@@ -16,9 +16,11 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
 import { server } from '@/api/__mocks__/server';
 import { setTicketSold } from '@/api/__mocks__/ticket-store';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { fastForward, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -386,5 +388,67 @@ describe('404 · 권한', () => {
     });
     expect(onMissing).toHaveBeenCalledTimes(1);
     expect(result.current.detail.missingNotice).toBe(DETAIL_MISSING_MESSAGE);
+  });
+});
+
+describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(patterns §4-5)', () => {
+  const PATH = '*/api/v2/events/:eventId/orders/:orderUuid';
+  const posts = async (sent: ReturnType<typeof recordRequests>) =>
+    (await sent.list()).filter((r) => r.method === 'POST');
+
+  it('승인됨 → 성공(true) + 상세 APPROVED, PR-3은 한 번', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    loseResponse('post', `${PATH}/approve`, { applied: true });
+    const sent = recordRequests();
+    expect(await act(() => result.current.detail.approve())).toBe(true);
+    expect(result.current.detail.detail?.order.status).toBe('APPROVED');
+    expect(await posts(sent)).toHaveLength(1);
+  });
+
+  it('승인되지 않음 → 실패(false) + 확인하지 못했다는 안내, 버튼은 풀린다', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    loseResponse('post', `${PATH}/approve`, { applied: false });
+    const sent = recordRequests();
+    expect(await act(() => fastForward(() => result.current.detail.approve()))).toBe(false);
+    expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
+    expect(result.current.detail.pending).toBeNull();
+    expect(await posts(sent)).toHaveLength(1);
+  });
+
+  it('거절됨 → 성공', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    act(() => result.current.detail.refuseForm.setReasonType('SOLD_OUT'));
+    loseResponse('post', `${PATH}/refuse`, { applied: true });
+    expect(await act(() => result.current.detail.refuse())).toBe(true);
+    expect(result.current.detail.detail?.order.status).toBe('REFUSED');
+  });
+
+  it('승인을 보냈는데 그 사이 거절된 주문은 승인으로 보지 않는다', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    loseResponse('post', `${PATH}/approve`, { applied: false });
+    patchGuestOrder(GUEST_ORDER.pendingTransfer, { status: 'REFUSED' });
+    expect(await act(() => fastForward(() => result.current.detail.approve()))).toBe(false);
+  });
+
+  it('승인 후 취소됨 → 성공', async () => {
+    const uuid = GUEST_ORDER.approved;
+    notEntered(uuid);
+    const { result } = setup(uuid);
+    await loaded(result);
+    loseResponse('post', `${PATH}/cancel`, { applied: true });
+    expect(await act(() => result.current.detail.cancel())).toBe(true);
+    expect(result.current.detail.detail?.order.status).toBe('CANCELED');
+  });
+
+  it('환불 완료됨 → 상세 · 환불 탭 모두 성공', async () => {
+    const { result } = setup(GUEST_ORDER.userRefunded);
+    await loaded(result);
+    loseResponse('post', '*/api/v2/events/:eventId/refunds/:orderUuid/complete', { applied: true });
+    expect(await act(() => result.current.detail.completeRefund())).toBe(true);
+    expect(result.current.detail.detail?.order.refundStatus).toBe('COMPLETED');
   });
 });

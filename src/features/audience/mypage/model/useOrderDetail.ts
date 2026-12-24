@@ -9,6 +9,7 @@ import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
 import { cancelMyOrderMutation, putRefundAccountMutation } from '@/api/order/mutations';
 import { MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order/queries';
 import type { CancelMyOrderRequest, MyOrderDetail } from '@/api/order/schema';
+import { confirmLost, readNow } from '@/api/uncertain';
 
 import {
   cancelEntry,
@@ -124,7 +125,14 @@ export function useCancelOrder(orderUuid: string) {
 
   // 캐시 반영은 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
-    ...cancelMyOrderMutation(orderUuid),
+    // 응답이 끊기면 다시 보내지 않고 O-3으로 확인한다(patterns §4-5). 계좌가 안 들어갔으면 내 취소가 아니라 호스트가 취소한 것
+    mutationFn: confirmLost<MyOrderDetail, CancelMyOrderRequest | undefined>(
+      cancelMyOrderMutation(orderUuid).mutationFn,
+      async () => {
+        const now = await readNow<MyOrderDetail>(queryClient, myOrderQuery(orderUuid));
+        return cancelResult(now) === 'unknown' || now.refundAccountRequired ? null : now;
+      },
+    ),
     onSuccess: (updated) => {
       queryClient.setQueryData(myOrderQuery(orderUuid).queryKey, updated);
       invalidateAfterOrderChange(queryClient);

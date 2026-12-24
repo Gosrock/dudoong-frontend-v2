@@ -61,6 +61,19 @@ export function flattenPages<T>(
   return out;
 }
 
+/** 무한 목록 캐시에서 `keep`이 거짓인 항목을 뺀다 — 삭제 · 해제 뒤 다시 읽기를 기다리지 않고 목록에서 지울 때 */
+export function filterPages<T>(
+  data: InfiniteData<Page<T>, number> | undefined,
+  keep: (item: T) => boolean,
+): InfiniteData<Page<T>, number> | undefined {
+  return (
+    data && {
+      ...data,
+      pages: data.pages.map((p) => ({ ...p, content: p.content.filter(keep) })),
+    }
+  );
+}
+
 /** 무한 목록 하단이 받는 값 — `src/ui` `LoadMoreSentinel`의 `LoadMoreState`와 같은 모양 */
 export type InfiniteListControls = {
   hasNextPage: boolean;

@@ -16,6 +16,7 @@ import { server } from '@/api/__mocks__/server';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 import { saveBlob } from '@/utils/download';
@@ -102,6 +103,19 @@ describe('주문 탭(GR-1)', () => {
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(outs[1]).toBeNull();
+  });
+
+  it('[승인](행) 응답이 끊겨도 승인됐으면 성공 — GR-2로 확인하고 R-7은 한 번만', async () => {
+    const { result } = setup(() => ({
+      list: useOrderList('101'),
+      bulk: useBulkOrderActions('101'),
+    }));
+    await waitFor(() => expect(result.current?.list.status).toBe('success'));
+    loseResponse('post', '*/api/v2/events/:eventId/orders/approve', { applied: true });
+    const sent = recordRequests();
+    const out = await act(() => result.current.bulk.approveMany([GUEST_ORDER.pendingTransfer]));
+    expect(out).toEqual({ kind: 'approve', succeeded: 1, failed: [] });
+    expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
   });
 
   it('검색: 적용해야 보내고, 기준·검색어가 요청에 실린다', async () => {

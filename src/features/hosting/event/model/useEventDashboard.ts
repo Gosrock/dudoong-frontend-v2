@@ -8,7 +8,7 @@ import { eventDashboardQuery } from '@/api/dashboard/queries';
 import { openEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
 import { handleError } from '@/api/handle-error';
-import { invalidateAfterRegister } from '@/features/hosting/shared/model/event-cache';
+import { applyRegistered } from '@/features/hosting/shared/model/event-cache';
 import { eventHref } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 
@@ -39,7 +39,7 @@ type RegisterErrorCode = keyof typeof REGISTER_ERROR_MESSAGE;
  *   저장하고 돌아오면 새 값이 온다
  * - **다 채운 순간**(`justCompleted`): 이 화면이 본 `canOpen`이 `false`에서 `true`로 바뀐 직후 한 번(전에는 "등록 준비 완료" 모달 — 2026-11-22 GUI 등록 흐름 `1929:6663`에 없어 V가 그리지 않는다, design-requests Q250. 되살릴 때를 위해 값은 남긴다).
  *   처음부터 `true`로 들어오면(새로고침 등) 알리지 않는다. `acknowledgeCompleted()`로 끈다(Claude 판단 — 기준을 바꾸려면 이 훅만)
- * - 등록(PE-8): 매니저 이상 + `canOpen`일 때만. 성공하면 GE-3·GE-1만 무효화하고(`invalidateAfterRegister`) GE-3이 다시 오면
+ * - 등록(PE-8): 매니저 이상 + `canOpen`일 때만. 성공하면 GE-3·GE-1만 무효화하고(`applyRegistered`) 응답의 상태로 바로
  *   등록 후 모드로 바뀐다. `justRegistered` — "공연이 등록되었습니다." 토스트(`424:11427`, V)를 띄울 상태
  * - 에러(patterns §24 P11): `Event_400_7` 조건 미충족 → GE-7 다시 읽기, `Event_400_8` 이미 오픈 → GE-3 다시 읽기,
  *   `Event_400_15` 시작이 지남 → 둘 다 다시 읽기. 문구는 `registerError`. 그 밖은 공용 토스트(handleError).
@@ -92,7 +92,7 @@ export function useEventDashboard(eventId: string) {
   );
   const registerMutation = useMutation({
     ...openEventMutation(eventId),
-    onSuccess: () => invalidateAfterRegister(queryClient, eventId),
+    onSuccess: (r) => applyRegistered(queryClient, eventId, r),
   });
 
   const canRegister =

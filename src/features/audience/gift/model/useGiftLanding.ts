@@ -142,7 +142,7 @@ export function useGiftLanding(giftToken: string) {
       },
     ),
     // 다시 읽기를 기다리지 않는다 — 서버가 느리면 받았는데도 화면이 멈춰 있다
-    onSuccess: () => void refreshAfterGiftChange(queryClient),
+    onSuccess: () => refreshAfterGiftChange(queryClient),
   });
   const reject = useMutation<ReceiveResult>({
     mutationFn: confirmLost<ReceiveResult, void>(
@@ -157,7 +157,7 @@ export function useGiftLanding(giftToken: string) {
       queryClient.setQueryData(giftLandingViewerQuery(giftToken).queryKey, (prev) =>
         prev ? { ...prev, viewState: 'REJECTED' as const } : prev,
       );
-      void refreshAfterGiftChange(queryClient);
+      refreshAfterGiftChange(queryClient);
     },
   });
   const cancel = useCancelGift(state.status === 'ready' ? state.giftId : null, { giftToken });

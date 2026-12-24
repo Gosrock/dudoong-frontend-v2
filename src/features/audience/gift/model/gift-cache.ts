@@ -13,22 +13,21 @@ import { readNow } from '@/api/uncertain';
  * - 티켓 쿼리 전부(`['me', 'tickets', …]` — 목록·상세·공지 바·선물 완료 상세): uuid가 바뀐다
  * - 선물 랜딩 전부(`['gifts', …]` — 공개·viewer)
  * - 알림(`['me', 'notifications', …]`) — 선물 알림이 생긴다
+ * - 다시 읽기는 기다리지 않는다(patterns §6)
  * - 옛 uuid의 T-2는 지운다(다시 읽으면 404라 무효화가 아니라 제거)
  * 키는 api의 상수만 쓴다(`GIFTS_KEY` · `MY_TICKETS_KEY` · `NOTIFICATIONS_KEY` — 코드 패턴 점검 A12)
  */
 
-export async function refreshAfterGiftChange(
+export function refreshAfterGiftChange(
   queryClient: QueryClient,
   { staleTicketUuid }: { staleTicketUuid?: string | null } = {},
 ) {
   if (staleTicketUuid) {
     queryClient.removeQueries({ queryKey: [...MY_TICKETS_KEY, staleTicketUuid], exact: true });
   }
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: [...MY_TICKETS_KEY] }),
-    queryClient.invalidateQueries({ queryKey: [...GIFTS_KEY] }),
-    queryClient.invalidateQueries({ queryKey: [...NOTIFICATIONS_KEY] }),
-  ]);
+  void queryClient.invalidateQueries({ queryKey: [...MY_TICKETS_KEY] });
+  void queryClient.invalidateQueries({ queryKey: [...GIFTS_KEY] });
+  void queryClient.invalidateQueries({ queryKey: [...NOTIFICATIONS_KEY] });
 }
 
 /**

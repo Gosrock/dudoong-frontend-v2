@@ -19,11 +19,14 @@ import {
   type HostOrderElement,
   type RefuseOrderRequest,
 } from '@/api/order/schema';
+import { confirmLost } from '@/api/uncertain';
+import { invalidateExact } from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
-import { invalidateGuestLists } from './guest-cache';
+import { invalidateGuestLists, patchOrderRows } from './guest-cache';
 import { APPROVE_ERROR_MESSAGE, orderActionsOf, WITHDRAW_ERROR_MESSAGE } from './guest-rules';
+import { readProcessedOrder, readProcessedOrders } from './lost-order';
 
 export type BulkKind = 'approve' | 'refuse';
 export type BulkResult = {
@@ -216,10 +219,27 @@ export async function runBulkOrders(
 export function useBulkOrderActions(eventId: string) {
   const queryClient = useQueryClient();
   const scope = useEventScope(eventId);
-  const bulkApproveM = useMutation(bulkApproveOrdersMutation(eventId));
-  const bulkRefuseM = useMutation(bulkRefuseOrdersMutation(eventId));
-  const approveM = useMutation(approveOrderMutation(eventId));
-  const refuseM = useMutation(refuseOrderMutation(eventId));
+  // 응답이 끊기면 다시 보내지 않고 GR-2로 확인한다(patterns §4-5)
+  const bulkApproveM = useMutation({
+    mutationFn: confirmLost(bulkApproveOrdersMutation(eventId).mutationFn, (v) =>
+      readProcessedOrders(queryClient, eventId, v.orderUuids, 'approve'),
+    ),
+  });
+  const bulkRefuseM = useMutation({
+    mutationFn: confirmLost(bulkRefuseOrdersMutation(eventId).mutationFn, (v) =>
+      readProcessedOrders(queryClient, eventId, v.orderUuids, 'refuse'),
+    ),
+  });
+  const approveM = useMutation({
+    mutationFn: confirmLost(approveOrderMutation(eventId).mutationFn, (uuid) =>
+      readProcessedOrder(queryClient, eventId, uuid, 'approve'),
+    ),
+  });
+  const refuseM = useMutation({
+    mutationFn: confirmLost(refuseOrderMutation(eventId).mutationFn, (v) =>
+      readProcessedOrder(queryClient, eventId, v.orderUuid, 'refuse'),
+    ),
+  });
   const [pending, setPending] = useState<BulkKind | null>(null);
   // `pending`(state)은 다시 그린 뒤에야 바뀐다 — 두 번 빨리 누르면 둘째 요청이 갔다(직접 써 보기 2026-12-19). ref로 막는다
   const running = useRef(false);
@@ -244,15 +264,15 @@ export function useBulkOrderActions(eventId: string) {
       setPending(kind);
       try {
         const out = await runBulkOrders(kind, orderUuids, send, sendOne);
-        await Promise.all([
-          ...(out?.succeededUuids ?? []).map((uuid) =>
-            queryClient.invalidateQueries({
-              queryKey: hostOrderQuery(eventId, uuid).queryKey,
-              exact: true,
-            }),
-          ),
-          invalidateGuestLists(queryClient, eventId, { ticketAvailabilityChanged: true }),
-        ]);
+        // 다시 읽기를 기다리지 않는다(patterns §6) — 처리한 행은 바로 바꿔 또 누르지 않게 한다
+        const done = out?.succeededUuids ?? [];
+        patchOrderRows(queryClient, eventId, done, {
+          status: kind === 'approve' ? 'APPROVED' : 'REFUSED',
+        });
+        for (const uuid of done) {
+          void invalidateExact(queryClient, hostOrderQuery(eventId, uuid).queryKey);
+        }
+        void invalidateGuestLists(queryClient, eventId, { ticketAvailabilityChanged: true });
         return out?.result ?? null;
       } finally {
         running.current = false;

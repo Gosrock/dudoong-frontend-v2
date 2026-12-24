@@ -364,6 +364,7 @@ export const EventStatusResultSchema = z.object({
   status: EventStatusSchema,
   displayStatus: EventDisplayStatusSchema,
 });
+export type EventStatusResult = z.infer<typeof EventStatusResultSchema>;
 
 // ─── 공연 취소 (E-11, Api 2.5.8) ─────────────────────────────
 

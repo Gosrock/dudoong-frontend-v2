@@ -8,7 +8,7 @@ import { createEventMutation } from '@/api/event/mutations';
 import { handleError } from '@/api/handle-error';
 import { myHostsQuery } from '@/api/host/queries';
 import { flattenPages } from '@/api/shared/page';
-import { invalidateAfterCreate } from '@/features/hosting/shared/model/event-cache';
+import { applyCreated } from '@/features/hosting/shared/model/event-cache';
 import { useCreateHost } from '@/features/hosting/shared/model/useCreateHost';
 
 import {
@@ -116,7 +116,7 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
 
   const mutation = useMutation({
     ...createEventMutation(),
-    onSuccess: () => invalidateAfterCreate(queryClient),
+    onSuccess: () => applyCreated(queryClient),
   });
 
   const submit = useCallback(async () => {

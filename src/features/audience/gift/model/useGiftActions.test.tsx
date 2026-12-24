@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ import { GiftMemoRequestSchema } from '@/api/gift/schema';
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { settled, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -349,5 +350,73 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([giveBack(), giveBack()]);
     });
     expect(await writes(sent)).toHaveLength(1);
+  });
+});
+
+describe('느린 서버 — 변경 뒤 다시 읽기가 멈춰도 버튼 · 시트가 풀린다(patterns §6)', () => {
+  /** 티켓탭처럼 T-1 · T-2가 떠 있는 화면 */
+  async function open<T>(ticketUuid: string, useHook: () => T) {
+    const { wrapper } = setup();
+    const hook = renderHook(
+      () => ({
+        hook: useHook(),
+        ticket: useQuery(myTicketQuery(ticketUuid)),
+        tickets: useQuery(myTicketsQuery()),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(hook.result.current.ticket.isSuccess).toBe(true);
+      expect(hook.result.current.tickets.isSuccess).toBe(true);
+    });
+    stallGets('*/api/v2/*');
+    return hook.result;
+  }
+  const run = <T,>(call: () => Promise<T>) => act(() => settled(call));
+
+  it('선물 보내기(PG-1) — 링크가 바로 나오고 티켓은 선물 대기로', async () => {
+    const uuid = TICKET_UUID.approved;
+    const result = await open(uuid, () => useSendGift(uuid));
+    expect(await run(() => result.current.hook.send('친구'))).not.toBe('waiting');
+    expect(result.current.hook.pending).toBe(false);
+    expect(result.current.hook.link).toMatchObject({ memo: '친구' });
+    expect(result.current.ticket.data).toMatchObject({
+      canGift: false,
+      qrValue: null,
+      giftState: 'PENDING',
+      gift: { memo: '친구', linkPath: result.current.hook.link!.linkPath },
+    });
+  });
+
+  it('메모 저장(PG-8)', async () => {
+    const uuid = TICKET_UUID.giftPending;
+    const result = await open(uuid, () =>
+      useGiftLink({
+        giftId: PENDING_GIFT_ID,
+        linkPath: `/gifts/${GIFT_TOKEN.mine}`,
+        memo: '동생',
+        eventName: null,
+        posterImageUrl: null,
+        ticketName: null,
+        ticketUuid: uuid,
+      }),
+    );
+    expect(await run(() => result.current.hook.saveMemo('언니'))).toBe(true);
+    expect(result.current.hook.savingMemo).toBe(false);
+    expect(result.current.ticket.data?.gift?.memo).toBe('언니');
+  });
+
+  it('선물 취소(DG-2)', async () => {
+    const uuid = TICKET_UUID.giftPending;
+    const result = await open(uuid, () => useCancelGift(PENDING_GIFT_ID, { ticketUuid: uuid }));
+    expect(await run(() => result.current.hook.cancel())).toBe(true);
+    await waitFor(() => expect(result.current.hook.done).toBe(true));
+  });
+
+  it('선물 반환(PG-6)', async () => {
+    const uuid = TICKET_UUID.received;
+    const result = await open(uuid, () => useReturnGift(uuid));
+    expect(await run(() => result.current.hook.giveBack())).not.toBe('waiting');
+    expect(result.current.hook.pending).toBe(false);
   });
 });
