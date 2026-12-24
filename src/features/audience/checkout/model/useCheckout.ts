@@ -3,28 +3,29 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { type Resolver, useForm, useWatch } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
-import { isApiError, isNotFound, isSessionLost } from '@/api/errors';
+import { getErrorCode, isNotFound, isSessionLost } from '@/api/errors';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { meQuery } from '@/api/me/queries';
 import { createOrderMutation, newIdempotencyKey } from '@/api/order/mutations';
 import { orderTotalAmount, ticketAdditionalAmounts } from '@/api/order/price';
 import { checkoutQuery, MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order/queries';
-import type { Checkout } from '@/api/order/schema';
+import type { Checkout, CreateOrderRequest } from '@/api/order/schema';
 import { eventTicketItemsQuery } from '@/api/ticket-item/queries';
 import { toTicketView } from '@/features/audience/event/model/ticket-state';
 import { eventHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
+import { formatWon } from '@/utils/money';
 
 import {
   CHECKOUT_ERROR_TABLE,
   type CheckoutErrorOutcome,
   classifyCheckoutError,
   FREE_FCFS_FAILED,
-  ORDER_UNCERTAIN,
-  UNCERTAIN_ERROR_CODES,
+  orderMayExist,
+  uncertainOutcome,
 } from './checkout-errors';
 import type { CheckoutParams } from './checkout-params';
 import {
@@ -66,8 +67,13 @@ export type CheckoutDataState =
 /**
  * G11/O-0 + 세션(입금자명 = GM-1 닉네임)을 읽어 체크아웃을 열 수 있는지 정한다. 보호 화면이라 게이트가 세션을 확정한 뒤에 돈다.
  * 404가 아닌 첫 조회 실패(5xx·네트워크)는 경계(`AsyncBoundary`)로 던진다.
+ * `hold`: 주문을 보냈고 결과를 아직 모름 — 방금 만든 주문이 마지막 재고였을 수 있어 매진 · 판매 종료로 폼을 치우지 않는다(전수 리뷰 3-3)
  */
-export function useCheckoutData(eventId: number, params: CheckoutParams | null): CheckoutDataState {
+export function useCheckoutData(
+  eventId: number,
+  params: CheckoutParams | null,
+  hold = false,
+): CheckoutDataState {
   const backHref = eventHref(eventId);
   const checkout = useQuery({
     ...checkoutQuery(eventId, params?.ticketItemId ?? 0),
@@ -81,6 +87,12 @@ export function useCheckoutData(eventId: number, params: CheckoutParams | null):
     return { status: 'unavailable', reason: 'NOT_FOUND', backHref };
   }
   if (!checkout.data || me.data === undefined) return { status: 'pending' };
+  const ready: CheckoutDataState = {
+    status: 'ready',
+    checkout: checkout.data,
+    depositorName: me.data?.name ?? null,
+  };
+  if (hold) return ready;
   const { ticket } = checkout.data;
   if (checkoutKind(ticket) === null || unanswerableOption(ticket)) {
     return { status: 'unavailable', reason: 'UNSUPPORTED', backHref };
@@ -88,7 +100,7 @@ export function useCheckoutData(eventId: number, params: CheckoutParams | null):
   if (toTicketView(ticket, null).state !== 'PURCHASABLE') {
     return { status: 'unavailable', reason: 'NOT_PURCHASABLE', backHref };
   }
-  return { status: 'ready', checkout: checkout.data, depositorName: me.data?.name ?? null };
+  return ready;
 }
 
 // ─── 2단계: 폼 · 금액 · 제출 ───────────────────────────────────
@@ -109,7 +121,25 @@ export type UseCheckoutInput = {
   depositorName: string | null;
   /** 주소의 수량. 상한을 넘으면 상한으로 맞춘다 */
   quantity: number;
+  /** 주문을 보내면 `true`, 주문이 없다고 확실해지면 `false` — `useCheckoutData`의 `hold`로 잇는다 */
+  onHoldChange?: (hold: boolean) => void;
 };
+
+/**
+ * 보낸 주문 하나. 결과를 알 때까지 남기고, [다시 시도]는 폼을 다시 읽지 않고 **이것을 그대로** 보낸다 — 서버는 같은 키면 본문과
+ * 상관없이 앞 주문을 돌려주므로 바뀐 답을 보내면 화면과 주문이 달라진다(전수 리뷰 3-2 · 보안 L2). 화면도 이 값으로 그린다
+ */
+type Attempt = {
+  idempotencyKey: string;
+  body: CreateOrderRequest;
+  checkout: Checkout;
+  depositorName: string | null;
+  /** 보낼 때 화면 총액(서버 `totalAmount`와 대조 — 보안 L3) */
+  amount: number;
+};
+
+/** 금액이 달라졌다는 안내는 완료 화면으로 넘어간 뒤 읽는다 — 기본(3초)보다 길게 */
+const AMOUNT_TOAST_MS = 10_000;
 
 /**
  * 체크아웃 한 화면의 상태(plan P7). 오버레이를 열지 않는다 — 주문 확인 모달은 V가 `needsOrderConfirm`이면 열고 확인에서 `submit`을 부른다.
@@ -119,8 +149,8 @@ export type UseCheckoutInput = {
  * - 폼: RHF + zod(`option-form.ts`). 옵션이 없으면 옵션 칸을 쓰지 않는다(`hasOptions`)
  * - 금액: `orderTotalAmount` 하나에서(화면에서 다시 계산하지 않는다). 토스 링크 금액도 같은 값
  * - 제출: 요청 중·이동 중에는 다시 보내지 않는다. 주문 시도마다 `Idempotency-Key`(#923)를 새로 만들고, 주문이 생겼는지 모르는
- *   실패(응답 없음·5xx·`Order_400_26`)면 키를 남겨 **다음 제출(= 재시도)이 같은 키**를 쓴다 — 서버가 앞 주문을 돌려준다.
- *   주문이 생기지 않은 게 확실한 실패(4xx 업무 규칙)면 키를 버린다.
+ *   실패(`orderMayExist`)면 보낸 것(`Attempt`)을 남겨 **다음 제출(= 재시도)이 같은 키 · 같은 내용**을 쓴다 — 서버가 앞 주문을 돌려준다.
+ *   그동안 `locked`. 주문이 생기지 않은 게 확실한 실패(4xx 업무 규칙)면 버린다.
  *   성공하면 응답을 G11/O-3 키에 넣고 `/orders/[orderUuid]?created=1`로 `replace`(뒤로가기로 체크아웃에 돌아와 다시 내지 못하게)
  * - 에러: patterns §24 P7 행(`checkout-errors.ts`). `Agreement_400_1`(동의 강제)은 주문 동의 칸을 풀고 폼 상단 안내 — 다시 체크받는다. 재고 계열(`Ticket_Item_400_1`·`Ticket_Item_400_6`·`Order_400_15`)은 GP-5와 O-0을
  *   다시 읽어 상한을 갱신한다. 무료 선착순 확정 실패는 표에 없는 에러로 와도 "다시 시도" 안내(`FREE_FCFS_FAILED`)
@@ -128,14 +158,23 @@ export type UseCheckoutInput = {
 export function useCheckout({
   eventId,
   checkout: initial,
-  depositorName,
+  depositorName: currentName,
   quantity: requested,
+  onHoldChange,
 }: UseCheckoutInput) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const ticketItemId = initial.ticket.ticketItemId;
   const latest = useQuery({ ...checkoutQuery(eventId, ticketItemId), enabled: false });
-  const checkout = latest.data ?? initial;
+  /** 결과를 모르는(보내는 중 포함) 주문. 전송은 ref(늘 최신), 화면은 state를 본다 */
+  const sentAttempt = useRef<Attempt | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const changeAttempt = useCallback((next: Attempt | null) => {
+    sentAttempt.current = next;
+    setAttempt(next);
+  }, []);
+  const checkout = attempt?.checkout ?? latest.data ?? initial;
+  const depositorName = attempt ? attempt.depositorName : currentName;
   const { ticket, account } = checkout;
   const kind = checkoutKind(ticket) ?? 'TRANSFER';
 
@@ -197,11 +236,42 @@ export function useCheckout({
     [form, maxQuantity, ticket],
   );
 
+  // 잔여가 다시 읽혀 수량이 바뀌면 티켓별 답을 맞춘다(전수 리뷰 3-6 · 3-7): 1매면 첫 티켓의 답을 공통 답으로, 늘면 빈 묶음을 더한다
+  // (줄면 남겨 둔다 — 검증 · 본문은 앞에서부터 수량만큼만 본다)
+  useEffect(() => {
+    const { mode: current, tickets } = form.getValues('options');
+    if (current !== 'individual') return;
+    if (quantity === 1) setMode('same', 0);
+    else if (tickets.length < quantity) {
+      form.setValue('options.tickets', resizeTickets(tickets, quantity, ticket));
+    }
+  }, [form, quantity, setMode, ticket]);
+
+  // ─── 검증 ───
+  // `validate`는 `trigger`라 RHF의 "제출 뒤 다시 검사"가 켜지지 않는다 — 한 번 실패하면 고친 칸을 다시 검사한다(전수 리뷰 3-4)
+  const validateFailed = useRef(false);
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ name, type }) => {
+          if (type !== 'change' || !validateFailed.current) return;
+          if (name && name !== 'dudoongTicketNoticeConfirmed') {
+            void form.trigger(name as FieldPath<CheckoutFormValues>);
+          }
+        },
+      }),
+    [form],
+  );
+  const validate = async () => {
+    const valid = await form.trigger(PRE_CONFIRM_FIELDS);
+    if (!valid) validateFailed.current = true;
+    return valid;
+  };
+
   // ─── 제출 ───
   const [submitError, setSubmitError] = useState<CheckoutErrorOutcome | null>(null);
   const inflight = useRef(false);
-  /** 지금 주문 시도의 `Idempotency-Key`. 결과를 모르는 실패 뒤에는 남겨 재시도가 같은 키를 쓴다 */
-  const attemptKey = useRef<string | null>(null);
 
   const refetchTickets = useCallback(() => {
     // 공연 상세의 GP-5(마운트돼 있지 않아도 다시 받아 둔다)와 이 화면의 O-0
@@ -247,48 +317,74 @@ export function useCheckout({
   const succeeded = mutation.isSuccess;
 
   const submit = useCallback(async () => {
-    if (inflight.current || succeeded || quantity < 1) return;
-    setSubmitError(null);
-    if (kind === 'TRANSFER' && !depositorName?.trim()) {
-      setSubmitError(CHECKOUT_ERROR_TABLE.Order_400_22);
-      return;
+    if (inflight.current || succeeded) return;
+    const retrying = sentAttempt.current !== null;
+    let next = sentAttempt.current;
+    if (!next) {
+      if (quantity < 1) return;
+      setSubmitError(null);
+      if (kind === 'TRANSFER' && !depositorName?.trim()) {
+        setSubmitError(CHECKOUT_ERROR_TABLE.Order_400_22);
+        return;
+      }
+      let valid: CheckoutFormValues | null = null;
+      await form.handleSubmit((values) => void (valid = values))();
+      if (!valid || inflight.current) return;
+      next = {
+        idempotencyKey: newIdempotencyKey(),
+        body: toOrderBody(valid, { eventId, ticket, quantity, depositorName }),
+        checkout,
+        depositorName,
+        amount,
+      };
     }
-    await form.handleSubmit(async (values) => {
-      if (inflight.current) return;
-      inflight.current = true;
-      const body = toOrderBody(values, { eventId, ticket, quantity, depositorName });
-      attemptKey.current ??= newIdempotencyKey();
-      try {
-        const order = await mutation.mutateAsync({ body, idempotencyKey: attemptKey.current });
-        router.replace(orderCreatedHref(order.orderUuid));
-      } catch (e) {
-        inflight.current = false;
-        if (!keepsAttemptKey(e)) attemptKey.current = null;
-        // 응답을 못 받았으면 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
-        const onUncertain = () => {
-          void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
-          setSubmitError(ORDER_UNCERTAIN);
-        };
-        handleError(
-          e,
-          {
-            ...handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),
-            ...Object.fromEntries(UNCERTAIN_ERROR_CODES.map((code) => [code, onUncertain])),
-          },
-          // 무료 선착순은 표에 없는 실패도 화면이 맡는다(공용 토스트 대신 재시도 안내)
-          kind === 'FREE_FCFS' ? { otherwise: () => setSubmitError(FREE_FCFS_FAILED) } : {},
+    inflight.current = true;
+    changeAttempt(next);
+    onHoldChange?.(true);
+    const { body, idempotencyKey } = next;
+    try {
+      const order = await mutation.mutateAsync({ body, idempotencyKey });
+      const total = order.payment?.totalAmount ?? 0;
+      if (total !== next.amount) {
+        // 체크아웃을 연 뒤 가격이 바뀌었다(보안 L3). 옛 금액으로 입금하지 않게 — 🤖 문구(디자인 없음)
+        toast(
+          `주문 금액이 화면과 달라요. 입금할 금액은 ${formatWon(total)}이에요. 주문내역에서 확인해 주세요.`,
+          { id: 'checkout:amount', duration: AMOUNT_TOAST_MS },
         );
       }
-    })();
+      router.replace(orderCreatedHref(order.orderUuid));
+    } catch (e) {
+      inflight.current = false;
+      if (orderMayExist(e, retrying)) {
+        // 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
+        void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
+        setSubmitError(uncertainOutcome(e, kind === 'FREE_FCFS'));
+        return;
+      }
+      changeAttempt(null);
+      setSubmitError(null);
+      // 안내를 남기고 떠나는 실패면 화면을 그대로 잡아 둔다 — 다시 읽은 재고로 한 번 더 이동 · 안내하지 않게
+      if (!classifyCheckoutError(getErrorCode(e))?.navigate) onHoldChange?.(false);
+      handleError(
+        e,
+        handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),
+        // 무료 선착순은 표에 없는 실패도 화면이 맡는다(공용 토스트 대신 재시도 안내)
+        kind === 'FREE_FCFS' ? { otherwise: () => setSubmitError(FREE_FCFS_FAILED) } : {},
+      );
+    }
   }, [
     form,
     mutation,
     eventId,
     ticket,
+    checkout,
     quantity,
+    amount,
     depositorName,
     kind,
     succeeded,
+    changeAttempt,
+    onHoldChange,
     onKnownError,
     router,
     queryClient,
@@ -328,13 +424,17 @@ export function useCheckout({
     paymentChannel,
     /** 입금자명(닉네임 고정, 읽기 전용) */
     depositorName,
+    /**
+     * 주문을 보냈고 결과를 아직 모름(보내는 중 포함) — 칸 · CTA를 잠근다. 실패로 끝났으면 폼 위 [다시 시도] · [주문내역 확인]만 남는다
+     */
+    locked: attempt !== null,
     /** 검증 · 제출 */
     submission: {
       /**
        * 확인 모달을 열기 전 검증(칸 오류 표시). 통과하면 true. 두둥 입금 전 확인(③)은 그 모달 안에서 받으므로 여기서는 보지 않는다
        * (모달의 [주문 완료하기]가 체크 전 비활성이고, `submit`이 전체를 다시 검사한다)
        */
-      validate: () => form.trigger(PRE_CONFIRM_FIELDS),
+      validate,
       submit,
       /** 요청 중이거나 성공해 이동 중 */
       pending: mutation.isPending || succeeded,
@@ -346,15 +446,3 @@ export function useCheckout({
 }
 
 export type CheckoutState = ReturnType<typeof useCheckout>;
-
-/**
- * 실패 뒤에도 같은 `Idempotency-Key`를 남길지(백엔드 #923 — 재시도에만 같은 키). 주문이 생겼는지 모르는 실패만 남긴다:
- * 응답을 못 받음(status 0 — TIMEOUT·NETWORK), 5xx(`Redisson_500_1` 락 대기 초과 · 게이트웨이 502/504 — 서버가 처리했을 수 있다),
- * 표에서 `retrySameKey`인 코드(`Order_400_26` 무료 선착순 확정 중). 그 밖의 4xx는 주문이 생기지 않았으므로 다음 제출은 새 시도다
- */
-export function keepsAttemptKey(error: unknown): boolean {
-  if (!isApiError(error)) return false;
-  if (error.status === 0 || error.status >= 500) return true;
-  const outcome = classifyCheckoutError(error.code);
-  return outcome?.retrySameKey ?? false;
-}

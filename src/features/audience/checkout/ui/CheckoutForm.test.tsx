@@ -1,8 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
+import { orderHandlers } from '@/api/__mocks__/order.handlers';
+import { server } from '@/api/__mocks__/server';
+import { checkoutQuery } from '@/api/order/queries';
 import { renderWithProviders } from '@/test/render';
+import { toast } from '@/ui/components/Toast/Toast';
 
 import { CheckoutView } from '../CheckoutView';
 
@@ -12,6 +16,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/events/101/checkout',
   useSearchParams: () => new URLSearchParams(),
 }));
+
+vi.mock('@/ui/components/Toast/Toast', () => ({ toast: vi.fn() }));
 
 let realFetch: typeof fetch;
 beforeEach(() => {
@@ -27,6 +33,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
+  router.replace.mockReset();
+  vi.mocked(toast).mockReset();
 });
 
 describe('체크아웃 폼 — 빈 제출 포커스', () => {
@@ -69,5 +77,97 @@ describe('체크아웃 폼 — 빈 제출 포커스', () => {
     // Then: 1번 티켓의 예/아니오 묶음으로
     const [first] = screen.getAllByRole('radiogroup', { name: '뒤풀이 참석' });
     await waitFor(() => expect(first!.contains(document.activeElement)).toBe(true));
+  });
+});
+
+/** 유료 · 옵션 두 개짜리 체크아웃을 열고 모두 채운다 */
+async function openFilled() {
+  const view = renderWithProviders(
+    <CheckoutView
+      eventId={101}
+      params={{ ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 1 }}
+    />,
+  );
+  await screen.findByRole('button', { name: '결제하기' });
+  return view;
+}
+async function fillAll(user: Awaited<ReturnType<typeof openFilled>>['user']) {
+  const group = screen.getByRole('radiogroup', { name: '뒤풀이 참석' });
+  await user.click(within(group).getByRole('radio', { name: '예' }));
+  await user.type(screen.getByRole('textbox', { name: '응원하는 멤버' }), '드럼');
+  await user.click(screen.getByRole('radio', { name: '계좌이체' }));
+  await user.click(screen.getByRole('checkbox', { name: /환불\/취소 규정/ }));
+  await user.click(screen.getByRole('checkbox', { name: /호스트에게 개인정보 제공 동의/ }));
+}
+async function order(user: Awaited<ReturnType<typeof openFilled>>['user']) {
+  await user.click(screen.getByRole('button', { name: '결제하기' }));
+  await user.click(await screen.findByRole('checkbox', { name: /위 내용을 확인했으며/ }));
+  await user.click(screen.getByRole('button', { name: '입금완료' }));
+}
+const soldOut = () => orderHandlers.checkoutWith({ remaining: 0, isSoldOut: true });
+
+describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
+  it('3-4: 빈 제출 뒤 칸을 채우면 그 칸의 오류가 바로 사라진다', async () => {
+    const { user, container } = await openFilled();
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+    await waitFor(() =>
+      expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(5),
+    );
+    await user.type(screen.getByRole('textbox', { name: '응원하는 멤버' }), '드럼');
+    await waitFor(() =>
+      expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(4),
+    );
+    await user.clear(screen.getByRole('textbox', { name: '응원하는 멤버' }));
+    await fillAll(user);
+    await waitFor(() =>
+      expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0),
+    );
+  });
+
+  it('3-2 · 3-3: 응답이 끊기면 칸 · CTA가 잠기고, 매진으로 다시 읽어도 [다시 시도]가 남아 주문을 받는다', async () => {
+    server.use(...orderHandlers.createLosesResponseOnce());
+    const { user, queryClient } = await openFilled();
+    await fillAll(user);
+    await order(user);
+    const retry = await screen.findByRole('button', { name: '다시 시도' });
+    await waitFor(() => expect(retry).toHaveFocus());
+
+    expect(screen.getByRole('textbox', { name: '응원하는 멤버' })).toBeDisabled();
+    // 고른 답은 보이되 바뀌지 않는다
+    const answer = within(screen.getByRole('radiogroup', { name: '뒤풀이 참석' }));
+    expect(answer.getByRole('radio', { name: '아니오' })).toBeDisabled();
+    await user.click(answer.getByRole('radio', { name: '예' }));
+    expect(answer.getByRole('radio', { name: '예' })).toBeChecked();
+    for (const group of screen.getAllByRole('radiogroup')) {
+      expect(group).toHaveAttribute('aria-readonly', 'true');
+    }
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결제하기' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: '주문내역 확인' })).toBeInTheDocument();
+
+    server.use(...soldOut());
+    await act(async () => {
+      await queryClient.fetchQuery({
+        ...checkoutQuery(101, CHECKOUT_TICKET.paidWithOptions),
+        staleTime: 0,
+      });
+    });
+    expect(router.replace).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
+    );
+  });
+
+  it('3-5: 주문하는 순간 매진이면 토스트를 남기고 공연 상세로 간다', async () => {
+    server.use(...orderHandlers.createFails('Ticket_Item_400_1'));
+    const { user } = await openFilled();
+    await fillAll(user);
+    server.use(...soldOut());
+    await order(user);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/101'));
+    expect(toast).toHaveBeenCalledWith('지금은 이 티켓을 구매할 수 없어요.', {
+      id: 'checkout:unavailable',
+    });
   });
 });
