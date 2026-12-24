@@ -120,9 +120,6 @@ export function RefundsTab({
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
       )}
-      {list.actionError && (
-        <NoticeLine onDismiss={list.dismissActionError}>{list.actionError}</NoticeLine>
-      )}
       <DataTable
         caption="환불 목록"
         columns={columns}
