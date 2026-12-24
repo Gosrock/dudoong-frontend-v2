@@ -15,9 +15,10 @@ import {
   hostScanErrorOutcome,
   type HostScanFailure,
   isRepeatedScan,
-  type LastScan,
+  markSeen,
   normalizeScanValue,
   SCAN_COOLDOWN_MS,
+  type SeenScans,
 } from '@/features/hosting/shared/model/qr-check-in-rules';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import {
@@ -45,23 +46,29 @@ export type ScanSubmitOutcome =
   | 'sent'
   /** 요청 중이라 다음 값으로 대기시켰다(가장 최근 값 하나만) */
   | 'queued'
-  /** 빈 값 · 요청 중인 값과 같음 · 쿨다운 안의 같은 값 */
+  /** 성공이 아닌 결과가 떠 있어 보내지 않았다 — [다음 스캔] · [다시 시도]를 눌러야 다음을 읽는다 */
+  | 'held'
+  /** 빈 값 · 요청 중인 값과 같음 · 이미 처리했고 아직 보이는 값 */
   | 'ignored'
   /** 티켓 QR이 아니다 */
   | 'invalid'
   /** 공연 상태가 입장 처리를 막는다 */
   | 'blocked';
 
+const isEntered = (s: HostScanState) => s.status === 'result' && s.view.result === 'ENTERED';
+
 /**
- * [호스트가 스캔] 모드(PQ-2, plan P13b). V의 카메라(`@yudiel/react-qr-scanner`)가 인식할 때마다 `submitScan(value)`를 부른다 —
- * 최소 화면은 글자 입력으로 대신한다. UI 동작은 없다. 공연 스코프 레이아웃 안에서 쓴다(GE-3 `useEventScope`).
+ * [호스트가 스캔] 모드(PQ-2, plan P13b). V의 카메라(`@yudiel/react-qr-scanner`)가 인식할 때마다(보이는 동안 0.5초마다)
+ * `submitFrame(values)`를 부른다. UI 동작은 없다. 공연 스코프 레이아웃 안에서 쓴다(GE-3 `useEventScope`).
  *
  * - 공연 상태: OPEN·정산중만(`block`·`blockMessage`). 막혔으면 요청하지 않는다
  * - 결과(200 + `result`) → `checkInResultView(…, 'host')`. 현장 확인 이름은 `ownerName`. 결과마다 GQ-1을 다시 읽는다
- * - 연속 스캔(patterns §19): 같은 값은 끝난 뒤 `cooldownMs` 동안 무시, 요청 중 들어온 다른 값은 하나만 대기시켰다가 이어서 보낸다
+ * - 연속 스캔(patterns §19): 처리한 값은 `cooldownMs` 동안 안 보여야 다시 보낸다, 요청 중 들어온 다른 값은 하나만 대기시켰다가 이어서 보낸다
+ * - **결과가 성공(`ENTERED`)이 아니면 남긴다**(사용자 결정 2026-12-24, 코드 전수 리뷰 6-3): 대기 값도 새로 보이는 값도 보내지 않고
+ *   `reset()`(대기 값이 있으면 그 값을 보낸다)이나 `retry()`를 기다린다 — 취소된 티켓의 결과가 다음 "입장 완료"에 묻히지 않는다
  * - `Event_400_27` → `eventNotCheckable` + GE-3 다시 읽기. 네트워크·5xx → `failed` + `retry()`(같은 값, 쿨다운 무시).
  *   에러는 모두 화면이 맡는다(`handleError`의 `otherwise` — 공용 토스트 없음). 세션 상실은 이동이 맡는다
- * - `reset()` — 결과·실패를 지우고 다음 스캔을 기다린다(요청 중이면 무시)
+ * - `reset()` — 결과·실패를 지우고 대기 값을 보낸다. 없으면 다음 스캔을 기다린다(요청 중이면 무시)
  */
 export function useHostScan(
   eventId: string,
@@ -72,7 +79,9 @@ export function useHostScan(
   const block = hostScanBlockOf(event.status);
   const [state, setState] = useState<HostScanState>({ status: 'idle' });
 
-  const last = useRef<LastScan | null>(null);
+  const seen = useRef<SeenScans>(new Map());
+  /** 성공이 아닌 결과가 떠 있다 */
+  const held = useRef(false);
   const pendingValue = useRef<string | null>(null);
   const queued = useRef<string | null>(null);
 
@@ -85,15 +94,21 @@ export function useHostScan(
   });
   const { mutateAsync } = mutation;
 
-  /** 요청이 끝났다 — 쿨다운 시각을 끝난 때로 옮기고, 대기 값이 있으면(`drain`) 돌려준다 */
+  /**
+   * 요청이 끝났다 — 마지막으로 보인 시각을 끝난 때로 옮긴다. 성공이면 대기 값을 돌려주고(이어서 보낸다), 성공이 아니면
+   * 대기 값을 둔 채 멈춘다. `keepQueue`가 false면 대기 값을 버린다
+   */
   const finish = useCallback(
-    (value: string, next: HostScanState | null, drain: boolean): string | null => {
+    (value: string, next: HostScanState | null, keepQueue: boolean): string | null => {
       pendingValue.current = null;
-      last.current = { value, at: now() };
+      markSeen(seen.current, value, now(), cooldownMs);
       if (next) setState(next);
+      if (!keepQueue) queued.current = null;
+      held.current = next !== null && next.status !== 'idle' && !isEntered(next);
+      if (held.current) return null;
       const q = queued.current;
       queued.current = null;
-      return drain && q !== null && !isRepeatedScan(q, last.current, now(), cooldownMs) ? q : null;
+      return q;
     },
     [now, cooldownMs],
   );
@@ -102,7 +117,8 @@ export function useHostScan(
     (first: string) => {
       const run = (value: string) => {
         pendingValue.current = value;
-        last.current = { value, at: now() };
+        held.current = false;
+        markSeen(seen.current, value, now(), cooldownMs);
         setState({ status: 'checking', value });
         const then = (next: string | null) => {
           if (next !== null) run(next);
@@ -151,7 +167,7 @@ export function useHostScan(
       };
       run(first);
     },
-    [mutateAsync, now, finish, queryClient, eventId],
+    [mutateAsync, now, cooldownMs, finish, queryClient, eventId],
   );
 
   const submitScan = useCallback(
@@ -159,21 +175,43 @@ export function useHostScan(
       if (block !== null) return 'blocked';
       const scan = normalizeScanValue(raw);
       if (scan.kind === 'empty') return 'ignored';
+      const value = scan.kind === 'ticket' ? scan.ticketUuid : raw.trim();
+      if (pendingValue.current === value) return 'ignored';
+      if (isRepeatedScan(value, seen.current, now(), cooldownMs)) {
+        markSeen(seen.current, value, now(), cooldownMs);
+        return 'ignored';
+      }
+      if (held.current) return 'held';
       if (scan.kind === 'invalid') {
-        if (pendingValue.current === null) setState({ status: 'invalidQr' });
+        // 요청 중이면 적어 두지 않는다 — 아직 보이면 다음 판독이 다시 넘긴다
+        if (pendingValue.current === null) {
+          markSeen(seen.current, value, now(), cooldownMs);
+          held.current = true;
+          setState({ status: 'invalidQr' });
+        }
         return 'invalid';
       }
-      const value = scan.ticketUuid;
       if (pendingValue.current !== null) {
-        if (pendingValue.current === value) return 'ignored';
         queued.current = value;
         return 'queued';
       }
-      if (isRepeatedScan(value, last.current, now(), cooldownMs)) return 'ignored';
       send(value);
       return 'sent';
     },
     [block, now, cooldownMs, send],
+  );
+
+  /**
+   * 한 화면에서 같이 읽힌 값들(카메라). 티켓이 하나라도 있으면 티켓 QR이 아닌 값은 버린다 — 옆에 걸린 포스터 QR이 티켓 결과를
+   * 덮지 않게. 티켓이 여럿이면 하나를 보내고 나머지는 대기하거나 다음 판독에서 다시 온다
+   */
+  const submitFrame = useCallback(
+    (raws: readonly string[]) => {
+      const isTicket = (raw: string) => normalizeScanValue(raw).kind === 'ticket';
+      const tickets = raws.filter(isTicket);
+      for (const raw of new Set(tickets.length > 0 ? tickets : raws)) submitScan(raw);
+    },
+    [submitScan],
   );
 
   /**
@@ -194,14 +232,19 @@ export function useHostScan(
 
   const reset = useCallback(() => {
     if (pendingValue.current !== null) return;
+    held.current = false;
+    const next = queued.current;
     queued.current = null;
-    setState({ status: 'idle' });
-  }, []);
+    if (next !== null && block === null) send(next);
+    else setState({ status: 'idle' });
+  }, [block, send]);
 
   return {
     state,
-    /** 스캔 값 하나를 넣는다(V 카메라의 인식 콜백) */
+    /** 스캔 값 하나를 넣는다(판독 값 주입) */
     submitScan,
+    /** 카메라가 한 번에 읽은 값들을 넣는다(V 카메라의 인식 콜백) */
+    submitFrame,
     retry,
     reset,
     /** 요청 중 */
