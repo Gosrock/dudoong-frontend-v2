@@ -243,6 +243,7 @@ export function TicketCard({
           open={detail.open}
           allowEdit={card.chip !== 'ended'}
           onRemove={changeable ? () => removeOption(detail.id) : undefined}
+          removeLocked={options.lockedOnly}
           onClose={() => setDetail({ ...detail, open: false })}
         />
       )}

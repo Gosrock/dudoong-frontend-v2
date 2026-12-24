@@ -283,7 +283,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
       result.current.form.setValue('rows.0.email', ' guitar@example.com ', { shouldDirty: true });
       result.current.setRole(0, 'MANAGER');
     });
-    let ok: boolean | undefined;
+    let ok: Awaited<ReturnType<typeof result.current.submit>> | undefined;
     await act(async () => {
       ok = await result.current.submit();
     });
@@ -322,7 +322,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
     const sent = recordRequests();
     const { result } = setupInvite();
     setRows(result, ['vocal@example.com', 'DRUM@example.com', 'nobody@example.com']);
-    let ok: boolean | undefined;
+    let ok: Awaited<ReturnType<typeof result.current.submit>> | undefined;
     await act(async () => {
       ok = await result.current.submit();
     });
@@ -366,7 +366,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
     );
     const { result } = setupInvite();
     typeInto(result.current.form, 'rows.0.email', 'guitar@example.com');
-    let ok: boolean | undefined;
+    let ok: Awaited<ReturnType<typeof result.current.submit>> | undefined;
     await act(async () => {
       ok = await result.current.submit();
     });
@@ -374,6 +374,72 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
     expect(errorToast).toHaveBeenCalled();
     expect(result.current.rows.map((r) => r.email)).toEqual(['guitar@example.com']);
     expect(result.current.serverErrors).toEqual([null]);
+  });
+
+  describe('보내는 중에 고친 줄은 남는다(#600 남은 것)', () => {
+    /** 응답을 붙잡아 두고 그사이 고친 뒤 놓는다. `reply`가 없으면 가짜 백엔드가 답한다 */
+    async function submitWhile(
+      result: ReturnType<typeof setupInvite>['result'],
+      edit: () => void,
+      reply?: (request: Request) => Response,
+    ) {
+      let release = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      server.use(
+        http.post('*/api/v2/hosts/11/invitations', async ({ request }) => {
+          await gate;
+          return reply?.(request);
+        }),
+      );
+      let done!: ReturnType<typeof result.current.submit>;
+      act(() => void (done = result.current.submit()));
+      await waitFor(() => expect(result.current.submitting).toBe(true));
+      act(edit);
+      release();
+      let ok: Awaited<typeof done> | undefined;
+      await act(async () => {
+        ok = await done;
+      });
+      return ok;
+    }
+
+    it('성공: 보낸 이메일은 초대되고 고친 줄은 새 줄로 남는다(칸 오류는 아직 보이지 않는다)', async () => {
+      const { result } = setupInvite();
+      typeInto(result.current.form, 'rows.0.email', 'guitar@example.com');
+      const ok = await submitWhile(result, () =>
+        result.current.form.setValue('rows.0.email', 'next@exam', { shouldDirty: true }),
+      );
+      expect(ok).toBe('kept');
+      expect(result.current.rows.map((r) => r.email)).toEqual(['next@exam']);
+      expect(result.current.attempted).toBe(false);
+    });
+
+    it('실패: 고친 줄은 고친 값으로 남고, 옛 이메일의 사유를 붙이지 않는다', async () => {
+      const { result } = setupInvite();
+      typeInto(result.current.form, 'rows.0.email', 'DRUM@example.com');
+      const ok = await submitWhile(result, () =>
+        result.current.form.setValue('rows.0.email', 'guitar@example.com', { shouldDirty: true }),
+      );
+      expect(ok).toBe(false);
+      expect(result.current.rows.map((r) => r.email)).toEqual(['guitar@example.com']);
+      expect(result.current.serverErrors).toEqual([null]);
+    });
+
+    it('여러 줄: 고친 줄만 남고 나머지는 결과대로, 보내는 중에는 줄을 더하거나 빼지 않는다', async () => {
+      const { result } = setupInvite();
+      setRows(result, ['vocal@example.com', 'DRUM@example.com', 'nobody@example.com']);
+      const ok = await submitWhile(result, () => {
+        result.current.setRole(2, 'MANAGER');
+        result.current.addRow();
+        result.current.removeRow(0);
+      });
+      expect(ok).toBe(false);
+      expect(result.current.rows).toEqual([
+        { email: 'DRUM@example.com', role: 'GUEST' },
+        { email: 'nobody@example.com', role: 'MANAGER' },
+      ]);
+      expect(result.current.serverErrors).toEqual(['이미 이 호스트의 멤버예요.', null]);
+    });
   });
 
   it('매니저가 MANAGER를 보내는 경로는 없다 — 서버도 403 HOST_400_11(공용 토스트)', async () => {

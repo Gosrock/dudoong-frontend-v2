@@ -12,8 +12,8 @@ import { eventHref, hostHref, orderHref } from '@/features/shared/routes';
  * 알림 타입 → 창(관객 / 호스트)·이름·아이콘·이동 경로(plan P9b, patterns §21). 문구(`body`)는 서버 값 그대로 — 여기서 만들지 않는다.
  *
  * GUI 알림함(2026-11-22 Ready — 관객 `1047:4070` · 호스트 `2025:1471`, #375 · #376)은 한 줄 머리에 **알림 이름**(굵게)을 두고
- * 아래에 본문을 둔다. 이름은 Figma에 있는 것(선물 반송 알림 · 주문 승인 · 공연 알림 · 신규 주문 알림 · 주문 취소 요청 ·
- * 호스트 멤버 추가)은 그대로, 나머지 종류는 같은 말투로 정했다(🤖 Claude 판단 — Figma 코멘트). 서버 `title`은 본문이 비었을 때만 쓴다.
+ * 아래에 본문을 둔다. 이름도 서버 `title` 그대로다 — "알림종류, 이름, 내용 등은 서버 내용따르기"(디자이너 답 2026-12-17, Figma 코멘트
+ * 2018351486 · Q264). Figma 프레임의 이름(주문 승인 · 공연 알림 등)은 예시로 본다 🤖. 아래 `label`은 서버 `title`이 비었을 때만 쓴다.
  *
  * 창은 서버 `box`가 정한다(Api 2.5.28 — 이슈 #578, B75 답). 프론트는 `type`으로 창을 나누지 않는다.
  * 아이콘은 GUI대로 관객 창 filled · 호스트 창 outline.
@@ -84,6 +84,7 @@ const KINDS: Record<
   UNKNOWN: { label: '알림', icon: 'default', audience: 'user' },
 };
 
+/** 서버 `title`이 비었을 때의 이름 */
 export const notificationLabel = (type: NotificationType): string => KINDS[type].label;
 
 export const notificationIcon = (type: NotificationType): NotificationIcon => KINDS[type].icon;
@@ -148,10 +149,10 @@ export type NotificationView = {
   id: number;
   type: NotificationType;
   tab: NotificationTab;
-  /** 알림 이름(GUI 행 머리 굵은 글자) */
+  /** 알림 이름(GUI 행 머리 굵은 글자) — 서버 `title` */
   label: string;
   icon: NotificationIcon;
-  /** 서버 `body`. 비었으면 서버 `title` */
+  /** 서버 `body`. 비었으면 빈 글자(이름만 보인다) */
   text: string;
   /** `yyyy.MM.dd HH:mm`(상대 시간 표시는 V) */
   createdAt: string | null;
@@ -164,9 +165,9 @@ export function toNotificationView(n: Notification): NotificationView {
     id: n.notificationId,
     type: n.type,
     tab: notificationTab(n.box),
-    label: notificationLabel(n.type),
+    label: n.title.trim() || notificationLabel(n.type),
     icon: notificationIcon(n.type),
-    text: n.body.trim() ? n.body : n.title,
+    text: n.body.trim() ? n.body : '',
     createdAt: n.createdAt,
     isRead: n.isRead,
     href: notificationHref(n),

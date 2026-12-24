@@ -187,9 +187,11 @@ function NotificationRow({
           </Txt>
         )}
       </span>
-      <Txt typography="bodyLg" className={s.text}>
-        {item.text}
-      </Txt>
+      {item.text && (
+        <Txt typography="bodyLg" className={s.text}>
+          {item.text}
+        </Txt>
+      )}
     </>
   );
   return (

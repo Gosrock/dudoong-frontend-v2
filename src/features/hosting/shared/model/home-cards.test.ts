@@ -37,13 +37,13 @@ describe('homeEventChipOf — 공연준비 홈 카드 칩은 화면 디자인(�
     displayStatus: 'PREPARING' | 'UPCOMING' | 'ONGOING' | 'PAST',
     dDay: number | null,
   ) => homeEventChipOf({ displayStatus, dDay, canceledAt: null });
-  it('준비중 · D-n은 purple weak, D-day · 공연중은 purple fill', () => {
-    expect(chip('PREPARING', null)).toEqual({ label: '준비중', color: 'purple', theme: 'weak' });
-    expect(chip('UPCOMING', 15)).toEqual({ label: 'D-15', color: 'purple', theme: 'weak' });
-    expect(chip('UPCOMING', 0)).toMatchObject({ color: 'purple', theme: 'fill' });
+  it('준비중 · D-n은 violet weak, D-day · 공연중은 violet fill', () => {
+    expect(chip('PREPARING', null)).toEqual({ label: '준비중', color: 'violet', theme: 'weak' });
+    expect(chip('UPCOMING', 15)).toEqual({ label: 'D-15', color: 'violet', theme: 'weak' });
+    expect(chip('UPCOMING', 0)).toMatchObject({ color: 'violet', theme: 'fill' });
     expect(chip('ONGOING', null)).toMatchObject({
-      label: '공연중',
-      color: 'purple',
+      label: '공연중 ON AIR',
+      color: 'violet',
       theme: 'fill',
     });
   });

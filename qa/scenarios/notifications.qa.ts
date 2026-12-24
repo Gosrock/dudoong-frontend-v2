@@ -61,7 +61,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '관객 창(GN-1 box=AUDIENCE) 첫 페이지 20건 → 아래로 내리면 다음 페이지 4건(24). 행 머리는 알림 이름(주문 승인 · 공연 알림 · 선물 도착 알림 · 관심 호스트 …) + 상대 시간, 아래 서버 본문. 모르는 타입은 벨 아이콘과 "알림". 호스트 창에 안 읽은 새 주문이 있어(GN-2 host) 호스트 탭에 빨간 점. 오래된순은 sort=OLDEST로 다시 읽는다.',
+      '관객 창(GN-1 box=AUDIENCE) 첫 페이지 20건 → 아래로 내리면 다음 페이지 4건(24). 행 머리는 서버 알림 이름(`title` — 디자이너 답 2026-12-17) + 상대 시간, 아래 서버 본문. 모르는 타입은 벨 아이콘. 호스트 창에 안 읽은 새 주문이 있어(GN-2 host) 호스트 탭에 빨간 점. 오래된순은 sort=OLDEST로 다시 읽는다.',
     basis: [
       'GUI 1047:4070 알림함 - 관객(#375)',
       'plan P9b 완료 기준 V',
@@ -77,9 +77,13 @@ scenario(
         await expect(tab(page, '관객')).toHaveAttribute('aria-selected', 'true');
         await expect(page.getByRole('button', { name: '모두 읽음' })).toBeEnabled();
         await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible();
-        await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toContainText('주문 승인');
-        await expect(row(page, '공연이 1시간 뒤에 시작됩니다!')).toContainText('공연 알림');
-        await expect(row(page, '님에게 받은')).toContainText('선물 도착 알림');
+        await expect(row(page, '주문이 승인되어 티켓이 발급되었어요')).toContainText(
+          '티켓 주문이 승인되었습니다!',
+        );
+        await expect(row(page, '공연이 1시간 뒤에 시작됩니다!')).toContainText(
+          '1시간 뒤에 시작됩니다!',
+        );
+        await expect(row(page, '님에게 받은')).toContainText('선물받은 티켓이 도착했어요');
         await expect(row(page, '[소음공작소]의 새로운 공연이 등록되었습니다')).toContainText(
           '관심 호스트',
         );
@@ -188,7 +192,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '[호스트] 탭 → 주소 ?tab=host, 신규 주문 알림 · 호스트 멤버 추가 · 주문 취소 요청 · 주문 취소 알림 · 환불 계좌 변경(아이콘 outline). 관객 · 호스트 창을 [모두 읽음]으로 읽으면(호스트 창은 새 주문 1건) 벨의 빨간 점이 사라진다(#536).',
+      '[호스트] 탭 → 주소 ?tab=host, 새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경 알림(이름은 서버 title, 아이콘 outline). 관객 · 호스트 창을 [모두 읽음]으로 읽으면(호스트 창은 새 주문 1건) 벨의 빨간 점이 사라진다(#536).',
     basis: [
       'GUI 2025:1471 알림함 - 호스트(#376 · #536)',
       'plan P9b 완료 기준 V 벨 빨간 점',
@@ -218,11 +222,21 @@ scenario(
         'data-new',
         'true',
       );
-      await expect(row(page, '주문(R3000101)이 접수되었습니다')).toContainText('신규 주문 알림');
-      await expect(row(page, '매니저(으)로 추가되었습니다')).toContainText('호스트 멤버 추가');
-      await expect(row(page, '환불 요청이 들어왔습니다')).toContainText('주문 취소 요청');
-      await expect(row(page, '주문자에 의해 취소되었습니다')).toContainText('주문 취소 알림');
-      await expect(row(page, '환불 계좌가 변경되었습니다')).toContainText('환불 계좌 변경');
+      await expect(row(page, '주문(R3000101)이 접수되었습니다')).toContainText(
+        '새 주문이 승인을 기다리고 있어요',
+      );
+      await expect(row(page, '매니저(으)로 추가되었습니다')).toContainText(
+        '호스트 멤버로 추가되었어요',
+      );
+      await expect(row(page, '환불 요청이 들어왔습니다')).toContainText(
+        '주문자가 환불을 요청했어요',
+      );
+      await expect(row(page, '주문자에 의해 취소되었습니다')).toContainText(
+        '주문자가 주문을 취소했어요',
+      );
+      await expect(row(page, '환불 계좌가 변경되었습니다')).toContainText(
+        '환불 계좌가 변경되었어요',
+      );
     });
     await step('호스트 창 [모두 읽음] — 호스트 창만 PN-3로 읽는다', async () => {
       const body = readBody(page);

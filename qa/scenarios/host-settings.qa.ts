@@ -534,7 +534,7 @@ scenario(
 
 scenario(
   'HS-6',
-  '초대 — 가입한 이메일도 초대장(H-16) · "상대방 승인 후 멤버로 추가돼요." — 멤버는 그대로, "초대 대기"에 이름 줄',
+  '초대 — 가입한 이메일도 초대장(H-16) · "상대방 승인 후 멤버로 추가돼요." — 멤버는 그대로, "초대 대기"에 이메일 줄',
   {
     kind: '정상',
     summary:
@@ -571,13 +571,12 @@ scenario(
       },
     );
     await step(
-      '멤버는 4명 그대로, "초대 대기"에 아바타 + 가린 이름 "박*타" + 이메일 + 일반 줄(Backend #999)',
+      '멤버는 4명 그대로, "초대 대기"에 이메일 + "일반 · 만료까지" 줄(가린 이름 없음 — 디자이너 답 2026-12-20)',
       async () => {
         await expect(page.getByTestId('member-row')).toHaveCount(4);
-        const named = page.getByTestId('invitation-row').filter({ hasText: '박*타' });
-        await expect(named).toHaveAttribute('data-kind', 'name');
-        await expect(named).toContainText('guitar@example.com');
-        await expect(named).toContainText('일반');
+        const added = page.getByTestId('invitation-row').filter({ hasText: 'guitar@example.com' });
+        await expect(added).toContainText(/일반 · .+까지/);
+        await expect(added).not.toContainText('박*타');
       },
     );
   },
@@ -854,7 +853,6 @@ scenario(
     });
     await step('"초대 대기" 끝에 nobody@ 이메일 줄', async () => {
       const last = page.getByTestId('invitation-row').last();
-      await expect(last).toHaveAttribute('data-kind', 'email');
       await expect(last).toContainText('nobody@example.com');
       await expect(last).toContainText(/일반 · \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}까지/);
     });

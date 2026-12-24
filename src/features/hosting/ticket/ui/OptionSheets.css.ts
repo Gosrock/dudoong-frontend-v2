@@ -109,3 +109,25 @@ export const radios = style({ selectors: { '&&': { display: 'flex', gap: vars.sp
 
 /** 금액 칸 195(GUI `943:2265`) */
 export const price = style({ selectors: { '&&': { maxWidth: 195 } } });
+
+/** 상세 맨 아래 [옵션 삭제] — 버튼 ↔ 이유 4(GUI `2450:10004` · `2450:10006`) */
+export const removeRow = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: vars.space[1],
+});
+
+export const removeButton = style({
+  padding: 0,
+  border: 0,
+  background: 'none',
+  color: vars.color.text.dangerLabel,
+  cursor: 'pointer',
+  borderRadius: vars.radius[1],
+  selectors: {
+    '&:hover:not(:disabled)': { textDecoration: 'underline' },
+    '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
+    '&:disabled': { color: vars.color.interaction.inactive, cursor: 'not-allowed' },
+  },
+});

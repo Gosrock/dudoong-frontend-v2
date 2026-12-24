@@ -93,7 +93,8 @@ export function useOptionEditor(eventId: string, ticketItemId: number, optionId:
   const values = fields.api.values;
   const body = toUpdateOptionBody(base, values, { locked, yesNo }, dirtyKeys);
   const busy = updateMutation.isPending;
-  const canSave = canEdit && !busy && body !== null && !hasOptionFormErrors(fields.api.errors);
+  // 칸 오류가 있어도 누를 수 있다 — 누르면 `handleSubmit`이 요청 없이 이유를 보인다(전수 리뷰 5-3과 같은 꼴)
+  const canSave = canEdit && !busy && (body !== null || hasOptionFormErrors(fields.api.errors));
 
   const save = async () => {
     let saved = false;

@@ -31,30 +31,26 @@ describe('초대 취소 권한(can) — 매니저는 일반 초대만', () => {
   });
 });
 
-describe('대기 줄 이름(H-17 inviteeNickname — Api 2.5.16, #348 B71)', () => {
-  const base = { role: 'GUEST' as const, expiresAt: '2026.11.11 12:00' };
-  it('닉네임이 있으면 이름 · 프로필, 없거나(null · 필드 없음 · 공백) 이메일 줄 — 서버가 가린 이름(`박*타`, Backend #999)을 그대로 쓴다', () => {
-    const rows = invitationRowsOf(
-      [
-        {
-          ...base,
-          invitationId: 1,
-          email: 'a@x.com',
-          inviteeNickname: '박*타',
-          inviteeProfileImageUrl: 'https://img/1.png',
-        },
-        { ...base, invitationId: 2, email: 'b@x.com', inviteeNickname: null },
-        { ...base, invitationId: 3, email: 'c@x.com' },
-        { ...base, invitationId: 4, email: 'd@x.com', inviteeNickname: '  ' },
-      ],
-      'MASTER',
-    );
-    expect(rows.map((r) => [r.invitationId, r.name, r.profileImageUrl])).toEqual([
-      [1, '박*타', 'https://img/1.png'],
-      [2, null, null],
-      [3, null, null],
-      [4, null, null],
-    ]);
+it('대기 줄에는 이름을 싣지 않는다 — 가입한 계정이어도 이메일 · 역할 · 만료만(디자이너 답 2026-12-20, Figma 2045065082)', () => {
+  const [row] = invitationRowsOf(
+    [
+      {
+        invitationId: 1,
+        email: 'a@x.com',
+        role: 'GUEST',
+        expiresAt: '2026.11.11 12:00',
+        inviteeNickname: '박*타',
+        inviteeProfileImageUrl: 'https://img/1.png',
+      },
+    ],
+    'MASTER',
+  );
+  expect(row).toEqual({
+    invitationId: 1,
+    email: 'a@x.com',
+    roleLabel: '일반',
+    expiresAt: '2026.11.11 12:00',
+    cancelable: true,
   });
 });
 
