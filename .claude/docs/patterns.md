@@ -237,7 +237,7 @@ export const addHostMembersMutation = (hostId: string) =>
 | 변경 호출 | `try { await m.mutateAsync(v) } catch (e) { handleError(e, { 코드: 처리 }) }`(`src/api/handle-error.ts`). 연쇄(단계마다 실패 처리가 다름)만 `const [data, error] = await tryCatch(m.mutateAsync(v))`(`src/utils/try-catch.ts`). 표에 없는 코드는 공용 토스트 — `reason`, 검증 실패(400 `BAD_REQUEST`, `isValidationError`)는 고정 문구 `VALIDATION_ERROR_MESSAGE`, `reason`이 비면 `FALLBACK_ERROR_MESSAGE`. 표에 없는 실패도 화면이 다 맡으면 `{ otherwise }` |
 | `meta.silent` 조회 | 배경 재조회가 실패해도 토스트하지 않는다(벨 GN-2처럼 사용자가 할 일이 없는 배경 조회, `src/api/query-client.ts` `shouldToastQueryError` 세 번째 인자 `meta`, §21) |
 | `SessionLostError` | 어디서도 토스트하지 않는다(`handleError`도 아무것도 안 한다). 경계는 `holdOn`으로 대기 화면 유지, 게이트도 무시한다(§5-1) |
-| 끊긴 변경(TIMEOUT · NETWORK — `isUncertainChange`) | 서버에는 반영됐을 수 있다. **다시 보내지 않고 조회로만 확인한다**(`src/api/uncertain.ts`, 2026-12-23). 화면이 성공을 판정할 수 있으면 훅이 `mutationFn`을 `confirmLost(보내기, 확인)`로 감싼다 — 확인되면 그 값으로 성공 흐름(초대 수락 · 거절 · 선물받기 · 거절 · 호스트 만들기 · 공연 취소 · 예매자 주문 승인 · 거절 · 승인 후 취소 · 환불 완료 · 내 주문 취소). 그 밖의 변경은 `MutationCache`가 보이는 조회를 바로 · 5초 뒤 다시 읽고 공용 토스트 `UNCERTAIN_ERROR_MESSAGE`. 화면이 직접 맡으면 `meta: { rereadOnLost: false }`(주문 생성 — `ORDER_UNCERTAIN` + 같은 `Idempotency-Key`로 사람이 다시) |
+| 끊긴 변경(TIMEOUT · NETWORK — `isUncertainChange`) | 서버에는 반영됐을 수 있다. **다시 보내지 않고 조회로만 확인한다**(`src/api/uncertain.ts`, 2026-12-23). 화면이 성공을 판정할 수 있으면 훅이 `mutationFn`을 `confirmLost(보내기, 확인)`로 감싼다 — 확인되면 그 값으로 성공 흐름(초대 수락 · 거절 · 선물받기 · 거절 · 호스트 만들기 · 공연 취소 · 예매자 주문 승인 · 거절 · 승인 후 취소 · 환불 완료 · 내 주문 취소). 그 밖의 변경은 `MutationCache`가 보이는 조회를 바로 · 5초 뒤 다시 읽고 공용 토스트 `UNCERTAIN_ERROR_MESSAGE`. 화면이 직접 맡으면 `meta: { rereadOnLost: false }`(주문 생성 — `ORDER_UNCERTAIN` + 같은 `Idempotency-Key`로 사람이 다시. **주문이 없다고 확실한 4xx만 키를 버리고**(`orderMayExist` — 5xx · 해석하지 못한 응답 · 408 · 429는 모름), 모르는 동안 보낸 내용을 그대로 두고 폼을 잠근다(`locked`). 그동안 매진 · 판매 종료로 화면을 치우지 않는다 — 2026-12-24) |
 | 중복 | 토스트에 고정 id를 준다(쿼리는 queryKey 해시, 변경은 `mutation:<코드>`). 배경 재조회가 한꺼번에 실패해도 하나만 뜬다 |
 
 **변경 에러는 호출 쪽이 명시적으로 처리한다**(TanStack 문서·TkDodo "Mastering Mutations" 권장과 같다). 화면이 맡는 코드와 그 처리를 `handleError`의 표 한 곳에 적는다 — 예전 `handleCodes`처럼 코드 목록(`meta.handledCodes`)을 전역에 미리 알릴 필요가 없다.
@@ -735,7 +735,7 @@ useEffect(() => {
 | P7 | 체크아웃 | `Ticket_Item_400_10` · 404 `Ticket_Item_404_1` · `Event_404_1` | 판매 중이 아님 · 다른 공연·판매 중이 아닌 티켓 · 지운·없는 공연. O-0은 비공개(준비중) 공연도 `Event_404_1`(`V2EventBrowseDomainService.validatePublic`), O-1의 비공개 공연은 `Event_400_5`(계약 대조 2026-10-31). 티켓 선택으로 돌려보냄 |
 | P7 | 체크아웃 | `Order_400_22` | 입금자명 오류. 입금자명은 닉네임 고정 표시라 사용자가 칸에서 고칠 수 없다 — 폼 상단 오류 + "프로필에서 닉네임을 확인해 주세요" |
 | P7 | 체크아웃 | `Order_400_23` | 옵션 답변 오류. 폼 상단 표시(tech-decisions §18) |
-| P7 | 체크아웃 | `Order_400_26` | 같은 무료 선착순 주문 처리 중. "잠시 후 주문내역을 확인해 주세요" + `/orders`로 이동 |
+| P7 | 체크아웃 | `Order_400_26` · `Redisson_500_1` · 결과를 모르는 실패 | 이동하지 않는다. 폼을 잠그고 맨 위 안내 + [다시 시도](같은 키 · 같은 내용) · [주문내역 확인] |
 | P8 | 티켓 상세 | `IssuedTicket_404_1` | 선물로 넘어갔거나 uuid가 바뀜. 티켓탭 목록 다시 읽기(§17) |
 | P8b | 선물 보내기 | `Gift_400_1` | `canGift`로 버튼을 미리 숨긴다. 오면 G11/T-2 다시 읽기 |
 | P8b | 선물 보내기 | `Gift_400_2` | 이미 선물 중. 기존 링크 화면(§18) |
