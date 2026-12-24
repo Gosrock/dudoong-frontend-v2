@@ -11,11 +11,13 @@
  * `object`·`<base>` 바꾸기·다른 곳으로의 폼 전송·iframe 삽입(`frame-ancestors`)이다. 인라인 XSS의 1차 방어는 sanitize다(§17).
  *
  * 허용 출처(코드에서 부르는 곳):
- * - 카카오 JS SDK(공유) `t1.kakaocdn.net` — `kakao-sdk.ts` / 공유창·API `*.kakao.com`
- * - 카카오맵 SDK `dapi.kakao.com`(지오코더는 JSONP라 script) → 본체·타일 `*.daumcdn.net` — `kakao-geocoder.ts`
- * - 우편번호 `t1.kakaocdn.net` 스크립트(2026-11-22 `t1.daumcdn.net`에서 옮김) + `*.daum.net`·`*.kakao.com` iframe — `daum-postcode.ts`
+ * - 카카오 JS SDK(공유) `t1.kakaocdn.net` — `kakao-sdk.ts` / API `*.kakao.com`. 공유 창은 SDK가 새 창에 폼을 POST한다(`form-action` `sharer.kakao.com`)
+ * - 카카오맵 SDK `dapi.kakao.com`(지오코더는 JSONP라 script) → 본체 · 지오코더 라이브러리 `t1.kakaocdn.net` — `kakao-geocoder.ts`.
+ *   SDK가 `eval`을 한 번 떠봐 위반 보고가 남지만 동작한다 — `'unsafe-eval'`을 넣지 않는다(cutover-runbook)
+ * - 우편번호 `t1.kakaocdn.net` 스크립트(2026-11-22 `t1.daumcdn.net`에서 옮김) + `postcode.map.kakao.com` iframe — `daum-postcode.ts`.
+ *   옛 `*.daumcdn.net` · `*.daum.net`은 SDK · 우편번호 스크립트가 더 부르지 않아 뺐다(2026-12-24 실제 파일 확인)
  * - 이미지: 섹션 본문·공지 본문이 임의 https 이미지를 가질 수 있어(sanitize가 http·https 허용) `https:` 전체
- * - S3 업로드(presigned PUT) `*.amazonaws.com`, 자산 도메인 `*.dudoong.com` — `src/api/upload.ts`
+ * - S3 업로드(presigned PUT) 서울 리전 버킷(운영 `dudoong` — cutover-runbook. 스테이징 버킷 이름은 미확인이라 리전까지만), 자산 도메인 `*.dudoong.com` — `src/api/upload.ts`
  * - zxing wasm은 자체 호스팅(`'self'`) + 인스턴스화에 `'wasm-unsafe-eval'` — `zxing-wasm.ts`
  * - GA·카카오 애드핏은 아직 없다 — 넣을 때 여기에 출처를 더한다(backend-questions #871 행, plan P14)
  */
@@ -37,23 +39,22 @@ export function contentSecurityPolicy({ dev }: Options): string {
       ...(dev ? ["'unsafe-eval'"] : []),
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
-      'https://*.daumcdn.net',
     ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
     'font-src': ["'self'", 'data:'],
     'connect-src': [
       "'self'",
-      'https://*.amazonaws.com',
+      'https://*.s3.ap-northeast-2.amazonaws.com',
       'https://*.dudoong.com',
       'https://*.kakao.com',
       ...(dev ? ['ws:', 'wss:'] : []),
     ],
-    'frame-src': ['https://*.kakao.com', 'https://*.daum.net'],
+    'frame-src': ['https://*.kakao.com'],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
-    'form-action': ["'self'"],
+    'form-action': ["'self'", 'https://sharer.kakao.com'],
     'frame-ancestors': ["'none'"],
     'report-uri': [CSP_REPORT_PATH],
   };

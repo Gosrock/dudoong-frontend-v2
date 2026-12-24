@@ -19,7 +19,6 @@ describe('contentSecurityPolicy', () => {
       "'wasm-unsafe-eval'",
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
-      'https://*.daumcdn.net',
     ]);
     expect(prod).not.toContain('jsdelivr');
   });
@@ -34,9 +33,19 @@ describe('contentSecurityPolicy', () => {
   it('object · base · 폼 전송 · iframe 삽입을 막고 보고 주소를 둔다', () => {
     expect(directive(prod, 'object-src')).toEqual(["'none'"]);
     expect(directive(prod, 'base-uri')).toEqual(["'self'"]);
-    expect(directive(prod, 'form-action')).toEqual(["'self'"]);
     expect(directive(prod, 'frame-ancestors')).toEqual(["'none'"]);
     expect(directive(prod, 'report-uri')).toEqual([CSP_REPORT_PATH]);
+  });
+
+  it('카카오톡 공유 창으로의 폼 전송만 더 연다(보안 전수 검토 — 강제하면 공유가 막혔다)', () => {
+    expect(directive(prod, 'form-action')).toEqual(["'self'", 'https://sharer.kakao.com']);
+  });
+
+  it('S3 업로드는 서울 리전 버킷만, 우편번호 창은 카카오만', () => {
+    expect(directive(prod, 'connect-src')).toContain('https://*.s3.ap-northeast-2.amazonaws.com');
+    expect(directive(prod, 'connect-src')).not.toContain('https://*.amazonaws.com');
+    expect(directive(prod, 'frame-src')).toEqual(['https://*.kakao.com']);
+    expect(prod).not.toContain('daum');
   });
 
   it('헤더 이름 — 기본 Report-Only, 강제는 플래그로', () => {

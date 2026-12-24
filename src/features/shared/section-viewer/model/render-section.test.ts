@@ -49,6 +49,41 @@ describe('섹션 본문 렌더 — 형식별 렌더러', () => {
   });
 });
 
+// 보안 전수 검토 L11 — 본문 상한(20,000자) 안의 글로 변환이 몇 초 걸리거나 예외가 났다
+describe('섹션 본문 렌더 — 마크다운 변환이 멈추거나 실패하지 않는다', () => {
+  const markdown = (content: string) => renderSectionHtml({ content, contentFormat: 'MARKDOWN' });
+
+  it('변환이 예외를 내면 본문을 그대로 sanitize해서 보인다', () => {
+    const quotes = '>'.repeat(9_000);
+    expect(textOf(markdown(quotes)!)).toBe('&gt;'.repeat(9_000));
+  });
+
+  it('변환이 예외를 내도 태그는 걸러진다', () => {
+    const html = markdown(
+      `${'>'.repeat(9_000)}<img src=x onerror=alert(1)><script>alert(2)</script>`,
+    );
+    expect(html).not.toMatch(/onerror|<script|alert/);
+  });
+
+  it.each([
+    ['강조 기호가 아주 많은 글', '*a '.repeat(6_600)],
+    ['짧지만 강조 기호가 많은 글', '*a '.repeat(3_300)],
+    ['취소선 기호가 많은 글', '~~a '.repeat(5_000)],
+  ])('%s도 바로 끝나고 글이 빠지지 않는다', (_, content) => {
+    const startedAt = performance.now();
+    const html = markdown(content)!;
+    expect(performance.now() - startedAt).toBeLessThan(150);
+    expect(textOf(html).trim()).toBe(content.trim());
+  });
+
+  it('상한을 넘는 글은 줄바꿈을 지키고, HTML 본문은 HTML 경로와 결과가 같다', () => {
+    const lines = Array.from({ length: 1_500 }, (_, i) => `${i}번째 줄입니다`).join('\n');
+    expect(countTags(markdown(lines)!, 'br')).toBe(1_499);
+    const v1 = v1SectionSamples.taskListAndColor.content.repeat(12);
+    expect(markdown(v1)).toBe(renderSectionHtml({ content: v1, contentFormat: 'HTML' }));
+  });
+});
+
 describe('섹션 본문 렌더 — v1 실데이터 샘플(운영 MARKDOWN = toast-ui HTML)', () => {
   const samples = Object.entries(v1SectionSamples);
 

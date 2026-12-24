@@ -77,3 +77,18 @@ export async function withHosts(eventIds: number[]): Promise<SitemapEvent[]> {
   }
   return results.filter((r) => r !== null);
 }
+
+let inFlight: Promise<SitemapEvent[]> | null = null;
+
+/**
+ * 종료 전 공연과 그 호스트. 한 번에 백엔드를 공연 수만큼 부르므로 **겹친 요청은 도는 조회 하나를 같이 쓴다**(보안 전수 검토 L12).
+ * 끝나면 버린다 — 서버 캐시가 아니다(tech-decisions §2). 공개 값만 있고 요청마다 다른 origin은 들어 있지 않다.
+ */
+export function sitemapEvents(): Promise<SitemapEvent[]> {
+  inFlight ??= upcomingEventIds()
+    .then(withHosts)
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
+}

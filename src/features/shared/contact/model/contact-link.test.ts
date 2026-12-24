@@ -94,6 +94,31 @@ describe('연락처 → 라벨·링크(문의 버튼 = 연락처, design-request
     expect(contactLink({ type, value })).toMatchObject({ value, href: null, external: false });
   });
 
+  // 보안 전수 검토 L10 — 아이콘과 이름만 보여 다른 도메인이면 방문자가 모르고 나간다
+  it.each<[Contact['type'], string]>([
+    ['INSTAGRAM', 'https://evil.example/login'],
+    ['INSTAGRAM', 'instagram.com.evil.example/gosrock'],
+    ['INSTAGRAM', 'https://evilinstagram.com/gosrock'],
+    ['YOUTUBE', 'https://evil.example/@gosrock'],
+    ['YOUTUBE', 'https://youtube.com.evil.example/'],
+    ['OPEN_CHAT', 'https://evil.example/o/abc'],
+    ['OPEN_CHAT', 'https://open.kakao.com.evil.example/o/abc'],
+    ['OPEN_CHAT', 'https://instagram.com/gosrock'],
+  ])('%s에 다른 도메인(%s)이면 링크 없이 글자로 둔다', (type, value) => {
+    expect(contactLink({ type, value })).toMatchObject({ value, href: null, external: false });
+  });
+
+  it.each<[Contact['type'], string]>([
+    ['INSTAGRAM', 'https://www.instagram.com/gosrock/'],
+    ['INSTAGRAM', 'http://m.instagram.com/gosrock'],
+    ['YOUTUBE', 'https://m.youtube.com/@gosrock'],
+    ['YOUTUBE', 'https://youtu.be/abc'],
+    ['OPEN_CHAT', 'https://open.kakao.com/me/gosrock'],
+    ['OPEN_CHAT', 'https://pf.kakao.com/_abc'],
+  ])('%s의 공식 도메인(%s)은 링크다', (type, value) => {
+    expect(contactLink({ type, value }).href).toBe(value);
+  });
+
   it('경로의 @(유튜브 핸들 주소)는 그대로 링크다', () => {
     expect(contactLink({ type: 'YOUTUBE', value: 'youtube.com/@gosrock' }).href).toBe(
       'https://youtube.com/@gosrock',

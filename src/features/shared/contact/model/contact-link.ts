@@ -6,6 +6,7 @@ import type { Contact } from '@/api/shared/common-schema';
  *
  * 값은 자유 입력(200자, `PHONE`은 15자 — api-contract §5)이라 형식이 맞을 때만 링크를 만든다.
  * 링크는 `tel:`·`mailto:`·`http(s):`만 만든다 — 값에 `javascript:` 등이 들어 있어도 링크가 되지 않는다.
+ * 인스타그램 · 유튜브 · 오픈채팅은 그 서비스 도메인일 때만 링크다 — 화면에 아이콘과 이름만 보여 다른 곳으로 가는지 알 수 없다(보안 전수 검토 L10).
  * 링크를 만들 수 없으면 `href: null`(V에서 값을 글자로 보여 주고 복사만 둔다).
  *
  * 비로그인 GP-3·GH-3은 전화·이메일 값을 가려서 준다(백엔드 #822/#846 `PrivacyMasker` — `010-****-5678`,
@@ -44,8 +45,18 @@ const MASKABLE: ReadonlySet<ContactType> = new Set(['PHONE', 'EMAIL']);
 export const isMaskedContact = (type: ContactType, value: string) =>
   MASKABLE.has(type) && value.includes('*');
 
-/** http(s) 주소면 정규화한 주소, 아니면 null. 스킴 없는 `open.kakao.com/...`도 https로 본다 */
-function httpUrl(value: string): string | null {
+/** 서비스마다 링크로 여는 도메인(하위 도메인 포함) */
+const OFFICIAL_DOMAINS = {
+  INSTAGRAM: ['instagram.com', 'instagr.am', 'ig.me'],
+  YOUTUBE: ['youtube.com', 'youtu.be'],
+  OPEN_CHAT: ['kakao.com'],
+} as const;
+
+/**
+ * http(s) 주소면 정규화한 주소, 아니면 null. 스킴 없는 `open.kakao.com/...`도 https로 본다.
+ * `domains`를 주면 그 도메인(하위 포함)일 때만
+ */
+function httpUrl(value: string, domains?: readonly string[]): string | null {
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
   try {
     const url = new URL(withScheme);
@@ -55,6 +66,9 @@ function httpUrl(value: string): string | null {
     if (url.username !== '' || url.password !== '') return null;
     // 점이 없는 호스트(`foo`)는 주소로 보지 않는다
     if (!url.hostname.includes('.')) return null;
+    if (domains && !domains.some((d) => url.hostname === d || url.hostname.endsWith(`.${d}`))) {
+      return null;
+    }
     return url.href;
   } catch {
     return null;
@@ -90,14 +104,15 @@ function hrefOf(type: ContactType, value: string): string | null {
     case 'INSTAGRAM': {
       const handle = HANDLE.exec(value);
       if (handle) return `https://www.instagram.com/${handle[1]}/`;
-      return httpUrl(value);
+      return httpUrl(value, OFFICIAL_DOMAINS.INSTAGRAM);
     }
     case 'YOUTUBE': {
       const handle = YOUTUBE_HANDLE.exec(value);
       if (handle) return `https://www.youtube.com/@${handle[1]}`;
-      return httpUrl(value);
+      return httpUrl(value, OFFICIAL_DOMAINS.YOUTUBE);
     }
     case 'OPEN_CHAT':
+      return httpUrl(value, OFFICIAL_DOMAINS.OPEN_CHAT);
     case 'ETC':
     case 'UNKNOWN':
       return httpUrl(value);

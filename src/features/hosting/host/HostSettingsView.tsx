@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useId } from 'react';
 
+import { hostMembersQuery } from '@/api/host/queries';
 import { HOST_INTRODUCE_MAX, HOST_NAME_MAX } from '@/api/host/schema';
 import { HostingForbidden, HostingNotFound } from '@/features/hosting/access/HostingAccessRejected';
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
+import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { hostContactMaxLength } from '@/features/hosting/shared/model/host-fields';
 import { ContactRows } from '@/features/hosting/shared/ui/ContactRows';
 import { EditorBottomBar, useLeaveGuard } from '@/features/hosting/shared/ui/EditorParts';
@@ -44,9 +46,14 @@ import { HostImageField } from './ui/HostImageField';
 export function HostSettingsView({ hostId }: { hostId: string }) {
   const id = parseHostIdParam(hostId);
   if (id === null) return <HostingNotFound />;
+  return <HostSettingsBoundary hostId={id} />;
+}
+
+function HostSettingsBoundary({ hostId }: { hostId: string }) {
+  const onError = usePurgeOnAccessLost(hostMembersQuery(hostId).queryKey);
   return (
-    <HostingBoundary resetKeys={[id]}>
-      <HostSettings hostId={id} />
+    <HostingBoundary resetKeys={[hostId]} onError={onError}>
+      <HostSettings hostId={hostId} />
     </HostingBoundary>
   );
 }

@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 
+import { eventManageKey } from '@/api/event/queries';
 import { HostingNotFound } from '@/features/hosting/access/HostingAccessRejected';
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
+import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { parseEventIdParam } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { EventScopeFrame } from '@/features/hosting/shared/ui/EventScopeFrame';
@@ -24,9 +26,14 @@ export function EventScopeView({ eventId, children }: { eventId: string; childre
       </main>
     );
   }
+  return <EventBoundary eventId={id}>{children}</EventBoundary>;
+}
+
+function EventBoundary({ eventId, children }: { eventId: string; children: ReactNode }) {
+  const onError = usePurgeOnAccessLost(eventManageKey(eventId));
   return (
-    <HostingBoundary resetKeys={[id]}>
-      <EventScope eventId={id}>{children}</EventScope>
+    <HostingBoundary resetKeys={[eventId]} onError={onError}>
+      <EventScope eventId={eventId}>{children}</EventScope>
     </HostingBoundary>
   );
 }

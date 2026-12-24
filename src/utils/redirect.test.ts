@@ -38,6 +38,16 @@ describe('safeRedirect — 같은 origin의 상대 경로만', () => {
     expect(safeRedirect(raw, '/home')).toBe('/home');
   });
 
+  // 보안 전수 검토 L8 — `..`를 접은 결과가 `//evil.com`(프로토콜 상대)이 된다
+  it.each(['/a/..//evil.com', '/.//evil.com', '/%2e%2e//evil.com/x?y#z', '/a/b/../..//evil.com'])(
+    '%s — 정규화한 결과가 다른 출처면 거부한다',
+    (raw) => {
+      expect(safeRedirect(raw)).toBe('/');
+      // 돌려준 값을 그대로 이동해도 우리 출처다
+      expect(new URL(safeRedirect(raw), 'https://dudoong.com').origin).toBe('https://dudoong.com');
+    },
+  );
+
   it('/loginx 같은 다른 경로는 통과한다', () => {
     expect(safeRedirect('/loginx')).toBe('/loginx');
   });

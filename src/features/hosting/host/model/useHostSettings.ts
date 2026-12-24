@@ -8,6 +8,7 @@ import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateHostMutation } from '@/api/host/mutations';
 import { hostMembersQuery, hostViewerQuery } from '@/api/host/queries';
 import type { HostContactType } from '@/api/host/schema';
+import { throwIfAccessLost } from '@/features/hosting/access/model/access-lost';
 import { hostingAccessOfRole } from '@/features/hosting/access/model/hosting-access';
 import { applyUpdatedHost } from '@/features/hosting/shared/model/host-cache';
 import {
@@ -65,9 +66,10 @@ const noImageErrors = (): Record<HostImageSlot, string | null> => ({ PROFILE: nu
  */
 export function useHostSettings(hostId: string) {
   const queryClient = useQueryClient();
-  const [{ data: host }] = useSuspenseQueries({
+  const [{ data: host }, { error: membersError }] = useSuspenseQueries({
     queries: [hostViewerQuery(hostId), hostMembersQuery(hostId)],
   });
+  throwIfAccessLost(membersError);
   // GH-6(G+)이 함께 성공했다 — null이면 SUPER_ADMIN
   const role = superAdminOrRole(host.myRole);
   const access = hostingAccessOfRole(role);

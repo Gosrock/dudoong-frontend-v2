@@ -12,6 +12,7 @@ import {
 import { hostMembersQuery, hostViewerQuery } from '@/api/host/queries';
 import type { AssignableHostRole } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
+import { throwIfAccessLost } from '@/features/hosting/access/model/access-lost';
 import { hostingAccessOfRole } from '@/features/hosting/access/model/hosting-access';
 import {
   applyMembers,
@@ -43,9 +44,11 @@ export type MemberActionResult = boolean | 'missing';
  */
 export function useHostMembers(hostId: string) {
   const queryClient = useQueryClient();
-  const [{ data: viewer }, { data: members }, { data: me }] = useSuspenseQueries({
-    queries: [hostViewerQuery(hostId), hostMembersQuery(hostId), meQuery()],
-  });
+  const [{ data: viewer }, { data: members, error: membersError }, { data: me }] =
+    useSuspenseQueries({
+      queries: [hostViewerQuery(hostId), hostMembersQuery(hostId), meQuery()],
+    });
+  throwIfAccessLost(membersError);
   // GH-6(G+)이 함께 성공했다 — null이면 SUPER_ADMIN
   const myRole = superAdminOrRole(viewer.myRole);
   const [actionError, setActionError] = useState<string | null>(null);

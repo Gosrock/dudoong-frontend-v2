@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getKakaoLoginLink } from '@/api/auth/calls';
 import { getErrorCode, getErrorStatus } from '@/api/errors';
 import { log } from '@/utils/log';
 
 import type { AuthFailure } from './auth-outcome';
 import { browserLocation } from './browser-location';
+import { getCheckedKakaoLink } from './kakao-link';
 import { saveLoginRedirect } from './login-redirect';
 
 export type KakaoLoginState =
@@ -46,9 +46,7 @@ export function useKakaoLogin(redirect: string | null | undefined) {
     setState({ status: 'starting' });
     saveLoginRedirect(redirect);
     try {
-      const link = await getKakaoLoginLink();
-      if (!/^https?:\/\//.test(link)) throw new Error('kakao link is not an absolute URL');
-      browserLocation.assign(link);
+      browserLocation.assign(await getCheckedKakaoLink());
     } catch (e) {
       starting.current = false;
       log('warn', 'auth.kakao_link_failed', { status: getErrorStatus(e), code: getErrorCode(e) });

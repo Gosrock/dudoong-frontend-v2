@@ -52,6 +52,19 @@ describe('탭 · 주소(?tab= · ?order=)', () => {
     expect(parseOrderParam(new URLSearchParams(''))).toBeNull();
   });
 
+  // 보안 전수 검토 I1 — `..`는 한 단계 위 API(`events/101`)를 부른다
+  it.each(['..', '.', '../refunds', 'a/b', '%2e%2e', 'a b', 'x'.repeat(65)])(
+    '주문 uuid 모양이 아닌 값(%s)은 없음',
+    (value) => {
+      expect(parseOrderParam(new URLSearchParams({ order: value }))).toBeNull();
+    },
+  );
+
+  it('order 파라미터: 실제 uuid', () => {
+    const uuid = '3f0c2a52-7d1e-4d6c-9a43-0b6d1f7c1e55';
+    expect(parseOrderParam(new URLSearchParams({ order: uuid }))).toBe(uuid);
+  });
+
   it.each([
     ['', { tab: 'tickets' as const }, '?tab=tickets'],
     ['?tab=tickets', { tab: 'orders' as const }, ''],

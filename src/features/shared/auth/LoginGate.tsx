@@ -81,7 +81,7 @@ function GateContent({ children }: { children: ReactNode }) {
 }
 
 /** 세션 확인 중. 화면 모양을 모르므로 제목·본문 줄 정도의 일반 자리표시 */
-function GateSkeleton() {
+export function GateSkeleton() {
   const ref = useActivityMarker<HTMLDivElement>();
   return (
     <div
