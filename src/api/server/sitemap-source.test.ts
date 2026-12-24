@@ -2,7 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { server } from '../__mocks__/server';
-import { withHosts } from './sitemap-source';
+import { sitemapEvents, withHosts } from './sitemap-source';
 
 describe('withHosts — 사이트맵 호스트 조회(작업 풀)', () => {
   it('공연 순서를 지키고, 404 공연은 빼고, 그 밖의 실패는 호스트만 비운다', async () => {
@@ -65,5 +65,31 @@ describe('withHosts — 사이트맵 호스트 조회(작업 풀)', () => {
 
   it('빈 목록이면 부르지 않는다', async () => {
     expect(await withHosts([])).toEqual([]);
+  });
+});
+
+describe('sitemapEvents — 겹친 요청(보안 전수 검토 L12)', () => {
+  it('동시에 온 요청은 조회 하나를 같이 쓰고, 끝난 뒤의 요청은 새로 읽는다', async () => {
+    let calls = 0;
+    const count = () => {
+      calls++;
+      return undefined;
+    };
+    server.use(http.get('*/api/v2/events', count), http.get('*/api/v2/events/:eventId', count));
+    const [a, b, c] = await Promise.all([sitemapEvents(), sitemapEvents(), sitemapEvents()]);
+    const once = calls;
+    expect(a.length).toBeGreaterThan(0);
+    expect(b).toBe(a);
+    expect(c).toBe(a);
+    await sitemapEvents();
+    expect(calls).toBe(once * 2);
+  });
+
+  it('실패는 다음 요청에 남지 않는다', async () => {
+    server.use(
+      http.get('*/api/v2/events', () => new HttpResponse(null, { status: 502 }), { once: true }),
+    );
+    await expect(sitemapEvents()).rejects.toThrow();
+    await expect(sitemapEvents()).resolves.not.toHaveLength(0);
   });
 });

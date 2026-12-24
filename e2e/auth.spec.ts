@@ -274,7 +274,7 @@ test.describe('로그아웃 뒤 뒤로가기(bfcache)', () => {
 test.describe('SameSite=Strict(운영 쿠키) 재현', () => {
   /** 다른 사이트 흉내. 127.0.0.1과 사이트가 다르다(등록 도메인이 다름) */
   const EXTERNAL = 'http://external.example';
-  const KAUTH = 'http://kauth.example';
+  const KAUTH = 'https://kauth.kakao.com';
 
   test.beforeEach(async ({ page, mockApi }) => {
     mockApi.setTokenCookieSameSite('Strict');

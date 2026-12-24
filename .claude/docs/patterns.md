@@ -441,6 +441,10 @@ src/app → src/features → src/ui → src/api → src/utils
 5. **훅·lint 함정**: 훅이 `ref`를 담은 객체를 돌려주면 구조분해로 받는다(react-hooks/refs). 테스트 헬퍼 이름을 `use`로 시작하지 않는다. `eslint-disable-next-line`은 대상 바로 윗줄에 둔다(아니면 `--fix`가 지운다).
 6. **CSP는 `src/utils/csp.ts` 한 곳에서 만든다**(P14 #79). 외부 SDK·출처를 더하는 PR은 같은 PR에서 허용 목록을 넓힌다 — e2e·QA의 `cspViolations` fixture가 위반 하나에도 실패한다.
 7. **v1 → v2 차이는 표(쓰지 말 것 → 쓸 것)로 남긴다.** Phase를 끝낼 때 [`implementation-log.md`](./implementation-log.md)에 적어 리뷰 체크리스트로 쓴다.
+8. **토큰이 든 주소**(셀프 체크인 · 호스트 초대): 진입 직후 주소에서 지우고, 로그인으로 갈 때만 탭 저장소에 두고, 길을 벗어나면 지운다(`isOnLoginRoundTrip` · `InviteTokenReset`). 화면에 `referrer: 'no-referrer'`를 두면 **옮겨 간 화면에도 남으므로** 서버가 Referer를 읽는 요청은 `referrerPolicy`를 직접 정한다(`getKakaoLoginLink`).
+9. **접근을 정하는 조회**(GE-3 · GH-6)는 `throwIfAccessLost(error)` + `<HostingBoundary onError={usePurgeOnAccessLost(key)}>` — `useSuspenseQuery`는 데이터가 있으면 재조회 403에 던지지 않아 받은 개인정보가 화면에 남는다.
+10. **오프라인에서 누른 변경은 연결된 뒤 늦게 나가지 않고 실패한다**(`networkMode: 'always'`). `confirmLost`로 감싼 변경(승인 · 취소 · 초대 수락 …)은 결과를 확인하느라 약 14초 뒤에 실패한다.
+11. 새 GitHub Action은 커밋 SHA로 고정하고 태그를 주석으로 적는다(`src/env/supply-chain.test.ts`가 막는다).
 
 ---
 

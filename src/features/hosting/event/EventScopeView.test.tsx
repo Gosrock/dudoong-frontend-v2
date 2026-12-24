@@ -1,10 +1,13 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
+import { server } from '@/api/__mocks__/server';
+import { eventManageKey } from '@/api/event/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -68,6 +71,71 @@ describe('공연 스코프 — 접근 판정', () => {
     renderWithProviders(<EventScopeView eventId="abc">x</EventScopeView>);
     expect(await screen.findByText('찾을 수 없어요')).toBeInTheDocument();
     expect(await sent.list()).toEqual([]);
+  });
+});
+
+// 보안 전수 검토 I7 — 배경 재조회가 403이어도 데이터가 있으면 화면이 그대로 남았다
+describe('공연 스코프 — 보는 중에 권한을 잃음', () => {
+  const forbidManage = () =>
+    server.use(
+      http.get('*/api/v2/events/:eventId/manage', () =>
+        HttpResponse.json(
+          { success: false, status: 403, code: 'HOST_400_2', reason: '' },
+          { status: 403 },
+        ),
+      ),
+    );
+
+  it('GE-3 재조회가 403이면 하위 화면 대신 공용 403을 보이고, 받은 예매자 정보를 캐시에서 비운다', async () => {
+    const { queryClient } = renderWithProviders(
+      <EventScopeView eventId="101">
+        <p>예매자 목록</p>
+      </EventScopeView>,
+    );
+    await screen.findByText('예매자 목록');
+    const orders = [...eventManageKey(101), 'orders', 'list', {}];
+    queryClient.setQueryData(orders, { buyerName: '김예매' });
+    queryClient.setQueryData([...eventManageKey(102), 'orders'], { buyerName: '다른 공연' });
+
+    forbidManage();
+    await act(() => queryClient.invalidateQueries({ queryKey: eventManageKey(101), exact: true }));
+
+    expect(await screen.findByText('권한이 없어요')).toBeInTheDocument();
+    expect(screen.queryByText('예매자 목록')).not.toBeInTheDocument();
+    await waitFor(() => expect(queryClient.getQueryData(orders)).toBeUndefined());
+    expect(queryClient.getQueryData(eventManageKey(101))).toBeUndefined();
+    expect(queryClient.getQueryData([...eventManageKey(102), 'orders'])).toBeDefined();
+  });
+
+  it('권한을 되찾고 다시 들어오면 화면을 그린다', async () => {
+    const first = renderWithProviders(<EventScopeView eventId="101">하위 화면</EventScopeView>);
+    await screen.findByText('하위 화면');
+    forbidManage();
+    await act(() =>
+      first.queryClient.invalidateQueries({ queryKey: eventManageKey(101), exact: true }),
+    );
+    await screen.findByText('권한이 없어요');
+    first.unmount();
+    server.resetHandlers();
+    renderWithProviders(<EventScopeView eventId="101">하위 화면</EventScopeView>, {
+      queryClient: first.queryClient,
+    });
+    expect(await screen.findByText('하위 화면')).toBeInTheDocument();
+  });
+
+  it('GE-3 재조회가 5xx면 화면을 그대로 둔다', async () => {
+    const { queryClient } = renderWithProviders(
+      <EventScopeView eventId="101">하위 화면</EventScopeView>,
+    );
+    await screen.findByText('하위 화면');
+    server.use(
+      http.get('*/api/v2/events/:eventId/manage', () => new HttpResponse(null, { status: 502 })),
+    );
+    await act(() => queryClient.invalidateQueries({ queryKey: eventManageKey(101), exact: true }));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(eventManageKey(101))?.status).toBe('error'),
+    );
+    expect(screen.getByText('하위 화면')).toBeInTheDocument();
   });
 });
 

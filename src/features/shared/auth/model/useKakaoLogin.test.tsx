@@ -1,14 +1,16 @@
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
+import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { authHandlers } from '@/api/__mocks__/auth.handlers';
-import { EXPIRED_ACCESS_TOKEN, FORGED_ACCESS_TOKEN } from '@/api/__mocks__/respond';
+import { EXPIRED_ACCESS_TOKEN, FORGED_ACCESS_TOKEN, ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { LoginView } from '../LoginView';
 import { browserLocation } from './browser-location';
+import { startKakaoEmailConsent } from './kakao-email-consent';
 import { readLoginRedirect } from './login-redirect';
 import { useKakaoLogin } from './useKakaoLogin';
 
@@ -49,6 +51,32 @@ describe('로그인 화면 [카카오 로그인]', () => {
     const { result } = renderHook(() => useKakaoLogin('https://evil.example'));
     await act(() => result.current.start());
     expect(readLoginRedirect()).toBe('/');
+  });
+
+  // 보안 전수 검토 I3
+  it.each([
+    'https://evil.example/oauth/authorize',
+    'https://kauth.kakao.com.evil.example/oauth/authorize',
+    'https://kauth.kakao.com@evil.example/',
+    'http://kauth.kakao.com/oauth/authorize',
+    'javascript:alert(1)',
+    '//evil.example',
+  ])('카카오 주소가 아니면(%s) 이동하지 않고 일반 실패', async (link) => {
+    server.use(http.get('*/api/v1/auth/oauth/kakao/link', () => ok({ link })));
+    const { result } = renderHook(() => useKakaoLogin(null));
+    await act(() => result.current.start());
+    expect(assign).not.toHaveBeenCalled();
+    expect(result.current.state).toEqual({ status: 'error', failure: 'failed' });
+    await expect(startKakaoEmailConsent()).rejects.toThrow();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('실제 카카오 인가 주소로는 이동한다', async () => {
+    const link = 'https://kauth.kakao.com/oauth/authorize?client_id=abc&state=s';
+    server.use(http.get('*/api/v1/auth/oauth/kakao/link', () => ok({ link })));
+    const { result } = renderHook(() => useKakaoLogin(null));
+    await act(() => result.current.start());
+    expect(assign).toHaveBeenCalledWith(link);
   });
 
   it('두 번 눌러도 링크 요청은 한 번', async () => {

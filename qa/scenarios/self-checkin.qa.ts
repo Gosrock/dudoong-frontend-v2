@@ -14,7 +14,7 @@ import { envelope, expect, scenario } from '../scenario';
  * 범주 검토
  * - 빈 상태: 해당 없음 — 내 티켓이 없으면 서버가 `OTHER_EVENT`를 준다(CHK-3에서 찍음)
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
- * - 권한: 비로그인 → 로그인 → 같은 URL 복귀(CHK-6). 화면 안 역할 분기 없음
+ * - 권한: 비로그인 → 로그인 → `/check-in` 복귀(CHK-7). 화면 안 역할 분기 없음
  * - 반응형: PC 디자인 없음 — 모바일 한 열을 가운데 390폭으로(기본 두 뷰포트)
  */
 
@@ -298,25 +298,24 @@ scenario(
 
 scenario(
   'CHK-7',
-  '비로그인으로 QR을 열면 로그인 뒤 같은 주소로 돌아와 체크인',
+  '비로그인으로 QR을 열면 로그인 뒤 체크인으로 돌아와 이어서 한다',
   {
     kind: '권한',
     summary:
-      '보호 화면 — 게이트가 `/login?redirect=…`로 보내고(토큰 유지), 로그인 뒤 돌아와 PQ-5를 보낸다.',
+      '보호 화면 — 주소에서 토큰을 지운 뒤 `/login?redirect=/check-in`으로 보내고(보안 전수 검토 L7), 로그인 뒤 돌아와 PQ-5를 보낸다.',
     basis: ['plan P8c 완료 기준 L "비로그인 → 로그인 → 같은 URL 복귀"', 'P4a/P4b 게이트'],
   },
   async ({ page, step }) => {
     resetTicketStore();
     await setMockSession(page, 'anonymous');
-    const href = `/check-in?token=${CHECK_IN_TOKEN.single}`;
-    await step('비로그인으로 열면 로그인 화면(돌아올 주소에 토큰 포함)', async () => {
-      await page.goto(href);
-      await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(href)}`);
+    await step('비로그인으로 열면 로그인 화면(돌아올 주소에 토큰 없음)', async () => {
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+      await expect(page).toHaveURL('/login?redirect=%2Fcheck-in');
     });
-    await step('로그인하면 같은 주소로 돌아와 [입장하기] → 입장 완료', async () => {
+    await step('로그인하면 체크인으로 돌아와 [입장하기] → 입장 완료', async () => {
       await page.getByRole('button', { name: '카카오 로그인' }).click();
       await page.getByRole('link', { name: '기존 사용자로 로그인', exact: true }).click();
-      await expect(page).toHaveURL(href);
+      await expect(page).toHaveURL('/check-in');
       await enter(page);
       await expect(resultRegion(page)).toHaveAttribute('data-result', 'ENTERED');
     });

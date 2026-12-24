@@ -46,7 +46,7 @@ nginx 설정은 이미지에 구워진다(`nginx/Dockerfile`이 `site.conf` · `
 - [ ] 카카오 개발자 콘솔 Redirect URI에 `https://dudoong.com/kakao/callback`이 있다(v1 티켓도 쓰는 값). `/admin/kakao/callback`은 v2가 받지 않는다(tech-decisions §22) — 백엔드 허용 목록에서 빼는 것은 컷오버 뒤
 - [ ] 백엔드 마이그레이션이 운영에 실행돼 있다(backend-questions B5)
 - [ ] **운영 백엔드가 Api 2.5.28 이상**(2026-12-23 #588 — 티켓 옵션 O-6~O-8, GE-3 `cancelResult`, T-1 옵션 `description`이 필수라 그보다 낮으면 호스팅 공연 · 티켓 화면이 오류가 난다. 2.5.28은 운영에 배포됨. 아래는 전 기준 2.5.6의 근거) (2026-11-02 — Backend #914 답 · Deploy#100은 스테이징만, 운영은 2.5.3). v2 프론트가 기대하는 것: 주문 `Idempotency-Key`(#923 — 없으면 헤더를 무시하고 10초 중복 판정만, 타임아웃 재시도가 새 주문이 될 수 있다), 카드 가격 줄 값(#925 — 없으면 줄이 안 보임), T-1 `approvalRequired`(#924 — 없으면 '승인완료'), 티켓 번호 체크인 `by-ticket-no`(#926 — **없으면 404**, QR 체크인 "티켓 번호로 입장"이 실패), 거절 사유 100자(#921 — **2.5.3은 20자라 21~100자 거절이 400 `Order_400_18`**), 검색에 공연장 이름(#922). 운영 compose 백엔드 태그를 컷오버 때 같이 올린다(백엔드 답 "컷오버 날짜를 정할 때 같이"). 선택 DDL V022(`idx_issued_ticket_no`)
-- [ ] CSP: 스테이징에서 `csp.violation` 로그 0을 봤다. 강제(`CSP_ENFORCE=1`)는 컷오버와 따로 — Report-Only로 출시해도 된다(사용자 대기 "CSP 강제 전환")
+- [ ] CSP: 스테이징에서 `csp.violation` 로그 0을 봤다(지도 화면의 `script-src` `eval` 보고는 뺀다 — 아래 "CSP 보고"). 강제(`CSP_ENFORCE=1`)는 컷오버와 따로 — Report-Only로 출시해도 된다(사용자 대기 "CSP 강제 전환")
 
 ## 3. Deploy 저장소 적용 diff
 
@@ -310,7 +310,7 @@ nginx 설정은 이미지에 구워진다(`nginx/Dockerfile`이 `site.conf` · `
 - [ ] `localhost`가 `::1`로 풀리는지(§9 4번 — 3번 diff를 넣었으니 참고용)
 - [ ] 배포 중 front 끊김 시간(§9 8번): 재배포하며 `/healthz`를 1초마다 찍어 실패 초를 센다
 - [ ] 옛 탭 새로고침(§9 3번): 배포 전에 연 탭에서 배포 뒤 화면 이동 → 전체 새로고침으로 넘어감
-- [ ] CSP 보고: CloudWatch `dudoong-staging` / `front` 스트림에서 `csp.violation` — 카카오 로그인 · 공유 · 지도 · 우편번호 · 포스터 업로드를 한 바퀴 돈 뒤 0건(있으면 `src/utils/csp.ts` 허용 목록)
+- [ ] CSP 보고: CloudWatch `dudoong-staging` / `front` 스트림에서 `csp.violation` — 카카오 로그인 · 공유 · 지도 · 우편번호 · 포스터 업로드를 한 바퀴 돈 뒤 0건(있으면 `src/utils/csp.ts` 허용 목록). **예외**: 지도 화면의 `script-src` `eval` 보고 — 카카오맵 SDK가 `eval`을 한 번 떠보는 것이고 막혀도 지도는 동작한다. `'unsafe-eval'`을 넣지 않는다
 - [ ] 이미지 크기 · 유휴 메모리(§9 1번), jsdom 메모리(§9 9번 — 지금은 sanitize-html)
 
 **쿠키 · 인증**(운영 쿠키는 `SameSite=Strict`, 스테이징은 `Lax` — tech-decisions §25. 스테이징 백엔드를 Strict로 잠시 바꿀 수 있으면 그 상태로, 아니면 컷오버 직후 운영에서 같은 줄을 다시 본다)
@@ -452,7 +452,7 @@ v2는 컷오버 때 `/home` · `/history/*` · `/ticket/*` · `/admin/*` 등에 
 - [ ] 서버 고아 `admin` 컨테이너가 없는지(PR ② `--remove-orphans` — §3-2 주의). 남았으면 `sudo docker rm -f admin`
 - [ ] 백엔드 허용 목록에서 `/admin/kakao/callback` 빼기, 카카오 콘솔 Redirect URI 정리(tech-decisions §22)
 - [ ] **서치 콘솔 · 네이버 서치어드바이저 소유 확인**: 각 콘솔에서 "HTML 태그" 방식 값을 받아 `docker-compose.prod.yml` front `environment`의 `GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION` 주석을 풀어 넣는다(§3-2) → 배포 → `curl -s https://dudoong.com/ | grep -o '<meta name="\(google\|naver\)-site-verification"[^>]*>'`. 메타는 `src/app/(audience)/(public)/layout.tsx` `generateMetadata`가 런타임 환경변수로 넣는다(이미지를 다시 빌드하지 않는다). 공개 화면(`(public)`)에만 붙으므로 콘솔에 확인 주소로 `https://dudoong.com/`을 준다
-- [ ] **sitemap 제출**: 두 콘솔에 `https://dudoong.com/sitemap.xml`(`src/app/sitemap.ts`), `robots.txt`가 그 주소를 가리키는지(`curl https://dudoong.com/robots.txt`)
+- [ ] **sitemap 제출**: 두 콘솔에 `https://dudoong.com/sitemap.xml`(`src/app/sitemap.xml/route.ts`), `robots.txt`가 그 주소를 가리키는지(`curl https://dudoong.com/robots.txt`)
 - [ ] **리치 결과 테스트**: https://search.google.com/test/rich-results 에 공연 상세 2~3개 — `Event` 감지 · 오류 0(가격 · 재고는 일부러 없다 — P5b 원칙이라 "권장 필드" 경고는 괜찮다)
 - [ ] **운영 LCP · TTFB 실측**: `scripts/perf-lighthouse.mjs`는 로컬 가짜 백엔드 전용이다 — 운영은 Lighthouse를 직접(`lighthouse https://dudoong.com/events/<id> --only-categories=performance --form-factor=mobile`, 또는 PageSpeed Insights · Chrome DevTools Performance)로 공연홈 · 공연 상세 · 티켓탭(로그인 — DevTools), 모바일. P14 로컬 수치(implementation-log 표)와 비교해 implementation-log에 남긴다. 포스터가 `/_next/image`로 바뀐 효과는 공연 상세 LCP에서 본다(원본 2.4MB → 폭 640 webp 약 60KB — 로컬 확인 2026-11-01)
 - [ ] **k6**: 운영에는 돌리지 않는다(스크립트가 거부한다). 다음 큰 티켓 오픈 전에 스테이징에서(§4)
@@ -465,7 +465,7 @@ v2는 컷오버 때 `/home` · `/history/*` · `/ticket/*` · `/admin/*` 등에 
 |---|---|
 | 프리즈 윈도우 날짜 · 시각 | §1 표. 정해지면 백엔드에 알린다 — PR ② · 롤백 nginx 이미지를 그때 같이 준비하고, 프리즈 · 백엔드 담당 대기 시간도 그때 맞춘다(#905 §1-3) |
 | 307 → 308로 바꾸는 시점 | **정함(Backend #939 답, 2026-11-06)**: 컷오버는 **307(임시)로 시작**(#143 — `next.config.ts`의 두 `permanent: false`). 컷오버 뒤 **일주일쯤 안정되면 308로** — 두 `permanent: false`를 `true`로 바꾼 패치 버전(`v2.0.x`, §6) + e2e `legacy-urls.spec` · `hosting.spec` "리다이렉트" · QA `integration` REG-4 기대값 307 → 308. 남은 결정은 "안정"을 언제로 볼지(사람). 308로 바꾼 뒤의 롤백은 §5-3 끝 |
-| CSP 강제 전환(`CSP_ENFORCE=1`) | 리허설 때 스테이징 `csp.violation` 0 확인 뒤. 업로드 한 번으로 S3 presigned 실제 호스트를 확인한다(아래) |
+| CSP 강제 전환(`CSP_ENFORCE=1`) | 리허설 때 스테이징 `csp.violation` 0(지도 `eval` 보고 제외) 확인 뒤. 저장소 Actions variable `CSP_ENFORCE=1`을 넣고 이미지를 다시 만든다(Dockerfile `ARG`, 비우면 Report-Only). 빌드 때 정해지고 스테이징 이미지를 승격하므로 **스테이징에서 켜면 운영도 켜진다**. `security.spec.ts`의 Report-Only 기대도 같이 바꾼다. S3는 `*.s3.ap-northeast-2.amazonaws.com`까지 좁혀 뒀다. 업로드 한 번으로 S3 presigned 실제 호스트를 확인한다(아래) |
 
 ## 정해진 것(2026-11-01, Backend #905)
 

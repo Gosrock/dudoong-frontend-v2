@@ -16,8 +16,11 @@ COPY . .
 # 공개 값만 빌드 인자로 받는다(이미지가 공개된다). 서버 값(API_INTERNAL_URL)은 런타임에 읽는다.
 ARG NEXT_PUBLIC_KAKAO_JS_KEY
 ARG GIT_SHA
+# CSP를 막는 모드로(`1`). 비면 Report-Only — 빌드 때 정해져 스테이징 이미지를 승격한 운영에도 그대로 간다(cutover-runbook)
+ARG CSP_ENFORCE=
 ENV NEXT_PUBLIC_KAKAO_JS_KEY=$NEXT_PUBLIC_KAKAO_JS_KEY \
     GIT_SHA=$GIT_SHA \
+    CSP_ENFORCE=$CSP_ENFORCE \
     NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=cache,target=/app/.next/cache pnpm build
 
