@@ -45,9 +45,14 @@ export function parseGuestTab(search: URLSearchParams): GuestTab {
   return GUEST_TABS.some((t) => t.key === v) ? (v as GuestTab) : DEFAULT_TAB;
 }
 
-/** 주소의 주문 uuid(비면 null) */
-export const parseOrderParam = (search: URLSearchParams) =>
-  search.get(GUEST_ORDER_PARAM)?.trim() || null;
+/** 경로 한 칸으로 안전한 id 모양. `.` · `/`가 없어 `..`로 다른 API를 부르지 못한다(보안 전수 검토 I1) */
+const ORDER_UUID = /^[A-Za-z0-9-]{1,64}$/;
+
+/** 주소의 주문 uuid(없거나 uuid에 쓰는 글자가 아니면 null) */
+export function parseOrderParam(search: URLSearchParams): string | null {
+  const value = search.get(GUEST_ORDER_PARAM)?.trim() ?? '';
+  return ORDER_UUID.test(value) ? value : null;
+}
 
 /** 탭·주문을 바꾼 쿼리(`?…` 또는 ''). 다른 쿼리는 둔다. `order: null`이면 지운다 */
 export function guestsSearch(

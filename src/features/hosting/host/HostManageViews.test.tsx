@@ -1,8 +1,11 @@
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MISSING_HOST_ID } from '@/api/__mocks__/fixtures/host';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
+import { server } from '@/api/__mocks__/server';
+import { hostMembersQuery } from '@/api/host/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -55,6 +58,24 @@ describe.each(VIEWS)('호스트 %s 화면 — 접근 판정', (_, View) => {
     renderWithProviders(<View hostId="abc" />);
     expect(await screen.findByText('찾을 수 없어요')).toBeInTheDocument();
     expect(await sent.list()).toEqual([]);
+  });
+
+  // 보안 전수 검토 I7
+  it('보는 중에 권한을 잃으면(GH-6 재조회 403) 공용 403을 보이고 받은 멤버 목록을 비운다', async () => {
+    const { queryClient } = renderWithProviders(<View hostId="11" />);
+    const key = hostMembersQuery(11).queryKey;
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeDefined());
+    server.use(
+      http.get('*/api/v2/hosts/11/members', () =>
+        HttpResponse.json(
+          { success: false, status: 403, code: 'HOST_400_2', reason: '' },
+          { status: 403 },
+        ),
+      ),
+    );
+    await act(() => queryClient.invalidateQueries({ queryKey: key, exact: true }));
+    expect(await screen.findByText('권한이 없어요')).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
   });
 
   it('멤버(고스락 마스터)는 화면을 그린다', async () => {

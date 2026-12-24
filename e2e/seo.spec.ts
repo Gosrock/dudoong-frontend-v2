@@ -76,12 +76,16 @@ test.describe('sitemap.xml', () => {
     for (const p of PRIVATE_PATHS) expect(paths.some((x) => x.startsWith(p))).toBe(false);
     // 수정일 필드가 없어 넣지 않는다
     expect(await res.text()).not.toContain('<lastmod>');
+    // 보안 전수 검토 L12 — 요청마다 백엔드를 공연 수만큼 부르지 않게
+    expect(res.headers()['cache-control']).toBe('public, max-age=600');
   });
 
   test('GP-2가 5xx면 빈 sitemap 대신 500', async ({ request, mockApi }) => {
     mockApi.use(...eventBrowseSets.listServerError);
     const res = await request.get('/sitemap.xml');
     expect(res.status()).toBe(500);
+    // 실패를 nginx · 크롤러가 들고 있지 않게
+    expect(res.headers()['cache-control'] ?? '').not.toContain('max-age=600');
   });
 });
 

@@ -5,13 +5,14 @@ import { useCallback, useRef, useState } from 'react';
 
 import { selfCheckInMutation } from '@/api/check-in/mutations';
 import type { CheckInTicket, SelfCheckInRequest } from '@/api/check-in/schema';
-import { getErrorCode } from '@/api/errors';
+import { getErrorCode, isSessionLost } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
 
+import { keepCheckInToken } from './check-in-token';
 import {
   SELF_CHECK_IN_ERRORS,
   selfCheckInError,
@@ -63,6 +64,8 @@ export function useSelfCheckIn(token: string | null) {
           setState({ status: 'result', view });
         }
       } catch (e) {
+        // 로그인하고 `/check-in`으로 돌아오면 이어서 한다(주소에는 토큰이 없다)
+        if (isSessionLost(e)) keepCheckInToken(body.token);
         handleError(
           e,
           {},

@@ -1,3 +1,4 @@
+import { MutationObserver, onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setErrorNotifier } from './error-toast';
@@ -22,6 +23,53 @@ describe('QueryClient 재시도 규칙', () => {
     expect(retry(0, new ApiError(200, 'PARSE_ERROR', ''))).toBe(false);
     expect(retry(0, new Error('boom'))).toBe(false);
     expect(retry(0, new TypeError('Failed to fetch'))).toBe(false);
+  });
+});
+
+// 보안 전수 검토 I11 — 기본('online')은 오프라인에서 누른 변경을 멈춰 두었다가 연결되면 보낸다
+describe('오프라인에서 누른 변경', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('멈춰 두지 않고 바로 실패하고, 다시 연결돼도 보내지 않는다', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const qc = getQueryClient();
+    const send = vi.fn(() => Promise.reject(new ApiError(0, 'NETWORK', '', 'POST orders')));
+    onlineManager.setOnline(false);
+    const observer = new MutationObserver(qc, { mutationFn: send });
+    const settled = vi.fn();
+    void observer.mutate().catch(settled);
+    await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+    expect(observer.getCurrentResult().isPaused).toBe(false);
+    onlineManager.setOnline(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(send).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('403을 받은 관리 조회(보안 전수 검토 I7)', () => {
+  const qc = getQueryClient();
+  const fail403 = (queryKey: readonly unknown[]) =>
+    qc
+      .fetchQuery({
+        queryKey,
+        queryFn: () => Promise.reject(new ApiError(403, 'HOST_400_2', '')),
+        retry: false,
+      })
+      .catch(() => {});
+  beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}));
+  afterEach(() => {
+    qc.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('그 공연의 GE-3을 다시 읽게 한다 — 다른 공연 · GE-3 자신은 아니다', async () => {
+    const manage = (id: string) => ['events', id, 'manage'];
+    qc.setQueryData(manage('1'), {});
+    qc.setQueryData(manage('2'), {});
+    await fail403([...manage('1'), 'orders', 'list', {}]);
+    expect(qc.getQueryState(manage('1'))?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(manage('2'))?.isInvalidated).toBe(false);
   });
 });
 

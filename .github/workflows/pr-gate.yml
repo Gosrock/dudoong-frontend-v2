@@ -16,9 +16,9 @@ jobs:
       # next.config.ts가 공개 env를 검증한다. 게이트에서는 자리 값으로 충분하다.
       NEXT_PUBLIC_KAKAO_JS_KEY: ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4(v4.3.0)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4(v4.4.0)
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -28,7 +28,7 @@ jobs:
       - run: pnpm test
       # 스토리 테스트(키보드·포커스·뒤로가기 play 검사) — 실제 Chromium이 필요하다(P2에서 게이트에 넣음)
       - name: Playwright Chromium 캐시
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4(v4.3.0)
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -55,7 +55,7 @@ jobs:
       a11y: ${{ steps.diff.outputs.a11y }}
     steps:
       # PR의 체크아웃은 base와 합친 커밋이다 — 첫 부모가 base라 2개만 받으면 바뀐 파일을 안다
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
         with:
           fetch-depth: 2
       - id: diff
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
       - run: docker build --target builder --build-arg NEXT_PUBLIC_KAKAO_JS_KEY=ci-placeholder --build-arg GIT_SHA=${{ github.sha }} .
 
   # 화면 코드가 바뀐 PR의 접근성 e2e만(axe · 리플로) — 전체 e2e는 아래처럼 main push에서만이라 색 대비 위반이 머지 뒤에야 보였다(#577).
@@ -89,15 +89,15 @@ jobs:
     env:
       NEXT_PUBLIC_KAKAO_JS_KEY: ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4(v4.3.0)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4(v4.4.0)
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright Chromium 캐시
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4(v4.3.0)
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -114,7 +114,7 @@ jobs:
         run: pnpm test:e2e e2e/a11y.spec.ts --reporter=line
       - name: 실패 trace 올리기
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4(v4.6.2)
         with:
           name: a11y-results
           path: test-results/e2e
@@ -131,15 +131,15 @@ jobs:
     env:
       NEXT_PUBLIC_KAKAO_JS_KEY: ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4(v4.3.0)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4(v4.4.0)
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright Chromium 캐시
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4(v4.3.0)
         with:
           path: ~/.cache/ms-playwright
           key: playwright-full-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -157,7 +157,7 @@ jobs:
         run: pnpm test:e2e --reporter=line
       - name: 실패 trace 올리기
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4(v4.6.2)
         with:
           name: e2e-results
           path: test-results/e2e

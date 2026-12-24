@@ -1,6 +1,5 @@
-import { getKakaoLoginLink } from '@/api/auth/calls';
-
 import { browserLocation } from './browser-location';
+import { getCheckedKakaoLink } from './kakao-link';
 
 /**
  * 카카오 이메일 제공 동의를 다시 받는 이동(Frontend #444 — Backend #991 `USER_400_9`).
@@ -24,7 +23,5 @@ export function withEmailConsentScope(link: string): string {
 
 /** 이메일 동의를 받으러 카카오로 하드 이동. 링크를 못 받으면 throw(부르는 쪽이 실패 문구를 보인다) */
 export async function startKakaoEmailConsent(): Promise<void> {
-  const link = await getKakaoLoginLink();
-  if (!/^https?:\/\//.test(link)) throw new Error('kakao link is not an absolute URL');
-  browserLocation.assign(withEmailConsentScope(link));
+  browserLocation.assign(withEmailConsentScope(await getCheckedKakaoLink()));
 }

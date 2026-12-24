@@ -33,23 +33,23 @@ jobs:
           KAKAO: ${{ vars.NEXT_PUBLIC_KAKAO_JS_KEY }}
         run: |
           [ -n "$KAKAO" ] || { echo "::error::저장소 variable NEXT_PUBLIC_KAKAO_JS_KEY가 없다(next build가 요구한다)"; exit 1; }
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4(v4.4.0)
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4(v4.3.1)
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/dudoong-github-ecr-front-v2
           aws-region: ap-northeast-2
           mask-aws-account-id: true
       - id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2(v2.2.1)
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5(v5.10.0)
         with:
           images: ${{ steps.ecr.outputs.registry }}/dudoong-front
           # sha 태그는 만들지 않는다 — ECR 수명 정책이 태그 이미지를 10개만 남겨 운영 버전이 밀려난다(deploy-plan §1).
           # org.opencontainers.image.revision 라벨(= 커밋)은 metadata-action이 붙인다. release.yml이 이 라벨로 :dev 승격을 판단한다.
           tags: type=raw,value=dev
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3(v3.12.0)
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6(v6.19.2)
         with:
           context: .
           platforms: linux/arm64
@@ -57,6 +57,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_KAKAO_JS_KEY=${{ vars.NEXT_PUBLIC_KAKAO_JS_KEY }}
             GIT_SHA=${{ github.sha }}
+            CSP_ENFORCE=${{ vars.CSP_ENFORCE }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

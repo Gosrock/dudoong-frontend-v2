@@ -1,9 +1,15 @@
-import { isServer, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import {
+  isServer,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 
 import { log } from '@/utils/log';
 
 import { errorMessageOf, notifyError } from './error-toast';
-import { ApiError, isApiError, isSessionLost, isUncertainChange } from './errors';
+import { ApiError, isApiError, isForbidden, isSessionLost, isUncertainChange } from './errors';
 import { rereadAfterLost } from './uncertain';
 
 /**
@@ -43,12 +49,23 @@ export function shouldToastQueryError(
   return fetchMore === undefined;
 }
 
+/**
+ * 공연 관리 조회(`eventManageKey` 아래 — 예매자 · 티켓 …)가 403이면 권한을 잃었을 수 있다 → GE-3을 다시 읽는다. GE-3도 403이면
+ * 공연 스코프가 화면을 바꾸고 받은 값을 비운다(`useEventScope`, 보안 전수 검토 I7).
+ * 키 모양은 `src/api/event/queries.ts`와 같다 — import하면 공연 스키마가 모든 라우트 첫 로드에 실린다.
+ */
+function recheckEventAccess(client: QueryClient, error: unknown, key: QueryKey) {
+  if (!isForbidden(error) || key[0] !== 'events' || key[2] !== 'manage' || key.length <= 3) return;
+  void client.invalidateQueries({ queryKey: key.slice(0, 3), exact: true });
+}
+
 function makeQueryClient() {
   const client = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (isSessionLost(error)) return;
         log('warn', 'query.failed', logFields(error));
+        recheckEventAccess(client, error, query.queryKey);
         if (!shouldToastQueryError(error, query.state, query.meta)) return;
         // 같은 쿼리가 한꺼번에 실패해도 하나만 뜨게 queryKey 해시를 id로
         notifyError(errorMessageOf(error), `query:${query.queryHash}`);
@@ -71,7 +88,9 @@ function makeQueryClient() {
         staleTime: 0,
         retry: shouldRetry,
       },
-      mutations: { retry: false },
+      // 기본('online')은 오프라인에서 누른 변경을 멈춰 두었다가 연결되면 보낸다 — 이미 떠난 화면의 주문 · 승인이 늦게 나간다.
+      // 바로 실패시키고 다시 누르게 한다(보안 전수 검토 I11)
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
   return client;

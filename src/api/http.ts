@@ -39,7 +39,7 @@ export const api = {
 };
 
 /** 인증 호출 옵션. 쿠키는 언제나 싣는다(`state`·리프레시 쿠키를 주고받는다 — api-contract §9) */
-export type AuthCallOptions = Pick<CallOptions, 'searchParams' | 'signal'>;
+export type AuthCallOptions = Pick<CallOptions, 'searchParams' | 'signal' | 'referrerPolicy'>;
 
 /**
  * `/api/v1/auth` 호출. 401 가로채기가 없다(Web Locks 재진입 방지 — tech-decisions §4).

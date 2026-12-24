@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { overlay } from 'overlay-kit';
 import { type ReactNode, useId, useState } from 'react';
 
+import { hostMembersQuery } from '@/api/host/queries';
 import type { AssignableHostRole } from '@/api/host/schema';
 import type { HostRole } from '@/api/shared/common-schema';
 import { HostingForbidden, HostingNotFound } from '@/features/hosting/access/HostingAccessRejected';
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
+import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
 import type { ActorRole } from '@/features/shared/permission/model/can';
@@ -64,9 +66,14 @@ const ROLE_COLOR: Record<HostRole, string> = {
 export function HostMembersView({ hostId }: { hostId: string }) {
   const id = parseHostIdParam(hostId);
   if (id === null) return <HostingNotFound />;
+  return <HostMembersBoundary hostId={id} />;
+}
+
+function HostMembersBoundary({ hostId }: { hostId: string }) {
+  const onError = usePurgeOnAccessLost(hostMembersQuery(hostId).queryKey);
   return (
-    <HostingBoundary resetKeys={[id]}>
-      <HostMembers hostId={id} />
+    <HostingBoundary resetKeys={[hostId]} onError={onError}>
+      <HostMembers hostId={hostId} />
     </HostingBoundary>
   );
 }

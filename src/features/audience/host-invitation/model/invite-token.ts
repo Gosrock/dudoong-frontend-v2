@@ -1,3 +1,5 @@
+import { isOnLoginRoundTrip } from '@/features/shared/auth/model/login-round-trip';
+
 /**
  * 호스트 초대 링크 토큰 보호(백엔드 #928 B33② — "토큰 보호"). 토큰은 1회용 · 7일이고 링크를 가진 사람이면 누구나 수락할 수 있어
  * 주소창 · 기록 · Referer · 로그 · 분석 스크립트에 남기지 않는다.
@@ -47,21 +49,9 @@ export function takeInviteToken(): string | null {
   }
 }
 
-/** 초대 → 로그인 → 초대로 돌아오는 길 위의 화면인지 */
-function isOnInviteLoginPath(pathname: string, search: string): boolean {
-  if (pathname === HOST_INVITATIONS_PATH || pathname.startsWith(`${HOST_INVITATIONS_PATH}/`)) {
-    return true;
-  }
-  if (pathname === '/kakao/callback') return true;
-  return (
-    (pathname === '/login' || pathname === '/login/expired') &&
-    new URLSearchParams(search).get('redirect') === HOST_INVITATIONS_PATH
-  );
-}
-
 /** 로그인을 그만두고 다른 화면으로 갔으면 남은 토큰을 지운다(보안 I6 — 같은 탭을 쓰는 다음 사람에게 남지 않게) */
 export function dropInviteTokenOutsideLogin(pathname: string, search: string) {
-  if (isOnInviteLoginPath(pathname, search)) return;
+  if (isOnLoginRoundTrip(HOST_INVITATIONS_PATH, pathname, search)) return;
   try {
     storage()?.removeItem(STORAGE_KEY);
   } catch {
