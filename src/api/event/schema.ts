@@ -358,7 +358,7 @@ export const UpdateEventSectionsRequestSchema = z
   .strict();
 export type UpdateEventSectionsRequest = z.infer<typeof UpdateEventSectionsRequestSchema>;
 
-/** PE-8 등록 · DE-9 삭제 응답(`V2EventStatusResponse`). 화면을 채울 값이 아니라 쿼리를 무효화한다(patterns §23) */
+/** PE-8 등록 · DE-9 삭제 응답(`V2EventStatusResponse`). 등록은 상태만 먼저 넣고 쿼리를 무효화한다(patterns §23) */
 export const EventStatusResultSchema = z.object({
   eventId: z.number().int(),
   status: EventStatusSchema,
