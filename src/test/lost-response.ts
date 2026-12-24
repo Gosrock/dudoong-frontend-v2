@@ -29,6 +29,13 @@ export function stallGets(path: string) {
   );
 }
 
+/** `run`이 1초 안에 끝나면 그 결과, 아니면 `'waiting'` — 멈춘 조회(`stallGets`)를 기다리는지 본다 */
+export const settled = <T>(run: () => Promise<T>): Promise<T | 'waiting'> =>
+  Promise.race([
+    run(),
+    new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 1000)),
+  ]);
+
 /**
  * 확인 조회 사이 쉬는 시간(모두 14초)을 빨리 감으며 `run`을 끝까지 돌린다. 요청은 진짜 이벤트 루프가 처리하므로 한 걸음(50ms)마다 잠깐
  * 실제로 쉰다

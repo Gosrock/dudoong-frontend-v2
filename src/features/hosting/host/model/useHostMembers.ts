@@ -15,8 +15,8 @@ import { meQuery } from '@/api/me/queries';
 import { hostingAccessOfRole } from '@/features/hosting/access/model/hosting-access';
 import {
   applyMembers,
+  applyTransferredMaster,
   invalidateHostSummary,
-  invalidateMyRoleQueries,
 } from '@/features/hosting/shared/model/host-cache';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
@@ -36,8 +36,8 @@ export type MemberActionResult = boolean | 'missing';
  *   SUPER_ADMIN이다 — `myRole: 'SUPER_ADMIN'`으로 판정한다(`superAdminOrRole`, 사용자 결정 2026-10-31. 매니저 범위 + 역할 변경)
  * - 버튼: `myRole`(GH-3 viewer)로 `memberActionsOf` — 마스터·매니저·일반 3시점(patterns §22, api-contract §2). 일반 멤버는 목록만
  * - 변경 응답(변경 뒤 멤버 전체 목록)을 GH-6 키에 그대로 넣는다. 삭제는 멤버 수가 바뀌어 GH-3 두 키도 무효화한다
- * - 양도(PH-12) 뒤에는 `myRole`을 주는 쿼리(GH-1 · GH-3 viewer · GE-1 · GE-3 · GM-1)를 무효화한다 — viewer가 다시 오면 버튼이 매니저
- *   기준으로 바뀐다. 다른 멤버의 역할 변경(PH-10)은 내 `myRole`을 바꾸지 않아 무효화하지 않는다
+ * - 양도(PH-12) 뒤에는 `myRole`을 주는 쿼리(GH-1 · GH-3 viewer · GE-1 · GE-3 · GM-1)를 무효화한다 — 내 버튼은 응답의 내 역할로
+ *   바로 바뀐다. 다른 멤버의 역할 변경(PH-10)은 내 `myRole`을 바꾸지 않아 무효화하지 않는다
  * - 에러: `HOST_404_2`(이미 없는 멤버) → GH-6을 다시 읽고 `actionError`. 그 밖(403·`HOST_400_5`·`10`·`11`·`12` — 버튼을 미리 숨긴다)은 공용 토스트(handleError)
  * - 한 번에 한 변경만(`pendingUserId`) — 요청 중에는 다른 행 동작도 보내지 않는다
  */
@@ -58,17 +58,14 @@ export function useHostMembers(hostId: string) {
   });
   const removeMutation = useMutation({
     ...removeHostMemberMutation(hostId),
-    onSuccess: async (list) => {
+    onSuccess: (list) => {
       applyMembers(queryClient, hostId, list);
-      await invalidateHostSummary(queryClient, hostId);
+      invalidateHostSummary(queryClient, hostId);
     },
   });
   const transferMutation = useMutation({
     ...transferMasterMutation(hostId),
-    onSuccess: async (list) => {
-      applyMembers(queryClient, hostId, list);
-      await invalidateMyRoleQueries(queryClient, hostId);
-    },
+    onSuccess: (list) => applyTransferredMaster(queryClient, hostId, list),
   });
 
   /**

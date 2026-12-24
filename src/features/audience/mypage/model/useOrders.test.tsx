@@ -13,6 +13,7 @@ import { RefundAccountRequestSchema } from '@/api/order/schema';
 import { shouldToastQueryError } from '@/api/query-client';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { loseResponse } from '@/test/lost-response';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -443,6 +444,17 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     await act(async () => {
       await Promise.all([submit(validAccount), submit(validAccount)]);
     });
+    expect(await writes(sent)).toHaveLength(1);
+  });
+});
+
+describe('끊긴 변경 — 다시 보내지 않고 O-3으로 확인한다(patterns §4-5)', () => {
+  it('주문 취소됨 → 환불 요청 결과, O-4는 한 번', async () => {
+    const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
+    loseResponse('post', '*/api/v2/me/orders/:orderUuid/cancel', { applied: true });
+    const sent = recordRequests();
+    await act(() => result.current.cancel(validAccount));
+    expect(result.current.result).toBe('refundRequested');
     expect(await writes(sent)).toHaveLength(1);
   });
 });

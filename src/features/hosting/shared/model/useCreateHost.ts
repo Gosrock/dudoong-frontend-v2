@@ -21,7 +21,7 @@ import {
   toCreateHostBody,
   validateCreateHost,
 } from './create-host-form';
-import { findCreatedHost, invalidateAfterCreateHost, newestKnownHostId } from './host-cache';
+import { applyCreatedHost, findCreatedHost, newestKnownHostId } from './host-cache';
 import { canAddContact, canRemoveContact, emptyContact, HOST_CONTACT_OPTIONS } from './host-fields';
 import { EDIT_FORM_OPTIONS, resolverFrom, serverErrorOf, useClearServerErrors } from './rhf-form';
 
@@ -63,12 +63,9 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
         findCreatedHost(queryClient, body.name, newestBefore),
       )(body);
     },
-    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다. `onCreated`(공연 만들기 Step1)만 기다린다 —
-    // 만든 호스트가 목록에 없으면 Step2가 Step1로 되돌린다
-    onSuccess: () => {
-      const reread = invalidateAfterCreateHost(queryClient);
-      return onCreated ? reread : undefined;
-    },
+    // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다. 목록에는 만든 호스트를 먼저 넣는다 — 공연 만들기
+    // Step2는 목록에 없는 호스트면 Step1로 되돌린다
+    onSuccess: ({ hostId }, { name }) => applyCreatedHost(queryClient, { hostId, name }),
   });
 
   const submit = useCallback(async () => {

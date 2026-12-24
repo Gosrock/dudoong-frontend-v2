@@ -4,11 +4,10 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 
-import { MY_EVENTS_KEY } from '@/api/event/queries';
 import { handleError } from '@/api/handle-error';
 import { deleteHostMutation } from '@/api/host/mutations';
-import { hostViewerQuery, MY_HOSTS_KEY } from '@/api/host/queries';
-import { FOLLOWING_HOSTS_KEY, meQuery } from '@/api/me/queries';
+import { hostViewerQuery } from '@/api/host/queries';
+import { applyDeletedHost } from '@/features/hosting/shared/model/host-cache';
 import { HOSTING_HOME_HOSTS_HREF } from '@/features/hosting/shared/routes';
 import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
 
@@ -39,15 +38,7 @@ export function useDeleteHost(hostId: string) {
 
   const mutation = useMutation({
     ...deleteHostMutation(hostId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['hosts', hostId], refetchType: 'none' }),
-        queryClient.invalidateQueries({ queryKey: MY_HOSTS_KEY }),
-        queryClient.invalidateQueries({ queryKey: FOLLOWING_HOSTS_KEY }),
-        queryClient.invalidateQueries({ queryKey: MY_EVENTS_KEY }),
-        queryClient.invalidateQueries({ queryKey: meQuery().queryKey, exact: true }),
-      ]);
-    },
+    onSuccess: () => applyDeletedHost(queryClient, hostId),
   });
 
   const remove = useCallback(async (): Promise<DeleteHostResult> => {

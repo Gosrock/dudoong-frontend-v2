@@ -12,6 +12,7 @@ import {
 } from '@/api/order/mutations';
 import { hostOrderQuery } from '@/api/order/queries';
 import type { HostOrderDetail } from '@/api/order/schema';
+import { confirmLost } from '@/api/uncertain';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
@@ -40,6 +41,7 @@ import {
   validateRefuse,
   WITHDRAW_ERROR_MESSAGE,
 } from './guest-rules';
+import { readProcessedOrder } from './lost-order';
 import { useMissingDetail } from './useMissingDetail';
 
 const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
@@ -147,27 +149,35 @@ export function useOrderDetail(
     [missing, reread],
   );
 
+  // 다시 읽기를 기다리지 않는다(patterns §6 · #106 §5). 응답이 끊기면 다시 보내지 않고 GR-2로 확인한다(patterns §4-5)
   const onChanged = (ticketAvailabilityChanged: boolean) => (d: HostOrderDetail) =>
     applyChangedOrder(queryClient, eventId, d, { ticketAvailabilityChanged });
+  const processed = (uuid: string, key: OrderActionKey) =>
+    readProcessedOrder(queryClient, eventId, uuid, key);
   const approveM = useMutation({
-    ...approveOrderMutation(eventId),
+    mutationFn: confirmLost(approveOrderMutation(eventId).mutationFn, (uuid) =>
+      processed(uuid, 'approve'),
+    ),
     onSuccess: onChanged(true),
   });
   const refuseM = useMutation({
-    ...refuseOrderMutation(eventId),
+    mutationFn: confirmLost(refuseOrderMutation(eventId).mutationFn, (v) =>
+      processed(v.orderUuid, 'refuse'),
+    ),
     // 거절도 승인 대기 수량이 빠져 잔여·구매 가능·T-1 잠금이 바뀐다(계약 대조 2026-10-31)
     onSuccess: onChanged(true),
   });
   const cancelM = useMutation({
-    ...cancelHostOrderMutation(eventId),
+    mutationFn: confirmLost(cancelHostOrderMutation(eventId).mutationFn, (v) =>
+      processed(v.orderUuid, 'cancel'),
+    ),
     onSuccess: onChanged(true),
   });
   const refundM = useMutation({
-    ...completeRefundMutation(eventId),
-    // 목록 다시 읽기를 기다리지 않는다(환불 탭과 같다 — #106 §5)
-    onSuccess: (d) => {
-      void onChanged(false)(d);
-    },
+    mutationFn: confirmLost(completeRefundMutation(eventId).mutationFn, (uuid) =>
+      processed(uuid, 'completeRefund'),
+    ),
+    onSuccess: onChanged(false),
   });
 
   const canSeeRefundAccount = can(scope.role, 'viewRefundAccount');

@@ -13,7 +13,7 @@ import { isSessionLost, isUncertainChange } from './errors';
 /**
  * 끊긴 변경(TIMEOUT · NETWORK) 뒤 상태 맞추기(patterns §4-5, 스테이징 테스트 2026-12-21). 응답을 못 받았을 뿐 서버에는 반영됐을 수 있다.
  * **다시 보내지 않는다** — 조회로만 확인한다.
- * - 화면이 성공을 판정할 수 있으면 훅이 `confirmLost`로 감싼다(초대 수락 · 선물받기 · 호스트 만들기 · 공연 취소)
+ * - 화면이 성공을 판정할 수 있으면 훅이 `confirmLost`로 감싼다(초대 수락 · 선물받기 · 호스트 만들기 · 공연 취소 · 주문 승인 · 거절 · 취소 · 환불)
  * - 그 밖의 모든 변경은 `query-client`의 `MutationCache`가 `rereadAfterLost`로 보이는 조회를 다시 읽는다
  */
 

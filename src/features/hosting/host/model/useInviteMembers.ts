@@ -100,7 +100,8 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
       } finally {
         inflight.current = false;
         if (sent > 0) {
-          await queryClient.invalidateQueries({
+          // 다시 읽기를 기다리지 않는다(patterns §6)
+          void queryClient.invalidateQueries({
             queryKey: hostInvitationsQuery(hostId).queryKey,
             exact: true,
           });

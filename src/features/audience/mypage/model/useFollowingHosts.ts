@@ -13,7 +13,7 @@ import { unfollowHostMutation } from '@/api/host/mutations';
 import { hostViewerQuery } from '@/api/host/queries';
 import { FOLLOWING_HOSTS_KEY, followingHostsQuery } from '@/api/me/queries';
 import type { FollowingHost, FollowingHostFilter, FollowingHostSort } from '@/api/me/schema';
-import { flattenPages, infiniteListControls, type Page } from '@/api/shared/page';
+import { filterPages, flattenPages, infiniteListControls, type Page } from '@/api/shared/page';
 import { eventHref, hostHref } from '@/features/shared/routes';
 
 import { FOLLOWING_TABS, representativeBadge } from './lists';
@@ -33,13 +33,6 @@ export const FOLLOWING_SORT_OPTIONS = [
 ] as const satisfies readonly { sort: FollowingHostSort; label: string }[];
 
 type FollowingPages = InfiniteData<Page<FollowingHost>, number>;
-
-/** 모든 필터의 캐시에서 그 호스트를 뺀다 */
-const withoutHost = (data: FollowingPages | undefined, hostId: number) =>
-  data && {
-    ...data,
-    pages: data.pages.map((p) => ({ ...p, content: p.content.filter((h) => h.hostId !== hostId) })),
-  };
 
 /**
  * 관심 호스트(`/mypage/following`, GM-4 + 해제 PH-13 DELETE). 필터 탭(`status` 3값)은 훅 안 상태라 탭을 바꾸면 새 키의 첫 페이지부터
@@ -62,7 +55,7 @@ export function useFollowingHosts() {
       unfollowHostMutation(hostId).mutationFn!(undefined, context),
     onSuccess: (res, hostId) => {
       queryClient.setQueriesData<FollowingPages>({ queryKey: [...FOLLOWING_HOSTS_KEY] }, (d) =>
-        withoutHost(d, hostId),
+        filterPages(d, (h) => h.hostId !== hostId),
       );
       queryClient.setQueryData(hostViewerQuery(String(hostId)).queryKey, (old) =>
         old ? { ...old, isFollowing: res.isFollowing, followerCount: res.followerCount } : old,

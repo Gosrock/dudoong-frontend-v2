@@ -6,7 +6,8 @@ import { useCallback, useState } from 'react';
 import { handleError } from '@/api/handle-error';
 import { completeRefundMutation, exportRefundsMutation } from '@/api/order/mutations';
 import { refundCountsQuery, refundsQuery } from '@/api/order/queries';
-import type { OrderSearchType, RefundStatusFilter } from '@/api/order/schema';
+import type { HostOrderDetail, OrderSearchType, RefundStatusFilter } from '@/api/order/schema';
+import { confirmLost } from '@/api/uncertain';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
 
@@ -21,6 +22,7 @@ import {
   searchHintOf,
   searchPlaceholderOf,
 } from './guest-rules';
+import { readProcessedOrder } from './lost-order';
 import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useClampPage, useTableQueryState } from './useTableQueryState';
@@ -59,11 +61,14 @@ export function useRefundList(eventId: string) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const m = useMutation({
-    ...completeRefundMutation(eventId),
+    // 응답이 끊기면 GR-2로 확인한다(patterns §4-5)
+    mutationFn: confirmLost<HostOrderDetail, string>(
+      completeRefundMutation(eventId).mutationFn,
+      (uuid) => readProcessedOrder(queryClient, eventId, uuid, 'completeRefund'),
+    ),
     // 다시 읽기를 기다리지 않는다 — 행은 응답으로 바로 바뀌고(`patchRefundRows`), 토스트·버튼이 목록 다시 읽기에 묶이지 않게(#106 §5)
-    onSuccess: (d) => {
-      void applyChangedOrder(queryClient, eventId, d, { ticketAvailabilityChanged: false });
-    },
+    onSuccess: (d) =>
+      applyChangedOrder(queryClient, eventId, d, { ticketAvailabilityChanged: false }),
   });
 
   const masked = useBuyerInfoMasked(

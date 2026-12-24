@@ -10,6 +10,7 @@ import {
   createGiftMutation,
   returnGiftMutation,
 } from '@/api/gift/mutations';
+import { giftLandingViewerQuery } from '@/api/gift/queries';
 import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-error';
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
 
@@ -96,14 +97,30 @@ export function useSendGift(ticketUuid: string) {
   // 티켓 무효화는 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
     ...createGiftMutation(ticketUuid),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: myTicketQuery(ticketUuid).queryKey,
-          exact: true,
-        }),
-        queryClient.invalidateQueries({ queryKey: myTicketsQuery().queryKey, exact: true }),
-      ]);
+    // 다시 읽기는 기다리지 않는다(patterns §6) — T-2는 선물 대기로 먼저 바꿔 QR · [선물하기]가 남지 않게 한다
+    onSuccess: (created) => {
+      const { queryKey } = myTicketQuery(ticketUuid);
+      queryClient.setQueryData(queryKey, (prev) =>
+        prev
+          ? {
+              ...prev,
+              state: 'GIFT_PENDING' as const,
+              giftState: 'PENDING' as const,
+              qrValue: null,
+              canGift: false,
+              gift: {
+                ...created,
+                status: 'PENDING' as const,
+                receiverName: null,
+                senderName: null,
+                createdAt: null,
+                acceptedAt: null,
+              },
+            }
+          : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: myTicketsQuery().queryKey, exact: true });
     },
   });
 
@@ -186,13 +203,13 @@ export function useGiftLink(input: UseGiftLinkInput) {
 
   const mutation = useMutation({
     ...changeGiftMemoMutation(giftId),
-    onSuccess: async () => {
-      if (ticketUuid) {
-        await queryClient.invalidateQueries({
-          queryKey: myTicketQuery(ticketUuid).queryKey,
-          exact: true,
-        });
-      }
+    onSuccess: (saved) => {
+      if (!ticketUuid) return;
+      const { queryKey } = myTicketQuery(ticketUuid);
+      queryClient.setQueryData(queryKey, (prev) =>
+        prev?.gift ? { ...prev, gift: { ...prev.gift, memo: saved.memo } } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey, exact: true });
     },
   });
 
@@ -242,7 +259,28 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
 
   const mutation = useMutation({
     ...cancelGiftMutation(giftId ?? 0),
-    onSuccess: () => refreshAfterGiftChange(queryClient),
+    // 다시 읽기를 기다리지 않는다(patterns §6) — 연 곳에 취소 버튼이 남지 않게 먼저 바꾼다(나머지 값은 다시 읽은 값으로)
+    onSuccess: ({ cancelReason }) => {
+      if (ctx.ticketUuid) {
+        queryClient.setQueryData(myTicketQuery(ctx.ticketUuid).queryKey, (prev) =>
+          prev
+            ? {
+                ...prev,
+                // 다시 내 티켓 — QR · [선물하기]는 다시 읽은 값으로
+                state: 'APPROVED' as const,
+                giftState: 'NONE' as const,
+                gift: null,
+              }
+            : prev,
+        );
+      }
+      if (ctx.giftToken) {
+        queryClient.setQueryData(giftLandingViewerQuery(ctx.giftToken).queryKey, (prev) =>
+          prev ? { ...prev, viewState: 'CANCELED' as const, cancelReason } : prev,
+        );
+      }
+      refreshAfterGiftChange(queryClient);
+    },
   });
 
   const done = mutation.isSuccess;
@@ -288,9 +326,9 @@ export function useReturnGift(ticketUuid: string) {
     ...returnGiftMutation(ticketUuid),
     // done(상세 닫기)을 옛 uuid T-2 제거보다 먼저 알려야 상세가 지운 쿼리를 다시 읽지 않는다 — 그래서 옵션에 둔다.
     // mutation `isSuccess`는 onSuccess가 끝난 뒤(제거 뒤)에야 true라 쓰지 않는다(코드 패턴 점검 A34 — 의도 확인, 그대로)
-    onSuccess: async () => {
+    onSuccess: () => {
       setDone(true);
-      await refreshAfterGiftChange(queryClient, { staleTicketUuid: ticketUuid });
+      refreshAfterGiftChange(queryClient, { staleTicketUuid: ticketUuid });
     },
   });
 
