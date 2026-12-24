@@ -1,3 +1,5 @@
+'use client';
+
 import { Txt } from '@/ui/primitives/Txt';
 
 import type { CheckInTicketSummary } from '../model/checkin-result';
