@@ -34,8 +34,8 @@ export type ConfirmOptions = {
    */
   onCancel?: () => void;
   /**
-   * 창이 실제로 열렸을 때 부른다(열리기 전에 경로 이동으로 사라져도 부른다 — 기다리는 쪽이 멈추지 않게). `openConfirm()`을 부른 뒤
-   * 한 프레임쯤은 창이 없어 뒤의 버튼이 눌린다 — 누름을 그때까지 막는 쪽이 쓴다(`logoutOrRetry`)
+   * 창이 실제로 열렸을 때 부른다. `openConfirm()`을 부른 뒤 한 프레임쯤은 창이 없어 뒤의 버튼이 눌린다 — 누름을 그때까지 막는 쪽이
+   * 쓴다(`logoutOrRetry`). 열리기 전에 경로 이동으로 사라지면 부르지 않는다 — 기다리는 쪽이 끝을 정한다
    */
   onOpened?: () => void;
   /** popup(기본) = 확인 팝업(342 · PC만 ✕ — Q275), responsive = PC 모달 · 모바일 바텀시트 */
@@ -93,7 +93,6 @@ export function EasyOverlay({
   useEffect(() => {
     if (open) onOpened?.();
   }, [open, onOpened]);
-  useEffect(() => () => onOpened?.(), [onOpened]);
 
   const handleOpenChange = (next: boolean) => {
     if (!next && !pending) onResult(false);

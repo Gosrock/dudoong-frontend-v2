@@ -1,9 +1,14 @@
+import { delay } from 'es-toolkit';
+
 import type { ConfirmOptions } from '@/ui/components/EasyOverlay/EasyOverlay';
 
 import { leaveAfterLogout, type useLogout } from './model/useLogout';
 
 /** 누른 뒤 창이 뜰 때까지 다시 누름을 막는다 — 요청이 빨리 실패하면 두 번 누르기의 둘째가 요청을 또 보내 창이 겹쳤다 */
 let running = false;
+
+/** 창이 뜨기를 기다리는 최대 시간(ms) — 뜨기 전에 경로 이동으로 사라지면 알림이 오지 않는다. 버튼이 영영 막히지 않게 푼다 */
+const OPEN_WAIT_MS = 1000;
 
 /**
  * [로그아웃] 버튼이 부르는 것 — 실패하면 아직 로그인 상태임을 알리는 확인 창을 띄우고 [다시 시도]로 다시 부른다.
@@ -19,7 +24,7 @@ export async function logoutOrRetry(logout: ReturnType<typeof useLogout>['logout
   try {
     if (await logout()) return;
     const popup = await import('@/ui/components/EasyOverlay/EasyOverlay').catch(() => null);
-    if (popup) await openRetry(popup.openConfirm, logout);
+    if (popup) await Promise.race([openRetry(popup.openConfirm, logout), delay(OPEN_WAIT_MS)]);
   } finally {
     // 창이 뜰 때까지만 막고 닫힐 때까지 기다리지 않는다 — 창이 뜨면 뒤의 버튼은 눌리지 않고, 경로 이동으로 사라진 창의 Promise는 끝나지 않는다
     running = false;
