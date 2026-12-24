@@ -76,6 +76,20 @@ test('6-2 QR 두 개가 같이 잡히면 둘 다 한 번씩 처리한다', async
   expect(sent).toHaveLength(2);
 });
 
+test('옆에 걸린 포스터 QR은 티켓 결과를 덮거나 스캔을 멈추지 않는다', async ({ page }) => {
+  const poster = 'https://dudoong.com/e/1';
+  const sent = bodies(page);
+  await open(page);
+  await showQr(page, [A, poster]);
+  await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
+  await showQr(page, [poster]);
+  await page.waitForTimeout(4_000);
+  await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
+  await showQr(page, [B, poster]);
+  await expect.poll(() => sent).toEqual([A, B]);
+  await expect(result(page)).toHaveAttribute('data-result', 'ENTERED');
+});
+
 test('6-3 취소된 티켓 뒤에 바로 다음 티켓을 비춰도 취소 결과가 남고, [다음 스캔]을 눌러야 넘어간다', async ({
   page,
 }) => {

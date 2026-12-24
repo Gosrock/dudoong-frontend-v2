@@ -234,14 +234,37 @@ describe('[호스트가 스캔](PQ-2)', () => {
     expect(await scanPosts(sent)).toHaveLength(2);
   });
 
-  it('티켓과 같이 잡힌 다른 QR(포스터)은 버린다 — 티켓 결과를 덮지 않는다', async () => {
+  // 64자 이하 주소는 `normalizeScanValue`가 티켓 값으로 본다(판정은 서버) — 같이 잡혔을 때는 티켓이 이긴다
+  it.each([
+    ['긴 주소', `https://example.com/${'x'.repeat(64)}`],
+    ['짧은 주소', 'https://dudoong.com/e/1'],
+  ])(
+    '티켓과 같이 잡힌 다른 QR(%s)은 버리고, 티켓을 치운 뒤에도 결과를 덮지 않는다',
+    async (_, poster) => {
+      const sent = recordRequests();
+      const { result, clock: c } = await setupScan('101');
+      act(() => result.current.scan.submitFrame([poster, TICKET_UUID.approved]));
+      await scanDone(result);
+      expect(result.current.scan.state).toMatchObject({ view: { result: 'ENTERED' } });
+      // 티켓만 치웠고 포스터는 계속 보인다
+      for (let i = 0; i < 10; i++) {
+        c.advance(500);
+        act(() => result.current.scan.submitFrame([poster]));
+      }
+      expect(result.current.scan.state).toMatchObject({ view: { result: 'ENTERED' } });
+      act(() => result.current.scan.submitFrame([poster, TICKET_UUID.received]));
+      await scanDone(result);
+      expect(result.current.scan.state).toMatchObject({
+        value: TICKET_UUID.received,
+        view: { result: 'ENTERED' },
+      });
+      expect(await scanPosts(sent)).toHaveLength(2);
+    },
+  );
+
+  it('티켓이 아닌 QR만 비추면 안내한다', async () => {
     const { result } = await setupScan('101');
-    const frame = [`https://example.com/${'x'.repeat(64)}`, TICKET_UUID.approved];
-    act(() => result.current.scan.submitFrame(frame));
-    await scanDone(result);
-    act(() => result.current.scan.submitFrame(frame));
-    expect(result.current.scan.state).toMatchObject({ view: { result: 'ENTERED' } });
-    act(() => result.current.scan.submitFrame(frame.slice(0, 1)));
+    act(() => result.current.scan.submitFrame([`https://example.com/${'x'.repeat(64)}`]));
     expect(result.current.scan.state).toEqual({ status: 'invalidQr' });
   });
 

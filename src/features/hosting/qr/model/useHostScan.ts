@@ -15,6 +15,7 @@ import {
   hostScanErrorOutcome,
   type HostScanFailure,
   isRepeatedScan,
+  looksLikeTicket,
   markSeen,
   normalizeScanValue,
   SCAN_COOLDOWN_MS,
@@ -202,16 +203,24 @@ export function useHostScan(
   );
 
   /**
-   * 한 화면에서 같이 읽힌 값들(카메라). 티켓이 하나라도 있으면 티켓 QR이 아닌 값은 버린다 — 옆에 걸린 포스터 QR이 티켓 결과를
-   * 덮지 않게. 티켓이 여럿이면 하나를 보내고 나머지는 대기하거나 다음 판독에서 다시 온다
+   * 한 화면에서 같이 읽힌 값들(카메라). 티켓이 하나라도 있으면 나머지(포스터 등)는 버린다 — 옆에 걸린 QR이 티켓 결과를 덮거나
+   * 스캔을 멈추지 않게. 버린 값도 본 것으로 적어, 티켓을 치운 뒤 그 QR만 남아도 읽지 않는다. 티켓이 여럿이면 하나를 보내고
+   * 나머지는 대기하거나 다음 판독에서 다시 온다
    */
   const submitFrame = useCallback(
     (raws: readonly string[]) => {
-      const isTicket = (raw: string) => normalizeScanValue(raw).kind === 'ticket';
-      const tickets = raws.filter(isTicket);
-      for (const raw of new Set(tickets.length > 0 ? tickets : raws)) submitScan(raw);
+      const values = [...new Set(raws)];
+      const tickets = values.filter(looksLikeTicket);
+      if (tickets.length === 0) {
+        values.forEach(submitScan);
+        return;
+      }
+      for (const raw of values) {
+        if (!looksLikeTicket(raw)) markSeen(seen.current, raw.trim(), now(), cooldownMs);
+      }
+      tickets.forEach(submitScan);
     },
-    [submitScan],
+    [submitScan, now, cooldownMs],
   );
 
   /**

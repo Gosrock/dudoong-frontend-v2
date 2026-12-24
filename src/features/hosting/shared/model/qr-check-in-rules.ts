@@ -87,6 +87,13 @@ export function normalizeScanValue(raw: string): ScanValue {
   return { kind: 'ticket', ticketUuid: value };
 }
 
+/**
+ * 여러 QR이 같이 잡혔을 때 티켓을 고르는 기준 — 보낼 수 있는 값이면서 주소(`https:` 등)가 아닌 것. 티켓 QR 값은 uuid라 주소일 수
+ * 없다. 하나만 잡힌 값의 판정은 지금처럼 서버가 한다(`normalizeScanValue`)
+ */
+export const looksLikeTicket = (raw: string): boolean =>
+  normalizeScanValue(raw).kind === 'ticket' && !/^\s*[a-z][a-z\d+.-]*:/i.test(raw);
+
 // ─── 티켓 번호 입력(PQ-2b — 백엔드 #926) ─────────────────────
 
 export type TicketNoInput =
