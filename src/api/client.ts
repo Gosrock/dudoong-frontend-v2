@@ -145,6 +145,8 @@ export type CallOptions = {
   public?: boolean;
   searchParams?: Options['searchParams'];
   signal?: AbortSignal;
+  /** 서버가 Referer를 읽는 요청만 정한다. 문서의 정책(`no-referrer` 메타)보다 이것이 먼저다 */
+  referrerPolicy?: ReferrerPolicy;
   /**
    * 요청 하나의 전체 시간(ms). 기본 `REQUEST_TIMEOUT_MS`. 서버가 오래 걸려도 결과를 기다려야 하는 변경만 늘린다
    * (주문 생성 — `ORDER_CREATE_TIMEOUT_MS`, 이슈 #92-4)
@@ -183,6 +185,7 @@ export async function request<T>(
       searchParams: opts.searchParams,
       signal: abort.signal,
       credentials: opts.public ? 'omit' : 'include',
+      referrerPolicy: opts.referrerPolicy,
       headers: opts.headers,
     });
   } catch (e) {

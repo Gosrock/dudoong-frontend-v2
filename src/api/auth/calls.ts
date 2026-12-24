@@ -17,9 +17,16 @@ import {
  * 결과 판정(재발급의 성공·상실·일시 오류, 콜백의 정지·state 불일치·401)은 부르는 쪽이 한다.
  */
 
-/** 1 카카오 인증 화면 주소. 백엔드가 `Referer`로 `redirect_uri`(`{출처}/kakao/callback`)를 고르고 `state`를 붙인다 */
+/**
+ * 1 카카오 인증 화면 주소. 백엔드가 `Referer`로 `redirect_uri`(`{출처}/kakao/callback`)를 고르고 `state`를 붙인다.
+ * 토큰 링크 화면(`/check-in` · `/host-invitations`)의 `no-referrer` 메타는 화면을 옮겨도 문서에 남아 Referer가 빠지므로 여기서 정한다.
+ */
 export const getKakaoLoginLink = async () =>
-  (await authApi.get('oauth/kakao/link', KakaoLoginLinkSchema)).link;
+  (
+    await authApi.get('oauth/kakao/link', KakaoLoginLinkSchema, {
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    })
+  ).link;
 
 /** 3 카카오 인가 코드 → 카카오 토큰. `state`는 콜백 주소의 값을 그대로 넘긴다(쿠키와 다르면 400 `AUTH_400_1`) */
 export const exchangeKakaoCode = ({ code, state }: { code: string; state: string }) =>

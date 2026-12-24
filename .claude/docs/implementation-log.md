@@ -5243,3 +5243,30 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - `leaveOverlayEntry` · `release`가 도는 뒤로가기(`step`)를 확인하지 않는다(55).
 - 낡은 설명: patterns §6 "남는 경우"(아래 것을 닫아도 이제 항목이 걷힌다) · §23 "처음 값은 한 번"(`useFollowServer`가 예외), `useEventBasicInfo` · `useHostSettings` 머리 주석.
 - 같은 꼴 후보(재현 안 함): 공연 메뉴 드로어의 메뉴 링크, 번호 입장 칸의 `bfcacheId` key.
+
+## 나머지 보안 — URL · 본문 · CSP 준비 · 체크인 주소 · CI · 사이트맵(2026-12-24, `fix-security-rest-1224`, #PRNUM)
+
+보안 전수 검토 묶음 4(L8 · L10 · L11 · I1 · I3) · 5(CSP 준비) · 6(L7) · 7(L14) · 8(L12)과 I7 · I11. L9는 Backend #1069 대기, L13과 비밀 검사는 관리자 설정이라 하지 않았다.
+
+**처리**
+- **주소 · 링크**: `safeRedirect`는 접은 경로도 다시 본다(L8). 인스타그램 · 유튜브 · 오픈채팅은 공식 도메인만 링크(L10). `?order=`는 `[A-Za-z0-9-]{1,64}`만(I1). 카카오 로그인 주소는 `https://kauth.kakao.com`이나 같은 출처만(I3 — 이메일 재동의도 같은 함수).
+- **본문**: 마크다운이 10,000자 · 강조 기호 1,000개를 넘거나 변환이 예외를 내면 변환하지 않고 sanitize만 한 글을 보인다(L11).
+- **체크인 주소**: `/check-in?token=`의 토큰을 진입 직후 지우고 로그인 왕복 동안만 탭 저장소에 둔다(L7). 초대 토큰과 규칙을 `isOnLoginRoundTrip`으로 합쳤다.
+- **권한 상실**: GE-3 · GH-6 재조회가 403 · 404면 화면을 바꾸고 받은 값을 비운다. 하위 조회가 403이면 GE-3을 다시 읽는다(I7). 호스트 설정 · 멤버 화면에도 같은 꼴이 있어 같이 고쳤다.
+- **오프라인 변경**: `networkMode: 'always'`(I11). ego-browser에서 끊고 누르면 바로 실패, 다시 연결해도 늦게 나가지 않았다.
+- **사이트맵**: 겹친 요청을 하나로 합치고 성공 응답에만 `max-age=600`(L12). `next.config`의 `headers()`는 500에도 붙어 route handler로 바꿨다.
+- **CSP(켜지 않음)**: `form-action`에 `https://sharer.kakao.com`, `CSP_ENFORCE` 빌드 인자 자리, 쓰지 않는 `*.daumcdn.net` · `*.daum.net` 제거(실제 SDK 파일에 0건), S3는 리전까지 좁힘.
+- **CI**: 액션을 모두 커밋 SHA로 고정(L14).
+
+**허들**
+- ego-browser로 로그인 왕복을 보다가 찾은 것: `no-referrer` 메타가 `/login`으로 옮긴 뒤에도 문서에 남아 카카오 링크 요청에 Referer가 빠졌다. 백엔드는 Referer로 `redirect_uri`를 고르므로 **체크인 · 호스트 초대에서 온 사람만** 다른 주소로 돌아갈 수 있었다(초대는 #267부터 있던 문제). 이 요청만 `referrerPolicy`를 정했다 — `e2e/login-referer.spec.ts`. 실제 백엔드의 폴백 주소는 확인하지 않았다.
+- `127.0.0.1`로 연 dev:mock은 하이드레이션이 되지 않는다(이 화면만이 아니라 `/events`도). ego-browser 확인은 `localhost`로 한다.
+
+**결정**
+- 🤖 Claude 판단 — `?order=`는 엄격한 uuid 대신 안전한 글자만 본다(mock 주문번호가 uuid 모양이 아님) / 되돌리려면 `guest-rules.ts` `ORDER_UUID`.
+- 🤖 Claude 판단 — 오픈채팅은 `kakao.com` 하위 전체(채널 `pf.kakao.com` 포함)를 공식 도메인으로 본다 / 되돌리려면 `contact-link.ts` `OFFICIAL_DOMAINS`.
+- 🤖 Claude 판단 — 마크다운 상한 10,000자 · 기호 1,000개, 넘으면 줄바꿈만 살린다 / 되돌리려면 `render-section.ts` 상수.
+- 🤖 Claude 판단 — 체크인 화면을 새로고침하면 "잘못된 체크인 QR" 안내가 나온다. QR을 다시 찍으면 된다(초대 링크와 같은 절충) / 되돌리려면 `SelfCheckInEntry`.
+- 🤖 Claude 판단 — 사이트맵은 서버 캐시를 두지 않는 규칙을 지키려고 겹친 요청 합치기 + 10분 헤더까지만. 막는 것은 nginx 몫 / 되돌리려면 `sitemap-source.ts`.
+
+**남은 것**: `main` 브랜치 보호(L13) · 비밀 검사(L14) 관리자 설정, nginx의 사이트맵 캐시 · 요청 수 제한, 스테이징 업로드 1회 뒤 S3를 버킷 주소로 좁히기.

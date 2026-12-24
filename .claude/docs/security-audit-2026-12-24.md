@@ -42,14 +42,14 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 | L4 | 쿠키의 계정만 바뀌면 앞 계정 캐시가 남는다 | `src/api/session-flag.ts:72` · `src/api/me/queries.ts:33` · `session-sync.ts` | 계정 전환을 `dd:session` 값으로만 안다. GM-1의 `userId`가 달라져도 비교하지 않고 쿼리 키에도 사용자 구분이 없다. 주로 어드민 "이 회원으로 로그인"을 쓰는 운영자가 해당한다 | 프론트 | GM-1의 `userId`가 직전과 다르면 캐시를 비우고 표시를 새로 세운 뒤 새로고침 | M | 코드. 화면 재현은 시도했으나 GM-1 재조회를 일으키지 못했다 → 고침(#596) |
 | L5 | 로그아웃한 탭에서 뒤로 가면 bfcache 복원 뒤 새로고침하지 않는다 | `session-flag.ts:82` · `session-sync.ts:50` | 로그아웃이 저장소와 메모리 값을 같이 비워 둘이 같다고 본다. `/mypage`는 게이트가 로그인 화면으로 보내지만 **PC 상단 바에 앞사람 이름이 남았다**. 공개 화면(`/events/[id]`)은 bfcache에 들어가지 않아 정상이다. `auth-bfcache.spec.ts`는 새로고침 여부를 검사하지 않아 통과한다 | 프론트 | 로그아웃 · 탈퇴 · 세션 상실이 시작된 문서는 복원되면 무조건 새로고침. e2e에 상단 바 검사 추가 | S | 재현(Chromium). Safari 미확인 → 고침(#596) |
 | L6 | 카카오 콜백이 `state` 없는 주소를 그대로 처리한다 | `auth/model/auth-outcome.ts:43` · `useKakaoCallback.ts` | 백엔드가 `state`를 필수로 하기 전까지 로그인 CSRF가 프론트에서도 걸리지 않는다. #1068 1번과 겹치지만 프론트에도 막을 자리가 있다 | 프론트 · 백엔드 | `state`가 없으면 `invalid`로 보고 로그인 화면으로 | S | 코드 → 고침(#596) |
-| L7 | 셀프 체크인 토큰이 주소에 남는다 | `(protected)/check-in/page.tsx` · `LoginGate.tsx` | 공연별 고정 토큰이 브라우저 기록 · 로그인 `redirect` · 같은 출처 Referer에 남는다. 현장 밖에서 **자기 티켓**을 입장 처리할 수 있다. 남의 티켓에는 닿지 않는다 | 프론트 · 인프라 · 백엔드 | 초대 링크처럼 주소에서 지우고 `no-referrer`. nginx 로그 가림, 토큰 교체 수단 검토 | S~M | 코드. nginx 로그는 미확인 |
-| L8 | `safeRedirect`가 다른 출처로 나가는 값을 돌려줄 수 있다 | `src/utils/redirect.ts:12` | 원본만 검사하고 정규화된 경로는 다시 검사하지 않는다. **지금은 닿지 않는다** — 로그인 흐름이 저장 · 읽기에서 두 번 거른다. 한 번만 거르는 호출이 생기면 오픈 리다이렉트가 된다 | 프론트 | 반환 직전에 결과를 한 번 더 검사하고 테스트 추가 | S | 재현(함수) |
+| L7 | 셀프 체크인 토큰이 주소에 남는다 | `(protected)/check-in/page.tsx` · `LoginGate.tsx` | 공연별 고정 토큰이 브라우저 기록 · 로그인 `redirect` · 같은 출처 Referer에 남는다. 현장 밖에서 **자기 티켓**을 입장 처리할 수 있다. 남의 티켓에는 닿지 않는다 | 프론트 · 인프라 · 백엔드 | 초대 링크처럼 주소에서 지우고 `no-referrer`. nginx 로그 가림, 토큰 교체 수단 검토 | S~M | 코드. nginx 로그는 미확인 → 고침(#PRNUM) |
+| L8 | `safeRedirect`가 다른 출처로 나가는 값을 돌려줄 수 있다 | `src/utils/redirect.ts:12` | 원본만 검사하고 정규화된 경로는 다시 검사하지 않는다. **지금은 닿지 않는다** — 로그인 흐름이 저장 · 읽기에서 두 번 거른다. 한 번만 거르는 호출이 생기면 오픈 리다이렉트가 된다 | 프론트 | 반환 직전에 결과를 한 번 더 검사하고 테스트 추가 | S | 재현(함수) → 고침(#PRNUM) |
 | L9 | 본문 `img`에 외부 주소를 허용한다(#590 "결정 필요") | `section-viewer/model/sanitize-section-html.ts` | 호스트가 넣은 외부 이미지로 방문자의 IP · 접속 시각이 외부 서버에 남고, 등록 뒤 그림이 바뀔 수 있다. 스크립트 실행은 없다. `img-src https:`라 CSP를 강제해도 막지 않는다 | 프론트 · 백엔드 | 업로드 출처로 제한. 먼저 백엔드에서 외부 이미지를 쓰는 기존 본문 수를 센다 | S(이관하면 M) | 재현(함수) |
-| L10 | 인스타그램 · 유튜브 · 오픈채팅 연락처가 다른 도메인으로도 연결된다 | `contact/model/contact-link.ts:86` | 화면에는 아이콘과 이름만 보여 방문자가 실제 도메인을 모르고 피싱 페이지로 갈 수 있다 | 프론트 | 공식 도메인만 링크로, 아니면 글자로. 사용자 정보(`@`)가 든 URL은 거부 | S | 재현(함수) |
-| L11 | 마크다운 본문이 서버 렌더를 오래 잡거나 실패시킬 수 있다 | `section-viewer/model/render-section.ts` | 약 2만 자의 특수한 입력에서 변환이 2.3초 걸리거나 예외가 났다(보통 글은 17ms). 예외 처리가 없다. `MARKDOWN`은 v1 본문이라 v1 쓰기 경로가 열려 있는 동안 해당한다 | 프론트 · 백엔드 | 변환 예외를 잡고 길이 상한을 둔다. 컷오버 뒤 v1 쓰기가 닫히는지 확인 | S | 재현(함수). 실제 페이지는 미확인 |
-| L12 | `/sitemap.xml` 요청 하나가 백엔드 요청 여러 개가 된다 | `src/app/sitemap.ts` · `src/api/server/sitemap-source.ts` | 인증 · 캐시 없이 공연 목록 + 공연마다 상세 1번을 부른다(상한 2,000개). 공연이 늘수록 반복 요청으로 백엔드에 부하를 주기 쉽다 | 프론트 · 인프라 | 짧은 캐시(사용자별 값 없음) 또는 nginx 캐시 · 요청 수 제한. GP-2에 `hostId`가 생기면 상세 호출을 없앤다 | S | 코드. nginx 제한 여부는 미확인 |
+| L10 | 인스타그램 · 유튜브 · 오픈채팅 연락처가 다른 도메인으로도 연결된다 | `contact/model/contact-link.ts:86` | 화면에는 아이콘과 이름만 보여 방문자가 실제 도메인을 모르고 피싱 페이지로 갈 수 있다 | 프론트 | 공식 도메인만 링크로, 아니면 글자로. 사용자 정보(`@`)가 든 URL은 거부 | S | 재현(함수) → 고침(#PRNUM) |
+| L11 | 마크다운 본문이 서버 렌더를 오래 잡거나 실패시킬 수 있다 | `section-viewer/model/render-section.ts` | 약 2만 자의 특수한 입력에서 변환이 2.3초 걸리거나 예외가 났다(보통 글은 17ms). 예외 처리가 없다. `MARKDOWN`은 v1 본문이라 v1 쓰기 경로가 열려 있는 동안 해당한다 | 프론트 · 백엔드 | 변환 예외를 잡고 길이 상한을 둔다. 컷오버 뒤 v1 쓰기가 닫히는지 확인 | S | 재현(함수). 실제 페이지는 미확인 → 고침(#PRNUM) |
+| L12 | `/sitemap.xml` 요청 하나가 백엔드 요청 여러 개가 된다 | `src/app/sitemap.ts` · `src/api/server/sitemap-source.ts` | 인증 · 캐시 없이 공연 목록 + 공연마다 상세 1번을 부른다(상한 2,000개). 공연이 늘수록 반복 요청으로 백엔드에 부하를 주기 쉽다 | 프론트 · 인프라 | 짧은 캐시(사용자별 값 없음) 또는 nginx 캐시 · 요청 수 제한. GP-2에 `hostId`가 생기면 상세 호출을 없앤다 | S | 코드. nginx 제한 여부는 미확인 → 고침(#PRNUM) 앱 몫만 — nginx 캐시 · 요청 수 제한은 인프라 |
 | L13 | `main`에 브랜치 보호가 없다 | GitHub 저장소 설정 | 쓰기 권한(관리자 2 · push 2)이 있으면 PR · CI 없이 `main`에 넣을 수 있고, 바로 `:dev` 이미지가 만들어진다. 운영 버전 태그(`v*`)는 ruleset으로 관리자만 만든다 | 저장소 관리자 | `main` ruleset: PR 필수 · `check` 통과 필수 · 강제 푸시 금지(관제탑 스쿼시 머지는 그대로 된다) | S | 재현(API 조회) |
-| L14 | CI 서드파티 액션이 태그로 고정돼 있고 공개 저장소의 비밀 검사가 꺼져 있다 | `.github/workflows/*.yml` · 저장소 설정 | `image.yml` · `release.yml`은 ECR 푸시 역할을 받는다. 액션 태그가 바뀌면 그 권한으로 코드가 돈다. secret scanning · push protection · Dependabot 알림도 꺼져 있다 | 프론트 · 저장소 관리자 | 커밋 SHA로 고정, 허용 액션 제한, 비밀 검사 · 알림 켜기 | S | 재현(API 조회) |
+| L14 | CI 서드파티 액션이 태그로 고정돼 있고 공개 저장소의 비밀 검사가 꺼져 있다 | `.github/workflows/*.yml` · 저장소 설정 | `image.yml` · `release.yml`은 ECR 푸시 역할을 받는다. 액션 태그가 바뀌면 그 권한으로 코드가 돈다. secret scanning · push protection · Dependabot 알림도 꺼져 있다 | 프론트 · 저장소 관리자 | 커밋 SHA로 고정, 허용 액션 제한, 비밀 검사 · 알림 켜기 | S | 재현(API 조회) → 고침(#PRNUM) SHA 고정만 — 비밀 검사는 관리자 설정 필요 |
 
 경로 앞의 `checkout/` · `auth/` 등은 `src/features/audience` · `src/features/shared` 아래다.
 
@@ -57,17 +57,17 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 
 | # | 내용 | 위치 | 몫 |
 |---|---|---|---|
-| I1 | `?order=` 값의 모양(uuid)을 검사하지 않아 한 단계 위 API를 GET으로 부를 수 있다. 본인 권한의 읽기에서 끝난다 | `hosting/guest/model/guest-rules.ts:49` | 프론트 S |
+| I1 | `?order=` 값의 모양(uuid)을 검사하지 않아 한 단계 위 API를 GET으로 부를 수 있다. 본인 권한의 읽기에서 끝난다 | `hosting/guest/model/guest-rules.ts:49` | 프론트 S → 고침(#PRNUM) |
 | I2 | 우편번호 · 카카오맵 스크립트에 SRI가 없다. 고정 버전 주소가 아니라 붙이기 어렵다. 공유 SDK는 SRI가 있고 실제 파일과 맞는다(재현) | `daum-postcode.ts` · `kakao-geocoder.ts` | 위험 수용 |
-| I3 | 서버가 준 카카오 로그인 주소의 도메인을 확인하지 않는다. 바꿀 경로는 찾지 못했다 | `useKakaoLogin.ts:50` | 프론트 S |
+| I3 | 서버가 준 카카오 로그인 주소의 도메인을 확인하지 않는다. 바꿀 경로는 찾지 못했다 | `useKakaoLogin.ts:50` | 프론트 S → 고침(#PRNUM) |
 | I4 | 이미 멤버인 사람이 초대 링크를 열기만 해도 1회용 초대가 소비된다(의도한 결정) | `useHostInvitation.ts` | 제품 결정 |
 | I5 | 선물 · 초대 화면에 어느 계정으로 받는지 나오지 않는다 | `GiftLandingView.tsx` · `HostInvitationView.tsx` | 디자인 |
 | I6 | 로그인을 그만두면 초대 토큰이 탭 저장소에 남는다 | `host-invitation/model/invite-token.ts` | 프론트 S → 고침(#596) |
-| I7 | 권한을 잃어 재조회가 403이어도 이미 받은 예매자 정보가 화면에 남는다. 새 데이터는 서버가 막는다 | `useEventScope.ts:24` | 프론트 S~M |
+| I7 | 권한을 잃어 재조회가 403이어도 이미 받은 예매자 정보가 화면에 남는다. 새 데이터는 서버가 막는다 | `useEventScope.ts:24` | 프론트 S~M → 고침(#PRNUM) |
 | I8 | 본문 없는 변경 POST는 사전 요청이 없어 CSRF 방어를 SameSite에만 기댄다. 운영 쿠키가 `Domain=.dudoong.com`(문서)이라 형제 서브도메인은 막지 못한다 | `src/api/client.ts` · 각 `mutations.ts` | 백엔드(#1068 1번의 근거) |
 | I9 | 임시 화면 `/gate-check`가 운영 라우트에 남아 있다. 유출은 없다 | `(protected)/gate-check` | 프론트 S → 고침(#595) |
 | I10 | 예매자 검색어(이름 · 전화번호)가 API GET 쿼리에 실린다. 페이지 주소에는 없다. ALB · 백엔드 로그에 남는지 미확인 | `src/api/order/queries.ts` · `issued-ticket/queries.ts` | 백엔드 · 인프라 |
-| I11 | 오프라인에서 누른 변경이 연결된 뒤 늦게 나갈 수 있다(라이브러리 기본 동작, 미확인) | `src/api/query-client.ts` | 프론트 S |
+| I11 | 오프라인에서 누른 변경이 연결된 뒤 늦게 나갈 수 있다(라이브러리 기본 동작, 미확인) | `src/api/query-client.ts` | 프론트 S → 고침(#PRNUM) |
 | I12 | 티켓 입금 계좌번호를 서버가 형식 검사하지 않는다(문서) | api-contract 192줄 | 백엔드 |
 | I13 | QR 주입 코드가 운영 번들에 **남아 있다**. 듣지는 않지만 `scan-injection.ts` 주석의 "인라인돼 빠진다"는 사실과 다르다 — 플래그가 없으면 치환되지 않고 실행 때 비교한다 | `scan-injection.ts:19` | 프론트 S(주석을 고치거나 기본값 `0`을 준다) → 고침(#595) |
 | I14 | `pnpm audit --prod` 5건(모두 중간 등급): `css-what` 3 · `semver` 2. 빌드 도구 경로이고 사용자 입력이 닿는 곳은 찾지 못했다 | `pnpm-lock.yaml` | 프론트 S → 고침(#595) |
@@ -91,15 +91,15 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 
 | 대상 | 강제했을 때 | 할 일 |
 |---|---|---|
-| **1. 카카오톡 공유** | **막힌다(재현).** SDK가 새 창에 폼을 POST하는데 `form-action 'self'`가 `https://sharer.kakao.com`을 막는다. SDK가 오류를 던지지 않아 링크 복사 폴백도 뜨지 않는다. e2e는 가짜 SDK라 이걸 못 본다 | `csp.ts`의 `form-action`에 `https://sharer.kakao.com` 추가 + 테스트 |
-| **2. 켜는 길** | Dockerfile에 `CSP_ENFORCE` 인자가 없어 지금은 이미지에 켤 수 없다. 빌드 때 정해지고 스테이징 이미지를 운영으로 승격하므로 **스테이징에서 켜면 운영도 켜진다** | Dockerfile `ARG` + `image.yml` · `release.yml`, `security.spec.ts` 기대값 |
-| 3. 카카오맵 · 주소 좌표 | 동작한다(재현). SDK가 `eval`을 한 번 떠봐 위반 보고가 남는다 | `'unsafe-eval'`을 넣지 않는다. 런북의 "`csp.violation` 0건" 기준에서 이 보고(지도 화면의 `script-src eval`)는 뺀다 |
+| **1. 카카오톡 공유** | **막힌다(재현).** SDK가 새 창에 폼을 POST하는데 `form-action 'self'`가 `https://sharer.kakao.com`을 막는다. SDK가 오류를 던지지 않아 링크 복사 폴백도 뜨지 않는다. e2e는 가짜 SDK라 이걸 못 본다 | `csp.ts`의 `form-action`에 `https://sharer.kakao.com` 추가 + 테스트 → 고침(#PRNUM) |
+| **2. 켜는 길** | Dockerfile에 `CSP_ENFORCE` 인자가 없어 지금은 이미지에 켤 수 없다. 빌드 때 정해지고 스테이징 이미지를 운영으로 승격하므로 **스테이징에서 켜면 운영도 켜진다** | Dockerfile `ARG` + `image.yml` · `release.yml`, `security.spec.ts` 기대값 → 고침(#PRNUM) 인자 자리만 — 켜지 않음 |
+| 3. 카카오맵 · 주소 좌표 | 동작한다(재현). SDK가 `eval`을 한 번 떠봐 위반 보고가 남는다 | `'unsafe-eval'`을 넣지 않는다. 런북의 "`csp.violation` 0건" 기준에서 이 보고(지도 화면의 `script-src eval`)는 뺀다 → 고침(#PRNUM) 런북 기준 |
 | 4. 우편번호 | 창이 열리고 위반 0(재현). 주소 선택까지는 보지 않았다 | 스테이징에서 한 번 선택 |
 | 5. 인라인 스크립트 · 스타일 | `'unsafe-inline'`이라 그대로 된다. 대신 **강제해도 인라인 XSS는 막지 못한다** | 정적 프리렌더 때문에 nonce를 못 쓴다(기존 결정). sanitize가 1차 방어 |
 | 6. QR 판독(wasm · worker) · 화면 이동 | 강제 빌드 e2e(전체가 아니라 관객 · 호스팅 스펙 12개) 305 통과 · 16 실패. 14건은 가짜 S3 · 이미지 출처가 막힌 것으로, 그 출처만 허용하니 모두 통과했다. 나머지 2건은 Report-Only 헤더를 기대하는 `security.spec.ts`다. **앱 자체가 막힌 곳은 없었다** | e2e에서 켜려면 테스트 출처를 정책에 넣는 방법이 필요하다 |
-| 7. S3 업로드 | 운영 버킷 주소가 `https://*.amazonaws.com`에 맞는다(문서). 실제 업로드는 미확인 | 스테이징 업로드 1회 뒤 버킷 주소로 좁힌다. 지금 값은 아무 S3 버킷으로나 전송을 허용한다 |
+| 7. S3 업로드 | 운영 버킷 주소가 `https://*.amazonaws.com`에 맞는다(문서). 실제 업로드는 미확인 | 스테이징 업로드 1회 뒤 버킷 주소로 좁힌다. 지금 값은 아무 S3 버킷으로나 전송을 허용한다 → 고침(#PRNUM) 리전까지만 — 버킷은 업로드 1회 뒤 |
 | 8. 본문 이미지 | `https:`는 된다. `http:` 이미지는 허용 목록에 없다 | 기존 본문의 `http:` 이미지 수를 백엔드에서 센다(L9와 같이) |
-| 9. 쓰지 않는 출처 | 이번 실행에서 `script-src *.daumcdn.net` · `frame-src *.daum.net`을 쓰는 요청이 없었다 | 스테이징 로그를 보고 뺀다 |
+| 9. 쓰지 않는 출처 | 이번 실행에서 `script-src *.daumcdn.net` · `frame-src *.daum.net`을 쓰는 요청이 없었다 | 스테이징 로그를 보고 뺀다 → 고침(#PRNUM) |
 
 공유는 Report-Only에서도 위반을 보고한다. 스테이징에서 공유를 눌렀다면 `csp.violation` 로그에 `form-action`이 이미 있을 것이다(로그는 보지 못했다).
 

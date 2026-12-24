@@ -183,7 +183,7 @@ app/
 | `/login`, `/login/expired`, `/kakao/callback` | `(app)` | 불필요 | |
 | `/events/[eventId]/checkout` *(제안)* | `(protected)` | 필수 | 체크아웃(G11/O-0) |
 | `/tickets` | `(protected)` | 필수 | 티켓탭. 카드·QR·전체화면은 내부 상태. v1의 `/ticket`에서 바꿨다 |
-| `/check-in` | `(protected)` | 필수 | 셀프 체크인(PQ-5). 백엔드 `qrPath` |
+| `/check-in` | `(app)` | 필수 | 셀프 체크인(PQ-5). 백엔드 `qrPath`. 주소의 토큰을 지운 뒤 로그인으로 보내려고 `(protected)` 밖에 두고 화면(`SelfCheckInEntry`)이 `LoginGate`를 직접 그린다(보안 L7) |
 | `/orders`, `/orders/[orderUuid]` | `(protected)` | 필수 | 주문내역·상세. v1의 `/history`에서 바꿨다. 주문 완료 화면도 여기다(`?created=1`) |
 | `/mypage` | `(protected)` | 필수 | 마이페이지. 프로필 편집(닉네임·이미지)도 이 화면 안에서 한다 |
 | `/mypage/following`, `/mypage/archive` | `(protected)` | 필수 | 관심 호스트, 관람 공연 아카이빙 |
