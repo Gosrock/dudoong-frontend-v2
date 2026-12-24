@@ -8,14 +8,13 @@ import { envelope, expect, scenario } from '../scenario';
 
 /**
  * 관객 셀프 체크인 `/check-in?token=…`(plan P8c 완료 기준 V — `result` 분기 전부 렌더, 여러 장이면 고르기).
- * 디자인 없음 — GUI Ready·와이어 어디에도 관객 쪽 화면이 없다(입구는 와이어 `424:11976` "QR 코드를 스캔하면 입장이 완료됩니다",
- * Figma 코멘트 `424:12000`). DS로만 그린 배치를 찍는다.
+ * 근거: GUI Ready 10장 `2488:6920`~`2488:7439`(모바일, Design Sync #604). 취소 · 모르는 값 · 남의 티켓은 프레임이 없어 같은 틀.
  *
  * 범주 검토
  * - 빈 상태: 해당 없음 — 내 티켓이 없으면 서버가 `OTHER_EVENT`를 준다(CHK-3에서 찍음)
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
  * - 권한: 비로그인 → 로그인 → `/check-in` 복귀(CHK-7). 화면 안 역할 분기 없음
- * - 반응형: PC 디자인 없음 — 모바일 한 열을 가운데 390폭으로(기본 두 뷰포트)
+ * - 반응형: PC 프레임 없음 — 모바일 한 열을 가운데 390폭으로, 버튼은 본문 바로 아래(기본 두 뷰포트)
  */
 
 const SELF = '**/api/v2/check-ins/self';
@@ -45,7 +44,9 @@ const resultRegion = (page: Page) => page.getByRole('region', { name: '체크인
 /** 확인 단계(이슈 #106 §6) — 열면 [입장하기]를 눌러야 PQ-5를 보낸다 */
 const enter = (page: Page) =>
   page.getByRole('region', { name: '입장 확인' }).getByRole('button', { name: '입장하기' }).click();
-/** 여러 장 — [이 티켓으로 입장] 뒤 확인 팝업의 [입장하기] */
+/** 여러 장 고르는 화면 */
+const picker = (page: Page) => page.getByRole('region', { name: '티켓 고르기' });
+/** 여러 장 — [입장하기] 뒤 확인 팝업의 [입장하기] */
 const confirmPick = (page: Page) =>
   page
     .getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' })
@@ -67,9 +68,7 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await step('셀프 체크인 주소를 열면 확인 단계 — 아직 요청이 없다', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
-      await expect(
-        page.getByRole('heading', { name: '공연장 입구에서 입장해 주세요' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: '공연장에 입장할까요?' })).toBeVisible();
       expect(mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self')).toEqual([]);
     });
     await step('[입장하기]를 누르면 입장 완료와 내 티켓 정보가 보인다', async () => {
@@ -89,7 +88,7 @@ scenario(
 
 scenario(
   'CHK-2',
-  '여러 장이면 고르고 [이 티켓으로 입장]을 눌러야 입장',
+  '여러 장이면 고르고 [입장하기]를 눌러야 입장',
   {
     kind: '정상',
     summary:
@@ -107,17 +106,16 @@ scenario(
     await step('열면 입장할 티켓을 고르는 화면이 보이고 버튼은 비활성', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
       await enter(page);
-      const picker = page.getByRole('region', { name: '티켓 고르기' });
-      await expect(picker.getByRole('radio')).toHaveCount(2);
-      await expect(picker.getByRole('button', { name: '이 티켓으로 입장' })).toBeDisabled();
+      await expect(picker(page).getByRole('radio')).toHaveCount(2);
+      await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeDisabled();
     });
     await step('하나를 고르면 버튼이 켜지고 아직 요청은 한 번', async () => {
       await page.getByRole('radio').first().click();
-      await expect(page.getByRole('button', { name: '이 티켓으로 입장' })).toBeEnabled();
+      await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeEnabled();
       expect(selfCalls()).toHaveLength(1);
     });
-    await step('[이 티켓으로 입장]을 누르면 확인 팝업 — 아직 요청은 한 번', async () => {
-      await page.getByRole('button', { name: '이 티켓으로 입장' }).click();
+    await step('[입장하기]를 누르면 확인 팝업 — 아직 요청은 한 번', async () => {
+      await picker(page).getByRole('button', { name: '입장하기' }).click();
       await expect(
         page.getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' }),
       ).toContainText('되돌릴 수 없어요');
@@ -151,14 +149,14 @@ scenario(
           candidates: [],
         },
         title: '이미 입장한 티켓이에요',
-        text: '2026.05.16 17:42 입장',
+        text: '2026.05.16 17:42에 입장했어요.',
         showsTicket: true,
       },
       {
         result: 'OTHER_EVENT',
         res: { result: 'OTHER_EVENT', ticket: null, candidates: [] },
-        title: '이 공연에 입장할 수 있는 내 티켓이 없어요',
-        text: '선물받은 티켓이라면',
+        title: '이 공연 티켓이 없어요',
+        text: '다른 계정으로 예매했다면',
         showsTicket: false,
       },
       {
@@ -172,7 +170,7 @@ scenario(
         result: 'GIFT_PENDING',
         res: { result: 'GIFT_PENDING', ticket: ticket(), candidates: [] },
         title: '선물 대기 중인 티켓이에요',
-        text: '티켓탭에서 선물을 취소하면',
+        text: '선물을 취소하면 입장할 수 있어요',
         showsTicket: true,
       },
       {
@@ -204,7 +202,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '`Event_400_26`·토큰 없음/모양 틀림은 같은 "잘못된 QR" 화면(토큰이 틀리면 요청도 없다), `Event_400_5`는 호스트에게 QR을 보이라는 안내.',
+      '`Event_400_26`·토큰 없음/모양 틀림은 같은 "잘못된 QR" 화면(토큰이 틀리면 요청도 없다), `Event_400_5`는 준비 중이거나 끝난 공연이라는 안내.',
     basis: ['patterns §24 P8c 행', 'self-check-in-errors', 'plan P8c L 범위'],
   },
   async ({ page, mockApi, step }) => {
@@ -223,11 +221,11 @@ scenario(
       await expect(failRegion(page)).toHaveAttribute('data-error', 'INVALID_QR');
       expect(selfCalls()).toHaveLength(1);
     });
-    await step('끝난 공연이면 셀프 체크인 불가 + 호스트에게 QR 안내, [티켓탭으로]', async () => {
+    await step('끝난 공연이면 입장할 수 없다는 안내와 [티켓탭으로]', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.ended}`);
       await enter(page);
       await expect(failRegion(page)).toHaveAttribute('data-error', 'EVENT_NOT_OPEN');
-      await expect(failRegion(page)).toContainText('호스트에게 티켓 QR을 보여 주세요');
+      await expect(failRegion(page)).toContainText('준비 중이거나 이미 끝난 공연이에요');
       await expect(page.getByRole('button', { name: '다시 시도' })).toHaveCount(0);
       await expect(page.getByRole('link', { name: '티켓탭으로' })).toBeVisible();
     });
@@ -245,7 +243,7 @@ scenario(
   },
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
-    await step('서버가 실패하면 체크인하지 못했다는 안내와 [다시 시도]', async () => {
+    await step('서버가 실패하면 입장 처리를 하지 못했다는 안내와 [다시 시도]', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
       await enter(page);
       await expect(failRegion(page)).toHaveAttribute('data-error', 'FAILED');
@@ -286,12 +284,11 @@ scenario(
       await page.goto('/check-in?token=qa-not-mine');
       await enter(page);
       await page.getByRole('radio', { name: /얼리버드/ }).click();
-      await page.getByRole('button', { name: '이 티켓으로 입장' }).click();
+      await picker(page).getByRole('button', { name: '입장하기' }).click();
       await confirmPick(page);
-      const picker = page.getByRole('region', { name: '티켓 고르기' });
-      await expect(picker.getByRole('alert')).toContainText('내 티켓이 아니에요');
-      await expect(picker.getByRole('radio')).toHaveCount(2);
-      await expect(picker.getByRole('button', { name: '이 티켓으로 입장' })).toBeEnabled();
+      await expect(picker(page).getByRole('alert')).toContainText('내 티켓이 아니에요');
+      await expect(picker(page).getByRole('radio')).toHaveCount(2);
+      await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeEnabled();
     });
   },
 );

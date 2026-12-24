@@ -55,7 +55,7 @@ describe('셀프 체크인 — 후보 확인 창(patterns §6 확인 창 계약)
     const { user } = await openSelect();
     // 후보 순서: approved · received
     await user.click(screen.getAllByRole('radio')[1]!);
-    await user.click(screen.getByRole('button', { name: '이 티켓으로 입장' }));
+    await user.click(screen.getByRole('button', { name: '입장하기' }));
     const dialog = await screen.findByRole('alertdialog', { name: '이 티켓으로 입장할까요?' });
     // 확인 전에는 보내지 않는다
     expect(rec.seen.filter((s) => s.ticketUuid)).toEqual([]);
@@ -74,7 +74,7 @@ describe('셀프 체크인 — 후보 확인 창(patterns §6 확인 창 계약)
     const { user } = await openSelect();
     server.use(...checkInHandlers.fails('IssuedTicket_400_1'));
     await user.click(screen.getAllByRole('radio')[0]!);
-    await user.click(screen.getByRole('button', { name: '이 티켓으로 입장' }));
+    await user.click(screen.getByRole('button', { name: '입장하기' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: '입장하기' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

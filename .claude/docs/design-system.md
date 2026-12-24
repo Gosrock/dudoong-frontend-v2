@@ -698,6 +698,18 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 
 디자인 시스템 파일이 바뀔 때마다 절 하나를 위에 더한다. 받는 길은 둘이다 — 디자이너의 `Design: 디자인 시스템` 이슈, 그리고 화면 작업 시작 때 버전 목록 확인(이슈 없이 바뀐 것). 비교는 `python3 -I .claude/skills/gui-implement/ds_diff.py diff <기준 버전> --out <scratchpad>`, 변수 값은 Desktop Bridge(스킬 `gui-implement` "디자인 시스템 변경"). 끝나면 머리의 "동기화 기준 버전"을 올린다.
 
+### 2026-12-25 — 상태 아이콘 3종(filled) · `design-604`
+
+받은 이슈: 없음(GUI #604 화면이 새 그림을 쓴다). `ds_diff.py diff 2429868389529950096`(12-06T13:57Z → 지금 `2436580731409736315`, 12-24T15:56Z). 이 세션은 아이콘 셋만 반영했고 **"동기화 기준 버전"은 그대로** 둔다 — 나머지가 아직 반영 대기다.
+
+| 영역 | 바뀐 것 | 코드 |
+|---|---|---|
+| `ic_circle-check` · `ic_circle-reject` · `ic_circle-request` filled 24(`740:1220` · `740:1226` · `740:1233`) | 반듯한 원 → 손으로 그린 모양 | **반영함** — svg 셋 · `registry.ts`. 쓰는 곳: 셀프 체크인 · 호스팅 QR 결과 카드 · 티켓 번호 결과 |
+| 같은 셋의 outline 24 · `ic_clock`(16 · 24) · `ic_settings` filled | 다시 그림 | 반영 대기 — 대시보드 안내 · 멤버 권한 시트 · 공연 취소 등 다른 화면 |
+| Button medium Disabled(Primary · Warning) 위아래 안쪽 10 → 14(높이 37 → 45) · Secondary Large 아이콘만 4변형 | | 반영 대기(코드와 대조 필요) |
+| Filter Chip 고른 개수 배지 빨강 → 보라 `33:103` · Badge red/violet 변형 · Bottom sheet raised 본문 모서리 8 → 12 · List new host 테두리 보라 | | 반영 대기(코드와 대조 필요) |
+| 새 것: `tag_v2 - removable` · `Bottom sheet - profile` · list `second-radio` none · Title(sm) · 여러 아이콘 filled | | 반영 대기(코드에 이미 있는 것은 대조만) |
+
 ### 2026-12-06(2) — #421 dropdown 화살표(`ic_up-down`) · `ready-fix-confirm-dialog`
 
 받은 이슈: #421(`dropdown` `284:1737` "화살표 아이콘 수정함"). `ds_diff.py diff 2429860361715908560`(12-06T13:47Z → 지금 `2429868389529950096`, 13:57Z). 변수는 Desktop Bridge가 연결돼 있지 않아 REST 바인딩 id만 읽음.

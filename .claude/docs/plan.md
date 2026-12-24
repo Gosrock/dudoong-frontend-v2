@@ -564,7 +564,7 @@ L 레인의 순서는 관객 돈 경로(상세 → 선택 → 체크아웃)를 �
 
 ### P8c — 관객 셀프 체크인
 
-**L 범위**: `/check-in?token=…` — 로그인 게이트 후 PQ-5. 1장이면 바로 입장, 여러 장이면 `SELECT_TICKET` → 후보 선택 → 재요청(상태 훅). `result` → 화면 상태 매핑(`features/shared/checkin-result/model/`, P13b와 공유). 셀프 체크인은 OPEN 공연만 된다 — 공연이 끝나 정산중이면 `Event_400_5`가 오므로 "호스트에게 티켓 QR을 직접 보여 주세요"로 안내한다. 에러 분기 patterns §24 P8c 행.
+**L 범위**: `/check-in?token=…` — 로그인 게이트 후 PQ-5. 1장이면 바로 입장, 여러 장이면 `SELECT_TICKET` → 후보 선택 → 재요청(상태 훅). `result` → 화면 상태 매핑(`features/shared/checkin-result/model/`, P13b와 공유). 셀프 체크인은 OPEN 공연만 된다 — 공연이 끝나 정산중이면 `Event_400_5`가 오므로 "지금은 입장할 수 없는 공연이에요"로 안내한다(문구는 GUI #604, 2026-12-25). 에러 분기 patterns §24 P8c 행.
 
 **V 범위**: 후보 선택 화면, `result`별 화면.
 

@@ -21,18 +21,18 @@ describe('셀프 체크인 토큰', () => {
 describe('셀프 체크인 에러 — patterns §24 P8c 행', () => {
   it.each([
     ['Event_400_26', 'INVALID_QR', '잘못된 체크인 QR이에요', false],
-    ['Event_400_5', 'EVENT_NOT_OPEN', '지금은 셀프 체크인을 할 수 없는 공연이에요', false],
+    ['Event_400_5', 'EVENT_NOT_OPEN', '지금은 입장할 수 없는 공연이에요', false],
     ['IssuedTicket_400_1', 'NOT_MY_TICKET', '내 티켓이 아니에요', false],
-    ['GLOBAL_500_1', 'FAILED', '체크인하지 못했어요', true],
-    ['NETWORK', 'FAILED', '체크인하지 못했어요', true],
-    [null, 'FAILED', '체크인하지 못했어요', true],
+    ['GLOBAL_500_1', 'FAILED', '입장 처리를 하지 못했어요', true],
+    ['NETWORK', 'FAILED', '입장 처리를 하지 못했어요', true],
+    [null, 'FAILED', '입장 처리를 하지 못했어요', true],
   ] as const)('%s → %s', (code, kind, title, canRetry) => {
     expect(selfCheckInError(code)).toMatchObject({ kind, title, canRetry });
   });
 
-  it('공연이 끝나면 호스트에게 티켓 QR을 보여 주라고 안내한다', () => {
+  it('공연이 열려 있지 않으면 준비 중이거나 끝났다고 안내한다(상태를 몰라 하나로 단정하지 않는다)', () => {
     expect(SELF_CHECK_IN_ERRORS.EVENT_NOT_OPEN.description).toBe(
-      '호스트에게 티켓 QR을 보여 주세요',
+      '준비 중이거나 이미 끝난 공연이에요.',
     );
   });
 });

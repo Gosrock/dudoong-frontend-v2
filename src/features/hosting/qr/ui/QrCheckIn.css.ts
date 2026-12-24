@@ -385,20 +385,6 @@ globalStyle(`${toneIcon}[data-size="32"] > svg`, { width: 32, height: 32 });
 /** 확인 중 스피너 — 보라(DS Spinner 덮어쓴 색 `1362:1289`) */
 export const checkingSpinner = style({ display: 'inline-flex', color: vars.color.brand.primary });
 
-/** 이름 · 티켓 · 티켓 번호 — 회색 판 r12 · 16 · 사이 8, 라벨 칸 80 · 사이 12(`1362:1206` 로컬 `정보 줄`) */
-export const ticketList = style({
-  display: 'grid',
-  gridTemplateColumns: '80px minmax(0, 1fr)',
-  columnGap: vars.space[3],
-  rowGap: vars.space[2],
-  margin: 0,
-  padding: vars.space[4],
-  borderRadius: vars.radius[4],
-  background: vars.color.surface.container,
-});
-globalStyle(`${ticketList} dt, ${ticketList} dd`, { margin: 0, minWidth: 0 });
-globalStyle(`${ticketList} dd`, { overflowWrap: 'anywhere' });
-
 /* ── 관객이 스캔(QR) ──────────────────────────────── */
 
 /** 관객 전체화면 모바일 — 공연 이름 ↔ QR 판 · 안내 ↔ 아래 끝 56(`1561:105352`) */

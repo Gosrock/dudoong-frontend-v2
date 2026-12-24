@@ -23,6 +23,7 @@ export type CheckInResultView =
       result: Exclude<CheckInResult, 'SELECT_TICKET'>;
       tone: CheckInTone;
       title: string;
+      /** 줄바꿈(`\n`)은 GUI가 나눈 줄 — 화면이 `pre-line`으로 그린다 */
       description: string | null;
       /** OTHER_EVENT·UNKNOWN은 null(다른 공연 티켓 정보를 보이지 않는다) */
       ticket: CheckInTicketSummary | null;
@@ -49,7 +50,7 @@ type Copy = {
 const GIFT_PENDING_SELF: Copy = {
   tone: 'warning',
   title: '선물 대기 중인 티켓이에요',
-  description: () => '티켓탭에서 선물을 취소하면 입장할 수 있어요',
+  description: () => '선물을 보낸 티켓은 입장할 수 없어요.\n선물을 취소하면 입장할 수 있어요.',
   showTicket: true,
 };
 
@@ -76,7 +77,7 @@ const COPY: Record<
     self: {
       tone: 'warning',
       title: '이미 입장한 티켓이에요',
-      description: (t) => (t?.enteredAt ? `${t.enteredAt} 입장` : null),
+      description: (t) => (t?.enteredAt ? `${t.enteredAt}에 입장했어요.` : null),
       showTicket: true,
     },
   },
@@ -89,8 +90,9 @@ const COPY: Record<
     },
     self: {
       tone: 'error',
-      title: '이 공연에 입장할 수 있는 내 티켓이 없어요',
-      description: () => '선물받은 티켓이라면 선물을 받았는지 티켓탭에서 확인해 주세요',
+      title: '이 공연 티켓이 없어요',
+      description: () =>
+        '지금 로그인한 계정에 이 공연 티켓이 없어요.\n다른 계정으로 예매했다면 그 계정으로 로그인해 주세요.',
       showTicket: false,
     },
   },
