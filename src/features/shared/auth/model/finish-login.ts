@@ -1,28 +1,8 @@
 import { startSession } from '@/api/session-flag';
+import { hasOverlayEntry, leaveOverlayEntry } from '@/ui/hooks/useCloseOnBack';
 
 import { browserLocation } from './browser-location';
 import { clearLoginRedirect, readLoginRedirect } from './login-redirect';
-
-/** 맨 위 기록이 오버레이 항목(`useCloseOnBack`이 같은 주소로 넣은 `ddOverlay`)인지 */
-const overlayOnTop = () =>
-  (window.history.state as { ddOverlay?: unknown } | null)?.ddOverlay != null;
-
-/**
- * 맨 위의 오버레이 기록을 뒤로 소비하고 popstate까지 기다린다. `useCloseOnBack().release()`와 같은 방식 —
- * popstate가 오지 않는 환경에서 멈추지 않게 1초 뒤에는 그냥 넘어간다
- */
-function leaveOverlayEntry(): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      window.removeEventListener('popstate', done);
-      clearTimeout(timer);
-      resolve();
-    };
-    const timer = setTimeout(done, 1000);
-    window.addEventListener('popstate', done);
-    window.history.back();
-  });
-}
 
 /** `finishLogin`이 오버레이 기록을 뒤로 소비하는 중인지 — 그 popstate는 사용자의 뒤로가기가 아니다(`RegisterOverlay`) */
 let leavingOverlay = false;
@@ -42,7 +22,7 @@ export function finishLogin() {
   const to = readLoginRedirect();
   startSession();
   clearLoginRedirect();
-  if (!overlayOnTop()) {
+  if (!hasOverlayEntry()) {
     browserLocation.replace(to);
     return;
   }

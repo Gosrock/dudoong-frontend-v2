@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { overlay } from 'overlay-kit';
 import { type MouseEvent, useId, useRef, useState } from 'react';
 
@@ -52,9 +53,11 @@ type Form = ReturnType<typeof useEventSections>;
  * 프론트가 덧붙이는 탭이라 저장 · 섹션 개수 한도에 들지 않고, 이름 바꾸기 · 삭제 · 내용 편집이 없다(누르면 메뉴 대신 읽기 전용 본문).
  */
 export function EventDetailView({ eventId }: { eventId: string }) {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 버리고 나간 값이 남지 않게
+  const { bfcacheId } = useRouter();
   return (
     <HostingBoundary resetKeys={[eventId]}>
-      <EventDetail eventId={eventId} />
+      <EventDetail key={bfcacheId} eventId={eventId} />
     </HostingBoundary>
   );
 }
@@ -255,7 +258,7 @@ function EventDetail({ eventId }: { eventId: string }) {
                 return (
                   <TabPanel key={sec.key} value={sec.key} className={s.panel}>
                     <SectionEditor
-                      key={sec.key}
+                      key={`${sec.key}:${form.revision}`}
                       label={`${sec.title || '새 탭'} 본문`}
                       content={sec.content}
                       readOnly={readOnly}

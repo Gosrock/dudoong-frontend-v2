@@ -18,8 +18,6 @@ export async function playOverlayBasics({
   role?: 'dialog' | 'alertdialog';
 }) {
   const c = within(canvasElement);
-  // 앞 스토리가 열린 채 언마운트되면(경로 이동과 같은 경우) 그 항목이 남아 있다 — 시작 값과 비교한다
-  const base = readMark();
   const button = c.getByRole('button', { name: trigger });
 
   await userEvent.click(button);
@@ -32,12 +30,12 @@ export async function playOverlayBasics({
   await waitFor(() => expect(screen.queryByRole(role, { name })).toBeNull());
   await waitFor(() => expect(button).toHaveFocus());
 
-  // 닫힐 때 history.back()으로 소비한 항목의 popstate가 끝나길 기다린다
-  await waitFor(() => expect(readMark()).toBe(base));
+  // 닫힐 때 history.back()으로 소비한 항목의 popstate가 끝나길 기다린다. 앞 스토리가 열린 채 떼어지며 남긴 항목도 함께 걷힌다
+  await waitFor(() => expect(readMark()).toBeUndefined());
 
   await userEvent.click(button);
   await screen.findByRole(role, { name });
-  await waitFor(() => expect(readMark()).not.toBe(base));
+  await waitFor(() => expect(readMark()).toBeDefined());
   window.history.back();
   await waitFor(() => expect(screen.queryByRole(role, { name })).toBeNull());
 }

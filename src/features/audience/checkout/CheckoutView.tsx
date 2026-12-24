@@ -110,6 +110,8 @@ function CheckoutContent({
   }
   return (
     <CheckoutForm
+      // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 남은 폼은 옛 매수 · 제출 완료 상태라 결제가 막힌다
+      key={router.bfcacheId}
       summary={summary}
       eventId={eventId}
       checkout={state.checkout}

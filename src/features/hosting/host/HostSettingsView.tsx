@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useId } from 'react';
 
 import { hostMembersQuery } from '@/api/host/queries';
@@ -50,10 +51,12 @@ export function HostSettingsView({ hostId }: { hostId: string }) {
 }
 
 function HostSettingsBoundary({ hostId }: { hostId: string }) {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 버리고 나간 값이 남지 않게
+  const { bfcacheId } = useRouter();
   const onError = usePurgeOnAccessLost(hostMembersQuery(hostId).queryKey);
   return (
     <HostingBoundary resetKeys={[hostId]} onError={onError}>
-      <HostSettings hostId={hostId} />
+      <HostSettings key={bfcacheId} hostId={hostId} />
     </HostingBoundary>
   );
 }

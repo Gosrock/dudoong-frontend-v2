@@ -1,3 +1,5 @@
+import { isOnLoginRoundTrip } from '@/features/shared/auth/model/login-round-trip';
+
 import { parseCheckInToken } from './check-in-params';
 
 /**
@@ -5,7 +7,8 @@ import { parseCheckInToken } from './check-in-params';
  * 공연마다 고정된 값이라 주소에 남으면 현장 밖에서 자기 티켓을 입장 처리할 수 있다.
  *
  * - 진입 직후 주소를 `/check-in`으로 바꾼다 — 기록 · 로그인 `redirect` · Referer에 토큰이 없다
- * - 토큰은 화면 메모리에만 둔다. 로그인이 필요할 수 있는 동안만 탭 저장소에 두고, 세션이 확정되면 지운다
+ * - 토큰은 화면 메모리에만 둔다. 로그인이 필요할 수 있는 동안만 탭 저장소에 두고, 세션이 확정되면 지운다. 로그인을 그만두고 다른 화면으로
+ *   가도 지운다(`InviteTokenReset`)
  */
 export const CHECK_IN_PATH = '/check-in';
 
@@ -38,6 +41,11 @@ export function takeCheckInToken(): string | null {
   } catch {
     return null;
   }
+}
+
+/** 로그인을 그만두고 다른 화면으로 갔으면 남은 토큰을 지운다 */
+export function dropCheckInTokenOutsideLogin(pathname: string, search: string) {
+  if (!isOnLoginRoundTrip(CHECK_IN_PATH, pathname, search)) takeCheckInToken();
 }
 
 /** 주소의 쿼리를 지운다. 지울 것이 있었으면 true — 로그인에서 돌아온 것이 아니라 링크로 들어왔다 */

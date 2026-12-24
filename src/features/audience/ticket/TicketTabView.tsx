@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import { DELETED_EVENT } from '@/features/shared/event-labels';
@@ -10,6 +10,7 @@ import { RECEIVED_GIFT_PARAM, ticketsTabHref } from '@/features/shared/routes';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { button } from '@/ui/components/Button/Button.css';
 import { Chip } from '@/ui/components/Chip/Chip';
+import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Flex } from '@/ui/primitives/Flex';
 import { Spacing } from '@/ui/primitives/Spacing';
@@ -116,6 +117,7 @@ function NoticeBar({ bar, onShowTarget }: { bar: TicketNoticeBar; onShowTarget: 
 const LAYER_HEAD = 46 + 12;
 
 function TicketTabContent() {
+  const router = useRouter();
   const tab = useTicketTab();
   const {
     ref: carouselRef,
@@ -152,6 +154,16 @@ function TicketTabContent() {
 
   const active = tab.groups[activeIndex] ?? null;
   const openGroup = open ? (tab.groups.find((g) => g.key === open.key) ?? null) : null;
+  // 층과 결과 화면은 열 때만 그리므로 뒤로가기는 여기서 맡는다 — 떼어지는 쪽에 두면 기록이 남아 뒤로가기가 헛돈다(patterns §6)
+  useCloseOnBack(openGroup !== null, close);
+  const { release: releaseGiftDone } = useCloseOnBack(shownDone, closeGiftDone);
+  const leaveGiftDone = (href: string) =>
+    void releaseGiftDone().then(() =>
+      startTransition(() => {
+        setGiftDone(null);
+        router.push(href);
+      }),
+    );
   const canOpen = (i: number) => {
     const g = tab.groups[i];
     if (!g || g.orderOnly) return false;
@@ -168,7 +180,9 @@ function TicketTabContent() {
 
   return (
     <>
-      {giftDone && <TicketGiftDone done={giftDone} onClose={closeGiftDone} />}
+      {giftDone && (
+        <TicketGiftDone done={giftDone} onClose={closeGiftDone} onLeave={leaveGiftDone} />
+      )}
       <div className={doneCss.tabBody} hidden={shownDone}>
         <div className={s.noticeWrap}>
           {/* FIGMA-CUSTOM: 공지 바(gui 2301:69519 "Frame 1707480432" — 2026-12-12 Ready) 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3) */}

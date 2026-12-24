@@ -16,6 +16,7 @@ import {
   EDIT_FORM_OPTIONS,
   resolverFrom,
   useFieldChange,
+  useFollowServer,
 } from '@/features/hosting/shared/model/rhf-form';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
@@ -47,7 +48,7 @@ const sectionFieldErrors = ({ sections }: SectionsValues) => {
 /**
  * 공연 상세 정보(`/hosting/events/[eventId]/detail`, GE-5 · PE-6 · PE-10 `SECTION`, plan P11). 값·칸 오류·동작만 — 탭·에디터(Tiptap)는 V.
  * 공연 스코프 레이아웃 안에서 쓴다. 섹션은 쿠키를 싣는 GE-5(`eventSectionsManageQuery` — 준비중 공연은 멤버만 보인다)를 RHF
- * `defaultValues`로 한 번만 채운다(patterns §4-4). 폼은 RHF(patterns §23 — 섹션 탭 반복, `useFieldArray`), 검증은 `validateSections`를 resolver로.
+ * `defaultValues`로 한 번만 채운다(patterns §4-4 — 손대지 않은 동안은 다시 온 값을 따라간다, `useFollowServer`). 폼은 RHF(patterns §23 — 섹션 탭 반복, `useFieldArray`), 검증은 `validateSections`를 resolver로.
  *
  * - 저장(PE-6)은 **전체 교체**: 지금 목록 전부를 순서대로 보내고, 뺀 섹션은 서버에서 지워진다. 성공하면 응답을 편집용 키에 넣고
  *   GE-7·GE-3(체크리스트 ②)·관객 공연 상세 공개 키를 무효화. 등록된 공연이면 `savedNotice: 'registeredChanged'`
@@ -123,6 +124,17 @@ export function useEventSections(eventId: string) {
     onSuccess: (next) => applySavedSections(queryClient, eventId, next),
   });
 
+  // 저장은 전체 교체라, 손대지 않은 폼은 다시 온 서버 값을 따라간다. 에디터는 `content` 변경을 받지 않아 새로 만든다(`revision`)
+  const [revision, setRevision] = useState(0);
+  const { markSeen } = useFollowServer(sectionInputsOf(saved), {
+    idle: !dirty && !saveMutation.isPending && !imageMutation.isPending,
+    same: (a, b) => !isSectionsDirty(a, b),
+    follow: (next) => {
+      form.reset({ sections: withKeysKept(form.getValues('sections'), next) });
+      setRevision((n) => n + 1);
+    },
+  });
+
   const blocked = !canEdit || imageMutation.isPending || saveMutation.isPending;
 
   /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드·저장 중이면 요청하지 않고 `false` */
@@ -151,6 +163,7 @@ export function useEventSections(eventId: string) {
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 고른 탭·에디터가 그대로 남게 지금 키를 잇는다(`withKeysKept`)
     form.reset({ sections: withKeysKept(form.getValues('sections'), sectionInputsOf(result)) });
+    markSeen(sectionInputsOf(result));
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
   };
@@ -164,6 +177,8 @@ export function useEventSections(eventId: string) {
     canEdit,
     /** 지금 섹션(순서대로) */
     sections,
+    /** 서버 값을 따라가 본문이 바뀔 때마다 는다 — 에디터 `key`에 넣는다 */
+    revision,
     /** 탭 고치기 — 섹션 키로. 읽기 전용이면 무시 */
     tabs: {
       setTitle: (key: string, title: string) => setField(key, 'title', title),

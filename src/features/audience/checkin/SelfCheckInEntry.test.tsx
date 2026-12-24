@@ -7,6 +7,7 @@ import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
+import { dropCheckInTokenOutsideLogin } from './model/check-in-token';
 import { SelfCheckInEntry } from './SelfCheckInEntry';
 
 const router = { replace: vi.fn(), push: vi.fn(), back: vi.fn() };
@@ -60,6 +61,16 @@ describe('셀프 체크인 토큰 보호(보안 전수 검토 L7)', () => {
     restore = installLoggedInFetch();
     renderWithProviders(<SelfCheckInEntry token={null} />);
     expect(await screen.findByRole('button', { name: '입장하기' })).toBeInTheDocument();
+    expect(stored()).not.toContain(TOKEN);
+  });
+
+  it('로그인을 그만두고 다른 화면으로 가면 지우고, 로그인하는 동안은 남긴다', async () => {
+    renderWithProviders(<SelfCheckInEntry token={TOKEN} />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    dropCheckInTokenOutsideLogin('/login', '?redirect=%2Fcheck-in');
+    dropCheckInTokenOutsideLogin('/kakao/callback', '?code=c');
+    expect(stored()).toContain(TOKEN);
+    dropCheckInTokenOutsideLogin('/events', '');
     expect(stored()).not.toContain(TOKEN);
   });
 

@@ -30,7 +30,7 @@ export type ModalProps = {
   footer?: ReactNode;
   /** 오른쪽 위 ✕ (GUI `567:9468`). 기본 true */
   showClose?: boolean;
-  /** false면 Esc·바깥 클릭으로 닫지 않는다(진행 중 잠금) */
+  /** false면 Esc·바깥 클릭·뒤로가기로 닫지 않는다(진행 중 잠금) */
   dismissible?: boolean;
   /** 뒤로가기로 닫기(useCloseOnBack). 바깥 컴포넌트가 맡으면 false. 기본 true */
   closeOnBack?: boolean;
@@ -136,7 +136,7 @@ export function Modal({
   titleAlign = 'start',
   tightBody = false,
 }: ModalProps) {
-  useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack });
+  useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack, hold: !dismissible });
   useOnExited(open, onExited);
   const focus = useReturnFocus();
   const quiet = useQuietOpenFocus();

@@ -5,7 +5,7 @@ import { setAuthHandlers } from '@/api/auth-handlers';
 import { knownSessionFlag } from '@/api/session-flag';
 
 import { handleSessionLost } from './session-lost';
-import { handlePageShow, handleSessionStorageEvent } from './session-sync';
+import { handleAccountChanged, handlePageShow, handleSessionStorageEvent } from './session-sync';
 
 /**
  * 인증 처리를 붙인다(루트 providers.tsx의 effect에서 한 번). 돌려준 함수로 뗀다.
@@ -18,6 +18,7 @@ export function registerAuth(queryClient: QueryClient) {
   setAuthHandlers({
     refresh: refreshTokens,
     onSessionLost: () => handleSessionLost(queryClient),
+    onAccountChanged: () => handleAccountChanged(queryClient),
   });
   const onStorage = (e: StorageEvent) => handleSessionStorageEvent(e, queryClient);
   window.addEventListener('storage', onStorage);

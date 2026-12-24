@@ -3,12 +3,18 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
-import { eventChecklistQuery, eventManageQuery, eventSectionsQuery } from '@/api/event/queries';
+import {
+  eventChecklistQuery,
+  eventManageQuery,
+  eventSectionsManageQuery,
+  eventSectionsQuery,
+} from '@/api/event/queries';
 import { UpdateEventSectionsRequestSchema } from '@/api/event/schema';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
@@ -187,5 +193,38 @@ describe('상세 정보 — 섹션 전체 교체(PE-6)', () => {
       '섹션 형식을 확인해 주세요(1~10개, 탭 이름 20자, 본문 20,000자)',
     );
     expect(errorToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('상세 정보 — 다시 읽은 서버 값(코드 리뷰 5-2)', () => {
+  const othersSection = {
+    sectionId: 9001,
+    title: '공연소개',
+    content: '<p>다른 매니저가 쓴 소개</p>',
+    contentFormat: 'HTML' as const,
+    sortOrder: 0,
+  };
+  const saveByOther = () => saveStoredEvent({ ...storedEvent(140)!, sections: [othersSection] });
+
+  it('손대지 않았으면 따라가고(에디터도 새로), 이어서 저장해도 그 내용을 지우지 않는다', async () => {
+    const { result, queryClient } = setup('140');
+    await loaded(result);
+    const revision = result.current.revision;
+    saveByOther();
+    await act(() => queryClient.refetchQueries(eventSectionsManageQuery('140')));
+    await waitFor(() => expect(result.current.sections).toHaveLength(1));
+    expect(result.current.sections[0]!.content).toBe('<p>다른 매니저가 쓴 소개</p>');
+    expect(result.current.revision).toBe(revision + 1);
+    expect(result.current.status.dirty).toBe(false);
+  });
+
+  it('편집 중이면 쓰던 값을 덮지 않는다', async () => {
+    const { result, queryClient } = setup('140');
+    await loaded(result);
+    act(() => result.current.tabs.setContent(result.current.sections[0]!.key, '<p>쓰는 중</p>'));
+    saveByOther();
+    await act(() => queryClient.refetchQueries(eventSectionsManageQuery('140')));
+    expect(result.current.sections).toHaveLength(4);
+    expect(result.current.sections[0]!.content).toBe('<p>쓰는 중</p>');
   });
 });

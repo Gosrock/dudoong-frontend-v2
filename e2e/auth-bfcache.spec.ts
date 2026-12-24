@@ -41,3 +41,38 @@ test('로그아웃 뒤 뒤로가기로 bfcache에서 복원돼도 pageshow가 �
   // 실제로 bfcache에서 복원됐었다(그래서 pageshow 핸들러가 새로고침했다)
   expect(await page.evaluate(() => sessionStorage.getItem('e2e:bfcache-restored'))).toBe('/mypage');
 });
+
+/** 복원된 문서가 실제로 새로고침됐는지 — 새 문서에는 이 표시가 없다 */
+const DOC_MARK = '__ddSameDocument';
+
+test('/events에서 로그아웃 → 뒤로가기: 복원된 문서를 새로 읽어 앞사람의 메뉴가 남지 않는다(1-1/8-11 · 보안 L5)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setMockSession(page, 'loggedIn');
+  await page.goto('/events');
+  const account = page.getByRole('button', { name: /내 메뉴/ });
+  await expect(account).toBeVisible();
+  await page.evaluate((k) => Object.assign(window, { [k]: true }), DOC_MARK);
+  await account.click();
+  await page.getByRole('menuitem', { name: '로그아웃' }).click();
+  await expect(page).toHaveURL(`${MOCK_ORIGIN}/`);
+
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(account).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate((k) => k in window, DOC_MARK), { message: '새로 읽은 문서' })
+    .toBe(false);
+});
+
+test('세션 만료 안내 → 뒤로가기: "확인 중"에 멈추지 않고 로그인으로 보낸다(1-1)', async ({
+  page,
+}) => {
+  await setMockSession(page, 'expiredRefreshFails');
+  await page.goto('/mypage');
+  await expect(page).toHaveURL(/\/login\/expired\?redirect=/);
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
+});
