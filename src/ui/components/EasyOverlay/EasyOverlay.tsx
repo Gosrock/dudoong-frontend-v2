@@ -1,7 +1,7 @@
 'use client';
 
 import { overlay } from 'overlay-kit';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import type { BottomSheetVariant } from '../BottomSheet/BottomSheet';
@@ -33,6 +33,11 @@ export type ConfirmOptions = {
    * 예: [닫기]가 입력을 버리는 "그만둘까요?" 창(`confirmDiscard`). 창은 그대로 닫히고 결과는 `false`다
    */
   onCancel?: () => void;
+  /**
+   * 창이 실제로 열렸을 때 부른다(열리기 전에 경로 이동으로 사라져도 부른다 — 기다리는 쪽이 멈추지 않게). `openConfirm()`을 부른 뒤
+   * 한 프레임쯤은 창이 없어 뒤의 버튼이 눌린다 — 누름을 그때까지 막는 쪽이 쓴다(`logoutOrRetry`)
+   */
+  onOpened?: () => void;
   /** popup(기본) = 확인 팝업(342 · PC만 ✕ — Q275), responsive = PC 모달 · 모바일 바텀시트 */
   variant?: 'popup' | 'responsive';
   /** popup에서 PC(1024~)만 [취소]를 숨긴다 — ✕가 취소, 확인 하나가 꽉 참(GUI 권한 변경 PC `1496:10331`, `Popup` 같은 이름) */
@@ -74,6 +79,7 @@ export function EasyOverlay({
   cancelLabel = '취소',
   onConfirm,
   onCancel,
+  onOpened,
   variant = 'popup',
   hideCancelOnDesktop,
   intent = 'default',
@@ -83,6 +89,11 @@ export function EasyOverlay({
   // 두 번 빨리 누르면 버튼이 잠기기(다시 그리기) 전에 둘째 클릭이 들어올 수 있다 — state가 아니라 ref로 막는다(직접 써 보기 2026-12-19)
   const running = useRef(false);
   const { release } = useCloseOnBack(open, () => onResult(false), { hold: pending });
+
+  useEffect(() => {
+    if (open) onOpened?.();
+  }, [open, onOpened]);
+  useEffect(() => () => onOpened?.(), [onOpened]);
 
   const handleOpenChange = (next: boolean) => {
     if (!next && !pending) onResult(false);
