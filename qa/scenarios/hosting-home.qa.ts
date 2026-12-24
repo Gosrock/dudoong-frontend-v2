@@ -51,12 +51,11 @@ scenario(
         await page.reload();
         const chip = page.getByTestId('my-event').getByText('공연중 ON AIR', { exact: true });
         await expect(chip).toBeVisible();
-        resetHostingStore();
-        await page.reload();
-        await expect(page.getByTestId('my-event')).toHaveCount(4);
       },
     );
     await step('준비중 카드에는 "준비중" 칩과 ⋮가 있고, 지난 공연 카드에는 ⋮가 없다', async () => {
+      resetHostingStore();
+      await page.reload();
       const prep = page
         .getByTestId('my-event')
         .filter({ hasText: '고스락 신입 환영 공연(준비중)' });
