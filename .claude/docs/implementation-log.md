@@ -5244,7 +5244,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 낡은 설명: patterns §6 "남는 경우"(아래 것을 닫아도 이제 항목이 걷힌다) · §23 "처음 값은 한 번"(`useFollowServer`가 예외), `useEventBasicInfo` · `useHostSettings` 머리 주석.
 - 같은 꼴 후보(재현 안 함): 공연 메뉴 드로어의 메뉴 링크, 번호 입장 칸의 `bfcacheId` key.
 
-## 나머지 보안 — URL · 본문 · CSP 준비 · 체크인 주소 · CI · 사이트맵(2026-12-24, `fix-security-rest-1224`, #PRNUM)
+## 나머지 보안 — URL · 본문 · CSP 준비 · 체크인 주소 · CI · 사이트맵(2026-12-24, `fix-security-rest-1224`, #597)
 
 보안 전수 검토 묶음 4(L8 · L10 · L11 · I1 · I3) · 5(CSP 준비) · 6(L7) · 7(L14) · 8(L12)과 I7 · I11. L9는 Backend #1069 대기, L13과 비밀 검사는 관리자 설정이라 하지 않았다.
 
