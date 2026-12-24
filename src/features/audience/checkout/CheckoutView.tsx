@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import { eventDetailQuery } from '@/api/event/queries';
@@ -12,6 +12,7 @@ import { eventHref } from '@/features/shared/routes';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { button } from '@/ui/components/Button/Button.css';
 import { ScreenLoader } from '@/ui/components/Loader/Loader';
+import { toast } from '@/ui/components/Toast/Toast';
 import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
@@ -19,12 +20,13 @@ import { colors } from '@/ui/theme/colors';
 
 import * as s from './CheckoutView.css';
 import type { CheckoutParams } from './model/checkout-params';
-import { useCheckoutData } from './model/useCheckout';
+import { type CheckoutHold, useCheckoutData } from './model/useCheckout';
 import { CheckoutEventSummary } from './ui/CheckoutEventSummary';
 import { CheckoutForm } from './ui/CheckoutForm';
 
 /** 화면 소제목(GUI `567:9159` 등 Top app bar — Design Sync #349) */
 const PAGE_TITLE = '주문/결제';
+const UNAVAILABLE_MESSAGE = '지금은 이 티켓을 구매할 수 없어요.';
 
 /**
  * 체크아웃(`/events/[eventId]/checkout?ticketItemId=&quantity=`) — GUI 근거(plan P7 V, gui-screens §0):
@@ -43,6 +45,7 @@ export function CheckoutView({
   const event = useQuery(eventDetailQuery(eventId));
   const eventName = event.data?.name ?? '';
   const eventStartAt = event.data?.startAt ?? null;
+  const { bfcacheId } = useRouter();
   return (
     <>
       {/* 페이지 소제목 "주문/결제"(GUI `1952:49926` Top app bar — Design Sync #349). 공연 이름은 아래 요약이 보인다 */}
@@ -53,6 +56,8 @@ export function CheckoutView({
         </Txt>
         <AsyncBoundary holdOn={isSessionLost}>
           <CheckoutContent
+            // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 남은 폼은 옛 매수 · 제출 완료 상태라 결제가 막힌다
+            key={bfcacheId}
             summary={
               event.data && (
                 <>
@@ -85,12 +90,16 @@ function CheckoutContent({
   eventName: string;
   eventStartAt: string | null;
 }) {
-  const state = useCheckoutData(eventId, params);
+  // 주문을 보냈고 결과를 모르는 동안에는 폼을 치우지 않는다(전수 리뷰 3-3)
+  const [hold, setHold] = useState<CheckoutHold | null>(null);
+  const state = useCheckoutData(eventId, params, hold);
   const router = useRouter();
   const backHref = state.status === 'unavailable' ? state.backHref : null;
   useEffect(() => {
-    // 티켓 선택으로 돌려보낸다(patterns §16). 뒤로가기로 다시 오지 않게 replace
-    if (backHref) router.replace(backHref);
+    // 티켓 선택으로 돌려보낸다(patterns §16). 뒤로가기로 다시 오지 않게 replace. 아래 안내는 곧 사라져 토스트로도 남긴다(전수 리뷰 3-5)
+    if (!backHref) return;
+    toast(UNAVAILABLE_MESSAGE, { id: 'checkout:unavailable' });
+    router.replace(backHref);
   }, [backHref, router]);
 
   if (state.status === 'pending') {
@@ -100,7 +109,7 @@ function CheckoutContent({
     return (
       <Flex direction="column" align="center" gap={3} paddingY={8} paddingX={5}>
         <Txt typography="bodyMd" color={colors.textSecondary} align="center">
-          <span role="alert">지금은 이 티켓을 구매할 수 없어요.</span>
+          <span role="alert">{UNAVAILABLE_MESSAGE}</span>
         </Txt>
         <Link href={state.backHref} className={button({ variant: 'secondary', size: 'md' })}>
           티켓 다시 고르기
@@ -110,13 +119,12 @@ function CheckoutContent({
   }
   return (
     <CheckoutForm
-      // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 남은 폼은 옛 매수 · 제출 완료 상태라 결제가 막힌다
-      key={router.bfcacheId}
       summary={summary}
       eventId={eventId}
       checkout={state.checkout}
       depositorName={state.depositorName}
       quantity={params?.quantity ?? 1}
+      onHoldChange={setHold}
       eventName={eventName}
       eventStartAt={eventStartAt}
     />

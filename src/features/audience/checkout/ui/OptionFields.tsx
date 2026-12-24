@@ -68,6 +68,8 @@ export function OptionFields({
                     value={field.value ?? ''}
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
+                    // 잠가도 고른 답은 보이게
+                    readOnly={c.locked}
                     options={[
                       { value: 'YES', label: '예' },
                       { value: 'NO', label: '아니오' },
@@ -81,6 +83,8 @@ export function OptionFields({
                 placeholder="답변을 입력해 주세요"
                 error={error}
                 {...c.form.register(name)}
+                // `register`의 disabled는 값을 지운다 — 칸만 잠근다
+                disabled={c.locked}
               />
             )}
             {option.type === 'YES_NO' && error && (
