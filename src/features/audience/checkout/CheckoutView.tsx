@@ -20,7 +20,7 @@ import { colors } from '@/ui/theme/colors';
 
 import * as s from './CheckoutView.css';
 import type { CheckoutParams } from './model/checkout-params';
-import { useCheckoutData } from './model/useCheckout';
+import { type CheckoutHold, useCheckoutData } from './model/useCheckout';
 import { CheckoutEventSummary } from './ui/CheckoutEventSummary';
 import { CheckoutForm } from './ui/CheckoutForm';
 
@@ -91,7 +91,7 @@ function CheckoutContent({
   eventStartAt: string | null;
 }) {
   // 주문을 보냈고 결과를 모르는 동안에는 폼을 치우지 않는다(전수 리뷰 3-3)
-  const [hold, setHold] = useState(false);
+  const [hold, setHold] = useState<CheckoutHold | null>(null);
   const state = useCheckoutData(eventId, params, hold);
   const router = useRouter();
   const backHref = state.status === 'unavailable' ? state.backHref : null;

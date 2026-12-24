@@ -64,35 +64,35 @@ export type CheckoutDataState =
   | { status: 'unavailable'; reason: CheckoutUnavailableReason; backHref: string }
   | { status: 'ready'; checkout: Checkout; depositorName: string | null };
 
+/** 주문을 보낼 때의 결제 정보 */
+export type CheckoutHold = { checkout: Checkout; depositorName: string | null };
+
 /**
  * G11/O-0 + 세션(입금자명 = GM-1 닉네임)을 읽어 체크아웃을 열 수 있는지 정한다. 보호 화면이라 게이트가 세션을 확정한 뒤에 돈다.
  * 404가 아닌 첫 조회 실패(5xx·네트워크)는 경계(`AsyncBoundary`)로 던진다.
- * `hold`: 주문을 보냈고 결과를 아직 모름 — 방금 만든 주문이 마지막 재고였을 수 있어 매진 · 판매 종료로 폼을 치우지 않는다(전수 리뷰 3-3)
+ * `hold`: 주문을 보냈고 결과를 아직 모름 — 방금 만든 주문이 마지막 재고였을 수 있어 매진 · 판매 종료로 폼을 치우지 않는다(전수 리뷰 3-3).
+ * 오래 떠나 O-0 캐시가 지워져도(gcTime) 보낸 때의 값으로 폼을 지킨다 — 폼이 사라지면 `Attempt`와 키도 사라진다
  */
 export function useCheckoutData(
   eventId: number,
   params: CheckoutParams | null,
-  hold = false,
+  hold: CheckoutHold | null = null,
 ): CheckoutDataState {
   const backHref = eventHref(eventId);
   const checkout = useQuery({
     ...checkoutQuery(eventId, params?.ticketItemId ?? 0),
     enabled: params !== null,
-    throwOnError: (e, q) => q.state.data === undefined && !isNotFound(e) && !isSessionLost(e),
+    throwOnError: (e, q) =>
+      hold === null && q.state.data === undefined && !isNotFound(e) && !isSessionLost(e),
   });
   const me = useQuery(meQuery());
 
+  if (hold) return { status: 'ready', ...hold };
   if (params === null) return { status: 'unavailable', reason: 'INVALID_PARAMS', backHref };
   if (checkout.error && isNotFound(checkout.error) && !checkout.data) {
     return { status: 'unavailable', reason: 'NOT_FOUND', backHref };
   }
   if (!checkout.data || me.data === undefined) return { status: 'pending' };
-  const ready: CheckoutDataState = {
-    status: 'ready',
-    checkout: checkout.data,
-    depositorName: me.data?.name ?? null,
-  };
-  if (hold) return ready;
   const { ticket } = checkout.data;
   if (checkoutKind(ticket) === null || unanswerableOption(ticket)) {
     return { status: 'unavailable', reason: 'UNSUPPORTED', backHref };
@@ -100,7 +100,7 @@ export function useCheckoutData(
   if (toTicketView(ticket, null).state !== 'PURCHASABLE') {
     return { status: 'unavailable', reason: 'NOT_PURCHASABLE', backHref };
   }
-  return ready;
+  return { status: 'ready', checkout: checkout.data, depositorName: me.data?.name ?? null };
 }
 
 // ─── 2단계: 폼 · 금액 · 제출 ───────────────────────────────────
@@ -121,19 +121,17 @@ export type UseCheckoutInput = {
   depositorName: string | null;
   /** 주소의 수량. 상한을 넘으면 상한으로 맞춘다 */
   quantity: number;
-  /** 주문을 보내면 `true`, 주문이 없다고 확실해지면 `false` — `useCheckoutData`의 `hold`로 잇는다 */
-  onHoldChange?: (hold: boolean) => void;
+  /** 주문을 보내면 그때의 값, 주문이 없다고 확실해지면 `null` — `useCheckoutData`의 `hold`로 잇는다 */
+  onHoldChange?: (hold: CheckoutHold | null) => void;
 };
 
 /**
  * 보낸 주문 하나. 결과를 알 때까지 남기고, [다시 시도]는 폼을 다시 읽지 않고 **이것을 그대로** 보낸다 — 서버는 같은 키면 본문과
  * 상관없이 앞 주문을 돌려주므로 바뀐 답을 보내면 화면과 주문이 달라진다(전수 리뷰 3-2 · 보안 L2). 화면도 이 값으로 그린다
  */
-type Attempt = {
+type Attempt = CheckoutHold & {
   idempotencyKey: string;
   body: CreateOrderRequest;
-  checkout: Checkout;
-  depositorName: string | null;
   /** 보낼 때 화면 총액(서버 `totalAmount`와 대조 — 보안 L3) */
   amount: number;
 };
@@ -340,7 +338,7 @@ export function useCheckout({
     }
     inflight.current = true;
     changeAttempt(next);
-    onHoldChange?.(true);
+    onHoldChange?.({ checkout: next.checkout, depositorName: next.depositorName });
     const { body, idempotencyKey } = next;
     try {
       const order = await mutation.mutateAsync({ body, idempotencyKey });
@@ -364,7 +362,7 @@ export function useCheckout({
       changeAttempt(null);
       setSubmitError(null);
       // 안내를 남기고 떠나는 실패면 화면을 그대로 잡아 둔다 — 다시 읽은 재고로 한 번 더 이동 · 안내하지 않게
-      if (!classifyCheckoutError(getErrorCode(e))?.navigate) onHoldChange?.(false);
+      if (!classifyCheckoutError(getErrorCode(e))?.navigate) onHoldChange?.(null);
       handleError(
         e,
         handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),

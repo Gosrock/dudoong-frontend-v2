@@ -159,6 +159,34 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
     );
   });
 
+  it('결과를 모르는 채 오래 떠나 결제 화면 캐시가 지워져도 보낸 주문이 남아 [다시 시도]가 된다', async () => {
+    server.use(...orderHandlers.createLosesResponseOnce());
+    const { user, queryClient, rerender } = await openFilled();
+    await fillAll(user);
+    await order(user);
+    await screen.findByRole('button', { name: '다시 시도' });
+
+    // gcTime이 지나 지워진 뒤 다시 그려진다 — 다시 읽기도 실패한다
+    server.use(...orderHandlers.checkoutNotFound);
+    await act(async () => {
+      queryClient.removeQueries({
+        queryKey: checkoutQuery(101, CHECKOUT_TICKET.paidWithOptions).queryKey,
+      });
+      rerender(
+        <CheckoutView
+          eventId={101}
+          params={{ ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 1 }}
+        />,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(router.replace).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
+    );
+  });
+
   it('3-5: 주문하는 순간 매진이면 토스트를 남기고 공연 상세로 간다', async () => {
     server.use(...orderHandlers.createFails('Ticket_Item_400_1'));
     const { user } = await openFilled();

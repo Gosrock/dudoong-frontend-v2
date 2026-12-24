@@ -22,7 +22,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { firstInvalidTicket } from '../model/option-form';
-import { type CheckoutState, useCheckout } from '../model/useCheckout';
+import { type CheckoutHold, type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
 import { DudoongNoticeField, REFUND_AGREE_LABEL } from './CheckoutAgreements';
 import * as s from './CheckoutForm.css';
@@ -47,7 +47,7 @@ export function CheckoutForm({
   checkout: Checkout;
   depositorName: string | null;
   quantity: number;
-  onHoldChange?: (hold: boolean) => void;
+  onHoldChange?: (hold: CheckoutHold | null) => void;
   eventName: string;
   eventStartAt: string | null;
 }) {
