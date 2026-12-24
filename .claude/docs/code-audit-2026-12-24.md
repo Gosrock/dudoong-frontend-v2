@@ -42,7 +42,7 @@ main `65c69c5`의 `src/`(테스트 · 스토리 · mock 제외 729개 파일)를
 | 5-1 · 7-1 | 95 | 브라우저 | `features/hosting/event/model/useNewEventWizard.ts:106` · `features/hosting/shared/model/useCreateHost.ts:86` · `features/hosting/event/NewEventView.tsx:41` · `features/hosting/host/CreateHostView.tsx:21` | 공연 · 호스트를 만든 뒤 다시 만들기로 들어오면 이전 값이 남고 [완료]가 계속 로딩이다 | 공연(또는 호스트) 만들기 → 내 공연(호스트 탭) → 다시 만들기: 이전 이름이 차 있고 [완료]가 `aria-busy` · `disabled` | 새로고침 전에는 둘째를 만들 수 없다 | 두 화면 본문에 `bfcacheId` key. 연속 두 번 만들기 e2e | S |
 | 2-1 | 95 | 브라우저 | `api/shared/page.ts:102` · `ui/components/LoadMoreSentinel/LoadMoreSentinel.tsx:24` | 무한 목록이 캐시로 돌아온 뒤 다음 페이지를 읽지 않는다 | 공연 리스트에서 태그를 켰다 끔 → 아래로 스크롤: 다음 페이지 요청 0건(태그를 건드리지 않으면 정상) | 공통 부품이라 이 묶음을 쓰는 목록이 모두 걸릴 수 있고, 뒤쪽 항목을 볼 수 없는데 안내도 없다. 화면이 다시 그려지면 풀린다 | `infiniteListControls`가 `isFetching`을 누를 때가 아니라 렌더 중에 읽게 한다 | S |
 | 4-1 | 95 | 브라우저 | `features/audience/ticket/ui/TicketQrLayer.tsx:52` · `features/audience/ticket/model/useTicketDetail.ts:62` | 입장 QR 층의 [다시 시도]가 층을 닫고, 다시 열어도 재조회하지 않는다 | 티켓 상세가 5xx → 서버 회복 → [다시 시도]: 층이 닫힘 → 카드를 다시 열어도 요청 0건, 같은 오류 | 입장하는 자리에서 새로고침 전에는 QR을 볼 수 없다 | 에러 화면을 `data-keep-open`으로 감싸고, 층을 열 때 오류 상태의 조회를 초기화 | S |
-| 6-1 | 90 | 테스트 | `features/hosting/qr/ui/CameraScanner.tsx:99` · `features/hosting/qr/model/useHostScan.ts:172` | 같은 QR을 몇 초 뒤 다시 비춰도 읽히지 않는다 | A로 입장 완료 → QR이 화면에서 사라짐 → 다음 사람이 같은 A 캡처를 비춤: 요청 없음, 앞사람의 "입장 완료"가 그대로 | 스태프가 둘째 사람도 통과한 것으로 볼 수 있다(중복 입장) | 라이브러리 중복 제거를 끄고(`allowMultiple`) 우리 쿨다운이 거르게 한다. 쿨다운은 "마지막으로 보인 시각" 기준으로 — 그대로 켜면 계속 비추는 티켓이 3초 뒤 "이미 입장"이 된다 | M |
+| 6-1 | 90 | 테스트 | `features/hosting/qr/ui/CameraScanner.tsx:99` · `features/hosting/qr/model/useHostScan.ts:172` | 같은 QR을 몇 초 뒤 다시 비춰도 읽히지 않는다 | A로 입장 완료 → QR이 화면에서 사라짐 → 다음 사람이 같은 A 캡처를 비춤: 요청 없음, 앞사람의 "입장 완료"가 그대로 | 스태프가 둘째 사람도 통과한 것으로 볼 수 있다(중복 입장) | 라이브러리 중복 제거를 끄고(`allowMultiple`) 우리 쿨다운이 거르게 한다. 쿨다운은 "마지막으로 보인 시각" 기준으로 — 그대로 켜면 계속 비추는 티켓이 3초 뒤 "이미 입장"이 된다 | M → 고침(#595) |
 
 ### 중간 (25)
 
@@ -64,8 +64,8 @@ main `65c69c5`의 `src/`(테스트 · 스토리 · mock 제외 729개 파일)를
 | 5-5 · 7-3 | 90 | 테스트 | `features/hosting/event/model/useEventSections.ts:128` · `features/hosting/event/model/useEventBasicInfo.ts:320` · `features/hosting/host/model/useHostSettings.ts:190` | 저장 요청 중에 고친 내용이 저장 성공과 함께 버려진다 | 저장 → 응답 전에 이어서 입력 → "저장했어요": 기본 정보 · 호스트 설정은 값이 되돌아가고, 상세 정보는 새 글이 보이는데 저장 버튼이 꺼짐 | 쓴 내용을 잃고 이탈 경고도 없다. 응답이 느릴수록 잘 생긴다 | 저장 중에는 칸을 잠그거나, 보낸 값과 다른 칸은 남긴다 | M |
 | 5-6 | 85 | 테스트 | `features/hosting/event/ui/SectionEditor.tsx:57` | v1 본문의 링크 · 글자색 · 표가 한 글자만 고쳐도 사라진다 | 링크가 있는 v1 공연의 상세 정보에서 오타 하나를 고쳐 저장 | 관객 화면에서 예매 링크 등이 글자로만 남는다. 해당하는 운영 공연 수는 모른다 | 최소한 링크 확장을 켜서 보존하고, 표 · 색은 보존할지 알릴지 정한다 | S~M |
 | 5-9 | 92 | 테스트 | `features/hosting/event/ui/EventCancelSection.tsx:144` · `features/hosting/event/model/useEventCancel.ts:246` | 공연 취소 창이 요청 중에도 닫혀 실패 안내를 놓치고, 재시도가 빈 사유를 보낸다 | [취소하기] → 응답 전 [돌아가기] → 응답 끊김 · 확인 실패 → 대시보드 [주문 처리하기]: 본문이 `{"reason":""}` | 서버가 거절하는데 안내는 닫힌 창 안에만 있어, 취소된 것처럼 보인다 | 요청 중에는 닫기를 막고(`dismissible={!pending}` · 뒤로가기 포함) 닫을 때 지난 오류를 지운다 | S |
-| 6-2 | 85 | 테스트 | `features/hosting/qr/ui/CameraScanner.tsx:101` | QR 두 개가 한 화면에 잡히면 하나는 끝까지 읽히지 않는다 | A와 B를 함께 비춤 → B만 다시 비춤: 요청 없음 | 둘째 티켓을 카메라로 처리할 수 없다(번호 입력으로 우회) | `codes[0]` 대신 아직 처리하지 않은 값을 고른다. 6-1과 함께 | S |
-| 6-3 | 85 | 테스트 | `features/hosting/qr/model/useHostScan.ts:89` | 연속 스캔에서 앞 티켓의 결과가 한 번도 그려지지 않는다 | 응답이 느릴 때 취소된 티켓 A → 바로 B: B "입장 완료"만 보임 | 취소된 티켓을 통과시킬 수 있다 | 앞 결과가 성공이 아니면 남기거나 함께 보인다(어느 쪽인지 디자인 결정) | S~M |
+| 6-2 | 85 | 테스트 | `features/hosting/qr/ui/CameraScanner.tsx:101` | QR 두 개가 한 화면에 잡히면 하나는 끝까지 읽히지 않는다 | A와 B를 함께 비춤 → B만 다시 비춤: 요청 없음 | 둘째 티켓을 카메라로 처리할 수 없다(번호 입력으로 우회) | `codes[0]` 대신 아직 처리하지 않은 값을 고른다. 6-1과 함께 | S → 고침(#595) |
+| 6-3 | 85 | 테스트 | `features/hosting/qr/model/useHostScan.ts:89` | 연속 스캔에서 앞 티켓의 결과가 한 번도 그려지지 않는다 | 응답이 느릴 때 취소된 티켓 A → 바로 B: B "입장 완료"만 보임 | 취소된 티켓을 통과시킬 수 있다 | 앞 결과가 성공이 아니면 남기거나 함께 보인다(어느 쪽인지 디자인 결정) | S~M → 고침(#595) |
 | 6-4 | 95 | 브라우저 | `features/hosting/guest/OrdersTab.tsx:75` · `features/hosting/guest/IssuedTicketsTab.tsx:151` · `features/hosting/guest/RefundsTab.tsx:89` | 예매자 관리의 표가 배경 재조회 실패로 사라진다 | 표를 보다가 창 복귀 재조회 5xx: 행이 모두 사라짐 | 공연 당일 연결이 나쁠 때 보던 명단을 잃는다 | 지금 조건의 데이터가 있으면 표를 유지. 세 탭이 판정 하나를 같이 쓴다 | S |
 | 6-5 | 97 | 브라우저 | `features/hosting/guest/ui/IssuedTicketDetailOverlay.tsx:75` | 발급 티켓 상세 조회가 실패하면 빈 창이 뜬다 | 상세가 500인 상태에서 행을 누름: 제목 "티켓 상세"뿐 | 안내도 다시 시도도 없다 | `InlineError` + 다시 시도(주문 상세와 같게) | S |
 | 6-6 | 85 | 테스트 | `features/hosting/guest/model/useOrderDetail.ts:75` · `features/hosting/guest/model/useOrderDetail.ts:128` | 닫은 주문의 늦은 실패가 다른 주문 상세에 뜬다 | A [승인] → 응답 전에 닫고 B를 엶 → A가 재고 부족: B에 "거절로 정리해 주세요" | 멀쩡한 주문을 잘못 처리하게 안내한다 | 시작할 때의 주문과 지금 주문이 다르면 토스트로 알린다 | S~M |
@@ -78,10 +78,10 @@ main `65c69c5`의 `src/`(테스트 · 스토리 · mock 제외 729개 파일)를
 
 | # | 신뢰도 | 확인 | 파일:줄 | 문제 | 재현 | 영향 | 고치는 방향 | 크기 |
 |---|---|---|---|---|---|---|---|---|
-| 1-2 | 80 | 테스트 | `api/client.ts:115` | 본문 읽기가 시간을 넘기면 처리되지 않은 거절이 나고 다운로드가 끊기지 않는다 | 헤더만 빨리 오고 본문이 늦는 응답 | 오류 로그가 섞이고 연결이 남는다. 화면은 정상 | 요청마다 `AbortController`로 끊는다 | S |
-| 1-3 | 75 | 코드 | `app/(audience)/(app)/(protected)/gate-check/page.tsx:3` | 임시 라우트 `/gate-check`가 운영 빌드에 남아 있다 | 로그인 뒤 주소를 침 | QA용 화면이 열린다 | e2e · QA의 51줄을 실제 보호 화면으로 옮긴 뒤 지운다. 보안 I9와 같음 | M |
-| 2-7 | 80 | 브라우저 | `ui/components/DatePicker/DateTimeField.tsx:74` | 날짜 칸의 연도가 6자리까지 쳐진다 | 데스크탑에서 `20261017`을 이어 침: 값이 빈 문자열 | 손으로 치면 저장이 막힌다(피커로 우회) | 기본 `max`를 `9999-12-31`로 | S |
-| 2-8 | 75 | 코드 | `ui/components/DropZone/DropZone.tsx:77` · `ui/components/ListHeader/ListHeader.tsx:1` · `ui/components/Tooltip/Tooltip.tsx:1` | 제품에서 쓰지 않는 컴포넌트 셋 | 해당 없음 | 문서는 `DropZone`을 쓰는 것으로 적는다 | 지우거나 문서에 미사용으로 적는다 | S |
+| 1-2 | 80 | 테스트 | `api/client.ts:115` | 본문 읽기가 시간을 넘기면 처리되지 않은 거절이 나고 다운로드가 끊기지 않는다 | 헤더만 빨리 오고 본문이 늦는 응답 | 오류 로그가 섞이고 연결이 남는다. 화면은 정상 | 요청마다 `AbortController`로 끊는다 | S → 고침(#595) |
+| 1-3 | 75 | 코드 | `app/(audience)/(app)/(protected)/gate-check/page.tsx:3` | 임시 라우트 `/gate-check`가 운영 빌드에 남아 있다 | 로그인 뒤 주소를 침 | QA용 화면이 열린다 | e2e · QA의 51줄을 실제 보호 화면으로 옮긴 뒤 지운다. 보안 I9와 같음 | M → 고침(#595) |
+| 2-7 | 80 | 브라우저 | `ui/components/DatePicker/DateTimeField.tsx:74` | 날짜 칸의 연도가 6자리까지 쳐진다 | 데스크탑에서 `20261017`을 이어 침: 값이 빈 문자열 | 손으로 치면 저장이 막힌다(피커로 우회) | 기본 `max`를 `9999-12-31`로 | S → 고침(#595) |
+| 2-8 | 75 | 코드 | `ui/components/DropZone/DropZone.tsx:77` · `ui/components/ListHeader/ListHeader.tsx:1` · `ui/components/Tooltip/Tooltip.tsx:1` | 제품에서 쓰지 않는 컴포넌트 셋 | 해당 없음 | 문서는 `DropZone`을 쓰는 것으로 적는다 | 지우거나 문서에 미사용으로 적는다 | S → 고침(#595) |
 | 3-5 | 75 | 테스트 | `features/audience/checkout/model/useCheckout.ts:218` · `features/audience/checkout/CheckoutView.tsx:91` | 주문하는 순간 매진이면 안내가 잠깐 보이고 이동한다 | 재고 부족 응답 + 다시 읽은 재고가 매진 | 왜 돌아왔는지 놓치기 쉽다 | 토스트를 남기고 이동(3-3과 함께) | S |
 | 3-6 | 80 | 테스트 | `features/audience/checkout/model/option-form.ts:136` | 개별 옵션 뒤 수량이 1로 줄면 예/아니오가 옛 공통 답으로 돌아간다 | 2매 개별로 1번 "예" → 잔여 1로 다시 읽음: "아니오"로 전송, 추가금도 빠짐 | 고른 답과 다르게 주문된다. 바뀐 답은 화면에 보인다 | 수량 1이면 첫 티켓의 답을 쓴다 | S |
 | 3-7 | 75 | 테스트 | `features/audience/checkout/model/useCheckout.ts:145` | 개별 옵션에서 잔여가 다시 늘면 오류 표시 없이 제출이 막힌다 | 주소 3매 · 잔여 2에서 개별 전환 → 잔여 3 → 모두 채우고 [결제하기] | 눌러도 반응이 없다. 매우 드물다 | 수량이 바뀌면 티켓 묶음 수를 맞춘다 | S |
@@ -95,18 +95,18 @@ main `65c69c5`의 `src/`(테스트 · 스토리 · mock 제외 729개 파일)를
 | 6-10 | 85 | 테스트 | `features/hosting/guest/model/useBulkOrderActions.ts:255` | 공연 상태 때문에 실패해도 공연을 다시 읽지 않는다 | 표를 연 채 공연이 시작됨 → 행 [승인] | 버튼이 열린 채 같은 실패를 되풀이한다 | 공연 쪽 코드면 공연을 무효화(주문 상세와 같게) | S |
 | 6-11 | 90 | 테스트 | `features/hosting/qr/model/useCheckInStats.ts:16` · `features/hosting/qr/QrCheckInView.tsx:116` | 입장 통계 재조회가 실패하면 서로 다른 안내 둘이 함께 뜬다 | 숫자가 보이는 채 재조회 5xx | 어느 말이 맞는지 헷갈린다 | "불러오지 못했어요"는 숫자가 없을 때만 | S |
 | 6-12 | 75 | 코드 | `features/hosting/guest/ui/OrderDetailOverlay.tsx:46` · `features/hosting/guest/model/useOrderDetail.ts:207` | 사유 단계에서 실패하면 눌러도 반응 없는 [거절]이 남는다(**#592 남은 것** — `Order_400_5` · `9` · `30` · `Event_400_5` 뒤에도 생김) | 사유 입력 중 다른 매니저가 먼저 처리 → [거절] | 버튼이 말없이 끝난다. [돌아가기]로 벗어난다 | 허용되지 않게 되면 사유 단계를 닫는다 | S |
-| 6-13 | 90 | 코드 | `features/hosting/guest/model/useRefundList.ts:61` · `features/hosting/guest/RefundsTab.tsx:123` · `features/hosting/guest/ui/guest-labels.ts:60` | 쓰지 않는 환불 완료 로직과 라벨이 남아 있다 | 해당 없음 | 환불 규칙을 두 곳에서 고치게 된다 | 테스트와 함께 지운다 | S |
+| 6-13 | 90 | 코드 | `features/hosting/guest/model/useRefundList.ts:61` · `features/hosting/guest/RefundsTab.tsx:123` · `features/hosting/guest/ui/guest-labels.ts:60` | 쓰지 않는 환불 완료 로직과 라벨이 남아 있다 | 해당 없음 | 환불 규칙을 두 곳에서 고치게 된다 | 테스트와 함께 지운다 | S → 고침(#595) |
 | 7-4 | 80 | 테스트 | `features/hosting/ticket/model/ticket-form.ts:386` · `features/hosting/ticket/model/useTicketForm.ts:139` | 고치는 사이 티켓이 잠기면 되돌릴 수도 저장할 수도 없다 | 이름을 바꿈 → 그 사이 첫 주문 → 설명도 바꿔 [저장]: 계속 `Ticket_Item_400_14` | 허용되는 변경까지 막힌다. 나갔다 오면 풀린다 | 잠긴 칸은 처음 값으로 되돌리고 본문에서 뺀다 | S~M |
 | 7-5 | 88 | 테스트 | `features/hosting/ticket/ui/option-sheet-parts.ts:8` | 옵션 닫기 확인 창에서 Esc · 뒤로가기를 누르면 입력이 버려진다 | 새 옵션 입력 → Esc → 확인 창에서 다시 Esc | 옵션 입력을 잃는다 | [닫기]를 눌렀을 때만 버린다 | S~M |
 | 7-7 | 92 | 테스트 | `features/hosting/ticket/ui/TicketCard.tsx:223` | 옵션을 추가하는 중 티켓이 잠기면 시트가 말없이 사라지고, 풀리면 저절로 열린다 | 추가 시트를 연 사이 주문 → [추가하기] | 실패 이유를 모른다 | 열려 있는 동안 시트를 떼지 않는다 | S |
 | 7-8 | 92 | 테스트 | `features/hosting/host/HostMembersView.tsx:525` · `features/hosting/ticket/TicketListView.tsx:125` | 초대 대기 목록이 배경 재조회 실패로 사라지고, 티켓 목록은 새 티켓 버튼이 숨는다 | 창 복귀 재조회 502 | 보던 목록을 잃는다. [다시 시도]로 돌아온다 | 데이터가 없을 때만 오류 | S |
-| 7-9 | 75 | 코드 | `features/hosting/host/ui/ImageCropSheet.tsx:263` | 이미지 자르기에서 키보드로 위치를 옮길 수 없다 | 키보드만으로 자르기 | 가운데로만 자른다 | 영역에 포커스를 주고 화살표 키로 옮긴다 | S |
-| 7-10 | 75 | 코드 | `features/hosting/host/model/invitation-rules.ts:19` | 쓰지 않는 초대 링크 함수와 옛 문서 행(`patterns.md:766`) | 해당 없음 | 문서가 없는 동작을 현재처럼 적는다 | 지우고 문서를 지금 흐름으로 | S |
+| 7-9 | 75 | 코드 | `features/hosting/host/ui/ImageCropSheet.tsx:263` | 이미지 자르기에서 키보드로 위치를 옮길 수 없다 | 키보드만으로 자르기 | 가운데로만 자른다 | 영역에 포커스를 주고 화살표 키로 옮긴다 | S → 고침(#595) |
+| 7-10 | 75 | 코드 | `features/hosting/host/model/invitation-rules.ts:19` | 쓰지 않는 초대 링크 함수와 옛 문서 행(`patterns.md:766`) | 해당 없음 | 문서가 없는 동작을 현재처럼 적는다 | 지우고 문서를 지금 흐름으로 | S → 고침(#595) |
 | 8-2 | 80 | 코드 | `features/shared/auth/KakaoCallbackView.tsx:75` | 가입 창을 ✕ · Esc로 닫으면 콜백 주소가 기록에 남는다 | 신규 회원 카카오 로그인 → Esc → 뒤로가기 | 쓴 인가 코드가 든 주소로 돌아간다 | 오버레이 기록을 먼저 소비한 뒤 `replace` | S |
 | 8-4 | 80 | 코드 | `features/shared/shell/ShellDrawer.tsx:45` · `features/shared/shell/ShellParts.tsx:33` | 드로어의 알림 벨만 `push`로 이동해 뒤로가기가 한 번 헛돈다 | 모바일 메뉴 → 벨 → 뒤로가기 두 번 | 뒤로가기가 한 번 먹지 않는다 | 드로어에서만 `replace` | S |
-| 8-5 | 75 | 테스트 | `features/shared/contact/model/contact-link.ts:48` | 기타 · 오픈채팅에 이메일을 적으면 엉뚱한 사이트 링크가 된다 | 기타에 `hello@band.com`: `https://hello@band.com/` | 잘못된 곳으로 간다 | 사용자 정보가 든 주소는 링크로 만들지 않는다. 보안 L10과 같은 함수 | S |
-| 8-8 | 75 | 코드 | `features/shared/host-home/model/useHostHome.ts:74` | 호스트 홈에서 역할을 잃은 뒤에도 멤버 줄이 남는다 | 보는 중에 내보내짐 → 창 복귀 | 이미 본 멤버가 계속 보인다(새 노출은 없음) | `myRole`이 없으면 `members`를 비운다 | S |
-| 8-9 | 95 | 코드 | `.claude/docs/api-contract.md:138` | 권한 표의 "호스트 삭제 없음(405)"이 같은 문서 229줄 · 코드와 어긋난다 | 해당 없음 | 문서만 틀렸다. 코드가 맞다 | 표를 고치고 입장 취소 · 공연 취소 행을 더한다 | S |
+| 8-5 | 75 | 테스트 | `features/shared/contact/model/contact-link.ts:48` | 기타 · 오픈채팅에 이메일을 적으면 엉뚱한 사이트 링크가 된다 | 기타에 `hello@band.com`: `https://hello@band.com/` | 잘못된 곳으로 간다 | 사용자 정보가 든 주소는 링크로 만들지 않는다. 보안 L10과 같은 함수 | S → 고침(#595) |
+| 8-8 | 75 | 코드 | `features/shared/host-home/model/useHostHome.ts:74` | 호스트 홈에서 역할을 잃은 뒤에도 멤버 줄이 남는다 | 보는 중에 내보내짐 → 창 복귀 | 이미 본 멤버가 계속 보인다(새 노출은 없음) | `myRole`이 없으면 `members`를 비운다 | S → 고침(#595) |
+| 8-9 | 95 | 코드 | `.claude/docs/api-contract.md:138` | 권한 표의 "호스트 삭제 없음(405)"이 같은 문서 229줄 · 코드와 어긋난다 | 해당 없음 | 문서만 틀렸다. 코드가 맞다 | 표를 고치고 입장 취소 · 공연 취소 행을 더한다 | S → 고침(#595) |
 
 ## 4. 신뢰도 50~69 (14)
 
