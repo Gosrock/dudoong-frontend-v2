@@ -37,7 +37,6 @@
     "@radix-ui/react-select": "2.4.1",
     "@radix-ui/react-switch": "1.4.1",
     "@radix-ui/react-tabs": "1.2.1",
-    "@radix-ui/react-tooltip": "1.4.1",
     "@radix-ui/react-visually-hidden": "1.2.13",
     "@suspensive/react": "3.21.4",
     "@tanstack/react-query": "5.104.3",
@@ -120,7 +119,17 @@
       "handlebars@4.7.9": "4.7.10",
       "undici@8.12.1": "8.12.3",
       "fast-uri@3.1.8": "3.1.9",
-      "domutils@4.0.2": "4.1.2"
+      "domutils@4.0.2": "4.1.2",
+      "vite@8.3.4": "8.3.8",
+      "cross-spawn@7.0.6": "7.1.2",
+      "ws@8.22.0": "8.23.4",
+      "parse5@8.0.1": "8.1.1",
+      "terser@5.51.2": "5.51.4",
+      "semver@7.8.5": "7.8.6",
+      "semver@6.3.1": "6.3.2",
+      "glob@13.0.6": "14.0.6",
+      "minimatch@10.2.6": "11.0.22",
+      "css-what@6.2.2": "8.1.0"
     }
   }
 }

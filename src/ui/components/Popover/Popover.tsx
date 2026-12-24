@@ -21,7 +21,7 @@ export type PopoverProps = {
 
 /**
  * 눌러서 여는 말풍선(Radix Popover). Esc·바깥 클릭으로 닫히고 포커스는 트리거로 돌아온다.
- * 모바일 ⓘ 설명처럼 탭으로 열어야 하는 곳은 Tooltip(hover·focus 전용) 대신 이것을 쓴다.
+ * 모바일 ⓘ 설명처럼 탭으로 열어야 하는 곳에 쓴다(hover로만 열리는 말풍선은 터치에서 열리지 않는다).
  */
 export function Popover({
   trigger,
