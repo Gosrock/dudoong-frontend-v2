@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createEventMutation } from '@/api/event/mutations';
 import { handleError } from '@/api/handle-error';
 import { myHostsQuery } from '@/api/host/queries';
-import { flattenPages } from '@/api/shared/page';
+import { flattenPages, infiniteListControls } from '@/api/shared/page';
 import { applyCreated } from '@/features/hosting/shared/model/event-cache';
 import { useCreateHost } from '@/features/hosting/shared/model/useCreateHost';
 
@@ -150,11 +150,7 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
             : ('success' as const),
       /** 호스트 줄(`selectable` — 일반 멤버면 false) */
       items: hosts,
-      hasNextPage: hostsQuery.hasNextPage,
-      loadMore: () => {
-        if (hostsQuery.hasNextPage && !hostsQuery.isFetching) void hostsQuery.fetchNextPage();
-      },
-      retry: () => void hostsQuery.refetch(),
+      ...infiniteListControls(hostsQuery),
     },
     selectedHost,
     selectHost,

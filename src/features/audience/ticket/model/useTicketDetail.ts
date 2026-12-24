@@ -1,11 +1,16 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { isNotFound, isSessionLost } from '@/api/errors';
 import { sentGiftTicketQuery } from '@/api/gift/queries';
-import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
+import {
+  MY_TICKETS_KEY,
+  myTicketQuery,
+  myTicketsQuery,
+  newApprovedTicketsQuery,
+} from '@/api/my-ticket/queries';
 import type { MyTicketDetail } from '@/api/my-ticket/schema';
 import { orderHref } from '@/features/shared/routes';
 
@@ -53,11 +58,16 @@ function detailKey(target: TicketTarget | null): string | null {
  * 카드를 눌러 연 티켓 상세(plan P8). `target`이 null이면 아무것도 부르지 않는다 — **열 때만** T-2(또는 선물 완료면 GG-7a)를 부른다.
  *
  * - 처음 받으면 G11/T-3과 알림(GN-2)을 한 번 무효화한다(`useMarkTicketViewed` — 읽음 동기화)
- * - 404(`IssuedTicket_404_1`·`Gift_404_1`)면 티켓탭 목록을 다시 읽고 `gone` — 선물로 넘어갔거나 uuid가 바뀌었다
+ * - 404(`IssuedTicket_404_1`·`Gift_404_1`)면 옛 상세가 캐시에 있어도 티켓탭 목록을 다시 읽고 `gone` — 선물로 넘어갔거나 uuid가 바뀌었다
+ * - `hold` — 이 티켓의 선물 시트가 열려 있는 동안은 404여도 받아 둔 상세를 유지한다. 시트의 안내("이미 처리된 선물이에요")가 층과 함께
+ *   사라지지 않게. 시트를 닫으면 `gone`
  * - 404가 아닌 첫 실패는 경계(`<AsyncBoundary>`)로 던진다
  * - QR 갱신: `staleTime` 0이라 상세를 다시 열거나 창에 돌아오면 다시 읽는다. 선물 수락·반환 뒤에는 티켓 쿼리 전체가 무효화된다(`gift-cache.ts`)
  */
-export function useTicketDetail(target: TicketTarget | null): TicketDetailState {
+export function useTicketDetail(
+  target: TicketTarget | null,
+  { hold = false }: { hold?: boolean } = {},
+): TicketDetailState {
   const queryClient = useQueryClient();
   const throwOnError = (e: Error, q: { state: { data: unknown } }) =>
     q.state.data === undefined && !isNotFound(e) && !isSessionLost(e);
@@ -73,7 +83,8 @@ export function useTicketDetail(target: TicketTarget | null): TicketDetailState 
   });
   const q = target?.kind === 'sentGift' ? sent : ticket;
   const key = detailKey(target);
-  const gone = q.error !== null && isNotFound(q.error) && q.data === undefined;
+  const missing = q.error !== null && isNotFound(q.error);
+  const gone = missing && !(hold && q.data !== undefined);
 
   // 처음 받은 상세마다 공지 바·알림 무효화(한 번) — 읽음 동기화
   useMarkTicketViewed(key, q.isSuccess);
@@ -90,6 +101,22 @@ export function useTicketDetail(target: TicketTarget | null): TicketDetailState 
   if (gone) return { status: 'gone' };
   if (!q.data) return { status: 'pending' };
   return { status: 'ready', ...toDetailView(q.data) };
+}
+
+/**
+ * 실패한 채 남은 티켓 상세를 버린다 — 입장 QR 층을 **열 때** 부른다. `throwOnError` 조회는 실패한 뒤 다시 붙어도 읽지 않아(에러 경계의
+ * [다시 시도]만 푼다) 층을 닫았다 열어도 오류 그대로였다(코드 전수 리뷰 4-1). 받은 값이 있는 상세는 404만 버린다
+ */
+export function dropFailedTicketDetails(queryClient: QueryClient) {
+  const notDetails = [myTicketsQuery(), newApprovedTicketsQuery()].map((q) => hashKey(q.queryKey));
+  queryClient.removeQueries({
+    queryKey: MY_TICKETS_KEY,
+    type: 'inactive',
+    predicate: ({ queryHash, state }) =>
+      !notDetails.includes(queryHash) &&
+      state.status === 'error' &&
+      (state.data === undefined || isNotFound(state.error)),
+  });
 }
 
 export function toDetailView(detail: MyTicketDetail): TicketDetailView {

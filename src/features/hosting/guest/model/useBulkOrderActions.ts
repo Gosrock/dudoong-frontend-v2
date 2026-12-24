@@ -20,7 +20,10 @@ import {
   type RefuseOrderRequest,
 } from '@/api/order/schema';
 import { confirmLost } from '@/api/uncertain';
-import { invalidateExact } from '@/features/hosting/shared/model/event-cache';
+import {
+  invalidateEventStatus,
+  invalidateExact,
+} from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
@@ -66,6 +69,8 @@ const FAILURE_LABEL: Record<string, string> = {
 };
 /** 주문이 승인 대기로 남아 거절로 정리해야 하는 실패(GUI 문구 "주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.") */
 const LEFT_PENDING = new Set(['Ticket_Item_400_1', 'Ticket_Item_400_6', 'Order_400_14']);
+/** 공연 상태가 화면과 다르다는 실패 — 공연(GE-3)을 다시 읽어 버튼을 맞춘다. 주문 상세(`useOrderDetail`)와 같은 코드 */
+const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Order_400_9']);
 /** 그 사이 처리돼 목록을 다시 읽은 실패 */
 const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 
@@ -273,6 +278,9 @@ export function useBulkOrderActions(eventId: string) {
           void invalidateExact(queryClient, hostOrderQuery(eventId, uuid).queryKey);
         }
         void invalidateGuestLists(queryClient, eventId, { ticketAvailabilityChanged: true });
+        if (out?.result.failed.some((f) => f.code && EVENT_CHANGED.has(f.code))) {
+          void invalidateEventStatus(queryClient, eventId);
+        }
         return out?.result ?? null;
       } finally {
         running.current = false;

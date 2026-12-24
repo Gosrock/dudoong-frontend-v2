@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { exportRefundsMutation } from '@/api/order/mutations';
 import { refundCountsQuery, refundsQuery } from '@/api/order/queries';
 import type { OrderSearchType, RefundStatusFilter } from '@/api/order/schema';
+import { queryStatus } from '@/api/shared/query-status';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
 
@@ -59,8 +60,9 @@ export function useRefundList(eventId: string) {
   );
   const rows = (query.data?.content ?? []).map((r) => ({ refund: r }));
 
+  const listStatus = queryStatus(query);
   return {
-    status: query.status,
+    status: listStatus,
     retry: () => void query.refetch(),
     fetching: query.isFetching,
     /** 상태 칩(건수는 GF-1b — 검색어 반영. 받지 못하면 null) */
@@ -90,7 +92,7 @@ export function useRefundList(eventId: string) {
     /** 가림 기간이 지난 공연 안내(#447) */
     maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
-    empty: query.status === 'success' && rows.length === 0,
+    empty: listStatus === 'success' && rows.length === 0,
     /** 엑셀(GF-3) — 매니저 이상만. 지금 상태·검색 필터로 받는다 */
     excel: {
       can: exporter.canExport,

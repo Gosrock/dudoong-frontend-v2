@@ -9,6 +9,7 @@ import { acceptGiftMutation, rejectGiftMutation } from '@/api/gift/mutations';
 import { giftLandingQuery, giftLandingViewerQuery } from '@/api/gift/queries';
 import type { GiftLanding, GiftLandingViewer, GiftResult } from '@/api/gift/schema';
 import { handleError, handlersFrom } from '@/api/handle-error';
+import { queryStatus } from '@/api/shared/query-status';
 import { confirmLost, readNow } from '@/api/uncertain';
 import { useSession } from '@/features/shared/auth/model/useSession';
 import { ticketsTabHref } from '@/features/shared/routes';
@@ -87,16 +88,17 @@ export function useGiftLanding(giftToken: string) {
   // ─── 사용자별 값 확정 ───
   const source = useMemo(() => {
     if (session.status === 'anonymous') return { ...pub, isReceiver: false, giftId: null };
-    if (session.status === 'session' && viewer.isSuccess) return viewer.data;
+    if (session.status === 'session' && viewer.data) return viewer.data;
     return null;
-  }, [session.status, pub, viewer.isSuccess, viewer.data]);
+  }, [session.status, pub, viewer.data]);
 
   const state: GiftLandingState = useMemo(() => {
     if (session.status === 'error') return { status: 'error', retry: session.retry };
-    if (session.status === 'session' && viewer.isError && !viewer.data) {
-      return isNotFound(viewer.error)
-        ? { status: 'notFound' }
-        : { status: 'error', retry: () => void viewer.refetch() };
+    if (session.status === 'session') {
+      // 없어진 링크는 받아 둔 값이 있어도 없는 화면. 그 밖의 다시 읽기 실패는 받은 값을 유지한다(`queryStatus`)
+      if (viewer.isError && isNotFound(viewer.error)) return { status: 'notFound' };
+      if (queryStatus(viewer) === 'error')
+        return { status: 'error', retry: () => void viewer.refetch() };
     }
     if (!source) return { status: 'pending' };
     const viewState = forcedCanceled ? 'CANCELED' : source.viewState;
@@ -168,7 +170,7 @@ export function useGiftLanding(giftToken: string) {
   const receiveMode = giftReceiveMode({
     available,
     session: session.status,
-    viewerReady: viewer.isSuccess,
+    viewerReady: viewer.data !== undefined,
     busy,
   });
 

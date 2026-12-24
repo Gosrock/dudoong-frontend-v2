@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { archiveQuery } from '@/api/me/queries';
 import { flattenPages, infiniteListControls } from '@/api/shared/page';
+import { queryStatus } from '@/api/shared/query-status';
 import { eventHref } from '@/features/shared/routes';
 
 import { archiveOrderHref, archiveYearTabs } from './lists';
@@ -18,7 +19,10 @@ export function useArchive() {
   const [year, setYear] = useState<number | null>(null);
   const list = useInfiniteQuery({ ...archiveQuery({ year }), placeholderData: keepPreviousData });
 
-  const years = list.data?.pages[0]?.years;
+  // 그 연도 조회가 실패하면 응답이 없다 — 마지막으로 받은 연도로 탭을 남겨 다른 연도로 갈 수 있게(코드 전수 리뷰 4-7)
+  const loadedYears = list.data?.pages[0]?.years;
+  const [years, setYears] = useState(loadedYears);
+  if (loadedYears !== undefined && loadedYears !== years) setYears(loadedYears);
   const tabs = useMemo(() => archiveYearTabs(years ?? []), [years]);
   const events = useMemo(
     () =>
@@ -30,15 +34,16 @@ export function useArchive() {
     [list.data],
   );
 
+  const listStatus = queryStatus(list);
   return {
     year,
     setYear,
     tabs,
     events,
-    listStatus: list.status,
+    listStatus,
     /** 탭을 바꿔 새 연도를 읽는 중(앞 목록을 보이는 중) */
     switching: list.isPlaceholderData,
-    empty: list.status === 'success' && !list.isPlaceholderData && events.length === 0,
+    empty: listStatus === 'success' && !list.isPlaceholderData && events.length === 0,
     ...infiniteListControls(list),
   };
 }

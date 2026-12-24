@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { startTransition, useCallback, useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { cardChip, type TicketNoticeBar } from './model/ticket-groups';
+import { dropFailedTicketDetails } from './model/useTicketDetail';
 import { useTicketTab } from './model/useTicketTab';
 import { EventInfo } from './ui/EventInfo';
 import { PosterCard } from './ui/PosterCard';
@@ -118,6 +120,7 @@ const LAYER_HEAD = 46 + 12;
 
 function TicketTabContent() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const tab = useTicketTab();
   const {
     ref: carouselRef,
@@ -133,6 +136,15 @@ function TicketTabContent() {
     setGiftDone(done);
   }, []);
   const closeGiftDone = useCallback(() => setGiftDone(null), []);
+  // 링크로 다시 들어오면 앞 방문의 층 · 결과 화면을 버린다(떠난 화면은 숨은 채 state가 남는다 — patterns §6 `bfcacheId`). 뒤로 가기로
+  // 돌아오면 이어서. 캐러셀의 지금 카드는 두려고 `key`로 통째로 갈지 않는다
+  const { bfcacheId } = router;
+  const [visit, setVisit] = useState(bfcacheId);
+  if (visit !== bfcacheId) {
+    setVisit(bfcacheId);
+    setOpen(null);
+    setGiftDone(null);
+  }
   // 결과 화면을 닫으면 숨어 있던 캐러셀의 지금 칸을 다시 가운데로(숨은 동안 스크롤 위치가 0이 된다)
   const shownDone = giftDone !== null;
   useEffect(() => {
@@ -236,6 +248,7 @@ function TicketTabContent() {
                       onPress={(el) => {
                         if (!isActive) return scrollTo(i);
                         if (!canOpen(i)) return;
+                        dropFailedTicketDetails(queryClient);
                         const top = el.getBoundingClientRect().top - LAYER_HEAD;
                         setOpen({ key: g.key, top: top > 0 ? top : null });
                       }}
