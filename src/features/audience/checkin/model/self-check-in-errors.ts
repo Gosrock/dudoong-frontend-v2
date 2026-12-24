@@ -16,15 +16,15 @@ export const SELF_CHECK_IN_ERRORS: Record<SelfCheckInErrorKind, SelfCheckInError
   INVALID_QR: {
     kind: 'INVALID_QR',
     title: '잘못된 체크인 QR이에요',
-    description: '공연장에 있는 체크인 QR을 다시 찍어 주세요',
+    description: '공연장에 있는 체크인 QR을 다시 찍어 주세요.',
     canRetry: false,
   },
   // 서버는 OPEN이 아닌 모든 공연(준비중 포함)에 `Event_400_5`를 준다(`V2CheckInDomainService` → `validateNotOpenStatus`, fe423ed4).
-  // PQ-5 실패에는 공연 상태가 없어 "끝났다"고 단정하지 않는다(계약 대조 2026-10-31, 문구 잠정)
+  // PQ-5 실패에는 공연 상태가 없어 "끝났다"고 단정하지 않는다(문구는 GUI `2488:7391`)
   EVENT_NOT_OPEN: {
     kind: 'EVENT_NOT_OPEN',
-    title: '지금은 셀프 체크인을 할 수 없는 공연이에요',
-    description: '호스트에게 티켓 QR을 보여 주세요',
+    title: '지금은 입장할 수 없는 공연이에요',
+    description: '준비 중이거나 이미 끝난 공연이에요.',
     canRetry: false,
   },
   NOT_MY_TICKET: {
@@ -35,8 +35,8 @@ export const SELF_CHECK_IN_ERRORS: Record<SelfCheckInErrorKind, SelfCheckInError
   },
   FAILED: {
     kind: 'FAILED',
-    title: '체크인하지 못했어요',
-    description: '잠시 후 다시 시도해 주세요',
+    title: '입장 처리를 하지 못했어요',
+    description: '잠시 후 다시 시도해 주세요.',
     canRetry: true,
   },
 };

@@ -272,7 +272,7 @@ scenario(
         await page.getByRole('button', { name: '입장하기' }).click();
         const picker = page.getByRole('region', { name: '티켓 고르기' });
         await picker.getByRole('radio', { name: new RegExp(no) }).click();
-        await picker.getByRole('button', { name: '이 티켓으로 입장' }).click();
+        await picker.getByRole('button', { name: '입장하기' }).click();
         await page
           .getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' })
           .getByRole('button', { name: '입장하기' })

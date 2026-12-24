@@ -5378,3 +5378,20 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 보내는 중에 고친 초대 줄을 남기는 규칙(위) / 되돌리려면 `useInviteMembers` `submit`.
 
 **코드 리뷰(tap-review)**: 70 이상 2건 — `api-contract.md`(초대 대기 줄)와 `patterns.md`(옵션 상세 삭제)에 옛 동작 설명이 남아 있었다. 둘 다 고쳤다. 코드 버그 지적은 없었다. 표는 PR #602.
+
+## 관객 셀프 체크인 GUI(2026-12-25, `design-604`, #606)
+
+Design Sync #604(Ready 모바일 10장)로 `/check-in`을 와이어에서 GUI로 다시 입혔다. 훅(`useSelfCheckIn`) · 토큰 처리 · 로그인 게이트는 그대로다.
+
+**변경**
+- `SelfCheckInView`: 아이콘 48 → 제목 20 → 설명 14(가운데), 본문이 남은 높이를 채우고 버튼은 아래(티켓이 많으면 화면 아래에 붙음). PC는 프레임이 없어 390폭 한 열에 버튼을 본문 바로 아래.
+- 티켓 정보 판은 호스트 QR 결과 카드와 같은 모양이라 `features/shared/checkin-result/ui/CheckInTicketInfo`로 옮겨 같이 쓴다. 경고 색이 노랑으로 같아져 `SCAN_TONE`을 지우고 `CHECKIN_TONE` 하나로 합쳤다.
+- 문구는 GUI 원문(관객 `self` 쪽만 — 호스트 문구는 그대로).
+- 디자인 시스템 아이콘 `circle-check` · `circle-reject` · `circle-request` filled를 새 그림으로(design-system §8).
+
+**결정**
+- 🤖 Claude 판단 — 여러 장 한 번에 입장 · 로그인 안내 화면은 동작이 바뀌는 것이라 넣지 않고 Q324 · Q325로 / 되돌리려면 `SelectTicket` · `SelfCheckInEntry`.
+- 🤖 Claude 판단 — 서버에 없는 공연 정보 · 입장 전 티켓 정보는 빼고(B105 · Q326), 확인 단계의 포스터 자리에는 원래 있던 QR 아이콘을 둔다 / 되돌리려면 `Ready`.
+- 🤖 Claude 판단 — 고르는 화면은 누르면 확인 창이 먼저 떠서 "[입장하기]를 누르면 바로 입장 처리돼요"를 빼고 "입장 처리는 되돌릴 수 없어요."만 / 되돌리려면 `SelectTicket`의 `Notice`.
+- 🤖 Claude 판단 — 하단 버튼 아래 34는 홈 인디케이터 자리로 보고 16 + 안전 영역(다른 하단 바와 같음) / 되돌리려면 `actions`.
+

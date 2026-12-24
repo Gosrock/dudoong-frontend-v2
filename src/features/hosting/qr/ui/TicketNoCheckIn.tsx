@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 
 import { CHECK_IN_TICKET_NO_MAX } from '@/api/check-in/schema';
+import { CHECKIN_TONE } from '@/features/shared/checkin-result/ui/checkin-tone';
 import { Button } from '@/ui/components/Button/Button';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Input } from '@/ui/components/Input/Input';
@@ -19,7 +20,6 @@ import {
   useTicketNoCheckIn,
 } from '../model/useTicketNoCheckIn';
 import * as s from './QrCheckIn.css';
-import { SCAN_TONE } from './scan-tone';
 
 /**
  * 티켓 번호로 입장 처리(PQ-2b — 백엔드 #926). [호스트가 스캔] 카메라 아래, 구분선 뒤(GUI `1360:13509` — #221~#224).
@@ -133,7 +133,7 @@ function TicketNoResultCard({
   canCancel: boolean;
   onCancel: () => void;
 }) {
-  const tone = card.tone === 'checking' ? null : SCAN_TONE[card.tone];
+  const tone = card.tone === 'checking' ? null : CHECKIN_TONE[card.tone];
   const alert = card.tone === 'error';
   return (
     <div

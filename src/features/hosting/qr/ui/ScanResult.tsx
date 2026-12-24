@@ -1,5 +1,7 @@
 'use client';
 
+import { CHECKIN_TONE } from '@/features/shared/checkin-result/ui/checkin-tone';
+import { CheckInTicketInfo } from '@/features/shared/checkin-result/ui/CheckInTicketInfo';
 import { Button } from '@/ui/components/Button/Button';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { Icon } from '@/ui/icons/Icon';
@@ -10,7 +12,6 @@ import { colors } from '@/ui/theme/colors';
 import { hostScanCard, type ScanCard } from '../model/scan-card';
 import type { HostScanState } from '../model/useHostScan';
 import * as s from './QrCheckIn.css';
-import { SCAN_TONE } from './scan-tone';
 
 type Props = {
   state: HostScanState;
@@ -62,10 +63,10 @@ function ResultCard({
           <span
             className={s.toneIcon}
             data-size="32"
-            style={{ color: SCAN_TONE[card.tone].color }}
+            style={{ color: CHECKIN_TONE[card.tone].color }}
             aria-hidden
           >
-            <Icon name={SCAN_TONE[card.tone].icon} variant="filled" />
+            <Icon name={CHECKIN_TONE[card.tone].icon} variant="filled" />
           </span>
         )}
         {/* 제목 ↔ 설명 4(`1362:1203` 텍스트 gap 4) */}
@@ -80,15 +81,7 @@ function ResultCard({
           )}
         </Flex>
       </div>
-      {card.ticket && (
-        <dl className={s.ticketList} data-testid="scan-ticket">
-          <TicketRow label="이름" value={card.ticket.ownerName ?? '이름 없음'} />
-          {card.ticket.ticketName && <TicketRow label="티켓" value={card.ticket.ticketName} />}
-          {card.ticket.issuedTicketNo && (
-            <TicketRow label="티켓 번호" value={card.ticket.issuedTicketNo} />
-          )}
-        </dl>
-      )}
+      {card.ticket && <CheckInTicketInfo ticket={card.ticket} data-testid="scan-ticket" />}
       {card.action === 'retry' && (
         <Button variant="primary" size="md" fullWidth onClick={onRetry}>
           다시 시도
@@ -106,18 +99,5 @@ function ResultCard({
         </Button>
       )}
     </div>
-  );
-}
-
-function TicketRow({ label, value }: { label: string; value: string }) {
-  return (
-    <>
-      <dt>
-        <Txt typography="bodyMd">{label}</Txt>
-      </dt>
-      <dd>
-        <Txt typography="bodyMd">{value}</Txt>
-      </dd>
-    </>
   );
 }

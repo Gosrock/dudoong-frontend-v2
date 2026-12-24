@@ -113,7 +113,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
 
   it.each([
     ['invalid-token', 'INVALID_QR', '잘못된 체크인 QR이에요'],
-    [CHECK_IN_TOKEN.ended, 'EVENT_NOT_OPEN', '지금은 셀프 체크인을 할 수 없는 공연이에요'],
+    [CHECK_IN_TOKEN.ended, 'EVENT_NOT_OPEN', '지금은 입장할 수 없는 공연이에요'],
   ])('%s → %s "%s"(공용 토스트 없음)', async (token, kind, title) => {
     const { result } = open(token);
     await waitFor(() =>
@@ -122,7 +122,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
     expect(errorToast).not.toHaveBeenCalled();
   });
 
-  it.each([[CHECK_IN_TOKEN.none, 'OTHER_EVENT', '이 공연에 입장할 수 있는 내 티켓이 없어요']])(
+  it.each([[CHECK_IN_TOKEN.none, 'OTHER_EVENT', '이 공연 티켓이 없어요']])(
     '%s → %s',
     async (token, resultCode, title) => {
       const { result } = open(token);
@@ -139,7 +139,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
     const { result } = open(CHECK_IN_TOKEN.single);
     await waitFor(() =>
       expect(result.current.state).toMatchObject({
-        view: { result: 'ALREADY_ENTERED', description: '2026.10.22 18:40 입장' },
+        view: { result: 'ALREADY_ENTERED', description: '2026.10.22 18:40에 입장했어요.' },
       }),
     );
   });
@@ -165,7 +165,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
 });
 
 describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
-  it('후보 [이 티켓으로 입장] — 고른 티켓 POST 한 번', async () => {
+  it('후보 [입장하기] — 고른 티켓 POST 한 번', async () => {
     const sent = recordRequests();
     const { result } = open(CHECK_IN_TOKEN.multi);
     await waitFor(() => expect(result.current.state.status).toBe('select'));
