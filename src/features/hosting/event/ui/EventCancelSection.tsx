@@ -11,6 +11,7 @@ import { button } from '@/ui/components/Button/Button.css';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { TextArea } from '@/ui/components/TextArea/TextArea';
 import { toast } from '@/ui/components/Toast/Toast';
+import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
@@ -139,14 +140,16 @@ export function EventCancelSection({
     setChecked(false);
     setOpen(false);
   }
-  // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 오버레이가 닫힐 때까지는 붙여 둔다(뒤로가기 기록 정리)
-  if (!cancel.canCancel && !open) return null;
   const close = () => {
     // 취소됐는지 모르는 채 닫으면 사유를 남긴다 — 대시보드 [주문 처리하기]가 그 사유로 이어서 처리한다
     if (!cancel.canRetry) cancel.setReason('');
     setChecked(false);
     setOpen(false);
   };
+  // 뒤로가기는 여기서 맡는다 — 취소에 성공하면 닫힘과 아래 `return null`이 같은 렌더라, 창이 맡으면 기록이 남는다(patterns §6)
+  useCloseOnBack(open, close);
+  // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 창이 닫힐 때까지는 붙여 둔다
+  if (!cancel.canCancel && !open) return null;
   const submit = async () => {
     // 확인 창 계약(patterns §6) — 성공이면 닫고, 실패 · 결과를 모르면 열린 채 안내를 보인다
     if (!(await cancel.cancel())) return;
@@ -181,6 +184,7 @@ export function EventCancelSection({
       <ResponsiveOverlay
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : close())}
+        closeOnBack={false}
         title="공연을 취소할까요?"
         // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat) · 분홍 안내는 제목 묶음(설명 자리)
         titleSize="md2"

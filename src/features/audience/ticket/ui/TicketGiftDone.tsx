@@ -1,23 +1,38 @@
 'use client';
 
 import Link from 'next/link';
+import type { MouseEvent } from 'react';
 
 import { GiftLinkView } from '@/features/audience/gift/GiftActionSections';
 import { GIFT_CANCELED_DESCRIPTION } from '@/features/audience/gift/model/gift-landing-state';
 import { GiftResult } from '@/features/audience/gift/ui/GiftResult';
 import { Button } from '@/ui/components/Button/Button';
 import { button } from '@/ui/components/Button/Button.css';
-import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 
 import type { GiftDone } from './TicketGiftButton';
 
 /**
  * 티켓탭에서 선물 동작이 끝난 뒤의 화면 — 티켓탭 자리를 대신한다(셸 헤더는 그대로).
  * - 링크 생성 완료 `908:13105` · 취소 완료 `2301:72564` · 반송 완료 `2301:75256`
- * - [티켓 페이지로]·뒤로가기 → 티켓탭으로 돌아온다. [다른 공연 둘러보기] → 공연홈 `/`
+ * - [티켓 페이지로]·뒤로가기 → 티켓탭으로 돌아온다(뒤로가기는 티켓탭이 맡는다). [다른 공연 둘러보기] → 공연홈 `/` — 결과 화면을 비우고
+ *   옮긴다(`onLeave`). 남겨 두면 숨은 티켓탭(`<Activity>`)에 돌아왔을 때 목록 대신 옛 결과가 나온다
  */
-export function TicketGiftDone({ done, onClose }: { done: GiftDone; onClose: () => void }) {
-  useCloseOnBack(true, onClose);
+export function TicketGiftDone({
+  done,
+  onClose,
+  onLeave,
+}: {
+  done: GiftDone;
+  onClose: () => void;
+  /** 다른 화면으로 — 결과 화면을 닫고 이동한다 */
+  onLeave: (href: string) => void;
+}) {
+  const leave = (e: MouseEvent<HTMLAnchorElement>) => {
+    // 새 탭으로 여는 누르기는 브라우저에 맡긴다
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onLeave(e.currentTarget.pathname);
+  };
   const toTickets = (
     <Button variant="primary" size="lg" fullWidth onClick={onClose}>
       티켓 페이지로
@@ -51,7 +66,11 @@ export function TicketGiftDone({ done, onClose }: { done: GiftDone; onClose: () 
           actions={
             <>
               {toTickets}
-              <Link href="/" className={button({ variant: 'tonal', size: 'lg', fullWidth: true })}>
+              <Link
+                href="/"
+                className={button({ variant: 'tonal', size: 'lg', fullWidth: true })}
+                onClick={leave}
+              >
                 다른 공연 둘러보기
               </Link>
             </>

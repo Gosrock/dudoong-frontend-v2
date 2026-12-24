@@ -22,6 +22,7 @@ import {
   serverErrorOf,
   useClearServerErrors,
   useFieldChange,
+  useFollowServer,
 } from '@/features/hosting/shared/model/rhf-form';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
@@ -252,6 +253,14 @@ export function useEventBasicInfo(
     onSuccess: (saved) => applySavedBasic(queryClient, eventId, saved),
   });
 
+  // 손대지 않은 폼은 다시 온 서버 값을 따라간다(patterns §4-4). 여기서 저장한 뒤에는 문의처를 다시 미리 채우지 않는다(Q76)
+  const savedHere = useRef(false);
+  const { markSeen } = useFollowServer(serverValues, {
+    idle: !dirty && !posterMutation.isPending && !geocoding && !saveMutation.isPending,
+    follow: () =>
+      form.reset(basicInfoDefaultsOf(scope.event, savedHere.current ? undefined : hostContacts)),
+  });
+
   const blocked = !canEdit || posterMutation.isPending || geocoding || saveMutation.isPending;
 
   /**
@@ -318,6 +327,8 @@ export function useEventBasicInfo(
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 저장한 값이 새 기준 — 문의처를 비워 저장했으면 다시 채우지 않는다(Q76 "지우면 빈 채로")
     form.reset(basicInfoValuesOf(saved));
+    markSeen(basicInfoValuesOf(saved));
+    savedHere.current = true;
     setPosterError(null);
     lastPosterFile.current = null;
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');

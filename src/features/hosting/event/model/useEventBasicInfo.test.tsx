@@ -4,7 +4,7 @@ import { http } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setStoredValidTicket } from '@/api/__mocks__/event-store';
+import { saveStoredEvent, setStoredValidTicket, storedEvent } from '@/api/__mocks__/event-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
@@ -480,5 +480,29 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     expect(result.current.poster.error).toBeNull();
     expect(result.current.poster.changed).toBe(true);
     expect((await sent.list()).filter((r) => r.path.endsWith('/images'))).toHaveLength(2);
+  });
+});
+
+describe('기본 정보 — 다시 읽은 서버 값(코드 리뷰 5-2)', () => {
+  const renameByOther = () =>
+    saveStoredEvent({ ...storedEvent(140)!, name: '다른 매니저가 바꾼 이름' });
+
+  it('손대지 않았으면 따라가고, 미리 채운 문의처는 그대로다', async () => {
+    const { result, queryClient } = setup(PREPARING);
+    await waitFor(() => expect(result.current?.values.contacts).toHaveLength(3));
+    renameByOther();
+    await act(() => queryClient.refetchQueries(eventManageQuery(PREPARING)));
+    await waitFor(() => expect(result.current.values.name).toBe('다른 매니저가 바꾼 이름'));
+    expect(result.current.values.contacts).toHaveLength(3);
+    expect(result.current.status.dirty).toBe(false);
+  });
+
+  it('편집 중이면 쓰던 값을 덮지 않는다', async () => {
+    const { result, queryClient } = setup(PREPARING);
+    await loaded(result);
+    act(() => result.current.edit('name', '쓰는 중'));
+    renameByOther();
+    await act(() => queryClient.refetchQueries(eventManageQuery(PREPARING)));
+    expect(result.current.values.name).toBe('쓰는 중');
   });
 });

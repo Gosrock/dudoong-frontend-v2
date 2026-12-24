@@ -88,11 +88,13 @@ describe('카카오 콜백 — 기존 사용자', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('state가 없는 콜백도 진행한다(쿼리에 state를 싣지 않는다)', async () => {
+  it('state가 없는 콜백은 코드를 교환하지 않고 로그인 화면으로 보낸다(보안 L6)', async () => {
     const sent = recordRequests();
-    callback('code=mock-existing');
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/gate-check'));
-    expect((await sent.list())[0]?.query).toEqual({ code: 'mock-existing' });
+    const { result } = callback('code=mock-existing');
+    await waitFor(() => expect(result.current.status).toBe('restarting'));
+    expect(replace).toHaveBeenCalledWith('/login?redirect=%2Fgate-check');
+    expect(await sent.list()).toEqual([]);
+    expect(readSessionFlag()).toBeNull();
   });
 
   it('다른 사람으로 로그인해 있던 브라우저면 세션 표시가 다른 값으로 바뀐다(다른 탭이 계정 전환을 안다)', async () => {

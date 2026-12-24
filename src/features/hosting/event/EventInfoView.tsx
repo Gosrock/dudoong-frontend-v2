@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useId } from 'react';
 
 import { EVENT_NAME_MAX } from '@/api/event/schema';
@@ -33,6 +34,12 @@ import { REGISTERED_SAVE_DESCRIPTION, REGISTERED_SAVE_TITLE, SavedNotice } from 
  * 칸 묶음은 `ui/BasicInfoSections.tsx` — 묶음마다 훅 결과에서 자기 몫만 받는다.
  */
 export function EventInfoView({ eventId }: { eventId: string }) {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 버리고 나간 값이 남지 않게
+  const { bfcacheId } = useRouter();
+  return <EventInfo key={bfcacheId} eventId={eventId} />;
+}
+
+function EventInfo({ eventId }: { eventId: string }) {
   const info = useEventBasicInfo(eventId);
   const { form, values, errors, serverErrors, status } = info;
   const formId = useId();

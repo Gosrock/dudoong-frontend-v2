@@ -12,6 +12,7 @@ import { getQueryClient } from '@/api/query-client';
 import { registerAuth } from '@/features/shared/auth/model/register-auth';
 import { toast, Toaster } from '@/ui/components/Toast/Toast';
 
+import { InviteTokenReset } from './InviteTokenReset';
 import { OverlayRouteReset } from './OverlayRouteReset';
 
 /**
@@ -34,6 +35,7 @@ export function Providers({ children }: { children: ReactNode }) {
         {children}
         <Suspense fallback={null}>
           <OverlayRouteReset />
+          <InviteTokenReset />
         </Suspense>
         <Toaster />
       </OverlayProvider>

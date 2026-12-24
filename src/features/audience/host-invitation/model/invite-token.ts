@@ -4,7 +4,8 @@
  *
  * - 진입 직후 `history.replaceState`로 주소를 `/host-invitations`(토큰 없음)로 바꾼다 — 뒤로가기 · 새로고침 · 주소 복사에 토큰이 없다
  * - 토큰은 화면 메모리에만 둔다. **로그인으로 보낼 때만** `sessionStorage`에 잠깐 두고, 로그인에서 돌아오면 꺼내면서 바로 지운다
- *   (탭 단위 — 다른 탭 · 닫은 뒤에는 남지 않는다). 로그인 `redirect`에는 토큰 없는 경로만 넣는다
+ *   (탭 단위 — 다른 탭 · 닫은 뒤에는 남지 않는다). 로그인을 그만두고 다른 화면으로 가면 지운다(`InviteTokenReset`, 보안 I6).
+ *   로그인 `redirect`에는 토큰 없는 경로만 넣는다
  * - 페이지 메타 `referrer: no-referrer` — 토큰이 주소에 있던 첫 요청들(스크립트 · 이미지)에도 Referer가 붙지 않는다(라우트 파일)
  * - 콘솔 · 로그에 쓰지 않는다. API 경로 로그는 `routePattern`이 `host-invitations/:param`으로 가린다
  */
@@ -43,6 +44,28 @@ export function takeInviteToken(): string | null {
     return token && isInviteTokenShape(token) ? token : null;
   } catch {
     return null;
+  }
+}
+
+/** 초대 → 로그인 → 초대로 돌아오는 길 위의 화면인지 */
+function isOnInviteLoginPath(pathname: string, search: string): boolean {
+  if (pathname === HOST_INVITATIONS_PATH || pathname.startsWith(`${HOST_INVITATIONS_PATH}/`)) {
+    return true;
+  }
+  if (pathname === '/kakao/callback') return true;
+  return (
+    (pathname === '/login' || pathname === '/login/expired') &&
+    new URLSearchParams(search).get('redirect') === HOST_INVITATIONS_PATH
+  );
+}
+
+/** 로그인을 그만두고 다른 화면으로 갔으면 남은 토큰을 지운다(보안 I6 — 같은 탭을 쓰는 다음 사람에게 남지 않게) */
+export function dropInviteTokenOutsideLogin(pathname: string, search: string) {
+  if (isOnInviteLoginPath(pathname, search)) return;
+  try {
+    storage()?.removeItem(STORAGE_KEY);
+  } catch {
+    // 막힌 저장소 — 넣지도 못했다
   }
 }
 

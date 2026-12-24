@@ -91,6 +91,7 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
         if (!open && !isLeavingAfterLogin()) onCancel();
       }}
       dismissible={!form.submitting}
+      holdBack={false}
       title="회원가입"
       footer={
         <Flex direction="column" gap={3} fullWidth>

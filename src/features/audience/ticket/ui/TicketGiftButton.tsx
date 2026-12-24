@@ -79,6 +79,9 @@ export function TicketGiftButton({
     relink: { link: GiftLink; detail: MyTicketDetail } | null;
   } | null>(null);
 
+  /** 연 순간의 받은 티켓 — 그사이 입장 처리돼 T-2가 바뀌어도 시트가 남아 실패 안내를 보인다(`Gift_400_7`) */
+  const [returnTarget, setReturnTarget] = useState<string | null>(null);
+
   const pending = view?.pendingGift ?? null;
   const ticketUuid = view?.detail.ticketUuid ?? null;
   const mode = giftButtonMode(view, ticketUuid);
@@ -123,6 +126,7 @@ export function TicketGiftButton({
                   : null,
             });
           }
+          if (mode === 'return') setReturnTarget(ticketUuid);
           if (mode !== 'none') setSheet(mode);
         }}
       />
@@ -154,11 +158,11 @@ export function TicketGiftButton({
           }
         />
       )}
-      {mode === 'return' && ticketUuid && (
+      {returnTarget && (
         <ReturnGiftSheet
           open={sheet === 'return'}
           onClose={() => setSheet(null)}
-          ticketUuid={ticketUuid}
+          ticketUuid={returnTarget}
           onDone={(returned) => (returned ? onDone({ kind: 'returned' }) : onGone())}
         />
       )}
@@ -207,6 +211,7 @@ function CancelGiftSheet({
       variant="raised"
       open={open}
       onOpenChange={(next) => !next && !cancel.pending && onClose()}
+      dismissible={!cancel.pending}
       title={`선물을 ${verb}할까요?`}
       description={`확인을 누르시면 해당 티켓 선물이 ${verb}돼요.`}
       footer={
@@ -278,6 +283,7 @@ function ReturnGiftSheet({
       variant="raised"
       open={open}
       onOpenChange={(next) => !next && !giveBack.pending && onClose()}
+      dismissible={!giveBack.pending}
       title="선물을 돌려주시겠어요?"
       description="아래 버튼을 누르면 해당 티켓 선물이 되돌아가요."
       footer={

@@ -16,7 +16,15 @@ export type ResponsiveOverlayProps = {
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  /** false면 Esc·바깥 클릭·스와이프·✕·뒤로가기로 닫지 않는다(진행 중 잠금) */
   dismissible?: boolean;
+  /** 뒤로가기도 잠그는지. 기본 `!dismissible` — 진행 중에도 뒤로가기는 "그만두기"로 받는 곳(가입 창)만 false */
+  holdBack?: boolean;
+  /**
+   * `onOpenChange(false)`가 바로 닫지 않고 확인 창으로 묻는 동안 true(쓰던 내용이 있을 때) — 뒤로가기 기록을 남겨 두어
+   * [계속 수정하기] 뒤의 뒤로가기도 다시 묻는다(`useCloseOnBack` `confirmsClose`)
+   */
+  confirmsClose?: boolean;
   /** 뒤로가기로 닫기. EasyOverlay가 직접 맡을 때 false. 기본 true */
   closeOnBack?: boolean;
   onExited?: () => void;
@@ -43,6 +51,8 @@ export type ResponsiveOverlayProps = {
  */
 export function ResponsiveOverlay({
   closeOnBack = true,
+  holdBack,
+  confirmsClose = false,
   modalSize,
   sheetVariant,
   showModalTitle = false,
@@ -53,7 +63,11 @@ export function ResponsiveOverlay({
   const [held, setHeld] = useState(live);
   if (props.open ? held === null && live !== null : held !== live) setHeld(live);
   const viewport = props.open ? held : live;
-  useCloseOnBack(props.open, () => props.onOpenChange(false), { enabled: closeOnBack });
+  useCloseOnBack(props.open, () => props.onOpenChange(false), {
+    enabled: closeOnBack,
+    hold: holdBack ?? props.dismissible === false,
+    confirmsClose,
+  });
   if (viewport === null) return null;
   return viewport === 'desktop' ? (
     <Modal

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { useCreateHost } from '@/features/hosting/shared/model/useCreateHost';
 import { HOSTING_HOME_HOSTS_HREF } from '@/features/hosting/shared/routes';
@@ -19,6 +20,12 @@ import * as s from './CreateHostView.css';
  * PC는 GUI `2331:55316` · `2332:4048`(Design Sync #513) — 셸 상단 바 아래 가운데 960 · 안쪽 24 · 칸 520 · 아래 바 [완료] md 342.
  */
 export function CreateHostView() {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`
+  const { bfcacheId } = useRouter();
+  return <CreateHost key={bfcacheId} />;
+}
+
+function CreateHost() {
   const host = useCreateHost();
   return (
     <main className={`${s.page} ${frame.page}`}>

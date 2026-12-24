@@ -3,9 +3,11 @@ import type { QueryClient } from '@tanstack/react-query';
 import { meQuery } from '@/api/me/queries';
 import {
   adoptSessionFlag,
+  hasSessionEndedHere,
   knownSessionFlag,
   readSessionFlag,
   SESSION_KEY,
+  startSession,
 } from '@/api/session-flag';
 
 import { browserLocation } from './browser-location';
@@ -46,10 +48,21 @@ export function handleSessionStorageEvent(event: StorageEvent, queryClient: Quer
 /**
  * 뒤로가기 캐시(bfcache) 복원. 값이 로드 때(이 탭이 마지막으로 안 값)와 다르면 새로고침한다.
  * 불린이 아니라 값으로 비교해 "A 로그아웃 → B 로그인 → 뒤로가기로 A 화면 복원"도 잡는다.
+ * 이 문서가 스스로 세션을 끝내고 떠났으면(세션 상실·로그아웃) 값이 같아도 새로고침한다 — 앞사람의 메뉴가 남거나 "확인 중"에 멈춘다.
  */
 export function handlePageShow(event: PageTransitionEvent) {
   if (!event.persisted) return;
-  if (readSessionFlag() !== knownSessionFlag()) browserLocation.reload();
+  if (hasSessionEndedHere() || readSessionFlag() !== knownSessionFlag()) browserLocation.reload();
+}
+
+/**
+ * GM-1이 앞과 다른 사람을 돌려줬다(세션 표시는 그대로인데 쿠키만 바뀜 — 저장소가 막힌 탭의 로그인, 백엔드 쪽 로그인 등. 보안 L4).
+ * 앞사람의 주문 · 티켓 캐시가 남지 않게 비우고, 표시를 새로 세워 다른 탭도 계정 전환을 알게 한 뒤 다시 그린다
+ */
+export function handleAccountChanged(queryClient: QueryClient) {
+  queryClient.clear();
+  startSession();
+  browserLocation.reload();
 }
 
 function safeLocalStorage(): Storage | null {

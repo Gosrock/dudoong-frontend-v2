@@ -17,6 +17,8 @@ export type AuthHandlers = {
   refresh: () => Promise<unknown>;
   /** 세션 상실. 캐시 비우기 → `dd:session` 제거 → 이동. 여러 요청이 동시에 잃어도 한 번만 불린다 */
   onSessionLost: () => void;
+  /** GM-1이 캐시에 있던 사람과 다른 사람을 돌려줬다(보안 L4). 캐시 비우기 → 새 `dd:session` → 새로고침 */
+  onAccountChanged?: () => void;
 };
 
 /** 탭 사이 재발급 직렬화 잠금 이름 */
@@ -54,6 +56,12 @@ function fireSessionLost() {
       name: e instanceof Error ? e.name : typeof e,
     });
   }
+}
+
+/** GM-1 쿼리가 부른다(`src/api/me/queries.ts`) */
+export function notifyAccountChanged() {
+  log('info', 'auth.account_changed');
+  handlers?.onAccountChanged?.();
 }
 
 /** 세션 상실을 뜻하는 재발급 실패. 판정 함수 안에서만 쓰고 밖으로는 `SessionLostError`로 나간다 */

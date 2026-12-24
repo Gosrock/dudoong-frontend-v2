@@ -20,6 +20,7 @@ import { confirmLeave } from '@/features/hosting/shared/ui/EditorParts';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { ShellBell } from '@/features/shared/shell/ShellParts';
+import { useDrawerNavigate } from '@/features/shared/shell/useDrawerNavigate';
 import { Drawer } from '@/ui/components/Drawer/Drawer';
 import { DropdownMenu } from '@/ui/components/DropdownMenu/DropdownMenu';
 import { Header, HeaderIconButton } from '@/ui/components/Header/Header';
@@ -233,6 +234,11 @@ function HeaderBell() {
   return <ShellBell state={useShellMenu()} />;
 }
 
+/** 드로어 안의 벨 — 오버레이 안 이동이라 `replace`(patterns §6) */
+function DrawerBell() {
+  return <ShellBell state={useShellMenu()} replace onClick={useDrawerNavigate()} />;
+}
+
 /** ☰ → 공연 메뉴 드로어(디자인 없음 — PC 사이드바와 같은 내용, design-requests 기본안). 경로가 바뀌면 `OverlayRouteReset`이 내린다 */
 function openEventMenuDrawer(scope: Scope, active: EventMenuKey | null) {
   overlay.open(({ isOpen, close, unmount }) => (
@@ -241,7 +247,7 @@ function openEventMenuDrawer(scope: Scope, active: EventMenuKey | null) {
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title="공연 메뉴"
-      headerTrailing={<HeaderBell />}
+      headerTrailing={<DrawerBell />}
     >
       <nav aria-label="공연 메뉴" className={`${s.sidebar} ${s.drawerSidebar}`}>
         <EventSidebarBody scope={scope} active={active} inOverlay={{ close }} />

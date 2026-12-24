@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
+import { notifyAccountChanged } from '../auth-handlers';
 import { isApiError, isSessionLost } from '../errors';
 import { api } from '../http';
 import { ensureSessionFlag } from '../session-flag';
@@ -23,6 +24,8 @@ export const SESSION_STALE_MS = 5 * 60_000;
  * - **`null`** — `dd:session` 없는 401, 또는 재발급이 세션 상실로 끝남(`SessionLostError` — 이동은 `onSessionLost`가 한다)
  * - **throw** — GM-1 자체의 5xx·네트워크 오류, 재발급 일시 오류. 게이트는 전체 화면 재시도를 그린다
  *
+ * 캐시에 있던 사람과 `userId`가 다르면 계정이 바뀐 것이라 캐시를 비우고 다시 그린다(`notifyAccountChanged`, 보안 L4).
+ *
  * 로그인·로그아웃·프로필 수정 뒤에는 이 키를 직접 갱신한다.
  */
 export const meQuery = () =>
@@ -30,10 +33,12 @@ export const meQuery = () =>
     queryKey: ['me'],
     staleTime: SESSION_STALE_MS,
     refetchOnWindowFocus: true,
-    queryFn: async ({ signal }): Promise<Me | null> => {
+    queryFn: async ({ signal, client }): Promise<Me | null> => {
       try {
         const me = await api.get('me', MeSchema, { signal });
         ensureSessionFlag();
+        const before = client.getQueryData<Me | null>(['me']);
+        if (before && before.userId !== me.userId) notifyAccountChanged();
         return me;
       } catch (e) {
         if (isSessionLost(e)) return null;

@@ -22,6 +22,7 @@ import {
   resolverFrom,
   serverErrorOf,
   useClearServerErrors,
+  useFollowServer,
 } from '@/features/hosting/shared/model/rhf-form';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
@@ -148,6 +149,12 @@ export function useHostSettings(hostId: string) {
     onSuccess: (updated) => applyUpdatedHost(queryClient, hostId, updated),
   });
 
+  // 손대지 않은 폼은 다시 온 서버 값을 따라간다(patterns §4-4)
+  const { markSeen } = useFollowServer(hostSettingsValuesOf(host), {
+    idle: !dirty && !imageMutation.isPending && !saveMutation.isPending,
+    follow: (next) => form.reset(next),
+  });
+
   /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드 중·저장 중이면 요청하지 않고 `false` */
   const save = async () => {
     const saved = await form.handleSubmit(async (valid) => {
@@ -188,6 +195,7 @@ export function useHostSettings(hostId: string) {
     if (!saved) return false;
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     form.reset(hostSettingsValuesOf(saved));
+    markSeen(hostSettingsValuesOf(saved));
     setImageErrors(noImageErrors());
     lastFiles.current = {};
     return true;

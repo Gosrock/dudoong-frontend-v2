@@ -210,6 +210,31 @@ describe('bfcache 복원(pageshow)', () => {
   });
 });
 
+describe('bfcache 복원 — 이 문서가 끝낸 세션(1-1 · 8-11 · 보안 L5)', () => {
+  const restored = () =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+  it('세션 상실 처리 뒤 떠난 문서가 복원되면 새로고침한다(표시 값은 둘 다 없음)', () => {
+    startSession();
+    const qc = createTestQueryClient();
+    const cleanup = registerAuth(qc);
+    const view = renderWithProviders(<ProtectedArea />, { queryClient: qc });
+    handleSessionLost(qc);
+    expect(reload).not.toHaveBeenCalled();
+    restored();
+    expect(reload).toHaveBeenCalledTimes(1);
+    view.unmount();
+    cleanup();
+  });
+
+  it('처음부터 익명인 문서는 복원돼도 그대로 둔다', () => {
+    const cleanup = registerAuth(createTestQueryClient());
+    restored();
+    expect(reload).not.toHaveBeenCalled();
+    cleanup();
+  });
+});
+
 describe('익명이 확정된 사용자별 버튼', () => {
   it('LoginRequiredLink — 요청 없이 /login?redirect=현재주소 로 간다', async () => {
     const requests: string[] = [];
@@ -340,6 +365,35 @@ describe('로그아웃', () => {
     await waitFor(() => expect(result.current.logout.disabled).toBe(true));
     act(() => release());
     await waitFor(() => expect(result.current.logout.disabled).toBe(false));
+  });
+});
+
+describe('GM-1이 다른 사람을 돌려준다(보안 L4)', () => {
+  const reread = async (cached: typeof me | null, next: typeof me) => {
+    startSession();
+    const before = readSessionFlag();
+    const qc = createTestQueryClient();
+    const cleanup = registerAuth(qc);
+    qc.setQueryData(['me'], cached);
+    qc.setQueryData(['orders'], '앞사람의 주문');
+    server.use(http.get('*/api/v2/me', () => ok(next)));
+    await qc.fetchQuery({ ...meQuery(), staleTime: 0 }).catch(() => {});
+    cleanup();
+    return { before, orders: qc.getQueryData(['orders']) };
+  };
+
+  it('userId가 바뀌었으면 캐시를 비우고 세션 표시를 새로 세운 뒤 새로고침한다', async () => {
+    const { before, orders } = await reread(me, { ...me, userId: me.userId + 1 });
+    expect(orders).toBeUndefined();
+    expect(readSessionFlag()).not.toBe(before);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('같은 사람(이름만 바뀜)이거나 앞이 익명이면 그대로', async () => {
+    const same = await reread(me, { ...me, name: '새 이름' });
+    const anonymous = await reread(null, me);
+    expect([same.orders, anonymous.orders]).toEqual(['앞사람의 주문', '앞사람의 주문']);
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 

@@ -39,6 +39,12 @@ type Wizard = ReturnType<typeof useNewEventWizard>;
  * PC는 GUI 데스크탑1440(Design Sync #514 — 완료 `2332:3763` 외 6장): 같은 DOM, 셸 상단 바 아래 가운데 960 · 안쪽 24 · 칸 520 · 아래 바 Large 342.
  */
 export function NewEventView() {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. `?step=2`로 가는 이동에서는 key가 그대로다
+  const { bfcacheId } = useRouter();
+  return <NewEventWizard key={bfcacheId} />;
+}
+
+function NewEventWizard() {
   const wizard = useNewEventWizard();
   const router = useRouter();
   const step =

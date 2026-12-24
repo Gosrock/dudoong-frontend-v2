@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { FieldErrors, FieldValues, Resolver, UseFormReturn } from 'react-hook-form';
 
 /**
  * 호스팅 복잡한 폼(patterns §23 "⑥" 7개)의 RHF 공용 부품. 원칙(patterns §4-4 · §23):
  *
  * - 처음 값은 `defaultValues`로 한 번만. 다시 온 쿼리가 편집 중인 값을 덮지 않는다(`values`·`resetOptions`를 쓰지 않는다).
- *   저장이 성공한 뒤에만 `reset(saved)` — 그때 `defaultValues`가 새 기준이 된다
+ *   저장이 성공하면 `reset(saved)` — 그때 `defaultValues`가 새 기준이 된다. **손대지 않은** 폼은 다시 온 서버 값을 따라간다
+ *   (`useFollowServer` — 다른 매니저가 저장한 값을 옛 값으로 덮어쓰지 않게)
  * - 검증은 기존 순수 함수(`validateX`)를 `resolverFrom`으로 감싼다 — 오류가 있으면 `handleSubmit`이 저장 함수를 부르지 않는다.
  *   화면에 보이는 칸 오류는 같은 순수 함수를 **지금 값**으로 다시 계산해 `formState.isSubmitted`(= 한 번 눌렀다) 뒤에 보인다.
  *   규칙이 칸끼리 얽혀 있어(바뀐 칸만 검사 · 무제한 ↔ 재고 등) RHF의 칸 단위 재검증으로는 옆 칸 오류가 남는다 — 그래서
@@ -114,3 +115,34 @@ export const serverErrorOf = (errors: FieldErrors, field: string): string | null
   const root = errors.root as Record<string, { message?: string } | undefined> | undefined;
   return root?.[field]?.message ?? null;
 };
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * 손대지 않은 폼은 최신 서버 값을 따라간다 — 다시 들어온 화면은 캐시의 옛 값으로 먼저 그려지고 배경 재조회가 뒤따른다. 옛 값으로 남으면
+ * 전체 교체 저장(상세 정보)이 그사이 다른 매니저가 저장한 내용을 지운다. 서버 값이 **바뀌었을 때만** `follow(새 값)`를 부르고,
+ * `idle`이 아니면(편집 중 · 저장 중 · 업로드 중) 부르지 않는다 — 고친 값을 되돌려 다시 `idle`이 되면 그때 따라간다.
+ *
+ * 저장에 성공해 `form.reset(saved)`하는 곳에서 `markSeen(saved)`도 부른다 — 저장 응답을 바깥에서 온 변경으로 보지 않게
+ */
+export function useFollowServer<T>(
+  server: T,
+  {
+    idle,
+    follow,
+    same = sameJson,
+  }: { idle: boolean; follow: (server: T) => void; same?: (a: T, b: T) => boolean },
+): { markSeen: (value: T) => void } {
+  const seen = useRef(server);
+  const sync = useEffectEvent(() => {
+    if (!idle || same(seen.current, server)) return;
+    seen.current = server;
+    follow(server);
+  });
+  useEffect(() => sync(), [server, idle]);
+  return {
+    markSeen: (value) => {
+      seen.current = value;
+    },
+  };
+}

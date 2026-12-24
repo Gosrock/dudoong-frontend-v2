@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 
 import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { AccountMenu, AccountMenuTrigger } from '@/ui/components/AccountMenu/AccountMenu';
@@ -26,7 +26,15 @@ export const SHELL_LINK_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
  * 알림 벨(관객 햄버거 · 호스팅 드로어 · 호스팅 PC 상단 바). 안 읽은 알림이 있으면 `notification-on`(빨간 점 — 디자인 시스템 아이콘).
  * 익명은 `/login?redirect=/mypage/notifications`(Q16). 메뉴가 준비되기 전에는 그리지 않는다.
  */
-export function ShellBell({ state }: { state: ShellMenuState }) {
+export function ShellBell({
+  state,
+  ...link
+}: {
+  state: ShellMenuState;
+  /** 드로어 안의 벨 — 오버레이 안 이동이라 `replace`(patterns §6) */
+  replace?: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   if (state.status !== 'ready') return null;
   const { bell } = state.menu;
   return (
@@ -35,6 +43,7 @@ export function ShellBell({ state }: { state: ShellMenuState }) {
       href={bell.href}
       aria-label={state.hasUnread ? '알림(새 알림 있음)' : '알림'}
       icon={<Icon name={state.hasUnread ? 'notification-on' : 'notification'} />}
+      {...link}
     />
   );
 }

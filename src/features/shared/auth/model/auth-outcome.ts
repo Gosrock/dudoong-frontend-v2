@@ -33,17 +33,18 @@ export const AUTH_FAILURE_MESSAGE: Record<Exclude<AuthFailure, 'restart'>, strin
 
 /**
  * 카카오 콜백 주소(`/kakao/callback?code=…&state=…`)의 해석.
- * - `code` — 인가 코드. `state`는 없을 수 있다(#776 전까지 백엔드가 통과시킨다)
+ * - `code` — 인가 코드와 `state`
  * - `denied` — 카카오에서 동의를 취소했거나 카카오가 오류로 돌려보냄(`?error=access_denied&…`). 로그인 화면으로 돌아간다
- * - `invalid` — 둘 다 없음(주소를 직접 열었다)
+ * - `invalid` — 코드가 없거나 `state`가 없음. 두둥이 연 카카오 로그인은 언제나 `state`가 있다(백엔드 링크, 2026-12-24 운영 · 스테이징
+ *   확인) — 없으면 이 브라우저가 시작하지 않은 로그인(로그인 CSRF)이라 교환하지 않는다(보안 L6)
  */
 export type CallbackParams =
-  { kind: 'code'; code: string; state: string | null } | { kind: 'denied' } | { kind: 'invalid' };
+  { kind: 'code'; code: string; state: string } | { kind: 'denied' } | { kind: 'invalid' };
 
 export function readCallbackParams(params: URLSearchParams): CallbackParams {
   if (params.get('error')) return { kind: 'denied' };
   const code = params.get('code');
-  if (!code) return { kind: 'invalid' };
   const state = params.get('state');
-  return { kind: 'code', code, state: state || null };
+  if (!code || !state) return { kind: 'invalid' };
+  return { kind: 'code', code, state };
 }

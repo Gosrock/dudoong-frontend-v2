@@ -40,7 +40,7 @@ export type BottomSheetProps = {
   children?: ReactNode;
   /** 하단 고정 버튼 영역 */
   footer?: ReactNode;
-  /** false면 스와이프·Esc·바깥 클릭·손잡이로 닫지 않는다(진행 중 잠금) */
+  /** false면 스와이프·Esc·바깥 클릭·손잡이·뒤로가기로 닫지 않는다(진행 중 잠금) */
   dismissible?: boolean;
   /** 뒤로가기로 닫기. 바깥 컴포넌트가 맡으면 false. 기본 true */
   closeOnBack?: boolean;
@@ -80,7 +80,7 @@ export function BottomSheet({
   showClose = variant === 'flat',
   headerStart,
 }: BottomSheetProps) {
-  useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack });
+  useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack, hold: !dismissible });
   useOnExited(open, onExited, 550); // vaul 기본 전환 0.5s
   const focus = useReturnFocus();
   const quiet = useQuietOpenFocus();
