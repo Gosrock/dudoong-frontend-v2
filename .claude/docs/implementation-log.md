@@ -5376,3 +5376,5 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 칩 정의의 "공연종료"는 쓰지 않고 Ready 카드에 그려진 "지난 공연"을 유지 / 되돌리려면 `homeEventChipOf`.
 - 🤖 Claude 판단 — 옵션을 바꿀 수 없는 나머지 경우(읽기 전용 · 안 팔린 판매 종료)는 지금처럼 [옵션 삭제]를 숨긴다. "판매된 옵션"이라는 이유가 맞지 않아서다 / 되돌리려면 `TicketCard`의 `removeLocked`.
 - 🤖 Claude 판단 — 보내는 중에 고친 초대 줄을 남기는 규칙(위) / 되돌리려면 `useInviteMembers` `submit`.
+
+**코드 리뷰(tap-review)**: 70 이상 2건 — `api-contract.md`(초대 대기 줄)와 `patterns.md`(옵션 상세 삭제)에 옛 동작 설명이 남아 있었다. 둘 다 고쳤다. 코드 버그 지적은 없었다. 표는 PR #602.
