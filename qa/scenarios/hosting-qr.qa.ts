@@ -17,6 +17,7 @@ import { expect, scenario } from '../scenario';
  * - 기본 모바일 `1360:13479` · 데스크탑1440 `1352:30715` · 전체화면 `1359:398` · `1352:30986` · 관객 `1360:25912` · `1447:24498` · `1360:27107`
  * - 탭 이름 [호스트가 스캔] · [관객이 스캔](#247), 정산중 관객 `1447:24001`(#246)
  * - 결과 카드 10종(`1362:1295`, 매핑 가이드 `1411:7760` — 13 → 10) · 카메라 켜는 중 · 실패 5종(`1349:713` · `1360:23457` 등)
+ * - 끝난 공연 안내 노란 상자(`2495:46547` · `2495:46614`, #605)
  * - 공연 상태 막힘(`1360:25576` · `1360:25745`) · 티켓 번호 결과 카드 · 입장 취소(`1368:4838` · `1372:18887` · `1372:19151`)
  * - 카메라: 브라우저 `getUserMedia`를 캔버스 영상으로 바꿔 스캐너가 켜진 모양을 찍고, 판독 값은 주입 어댑터(`dd:qr-scan`)로 넣는다.
  *
@@ -66,6 +67,21 @@ async function setUp(page: Page, camera: Camera = 'fake') {
 
 const QR = '/hosting/events/101/qr';
 const result = (page: Page) => page.getByRole('region', { name: '스캔 결과' });
+
+/** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 40, 통계와 사이 모바일 16 · PC 20). 공연 스코프의 회색 줄은 없다 */
+async function expectEndedNotice(page: Page) {
+  const notice = page.getByText('끝난 공연은 수정할 수 없어요.', { exact: true }).locator('..');
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveCSS('background-color', 'rgb(254, 251, 233)');
+  await expect(page.getByTestId('read-only')).toHaveCount(0);
+  const [box, stats] = await Promise.all([
+    notice.boundingBox(),
+    page.getByTestId('checkin-stats').boundingBox(),
+  ]);
+  expect(Math.round(box?.height ?? 0)).toBe(40);
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+  expect(Math.round((stats?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0))).toBe(desktop ? 20 : 16);
+}
 
 /** 판독 값 주입(카메라에 QR을 비춘 것과 같은 길) */
 async function scan(page: Page, value: string) {
@@ -363,18 +379,24 @@ scenario(
 
 scenario(
   'QR-7',
-  '공연 상태 안내 — 정산중이면 셀프 체크인 안내만, 지난 공연이면 두 탭 모두 막힘',
+  '공연 상태 안내 — 정산중이면 셀프 체크인 안내만, 지난 · 모르는 상태 공연이면 두 탭 모두 막힘',
   {
     kind: '빈 상태',
     summary:
-      '정산중: [호스트가 스캔]은 되고 [관객이 스캔]은 QR 대신 회색 자리 · 카메라 금지 아이콘 + "정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요."(`1447:24001`, #246). 지난 공연: 두 탭 모두 회색 자리에 카메라 금지 아이콘 + "지난 공연은 입장 처리를 할 수 없어요", 티켓 번호 칸 없음.',
+      '정산중: [호스트가 스캔]은 되고 [관객이 스캔]은 QR 대신 회색 자리 · 카메라 금지 아이콘 + "정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요."(`1447:24001`, #246). 지난 공연: 두 탭 모두 회색 자리에 카메라 금지 아이콘 + "지난 공연은 입장 처리를 할 수 없어요", 티켓 번호 칸 없음. 모르는 상태: "지금은 입장 처리를 할 수 없는 공연 상태예요". 셋 다 통계 위에 노란 안내 "끝난 공연은 수정할 수 없어요."(#605), 등록된 공연에는 없음.',
     basis: [
       'plan P13b 완료 기준 L(끝난 공연 안내 · Event_400_27)',
       'GUI 1360:25576 · 1360:25654 · 1360:24537 · 1360:25202 · 1447:24001(#227 · #231 · #246)',
+      'GUI 1360:25018 · 1360:25385 · 1360:25722 · 1360:25745 · 안내 상자(#605)',
     ],
   },
   async ({ page, step }) => {
     await setUp(page);
+    await step('등록된 공연에는 끝난 공연 안내가 없다', async () => {
+      await page.goto(QR);
+      await expect(page.getByTestId('host-scan')).toBeVisible();
+      await expect(page.getByText('끝난 공연은 수정할 수 없어요')).toHaveCount(0);
+    });
     setStoredStatus(101, 'CALCULATING');
     await step('정산중 공연의 [관객이 스캔]은 QR 대신 안내', async () => {
       await page.goto(QR);
@@ -384,6 +406,7 @@ scenario(
         '정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요.',
       );
       await expect(page.getByTestId('self-check-in-qr')).toHaveCount(0);
+      await expectEndedNotice(page);
     });
     await step('지난 공연은 카메라 대신 "지난 공연은 입장 처리를 할 수 없어요"', async () => {
       await page.goto('/hosting/events/90/qr');
@@ -391,10 +414,28 @@ scenario(
         '지난 공연은 입장 처리를 할 수 없어요',
       );
       await expect(page.getByTestId('ticket-no-check-in')).toHaveCount(0);
+      await expectEndedNotice(page);
+    });
+    await step('지난 공연의 [관객이 스캔]도 같은 안내', async () => {
       await page.getByRole('tab', { name: '관객이 스캔' }).click();
       await expect(page.getByTestId('self-check-in-guidance')).toHaveText(
         '지난 공연은 입장 처리를 할 수 없어요',
       );
+      await expectEndedNotice(page);
+    });
+    await step('모르는 공연 상태도 막고 같은 안내 상자를 띄운다', async () => {
+      // 서버가 상태를 늘린 경우 — GE-3 `status`만 바꾼다
+      await page.route('**/api/v2/events/90/manage', async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        body.data.status = 'SOMETHING_NEW';
+        await route.fulfill({ response: res, json: body });
+      });
+      await page.goto('/hosting/events/90/qr');
+      await expect(page.getByTestId('host-scan-blocked')).toHaveText(
+        '지금은 입장 처리를 할 수 없는 공연 상태예요',
+      );
+      await expectEndedNotice(page);
     });
   },
 );

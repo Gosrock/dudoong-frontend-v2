@@ -43,7 +43,7 @@ function EventScope({ eventId, children }: { eventId: string; children: ReactNod
   return (
     <EventScopeFrame sidebar={<EventSidebar scope={scope} />}>
       <EventMobileHeader scope={scope} />
-      {scope.readOnlyMessage && <ReadOnlyNotice message={scope.readOnlyMessage} />}
+      <ReadOnlyNotice scope={scope} />
       <main>
         <HostingBoundary resetKeys={[eventId]}>{children}</HostingBoundary>
       </main>

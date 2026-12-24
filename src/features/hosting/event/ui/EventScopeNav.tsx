@@ -257,8 +257,22 @@ function openEventMenuDrawer(scope: Scope, active: EventMenuKey | null) {
   ));
 }
 
-/** 읽기 전용 안내(일반 멤버 · 끝난 공연) — 디자인 없음. 본문 위 회색 줄 */
-export function ReadOnlyNotice({ message }: { message: string }) {
+/**
+ * 읽기 전용 안내(일반 멤버 · 끝난 공연) — 디자인 없음. 본문 위 회색 줄.
+ * QR 체크인의 끝난 공연 안내는 GUI가 있어(#605) 그 화면이 제목 아래 노란 상자로 그린다 — 여기서는 내지 않는다
+ */
+export function ReadOnlyNotice({ scope }: { scope: Scope }) {
+  if (!scope.readOnlyMessage) return null;
+  return (
+    <Suspense fallback={null}>
+      <ReadOnlyLine reason={scope.readOnlyReason} message={scope.readOnlyMessage} />
+    </Suspense>
+  );
+}
+
+function ReadOnlyLine({ reason, message }: { reason: Scope['readOnlyReason']; message: string }) {
+  const active = useActiveMenuKey();
+  if (active === 'qr' && reason === 'ended') return null;
   return (
     <p className={s.readOnly} data-testid="read-only">
       <Icon name="info" />
