@@ -498,3 +498,24 @@ describe('닫은 주문의 늦은 실패(전수 리뷰 6-6)', () => {
     expect(errorToast).toHaveBeenCalledWith(DETAIL_MISSING_MESSAGE, 'mutation:Order_404_1');
   });
 });
+
+it('닫은 주문의 거절이 "공연 시작"(Order_400_9)으로 실패해도 공연 정보를 다시 읽는다(#600 리뷰)', async () => {
+  const hook = setup(GUEST_ORDER.pendingTransfer);
+  await loaded(hook.result);
+  server.use(...hostingGuestHandlers.refuseFails('Order_400_9'));
+  const gate = holdResponse('post', '*/orders/:orderUuid/refuse');
+  act(() => {
+    hook.result.current.detail.refuseForm.setReasonType('ETC');
+    hook.result.current.detail.refuseForm.setReasonText('사유');
+  });
+  let refusing: Promise<unknown> = Promise.resolve();
+  act(() => void (refusing = hook.result.current.detail.refuse()));
+  await gate.arrived;
+  hook.rerender({ uuid: null });
+  const sent = recordRequests();
+  gate.release();
+  await act(() => refusing);
+  await waitFor(async () =>
+    expect((await sent.list()).map((r) => r.path)).toContain('/api/v2/events/101/manage'),
+  );
+});

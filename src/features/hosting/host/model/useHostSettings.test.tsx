@@ -467,3 +467,22 @@ describe('호스트 설정 — 요청 중에 한 일(전수 리뷰 5-5 · 7-2)',
     expect(result.current.canSave).toBe(true);
   });
 });
+
+it('저장 요청 중에 [다시 시도]가 같은 문구로 또 실패하면 안내가 남는다(#600 리뷰)', async () => {
+  const { result } = setup();
+  await loaded(result);
+  server.use(http.put(`${MOCK_S3_ORIGIN}/*`, () => new HttpResponse(null, { status: 403 })));
+  await act(() => result.current.images.COVER.change(png()));
+  const message = result.current.images.COVER.error;
+  expect(message).not.toBeNull();
+  typeInto(result.current.form, 'introduce', '새 소개');
+  const gate = holdResponse('patch', '*/api/v2/hosts/:hostId');
+  let saving: Promise<unknown> = Promise.resolve();
+  act(() => void (saving = result.current.save()));
+  await gate.arrived;
+  await act(() => result.current.images.COVER.retry());
+  gate.release();
+  await act(() => saving);
+  expect(result.current.values.introduce).toBe('새 소개');
+  expect(result.current.images.COVER.error).toBe(message);
+});

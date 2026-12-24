@@ -196,6 +196,13 @@ function EventDetail({ eventId }: { eventId: string }) {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            // 오류 문구는 그 탭 안에 있다 — 고른 탭에 없으면 오류가 있는 첫 탭을 연다
+            const hasError = (key: string | undefined) => {
+              const error = key === undefined ? undefined : form.errors[key];
+              return Boolean(error?.title || error?.content);
+            };
+            const invalid = form.sections.find((x) => hasError(x.key));
+            if (invalid && !hasError(selectedKey)) setActive(invalid.key);
             void form.save();
           }}
         >

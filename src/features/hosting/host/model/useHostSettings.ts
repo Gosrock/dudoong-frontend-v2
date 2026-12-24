@@ -54,7 +54,12 @@ const SAVED_FIELDS = [
   'images.COVER',
 ] as const satisfies readonly FieldPath<HostSettingsValues>[];
 
-const noImageErrors = (): Record<HostImageSlot, string | null> => ({ PROFILE: null, COVER: null });
+/** 칸 오류 — 같은 문구로 다시 실패한 것도 새 오류로 가려지게 객체로 둔다(저장 뒤 정리) */
+type ImageError = { message: string };
+const noImageErrors = (): Record<HostImageSlot, ImageError | null> => ({
+  PROFILE: null,
+  COVER: null,
+});
 
 /** 이미지 한 칸 올리기(PH-15 발급 → S3) */
 function useSlotUpload(hostId: string, slot: HostImageSlot) {
@@ -136,7 +141,7 @@ export function useHostSettings(hostId: string) {
       handleError(
         e,
         handlersFrom(HOST_IMAGE_UPLOAD_ERROR, (message) =>
-          setImageErrors((prev) => ({ ...prev, [slot]: message })),
+          setImageErrors((prev) => ({ ...prev, [slot]: { message } })),
         ),
       );
     }
@@ -189,7 +194,7 @@ export function useHostSettings(hostId: string) {
           }
           setImageErrors((prev) => {
             const next = { ...prev };
-            for (const slot of failed) next[slot] = message;
+            for (const slot of failed) next[slot] = { message };
             return next;
           });
         };
@@ -220,13 +225,13 @@ export function useHostSettings(hostId: string) {
     /** 저장하면 바뀌는지 */
     changed: values.images[slot].key !== undefined,
     uploading: uploads[slot].isPending,
-    error: imageErrors[slot],
+    error: imageErrors[slot]?.message ?? null,
     change: (file: File) => changeImage(slot, file),
     reset: () => resetImage(slot),
     /** 마지막으로 고른 파일로 발급부터 다시(S3 실패·`HOST_400_17`·`FILE_400_2` 뒤) */
     retry: () => retryImage(slot),
     /** 올리기 전에 거절한 파일(형식 · HEIC — `hostImagePickOf`, 자르기 실패)의 칸 아래 오류. 올린 이미지는 그대로 둔다 */
-    reject: (message: string) => setImageErrors((prev) => ({ ...prev, [slot]: message })),
+    reject: (message: string) => setImageErrors((prev) => ({ ...prev, [slot]: { message } })),
   });
 
   return {

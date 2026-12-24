@@ -46,16 +46,24 @@ import {
 import { readProcessedOrder } from './lost-order';
 import { useMissingDetail } from './useMissingDetail';
 
+/** 공연 상태 · 시작 여부가 바뀌었다는 뜻이라 GE-3도 다시 읽을 코드 */
+const EVENT_CHANGED_CODES: ReadonlySet<string> = new Set([
+  'Event_400_5',
+  'Event_400_6',
+  'Order_400_9',
+]);
+
+const ACTION_ERROR_MESSAGE: Record<OrderActionKey, Record<string, string>> = {
+  approve: APPROVE_ERROR_MESSAGE,
+  refuse: WITHDRAW_ERROR_MESSAGE,
+  cancel: WITHDRAW_ERROR_MESSAGE,
+  completeRefund: REFUND_ERROR_MESSAGE,
+};
+
 /** 열려 있지 않은 주문의 처리 실패 문구 — 상세 안에 보이는 것과 같은 표 */
 function elsewhereMessage(key: OrderActionKey, code: string): string {
   if (code === 'Order_404_1') return DETAIL_MISSING_MESSAGE;
-  const table: Record<string, string> =
-    key === 'approve'
-      ? APPROVE_ERROR_MESSAGE
-      : key === 'completeRefund'
-        ? REFUND_ERROR_MESSAGE
-        : WITHDRAW_ERROR_MESSAGE;
-  return table[code] ?? FALLBACK_ERROR_MESSAGE;
+  return ACTION_ERROR_MESSAGE[key][code] ?? FALLBACK_ERROR_MESSAGE;
 }
 
 const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
@@ -137,12 +145,12 @@ export function useOrderDetail(
     },
   });
 
-  /** 안내 + 상세·목록 다시 읽기. `eventChanged`면 GE-3도(공연 상태·시작 여부가 바뀌었을 수 있다) */
+  /** 안내 + 상세·목록 다시 읽기. `EVENT_CHANGED_CODES`면 GE-3도 */
   const reread = useCallback(
-    (message: string, eventChanged: boolean) => {
+    (message: string, code: string) => {
       setActionError(message);
       if (orderUuid) void refetchOrder(queryClient, eventId, orderUuid);
-      if (eventChanged) {
+      if (EVENT_CHANGED_CODES.has(code)) {
         void invalidateEventStatus(queryClient, eventId);
       }
     },
@@ -154,19 +162,19 @@ export function useOrderDetail(
       Ticket_Item_400_1: () => setActionError(APPROVE_ERROR_MESSAGE.Ticket_Item_400_1),
       Ticket_Item_400_6: () => setActionError(APPROVE_ERROR_MESSAGE.Ticket_Item_400_6),
       Order_400_14: () => setActionError(APPROVE_ERROR_MESSAGE.Order_400_14),
-      Order_400_3: () => reread(APPROVE_ERROR_MESSAGE.Order_400_3, false),
-      Event_400_5: () => reread(APPROVE_ERROR_MESSAGE.Event_400_5, true),
-      Event_400_6: () => reread(APPROVE_ERROR_MESSAGE.Event_400_6, true),
+      Order_400_3: () => reread(APPROVE_ERROR_MESSAGE.Order_400_3, 'Order_400_3'),
+      Event_400_5: () => reread(APPROVE_ERROR_MESSAGE.Event_400_5, 'Event_400_5'),
+      Event_400_6: () => reread(APPROVE_ERROR_MESSAGE.Event_400_6, 'Event_400_6'),
       Order_404_1: missing,
     }),
     [missing, reread],
   );
   const withdrawCodes = useMemo<ErrorCodeHandlers>(
     () => ({
-      Order_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_5, false),
-      Order_400_30: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_30, false),
-      Order_400_9: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_9, true),
-      Event_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Event_400_5, true),
+      Order_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_5, 'Order_400_5'),
+      Order_400_30: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_30, 'Order_400_30'),
+      Order_400_9: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_9, 'Order_400_9'),
+      Event_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Event_400_5, 'Event_400_5'),
       Order_400_18: () => setRefuseServerError(WITHDRAW_ERROR_MESSAGE.Order_400_18),
       Order_404_1: missing,
     }),
@@ -248,7 +256,7 @@ export function useOrderDetail(
         notifyError(elsewhereMessage(key, code), `mutation:${code}`);
         void refetchOrder(queryClient, eventId, orderUuid);
         void invalidateGuestLists(queryClient, eventId);
-        if (code.startsWith('Event_')) void invalidateEventStatus(queryClient, eventId);
+        if (EVENT_CHANGED_CODES.has(code)) void invalidateEventStatus(queryClient, eventId);
         return false;
       }
       // 표의 코드는 화면이, 그 밖은 공용 토스트
@@ -354,7 +362,7 @@ export function useOrderDetail(
       let result: boolean | 'reread' = false;
       const ok = await run('completeRefund', (uuid) => tryCatch(refundM.mutateAsync(uuid)), {
         Order_400_17: () => {
-          reread(REFUND_ERROR_MESSAGE.Order_400_17, false);
+          reread(REFUND_ERROR_MESSAGE.Order_400_17, 'Order_400_17');
           result = 'reread';
         },
         Order_404_1: () => {

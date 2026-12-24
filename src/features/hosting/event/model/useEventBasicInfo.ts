@@ -144,11 +144,13 @@ export function useEventBasicInfo(
   useClearServerErrors(form, SERVER_FIELDS);
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [posterError, setPosterError] = useState<string | null>(null);
+  // 같은 문구로 다시 실패한 것도 새 오류로 가려지게 객체로 둔다(저장 뒤 정리)
+  const [posterError, setPosterError] = useState<{ message: string } | null>(null);
   const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [placeLookupFailed, setPlaceLookupFailed] = useState<PlaceLookupFailure | null>(null);
   const lastPosterFile = useRef<File | null>(null);
+  const posterTries = useRef(0);
   // [다시 시도]로 같은 파일을 다시 올려도 되는지 — 서버가 파일 탓으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다
   const [posterRetryable, setPosterRetryable] = useState(true);
   const geocodeSeq = useRef(0);
@@ -196,6 +198,7 @@ export function useEventBasicInfo(
     async (file: File) => {
       if (!canEdit || posterMutation.isPending) return;
       lastPosterFile.current = file;
+      posterTries.current += 1;
       setPosterRetryable(true);
       setPosterError(null);
       setSavedNotice(null);
@@ -205,7 +208,10 @@ export function useEventBasicInfo(
         form.setValue('poster', { url: uploaded.url, key: uploaded.key }, { shouldDirty: true });
       } catch (e) {
         // 포스터 자리 오류(공용 업로드 문구 — A10). 표에 없는 실패(429·네트워크·403 등)는 공용 토스트
-        handleError(e, handlersFrom(UPLOAD_ERROR_MESSAGE, setPosterError));
+        handleError(
+          e,
+          handlersFrom(UPLOAD_ERROR_MESSAGE, (message) => setPosterError({ message })),
+        );
       }
     },
     [canEdit, form, posterMutation],
@@ -284,7 +290,7 @@ export function useEventBasicInfo(
    */
   const save = async (): Promise<boolean | 'shown'> => {
     const wasRegistered = scope.registered;
-    const posterFile = lastPosterFile.current;
+    const triesBefore = posterTries.current;
     let shown = false;
     const done = await form.handleSubmit(async (valid) => {
       if (blocked || !dirty || inflight.current) return;
@@ -346,7 +352,7 @@ export function useEventBasicInfo(
     savedHere.current = true;
     // 저장을 누를 때 있던 오류만 지운다 — 요청 중에 고른 포스터가 실패했으면 그 안내와 [다시 시도]는 남긴다
     setPosterError((now) => (now === posterError ? null : now));
-    if (lastPosterFile.current === posterFile) lastPosterFile.current = null;
+    if (posterTries.current === triesBefore) lastPosterFile.current = null;
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
   };
@@ -378,7 +384,7 @@ export function useEventBasicInfo(
       url: values.poster.url,
       changed: values.poster.key !== undefined,
       uploading: posterMutation.isPending,
-      error: posterError ?? serverErrors.poster ?? null,
+      error: posterError?.message ?? serverErrors.poster ?? null,
       change: changePoster,
       remove: removePoster,
       retry: retryPoster,
