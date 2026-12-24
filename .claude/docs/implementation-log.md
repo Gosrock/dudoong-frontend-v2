@@ -5238,4 +5238,8 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 - 🤖 Claude 판단 — 편집 중에 서버 값이 바뀌면 알리지 않고 쓰던 값을 둔다. 고친 값을 되돌리면 그때 최신 값이 된다 / 되돌리려면 `useFollowServer`.
 - 🤖 Claude 판단 — 초대 토큰은 로그인 길(`/login?redirect=/host-invitations` · `/kakao/callback`) 밖의 화면에 가면 바로 지운다. 돌아오려면 링크를 다시 연다 / 되돌리려면 `InviteTokenReset`.
 
-**남은 것**: `TicketCard`의 [옵션 추가] 시트가 티켓이 잠기면 떼어지는 것(7-7)은 2차 C.
+**남은 것**: `TicketCard`의 [옵션 추가] 시트가 티켓이 잠기면 떼어지는 것(7-7)은 2차 C. 코드 리뷰(tap-review) 11건은 모두 신뢰도 70 미만이라 고치지 않았다 — 표는 PR #596. 먼저 볼 것:
+- 선물 결과 화면에서 헤더로 나갔다가 다시 들어오면 옛 결과가 나온다(60). 4-9는 [다른 공연 둘러보기] 경로만 고쳤다.
+- `leaveOverlayEntry` · `release`가 도는 뒤로가기(`step`)를 확인하지 않는다(55).
+- 낡은 설명: patterns §6 "남는 경우"(아래 것을 닫아도 이제 항목이 걷힌다) · §23 "처음 값은 한 번"(`useFollowServer`가 예외), `useEventBasicInfo` · `useHostSettings` 머리 주석.
+- 같은 꼴 후보(재현 안 함): 공연 메뉴 드로어의 메뉴 링크, 번호 입장 칸의 `bfcacheId` key.
