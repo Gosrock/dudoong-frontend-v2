@@ -5379,7 +5379,7 @@ Design Sync #349~#354 · #356 · #357(Tomato 2026-11-22 08:31~08:59Z) + 관제�
 
 **코드 리뷰(tap-review)**: 70 이상 2건 — `api-contract.md`(초대 대기 줄)와 `patterns.md`(옵션 상세 삭제)에 옛 동작 설명이 남아 있었다. 둘 다 고쳤다. 코드 버그 지적은 없었다. 표는 PR #602.
 
-## 관객 셀프 체크인 GUI(2026-12-25, `design-604`, #PRNUM)
+## 관객 셀프 체크인 GUI(2026-12-25, `design-604`, #606)
 
 Design Sync #604(Ready 모바일 10장)로 `/check-in`을 와이어에서 GUI로 다시 입혔다. 훅(`useSelfCheckIn`) · 토큰 처리 · 로그인 게이트는 그대로다.
 
