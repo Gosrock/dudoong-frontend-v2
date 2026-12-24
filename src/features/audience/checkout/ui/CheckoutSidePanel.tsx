@@ -37,7 +37,7 @@ export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTra
         </Txt>
         {isTransfer ? <AmountInfo c={c} divider={false} /> : <FreeAmountInfo />}
       </div>
-      <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
+      <Button type="submit" size="lg" fullWidth disabled={c.locked}>
         {c.ctaLabel}
       </Button>
     </section>
@@ -87,6 +87,7 @@ export function CheckoutSaleInfoPanel({
           <Checkbox
             checked={allAgreed}
             onCheckedChange={setAll}
+            disabled={c.locked}
             label={
               <Txt typography="bodySm" color={colors.textSecondaryLabel}>
                 {ALL_AGREE_LABEL}

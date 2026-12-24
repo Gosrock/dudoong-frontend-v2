@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { http } from 'msw';
 
 import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
@@ -202,6 +203,100 @@ test.describe('체크아웃 → 주문 완료', () => {
       agreementVersion: AGREEMENT_VERSION,
     });
     await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
+  });
+});
+
+/** 옵션 · 결제방식 · 동의를 모두 채운다(501 — 1매) */
+async function fillAll(page: Page) {
+  await page
+    .getByRole('radiogroup', { name: /뒤풀이 참석/ })
+    .getByRole('radio', { name: '예' })
+    .click();
+  await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('드럼');
+  await page.getByRole('radio', { name: '계좌이체' }).click();
+  await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+  await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+}
+async function order(page: Page) {
+  await page.getByRole('button', { name: '결제하기' }).click();
+  const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
+  await dialog.getByRole('checkbox', { name: /위 내용을 확인했으며/ }).click();
+  await dialog.getByRole('button', { name: '입금완료' }).click();
+}
+/** 다른 앱에 갔다 옴 — 창에 돌아오면 조회를 다시 읽는다 */
+const comeBack = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+
+test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5, 2026-12-24)', () => {
+  const one = checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 1 });
+  const soldOut = orderHandlers.checkoutWith({ remaining: 0, isSoldOut: true });
+
+  test('응답이 끊기면 칸이 잠기고, 매진으로 바뀐 채 돌아와도 [다시 시도]가 남아 같은 키 · 같은 내용으로 완료한다', async ({
+    page,
+    mockApi,
+  }) => {
+    const sent: { key?: string; body: string | null }[] = [];
+    await page.route('**/api/v2/me/orders', async (route) => {
+      const request = route.request();
+      if (request.method() !== 'POST') return route.fallback();
+      sent.push({ key: request.headers()['idempotency-key'], body: request.postData() });
+      if (sent.length > 1) return route.fallback();
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(one);
+    await fillAll(page);
+    await order(page);
+
+    const retry = page.getByRole('button', { name: '다시 시도' });
+    await expect(retry).toBeInViewport();
+    await expect(retry).toBeFocused();
+    await expect(page.getByRole('textbox', { name: '응원하는 멤버' })).toBeDisabled();
+    await expect(page.getByRole('radio', { name: '계좌이체' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: '토스간편송금' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '결제하기' })).toBeDisabled();
+
+    // 마지막 재고였다 — 돌아와 다시 읽으면 매진이다
+    mockApi.use(...soldOut);
+    const reread = page.waitForResponse((r) => r.url().includes('/ticket-items/501/checkout'));
+    await comeBack(page);
+    await reread;
+    await expect(retry).toBeVisible();
+    await expect(page).toHaveURL(/\/checkout\?/);
+
+    await retry.click();
+    await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+  });
+
+  test('주문하는 순간 매진이면 공연 상세로 가고 안내가 토스트로 남는다', async ({
+    page,
+    mockApi,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(one);
+    await fillAll(page);
+    mockApi.use(...orderHandlers.createFails('Ticket_Item_400_1'), ...soldOut);
+    await order(page);
+    await expect(page).toHaveURL(/\/events\/101$/);
+    // 숨은 체크아웃(Activity)에도 같은 글자가 남아 있어 토스트만 본다
+    await expect(
+      page.locator('[data-sonner-toast]', { hasText: '지금은 이 티켓을 구매할 수 없어요.' }),
+    ).toBeVisible();
+  });
+
+  test('빈 제출 뒤 칸을 채우면 오류가 하나씩 사라진다', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(one);
+    await page.getByRole('button', { name: '결제하기' }).click();
+    const invalid = page.locator('[aria-invalid="true"]');
+    await expect(invalid).toHaveCount(5);
+    await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('드럼');
+    await expect(invalid).toHaveCount(4);
+    await fillAll(page);
+    await expect(invalid).toHaveCount(0);
   });
 });
 

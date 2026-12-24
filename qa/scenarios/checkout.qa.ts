@@ -649,6 +649,13 @@ scenario(
         page.getByRole('alert').filter({ hasText: '주문 결과를 확인하지 못했어요' }),
       ).toBeVisible();
     });
+    await step('결과를 알 때까지 결제방식 · 동의 · [결제하기]가 잠긴다', async () => {
+      await expect(page.getByRole('radio', { name: '계좌이체' })).toBeChecked();
+      await expect(page.getByRole('radio', { name: '토스간편송금' })).toBeDisabled();
+      await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeDisabled();
+      await expect(page.getByRole('button', { name: '결제하기' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: '다시 시도' })).toBeInViewport();
+    });
     await step('[다시 시도] → 같은 주문으로 완료 화면(주문은 하나)', async () => {
       await page.getByRole('button', { name: '다시 시도' }).click();
       await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();

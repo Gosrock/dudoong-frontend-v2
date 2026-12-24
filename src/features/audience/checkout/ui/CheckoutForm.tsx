@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import type { Checkout } from '@/api/order/schema';
@@ -22,7 +22,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { firstInvalidTicket } from '../model/option-form';
-import { type CheckoutState, useCheckout } from '../model/useCheckout';
+import { type CheckoutHold, type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
 import { DudoongNoticeField, REFUND_AGREE_LABEL } from './CheckoutAgreements';
 import * as s from './CheckoutForm.css';
@@ -47,6 +47,7 @@ export function CheckoutForm({
   checkout: Checkout;
   depositorName: string | null;
   quantity: number;
+  onHoldChange?: (hold: CheckoutHold | null) => void;
   eventName: string;
   eventStartAt: string | null;
 }) {
@@ -94,7 +95,7 @@ export function CheckoutForm({
   };
 
   const onCta = async () => {
-    if (c.submission.pending) return;
+    if (c.locked) return;
     if (!(await c.submission.validate())) return focusFirstError();
     if (!c.needsOrderConfirm) return void c.submission.submit();
     setConfirming(true);
@@ -108,6 +109,20 @@ export function CheckoutForm({
     setConfirming(false);
   };
 
+  // 결과를 모르면 폼이 잠기고 할 일은 맨 위 [다시 시도]뿐이다 — 창이 닫힌 뒤 거기로 보낸다(CTA는 화면 아래라 안내가 안 보인다)
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const awaitingRetry =
+    !confirming && !c.submission.pending && Boolean(c.submission.error?.retrySameKey);
+  useEffect(() => {
+    if (!awaitingRetry) return;
+    // 다이얼로그가 포커스를 돌려놓은 다음에
+    const timer = window.setTimeout(() => {
+      retryRef.current?.focus({ preventScroll: true });
+      retryRef.current?.scrollIntoView?.({ block: 'center' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [awaitingRetry]);
+
   const isTransfer = c.kind === 'TRANSFER';
 
   // PC(1024~)는 두 열(GUI `[WEB] 공연결제` `1999:2832` — #363): 왼쪽 본문 · 오른쪽 최종 결제정보 + 판매정보 패널.
@@ -117,7 +132,7 @@ export function CheckoutForm({
   const main = (
     <>
       {summary}
-      <SubmitBanners c={c} />
+      <SubmitBanners c={c} retryRef={retryRef} />
       {c.options.canChooseMode && <OptionModeSection c={c} onIndividual={openAllTickets} />}
       <TicketsSection c={c} openTickets={openTickets} setTicketOpen={setTicketOpen} />
 
@@ -177,7 +192,7 @@ export function CheckoutForm({
           {/* 하단 바는 CTA만 — 환불/취소 규정 동의는 판매정보 안으로 옮겼다(#415 "결제하기 버튼 위 동의 방식 수정") */}
           <div className={s.bottomBarSpace} aria-hidden />
           <div className={s.bottomBar}>
-            <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
+            <Button type="submit" size="lg" fullWidth disabled={c.locked}>
               {c.ctaLabel}
             </Button>
           </div>
@@ -197,7 +212,13 @@ export function CheckoutForm({
 }
 
 /** 폼 위 안내 — 제출 실패(+ 결과를 모르면 [다시 시도] · [주문내역 확인]) · 수량을 줄였다는 알림 */
-function SubmitBanners({ c }: { c: CheckoutState }) {
+function SubmitBanners({
+  c,
+  retryRef,
+}: {
+  c: CheckoutState;
+  retryRef: RefObject<HTMLButtonElement | null>;
+}) {
   const error = c.submission.error;
   return (
     <>
@@ -213,6 +234,7 @@ function SubmitBanners({ c }: { c: CheckoutState }) {
               <Spacing size={2} />
               <Flex gap={2}>
                 <Button
+                  ref={retryRef}
                   type="button"
                   variant="primary"
                   size="sm"
@@ -268,6 +290,7 @@ function OptionModeSection({ c, onIndividual }: { c: CheckoutState; onIndividual
             id="checkout-same-options"
             checked={c.options.mode === 'same'}
             onCheckedChange={(v) => void onToggleSame(v)}
+            disabled={c.locked}
           />
         }
       />
@@ -372,6 +395,7 @@ function AgreeRefundPolicyField({ c }: { c: CheckoutState }) {
             checked={field.value}
             onCheckedChange={field.onChange}
             onBlur={field.onBlur}
+            disabled={c.locked}
             aria-invalid={fieldState.error ? true : undefined}
             label={
               <Txt typography="bodySm" color={colors.textSecondaryLabel}>

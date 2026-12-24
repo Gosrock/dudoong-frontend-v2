@@ -122,6 +122,8 @@ export function PaymentChannelField({ c }: { c: CheckoutState }) {
                 value={field.value ?? ''}
                 onValueChange={(v) => field.onChange(v as PaymentChannel)}
                 onBlur={field.onBlur}
+                // 잠가도 고른 답은 보이게
+                readOnly={c.locked}
                 options={channels.map((ch) => ({ value: ch, label: CHANNEL_LABEL[ch] }))}
               />
               {fieldState.error && (
