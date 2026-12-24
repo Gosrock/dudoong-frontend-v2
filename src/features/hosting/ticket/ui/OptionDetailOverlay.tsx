@@ -78,6 +78,7 @@ export function OptionDetailOverlay({
     <ResponsiveOverlay
       open={open}
       onOpenChange={(next) => !next && void requestClose()}
+      confirmsClose={editor.busy || (editing && editor.dirty)}
       // PC 모달 520 · 안쪽 24 · 간격 24(GUI 956:* 티켓 옵션 모달, I-h1)
       modalSize="lg"
       sheetVariant="flat"

@@ -3,7 +3,7 @@
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
 import { overlay } from 'overlay-kit';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
@@ -20,6 +20,7 @@ import { type ShellLink, shellLink, type ShellLinkKey } from './model/shell-menu
 import { type ShellMenuState, useShellMenu } from './model/useShellMenu';
 import * as s from './ShellDrawer.css';
 import { SHELL_NOTICES_LABEL, ShellBell } from './ShellParts';
+import { useDrawerNavigate } from './useDrawerNavigate';
 
 /**
  * 햄버거 드로어를 연다(관객·호스팅 같은 메뉴). `ShellMenuButton`이 누를 때 이 모듈을 불러와 부른다 —
@@ -36,14 +37,14 @@ export function openShellDrawer({ noticesHref }: { noticesHref?: string } = {}) 
       variant="menu"
       headerTrailing={<DrawerBell />}
     >
-      <ShellDrawerContent onNavigateSame={close} noticesHref={noticesHref} />
+      <ShellDrawerContent noticesHref={noticesHref} />
     </Drawer>
   ));
 }
 
 /** 드로어 안은 overlay-kit이 따로 그리므로 메뉴 상태를 다시 읽는다(같은 캐시) */
 function DrawerBell() {
-  return <ShellBell state={useShellMenu()} />;
+  return <ShellBell state={useShellMenu()} replace onClick={useDrawerNavigate()} />;
 }
 
 /**
@@ -86,16 +87,10 @@ const DRAWER_NOTICE_ICON = <Icon name="update" variant="filled" />;
  * 미로그인 프레임의 로그아웃(익명에는 로그아웃이 없다, Q182). "공연 준비" 옆 말풍선은 GUI에서 빠졌다(Q184).
  * 메뉴 줄 · 만들기 줄 글자는 GUI 글자 스타일 16 · 700 · 140%(`labelLgEmphasized`, 2026-11-22 판), 공지 · 로그아웃은 `Label/lg` 16 · 400(2026-12-19 #542).
  */
-export function ShellDrawerContent({
-  onNavigateSame,
-  noticesHref,
-}: {
-  onNavigateSame: () => void;
-  noticesHref?: string;
-}) {
+export function ShellDrawerContent({ noticesHref }: { noticesHref?: string }) {
   const state = useShellMenu();
   const go = (l: { key: string; href: string }, children: ReactNode, className = s.row) => (
-    <DrawerLink key={l.key} link={l} className={className} onSame={onNavigateSame}>
+    <DrawerLink key={l.key} link={l} className={className}>
       {children}
     </DrawerLink>
   );
@@ -163,7 +158,7 @@ export function ShellDrawerContent({
       {browse && go(browse, <ShortcutLabel label={browse.label} />, s.shortcut)}
       <DrawerDivider />
       {hosting && go(hosting, <ShortcutLabel label={DRAWER_HOSTING_LABEL} />, s.shortcut)}
-      <HostRow state={state} onSame={onNavigateSame} />
+      <HostRow state={state} />
       <Flex wrap className={s.create}>
         {menu.create.map((l) => {
           return go(
@@ -224,13 +219,7 @@ function ShortcutLabel({ label }: { label: string }) {
  * 4개 넘을 때 "더 보기" 칸은 GUI에 없어 두지 않는다 — 🤖 Claude 판단(2026-11-22): "공연 준비하기 ↗"가 호스트 목록 입구.
  * 되돌리려면 `hostRow.more` 칸을 다시 그린다
  */
-function HostRow({
-  state,
-  onSame,
-}: {
-  state: ShellMenuState & { status: 'ready' };
-  onSame: () => void;
-}) {
+function HostRow({ state }: { state: ShellMenuState & { status: 'ready' } }) {
   const { hostRow } = state.menu;
   if (hostRow.emptyText) {
     return (
@@ -249,7 +238,7 @@ function HostRow({
     <ul className={s.hostRow} aria-label="내 호스트">
       {hostRow.hosts.slice(0, DRAWER_HOST_MAX).map((h) => (
         <li key={h.hostId}>
-          <DrawerLink link={{ href: h.href }} className={s.host} onSame={onSame}>
+          <DrawerLink link={{ href: h.href }} className={s.host}>
             <Avatar size={60} src={h.profileImageUrl} />
             <Txt typography="labelSm" lines={2} className={s.hostName}>
               {h.name}
@@ -273,30 +262,17 @@ function DrawerPending() {
   );
 }
 
-/**
- * 드로어 안 링크 — 오버레이 안 이동이라 `replace`(patterns §6). 지금 주소와 같은 곳이면 경로가 바뀌지 않아
- * 드로어가 내려가지 않으므로 이동 대신 닫는다.
- */
 function DrawerLink({
   link,
   className,
-  onSame,
   children,
 }: {
   link: Pick<ShellLink, 'href'>;
   className: string;
-  onSame: () => void;
   children: ReactNode;
 }) {
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const url = new URL(link.href, window.location.href);
-    if (url.pathname === window.location.pathname && url.search === window.location.search) {
-      e.preventDefault();
-      onSame();
-    }
-  };
   return (
-    <Link href={link.href} replace className={className} onClick={onClick}>
+    <Link href={link.href} replace className={className} onClick={useDrawerNavigate()}>
       {children}
     </Link>
   );

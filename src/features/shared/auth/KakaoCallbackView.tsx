@@ -2,10 +2,11 @@
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useRef } from 'react';
 
 import { EmptyState, EmptyStateAction } from '@/ui/components/EmptyState/EmptyState';
 import { Spinner } from '@/ui/components/Loader/Loader';
+import { leaveOverlayEntry } from '@/ui/hooks/useCloseOnBack';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -43,6 +44,16 @@ const TITLE: Record<KakaoCallbackState['status'], string> = {
 
 function CallbackScreen() {
   const state = useKakaoCallback(useSearchParams());
+  /**
+   * 가입을 그만두면(닫기·Esc·뒤로가기) 로그인 화면으로 — 쓴 인가 코드가 든 콜백 주소를 기록에 남기지 않는다. 가입 창이 넣은 기록
+   * (같은 콜백 주소)을 먼저 소비하고 콜백 항목 자체를 바꾼다(`finishLogin`과 같다). 그 popstate도 그만두기로 오므로 한 번만 받는다
+   */
+  const canceled = useRef(false);
+  const cancelRegister = () => {
+    if (canceled.current) return;
+    canceled.current = true;
+    void leaveOverlayEntry().then(() => browserLocation.replace(loginHref(readLoginRedirect())));
+  };
   switch (state.status) {
     case 'pending':
     case 'redirecting':
@@ -68,12 +79,6 @@ function CallbackScreen() {
         </>
       );
     case 'register':
-      return (
-        <RegisterOverlay
-          form={state.form}
-          // 가입을 그만두면(닫기·Esc·뒤로가기) 로그인 화면으로 — 쓴 인가 코드가 든 콜백 주소를 기록에 남기지 않는다
-          onCancel={() => browserLocation.replace(loginHref(readLoginRedirect()))}
-        />
-      );
+      return <RegisterOverlay form={state.form} onCancel={cancelRegister} />;
   }
 }

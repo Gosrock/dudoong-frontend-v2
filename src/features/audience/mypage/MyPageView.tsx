@@ -2,6 +2,7 @@
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/api/me/schema';
@@ -36,6 +37,12 @@ const SHORTCUTS = [
  * 보호 레이아웃(게이트)이 세션을 확정한 뒤에만 그려진다.
  */
 export function MyPageView() {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`
+  const { bfcacheId } = useRouter();
+  return <MyPage key={bfcacheId} />;
+}
+
+function MyPage() {
   const { profile, name, image } = useProfileEdit();
   const logout = useLogout();
   const [draft, setDraft] = useState(profile?.name ?? '');

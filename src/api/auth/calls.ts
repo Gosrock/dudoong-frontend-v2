@@ -22,9 +22,9 @@ export const getKakaoLoginLink = async () =>
   (await authApi.get('oauth/kakao/link', KakaoLoginLinkSchema)).link;
 
 /** 3 카카오 인가 코드 → 카카오 토큰. `state`는 콜백 주소의 값을 그대로 넘긴다(쿠키와 다르면 400 `AUTH_400_1`) */
-export const exchangeKakaoCode = ({ code, state }: { code: string; state: string | null }) =>
+export const exchangeKakaoCode = ({ code, state }: { code: string; state: string }) =>
   authApi.get('oauth/kakao', KakaoTokensSchema, {
-    searchParams: state === null ? { code } : { code, state },
+    searchParams: { code, state },
   });
 
 /** 4 신규 사용자인지(true = 가입 흐름) */

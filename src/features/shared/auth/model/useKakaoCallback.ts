@@ -26,10 +26,7 @@ export type CallbackResult = { kind: 'loggedIn' } | ({ kind: 'register' } & Regi
  * 3 코드 교환(`state` 전달, 쿠키 포함) → 4 신규 판정 → 기존이면 5a 로그인(두둥 쿠키 세팅), 신규면 5b 카카오 프로필.
  * 카카오 토큰은 이 흐름 동안 메모리에만 있다(저장하지 않는다).
  */
-export async function runKakaoCallback(
-  code: string,
-  state: string | null,
-): Promise<CallbackResult> {
+export async function runKakaoCallback(code: string, state: string): Promise<CallbackResult> {
   const tokens = await exchangeKakaoCode({ code, state });
   if (!tokens.idToken) throw new Error('kakao id token missing');
   if (!(await checkCanRegister(tokens.idToken))) {
@@ -46,7 +43,7 @@ export async function runKakaoCallback(
  * 같은 코드를 다시 보내면 카카오가 `KOE320`(코드 재사용)으로 거절한다 — 진행 중이거나 끝난 결과에 합류한다.
  */
 let lastRun: { code: string; result: Promise<CallbackResult> } | null = null;
-function runOnce(code: string, state: string | null) {
+function runOnce(code: string, state: string) {
   if (lastRun?.code !== code) lastRun = { code, result: runKakaoCallback(code, state) };
   return lastRun.result;
 }
@@ -61,7 +58,7 @@ type Phase =
   | { status: 'register'; input: RegisterInput }
   /** 로그인 성공 — 돌아올 곳으로 이동 중 */
   | { status: 'redirecting' }
-  /** 로그인 화면으로 돌아가는 중(`state` 불일치, 카카오 동의 취소, 코드 없음) */
+  /** 로그인 화면으로 돌아가는 중(`state` 불일치, 카카오 동의 취소, 코드 · `state` 없음) */
   | { status: 'restarting' }
   | {
       status: 'error';
@@ -78,7 +75,7 @@ export type KakaoCallbackState =
  * - `pending` → 성공이면 `redirecting`(세션 표시를 새로 세우고 돌아올 곳으로 하드 이동 — `finishLogin`)
  * - 신규 사용자면 `register` + 가입 폼(`useRegisterForm`)
  * - 실패: `USER_403_1` → `error/suspended`, 그 밖 → `error/failed`,
- *   `AUTH_400_1`·동의 취소·코드 없음 → `restarting`(로그인 화면으로 replace, 돌아올 곳 유지)
+ *   `AUTH_400_1`·동의 취소·코드 없음·`state` 없음 → `restarting`(로그인 화면으로 replace, 돌아올 곳 유지)
  *
  * @param search 콜백 주소의 쿼리(`useSearchParams()` 또는 `location.search`)
  */

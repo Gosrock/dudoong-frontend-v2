@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useId } from 'react';
 
 import { HOST_INTRODUCE_MAX, HOST_NAME_MAX } from '@/api/host/schema';
@@ -42,11 +43,13 @@ import { HostImageField } from './ui/HostImageField';
  * 주소의 id가 숫자가 아니면 요청 없이 공용 404, 비멤버는 공용 403(호스팅 센터는 서버 조회가 없어 상태 코드는 200).
  */
 export function HostSettingsView({ hostId }: { hostId: string }) {
+  // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 버리고 나간 값이 남지 않게
+  const { bfcacheId } = useRouter();
   const id = parseHostIdParam(hostId);
   if (id === null) return <HostingNotFound />;
   return (
     <HostingBoundary resetKeys={[id]}>
-      <HostSettings hostId={id} />
+      <HostSettings key={bfcacheId} hostId={id} />
     </HostingBoundary>
   );
 }

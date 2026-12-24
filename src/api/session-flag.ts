@@ -82,10 +82,18 @@ export function ensureSessionFlag() {
   startSession();
 }
 
+/**
+ * 이 문서가 세션을 끝냈는지 — 세션 상실·로그아웃 뒤에는 다른 문서로 떠난다. 그 문서가 뒤로가기 캐시에서 복원되면 저장소 값도
+ * 아는 값도 "없음"으로 같아 값 비교로는 못 거른다(`handlePageShow`)
+ */
+let ended = false;
+export const hasSessionEndedHere = () => ended;
+
 /** 세션 상실·로그아웃 */
 export function clearSessionFlag() {
   write(SESSION_KEY, null);
   known = null;
+  ended = true;
 }
 
 /** 마지막 재발급 성공 시각(ms). 없으면 0 */
@@ -101,4 +109,5 @@ export function markRefreshed(at = Date.now()) {
 /** 테스트 전용 — 모듈 상태(이 탭이 아는 값)를 지운다 */
 export function resetSessionFlagStateForTest() {
   known = undefined;
+  ended = false;
 }

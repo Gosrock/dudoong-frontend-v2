@@ -5,7 +5,7 @@ import { Component, type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
-import { actAsRole, membersOf } from '@/api/__mocks__/host-store';
+import { actAsRole, editHostProfile, membersOf } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { errors, ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
@@ -400,5 +400,23 @@ describe('호스트 이미지 — PH-15 발급 → S3 PUT → PH-4', () => {
       body: JSON.stringify({ profileImageKey: 'host/12/00000000-0000-4000-8000-000000000001.png' }),
     });
     expect(await res.json()).toMatchObject({ code: 'HOST_400_17' });
+  });
+});
+
+describe('호스트 설정 — 다시 읽은 서버 값(코드 리뷰 5-2)', () => {
+  const renameByOther = () => editHostProfile(11, { name: '다른 매니저가 바꾼 이름' });
+
+  it('손대지 않았으면 따라가고, 편집 중이면 쓰던 값을 덮지 않는다', async () => {
+    const { result, queryClient } = setup();
+    await loaded(result);
+    renameByOther();
+    await act(() => queryClient.refetchQueries(hostViewerQuery('11')));
+    await waitFor(() => expect(result.current.values.name).toBe('다른 매니저가 바꾼 이름'));
+    expect(result.current.dirty).toBe(false);
+
+    act(() => result.current.form.setValue('name', '쓰는 중', { shouldDirty: true }));
+    editHostProfile(11, { name: '또 바꾼 이름' });
+    await act(() => queryClient.refetchQueries(hostViewerQuery('11')));
+    expect(result.current.values.name).toBe('쓰는 중');
   });
 });

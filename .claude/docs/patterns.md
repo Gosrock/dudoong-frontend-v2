@@ -226,7 +226,7 @@ export const addHostMembersMutation = (hostId: string) =>
 | 조작 화면 · viewer 쿼리 | `staleTime` 0 |
 | 호스팅 센터(공연준비 홈 GH-1·GE-1부터) | 전역 기본값 그대로 — `staleTime` 0, 5xx·네트워크 1회 재시도, 포커스 재조회. 브라우저에서만(게이트가 세션을 확정한 뒤 화면이 마운트된다). 변경 뒤에는 목록 접두 키(`MY_HOSTS_KEY` `['me','hosts']`·`MY_EVENTS_KEY` `['me','events']`)를 무효화한다(P10a-L, 2026-10-26) |
 | 무한 목록 | 서버에서 프리페치하지 않는다. `<Prefetch>`는 `queries`만 받는다 |
-| 폼 | 처음 값으로 한 번만 초기화하고 다시 온 쿼리가 편집 중인 값을 덮지 않는다 — RHF는 `defaultValues`, `useState` 폼은 처음 값(`base`)을 따로 들고 바뀐 필드는 그것과 비교한다. 어느 쪽을 쓰는지는 §23 "폼 방식"(2026-11-02 패턴 점검 D1) |
+| 폼 | 처음 값으로 한 번만 초기화하고 다시 온 쿼리가 편집 중인 값을 덮지 않는다 — RHF는 `defaultValues`, `useState` 폼은 처음 값(`base`)을 따로 들고 바뀐 필드는 그것과 비교한다. 어느 쪽을 쓰는지는 §23 "폼 방식"(2026-11-02 패턴 점검 D1). **손대지 않은** 호스팅 편집 폼(기본 정보 · 상세 정보 · 호스트 설정)은 다시 온 서버 값을 따라간다(`useFollowServer`, `rhf-form.ts` — 편집 · 저장 · 업로드 중이면 그대로). 저장 성공 때는 `reset(saved)`와 `markSeen(saved)`를 같이 부른다(2026-12-24) |
 
 ### 4-5. 에러 토스트와 변경 에러 처리
 
@@ -367,6 +367,8 @@ try {
 
     쓰지 않는 것: `let ok = false` 클로저로 결과를 따로 들기(실패해도 닫힌다), 닫힌 뒤에 서버 부르기, `false`를 throw로 바꾸기, 시트에 pending·effect 닫기를 직접 달기. 옮기기는 ③(관객)·④(호스팅). 시트 안에 에러 문구를 띄워야 하는 확인(선물 보내기 `TicketGiftButton`, 탈퇴 `USER_400_6`)은 `content`에 문구를 넣고 훅의 에러 상태를 읽는다 — ③에서 맞는지 본다.
 - **뒤로가기는 열린 오버레이를 닫는다**(P2 사용자 결정). 시트·모달·팝업(`BottomSheet`·`Modal`·`Popup`·`ResponsiveOverlay`·`EasyOverlay`)은 `useCloseOnBack`으로 열 때 `window.history.pushState({ ...history.state, ddOverlay: id }, '', location.href)`로 항목을 하나 넣는다(주소는 그대로, Next의 `__NA` 등 기존 state 보존). 뒤로가기(popstate)로 표시가 빠지면 닫히고, UI로 닫으면(버튼·Esc·바깥·스와이프) 내 항목이 맨 위일 때 `history.back()`으로 소비한다. 겹친 오버레이는 맨 위 것만 닫힌다. 토스트·팝오버·툴팁·메뉴는 해당 없다. 실제 Next 16 dev 서버에서 RSC 재요청 0건을 확인했다.
+- **폼 화면은 `bfcacheId` key**(2026-12-24 전수 리뷰 3-1 · 5-1 · 5-2) — Next는 떠난 화면을 `<Activity>`로 숨겨 state를 남긴다. 링크 · `push`로 다시 들어오면 앞 방문의 값 · 제출 완료 상태가 그대로라 새 폼이 아니다. 입력이나 제출 상태가 있는 화면은 본문을 안쪽 컴포넌트로 두고 `<Foo key={useRouter().bfcacheId} />`로 그린다. 뒤로 · 앞으로 가기, `refresh()`, 쿼리만 바뀌는 이동에서는 값이 같아 이어서 쓴다. e2e는 `reentry.spec.ts`.
+- **오버레이 기록 규칙**(`useCloseOnBack`, 2026-12-24 전수 리뷰 2-2 · 2-3): ① 조건부로 그리는(`{x && <Layer/>}`) 오버레이는 층 안이 아니라 **`open`을 false로 그리는 부모**가 `useCloseOnBack(open, close)`을 부른다 — 열린 채 떼어지면 훅은 `back()`을 부르지 않는다(화면 이동을 되돌릴 수 있다). ② 진행 중 잠금은 `dismissible={false}` — 뒤로가기도 잠긴다(`hold`). 가입 창만 `holdBack={false}`. ③ `onOpenChange(false)`에서 확인 창으로 묻는 시트는 `confirmsClose`를 준다 — 없으면 [계속 수정하기] 뒤의 뒤로가기가 묻지 않고 화면을 떠난다. ④ 오버레이 안에서 주소를 바꾸거나 같은 경로로 옮길 때는 `leaveOverlayEntry()`로 기록을 소비한 뒤에 한다. 드로어 링크는 `useDrawerNavigate`. e2e는 `overlay-back.spec.ts`.
   - `EasyOverlay`의 `onConfirm`이 도는 동안 뒤로가기는 무시한다(항목을 다시 넣는다). 요청은 이미 갔으니 결과를 보여 준다. 성공하면 항목을 소비한 뒤 resolve하므로 호출한 쪽이 `await` 뒤에 `router.push`해도 엇갈리지 않는다.
   - **오버레이 안에서 다른 경로로 갈 때는 `router.replace`·`<Link replace>`를 쓴다.** push하면 기록이 [A, A+오버레이, B]가 되어 B에서 뒤로가기를 두 번 눌러야 A로 간다.
   - **닫고 나서 이동이 더 안전하다**(회고 p6·p7·p11 — 드로어 링크와 `close()`의 `history.back()`이 경쟁해 이동이 씹힘): 먼저 닫고, `ddOverlay` 항목이 빠지는 popstate를 기다린 뒤 `push`한다(`useCloseOnBack().release()`와 같은 순서). Next 16은 뒤로가기 때 라우트 state를 살려 두므로, 열림 state를 둔 채 가면 돌아왔을 때 다시 열린다. 확인 다이얼로그 안의 변경은 `release()` 뒤에 `submit()`한다.
@@ -721,7 +723,7 @@ useEffect(() => {
 | Phase | 화면 | 코드 | 처리 |
 |---|---|---|---|
 | P4b | 로그인 콜백 | `USER_403_1` | 정지 계정. "이용이 제한된 계정이에요" 안내(재발급에서 오면 세션 상실, §5-1). 탈퇴한 사람은 이 코드가 아니라 가입 흐름(`canRegister=true`)으로 간다 |
-| P4b | 로그인 콜백 | `AUTH_400_1` | OAuth `state` 불일치. 로그인을 처음부터 다시 시작. 값 누락·쿠키 만료(10분)는 지금 통과하고 #776(state 필수)부터 이 코드가 된다 |
+| P4b | 로그인 콜백 | `AUTH_400_1` | OAuth `state` 불일치. 로그인을 처음부터 다시 시작. 값 누락·쿠키 만료(10분)는 백엔드가 지금 통과시키고 #776(state 필수)부터 이 코드가 된다. 콜백 주소에 `state`가 없으면 프론트가 교환하지 않고 로그인 화면으로 보낸다(보안 L6, 2026-12-24) |
 | P4b | 가입 폼 | `USER_400_2` | 서버가 전화번호를 무효로 거절(#896 / 2.5.2 — 한국 번호는 유효 번호만, 빈 값은 null 저장). 서버 문구("두둥 관리자에게 문의주세요")를 쓰지 않고 **코드로 구분해 전화번호 칸 오류** `phoneInvalid` "전화번호를 확인해 주세요"(문구 잠정 — `PHONE_INVALID_MESSAGE`). 제출 실패(`error`)가 아니고, 거절된 번호를 고치거나 지울 때까지 제출을 막는다(`useRegisterForm`, `useKakaoCallback.test`). 프론트의 `010-1234-1234` 모양 검사(`phoneFormat`)는 그대로 먼저 돈다 |
 | P4b | 가입 폼 | `USER_400_9` | 카카오 id_token에 이메일이 없음(Backend #991 — 서버는 id_token 이메일만 저장, 본문 `email` 무시). 같은 토큰으로 다시 내도 같아 **제출 실패가 아니라 이메일 동의 상태** `emailConsentRequired`: 읽기 전용 이메일 칸 아래 "카카오 계정 이메일 제공에 동의해야 가입할 수 있어요."(`KAKAO_EMAIL_REQUIRED_MESSAGE`) + [카카오에서 이메일 동의하기](1 링크에 `scope=openid,account_email` — `kakao-email-consent.ts`), 가입 버튼 막힘. 카카오 프로필 이메일이 비면 보내기 전에 같은 상태(배포 전 서버의 빈 이메일 400 `BAD_REQUEST`도 피한다). 문구 · 버튼은 🤖 Q311 · Q313(`useKakaoCallback.test`, QA LOGIN-5) |
 | 공통 | 변경 요청 | `AUTH_403_3` | 허용되지 않은 출처. 백엔드가 enforce를 켜야 나고, 같은 출처 fetch는 Origin을 보내므로 정상 흐름에서는 생기지 않는다. 오면 일반 403 화면 |

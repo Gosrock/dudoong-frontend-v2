@@ -58,6 +58,18 @@ test.describe('토큰 보호', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('dd:hostInvitation'))).toBeNull();
   });
 
+  test('로그인을 그만두고 다른 화면으로 가면 탭 저장소의 토큰을 지운다(보안 I6)', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'anonymous');
+    await page.goto(`/host-invitations/${TOKEN}`);
+    await expect(page).toHaveURL(/\/login\?redirect=/);
+    const stored = () => page.evaluate(() => sessionStorage.getItem('dd:hostInvitation'));
+    expect(await stored()).toBe(TOKEN);
+    await page.goto('/events');
+    await expect.poll(stored).toBeNull();
+  });
+
   test('토큰을 지운 뒤 새로고침하면 "초대 링크를 다시 열어 주세요"(토큰은 메모리에만)', async ({
     page,
   }) => {

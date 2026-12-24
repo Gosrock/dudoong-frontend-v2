@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ElementType, MouseEventHandler, ReactNode } from 'react';
 
 import { Logo } from '../../brand/Logo';
 import * as s from './TopBar.css';
@@ -96,14 +96,18 @@ export function TopBarIconLink({
   href,
   linkAs: LinkTag = 'a',
   'aria-label': label,
+  ...rest
 }: {
   icon: ReactNode;
   href: string;
   linkAs?: ElementType;
+  /** 기록을 쌓지 않는 이동(오버레이 안 — patterns §6). `linkAs`가 next/link일 때만 */
+  replace?: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   'aria-label': string;
 }) {
   return (
-    <LinkTag href={href} className={s.iconButton} aria-label={label}>
+    <LinkTag href={href} className={s.iconButton} aria-label={label} {...rest}>
       {icon}
     </LinkTag>
   );

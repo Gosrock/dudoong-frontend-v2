@@ -63,11 +63,11 @@ describe('카카오 콜백 주소 해석', () => {
       { kind: 'code', code: 'abc', state: 's1' },
     ],
     [
-      'state가 없어도 코드로 진행한다(#776 전까지 백엔드가 통과)',
+      'state가 없으면 이 브라우저가 시작한 로그인이 아니다(로그인 CSRF — 보안 L6)',
       '?code=abc',
-      { kind: 'code', code: 'abc', state: null },
+      { kind: 'invalid' },
     ],
-    ['빈 state는 없는 것으로 본다', '?code=abc&state=', { kind: 'code', code: 'abc', state: null }],
+    ['빈 state는 없는 것으로 본다', '?code=abc&state=', { kind: 'invalid' }],
     [
       '동의를 취소하면 카카오가 error로 돌려보낸다',
       '?error=access_denied&error_description=x&state=s1',

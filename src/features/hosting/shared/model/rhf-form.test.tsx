@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   dirtyKeysOf,
@@ -8,6 +8,7 @@ import {
   resolverFrom,
   serverErrorOf,
   useClearServerErrors,
+  useFollowServer,
 } from './rhf-form';
 
 type Values = { name: string; contacts: { value: string }[]; note: string };
@@ -79,5 +80,41 @@ describe('rhf-form — 순수 검증 resolver · dirtyFields · 서버 오류', 
     act(() => result.current.setError('root.contacts', { message: '형식을 확인해 주세요' }));
     await act(() => result.current.handleSubmit(() => undefined)());
     expect(serverErrorOf(result.current.formState.errors, 'contacts')).toBeNull();
+  });
+});
+
+describe('useFollowServer — 손대지 않은 폼은 최신 서버 값', () => {
+  const setupFollow = (idle = true) => {
+    const follow = vi.fn();
+    const view = renderHook(
+      (p: { server: { name: string }; idle: boolean }) =>
+        useFollowServer(p.server, { idle: p.idle, follow }),
+      { initialProps: { server: { name: '두둥' }, idle } },
+    );
+    return { follow, ...view };
+  };
+
+  it('값이 바뀔 때만 따라간다 — 같은 값의 새 객체는 아니다', () => {
+    const { follow, rerender } = setupFollow();
+    rerender({ server: { name: '두둥' }, idle: true });
+    expect(follow).not.toHaveBeenCalled();
+    rerender({ server: { name: '고스락' }, idle: true });
+    expect(follow).toHaveBeenCalledExactlyOnceWith({ name: '고스락' });
+  });
+
+  it('편집 중이면 기다렸다가 되돌린 뒤 따라간다', () => {
+    const { follow, rerender } = setupFollow(false);
+    rerender({ server: { name: '고스락' }, idle: false });
+    expect(follow).not.toHaveBeenCalled();
+    rerender({ server: { name: '고스락' }, idle: true });
+    expect(follow).toHaveBeenCalledExactlyOnceWith({ name: '고스락' });
+  });
+
+  it('저장 응답(markSeen)은 바깥 변경으로 보지 않는다', () => {
+    const { follow, rerender, result } = setupFollow(false);
+    rerender({ server: { name: '저장함' }, idle: false });
+    result.current.markSeen({ name: '저장함' });
+    rerender({ server: { name: '저장함' }, idle: true });
+    expect(follow).not.toHaveBeenCalled();
   });
 });

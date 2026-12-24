@@ -11,7 +11,6 @@ import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { Fab } from '@/ui/components/Fab/Fab';
 import { Spinner } from '@/ui/components/Loader/Loader';
 import { QrCode } from '@/ui/components/QrCode/QrCode';
-import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
@@ -28,7 +27,7 @@ import { useSnapCarousel } from './useSnapCarousel';
 /**
  * 입장 QR 층(QR 전체화면) — GUI `2301:70415`(모바일) · `2322:89142` · `2322:89404`(PC 1440 — 여러 장이면 좌우 넘김 버튼). 카드를 누르면 화면 전체를 어둡게 덮고, 그 자리에 카드 뒷면(QR)을 띄운다.
  * 묶음 안 티켓은 좌우로 넘긴다(`(1/3)` 페이저). **지금 칸의 티켓만** T-2를 부른다(plan P8 — 열 때만).
- * 바깥(카드·버튼이 아닌 곳)을 누르거나 Esc·뒤로가기로 닫는다(patterns §6).
+ * 바깥(카드·버튼이 아닌 곳)을 누르거나 Esc·뒤로가기로 닫는다(patterns §6 — 뒤로가기는 이 층을 열 때만 그리는 티켓탭이 맡는다).
  */
 export function TicketQrLayer({
   group,
@@ -47,8 +46,6 @@ export function TicketQrLayer({
   /** 카드가 티켓탭의 같은 자리에 오게 하는 위 여백(px). 모르면 기본 */
   top: number | null;
 }) {
-  useCloseOnBack(true, onClose);
-
   const onLayerClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     // 포털로 뜬 시트 안의 클릭은 DOM으로는 바깥이다 — 이 층 안의 클릭만 본다
