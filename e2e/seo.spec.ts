@@ -26,7 +26,6 @@ const PRIVATE_PATHS = [
   '/orders',
   '/tickets',
   '/check-in',
-  '/gate-check',
   '/kakao',
   '/login',
   '/gifts',

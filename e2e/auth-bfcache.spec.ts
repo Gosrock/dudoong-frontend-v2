@@ -14,7 +14,7 @@ test.use({
   launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] },
 });
 
-const LOGGED_IN_TEXT = '두둥이님으로 로그인했어요.';
+const USER = '두둥이';
 
 test('로그아웃 뒤 뒤로가기로 bfcache에서 복원돼도 pageshow가 새로고침해 이전 사용자 화면이 남지 않는다', async ({
   page,
@@ -26,19 +26,18 @@ test('로그아웃 뒤 뒤로가기로 bfcache에서 복원돼도 pageshow가 �
     });
   });
   await setMockSession(page, 'loggedIn');
-  await page.goto('/gate-check');
-  await expect(page.getByText(LOGGED_IN_TEXT)).toBeVisible();
+  await page.goto('/mypage');
+  await expect(page.getByTestId('profile-name')).toHaveText(USER);
 
-  await page.getByRole('button', { name: '로그아웃' }).click();
+  await page.getByRole('main').getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(`${MOCK_ORIGIN}/`);
   expect(await readSessionFlag(page)).toBeNull();
 
   // bfcache 복원은 load를 다시 내지 않는다 — commit까지만 기다린다
   await page.goBack({ waitUntil: 'commit' });
-  await expect(page).toHaveURL(/\/login\?redirect=%2Fgate-check$/);
-  await expect(page.getByText(LOGGED_IN_TEXT)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fmypage$/);
+  // 보호 화면 본문. 상단 바에 이름이 남는 것(보안 전수 검토 L5)은 여기서 보지 않는다
+  await expect(page.getByTestId('profile-name')).toHaveCount(0);
   // 실제로 bfcache에서 복원됐었다(그래서 pageshow 핸들러가 새로고침했다)
-  expect(await page.evaluate(() => sessionStorage.getItem('e2e:bfcache-restored'))).toBe(
-    '/gate-check',
-  );
+  expect(await page.evaluate(() => sessionStorage.getItem('e2e:bfcache-restored'))).toBe('/mypage');
 });
