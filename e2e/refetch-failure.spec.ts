@@ -40,6 +40,10 @@ test.describe('입장 QR 층(4-1)', () => {
     if ((await group.getAttribute('data-active')) !== 'true')
       await group.getByRole('button').click();
     await expect(group).toHaveAttribute('data-active', 'true');
+    // 카드가 커지는 전환이 끝난 뒤에 — 도중에 누르면 Playwright가 누를 곳을 찾느라 캐러셀을 끝까지 민다(실제 마우스 입력은 그대로)
+    await group.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
     await group.getByRole('button', { name: '입장 QR 보기' }).click();
     const layer = page.getByRole('dialog', { name: '입장 QR' });
     await expect(layer.getByRole('alert')).toBeVisible();
