@@ -179,4 +179,19 @@ describe('빠르게 두 번 눌러도 한 번만 뒤로 간다(PR #596 리뷰 55
     await settle();
     expect([atPage(), onMark()]).toEqual([true, false]);
   });
+
+  it('위 항목을 걷는 중에 leaveOverlayEntry와 release가 함께 기다려도 한 번씩만 뒤로 간다', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    const sheet = mount();
+    const confirm = mount();
+    confirm.rerender({ open: false });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.all([leaveOverlayEntry(), sheet.result.current.release()]);
+    });
+    await settle();
+    // 확인 창 하나 + 시트 하나
+    expect(back).toHaveBeenCalledTimes(2);
+    expect([atPage(), onMark()]).toEqual([true, false]);
+  });
 });

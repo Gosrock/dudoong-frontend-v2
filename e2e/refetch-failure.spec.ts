@@ -8,7 +8,7 @@ import {
 } from '@/api/__mocks__/fixtures/my-ticket';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { errors } from '@/api/__mocks__/respond';
+import { errors, fail } from '@/api/__mocks__/respond';
 
 import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
@@ -29,23 +29,27 @@ test.afterEach(resetStores);
 const comeBack = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
 
+/** 승인된 묶음의 입장 QR 층을 연다 */
+async function openLayer(page: Page) {
+  const group = page.locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`);
+  // 가운데 카드가 아니면 첫 누름은 넘기기만 한다
+  if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
+  await expect(group).toHaveAttribute('data-active', 'true');
+  // 카드가 커지는 전환이 끝난 뒤에 — 도중에 누르면 Playwright가 누를 곳을 찾느라 캐러셀을 끝까지 민다(실제 마우스 입력은 그대로)
+  await group.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
+  await group.getByRole('button', { name: '입장 QR 보기' }).click();
+  return page.getByRole('dialog', { name: '입장 QR' });
+}
+
 test.describe('입장 QR 층(4-1)', () => {
   const failDetail = http.get('*/api/v2/me/tickets/:uuid', ({ request, params }) =>
     params.uuid === 'new-approved' ? undefined : errors.serverError(request),
   );
 
   async function openFailed(page: Page) {
-    const group = page.locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`);
-    // 가운데 카드가 아니면 첫 누름은 넘기기만 한다
-    if ((await group.getAttribute('data-active')) !== 'true')
-      await group.getByRole('button').click();
-    await expect(group).toHaveAttribute('data-active', 'true');
-    // 카드가 커지는 전환이 끝난 뒤에 — 도중에 누르면 Playwright가 누를 곳을 찾느라 캐러셀을 끝까지 민다(실제 마우스 입력은 그대로)
-    await group.evaluate((el) =>
-      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
-    );
-    await group.getByRole('button', { name: '입장 QR 보기' }).click();
-    const layer = page.getByRole('dialog', { name: '입장 QR' });
+    const layer = await openLayer(page);
     await expect(layer.getByRole('alert')).toBeVisible();
     return layer;
   }
@@ -74,6 +78,37 @@ test.describe('입장 QR 층(4-1)', () => {
       .click();
     await expect(layer.getByTestId('qr-value')).toBeVisible();
   });
+});
+
+test('선물을 취소하는 사이 상대가 받았으면 시트에 안내가 남고, 닫으면 층도 닫힌다', async ({
+  page,
+  mockApi,
+}) => {
+  await setMockSession(page, 'loggedIn');
+  await page.goto('/tickets');
+  const layer = await openLayer(page);
+  await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+  await layer.getByRole('button', { name: '선물 취소' }).click();
+  const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
+  await expect(sheet).toBeVisible();
+  // 받는 순간 uuid가 바뀐다 — 옛 티켓 상세는 404
+  mockApi.use(
+    http.delete('*/api/v2/me/gifts/:giftId', ({ request }) =>
+      fail(request, 400, 'Gift_400_3', '이미 처리된 선물입니다'),
+    ),
+    http.get('*/api/v2/me/tickets/:uuid', ({ request, params }) =>
+      params.uuid === 'new-approved'
+        ? undefined
+        : fail(request, 404, 'IssuedTicket_404_1', '없는 티켓'),
+    ),
+  );
+  await sheet.getByRole('button', { name: '선물 취소하기' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('이미 처리된 선물이에요');
+  await page.waitForTimeout(500);
+  await expect(sheet.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(layer).toHaveCount(0);
 });
 
 test('선물 결과 화면에서 헤더로 나갔다가 티켓에 다시 들어오면 목록이 나온다(PR #596 리뷰 60)', async ({

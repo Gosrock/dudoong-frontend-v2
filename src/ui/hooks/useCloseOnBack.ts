@@ -115,7 +115,8 @@ export function leaveOverlayEntry(): Promise<void> {
 let leaving: Promise<void> | null = null;
 
 async function leaveOnce() {
-  if (step) await whenIdle();
+  // 깨어난 자리에서 다시 본다 — `whenIdle()`로 한 번 더 기다리면 함께 기다린 둘이 모두 뒤로 간다
+  while (step) await step;
   if (!hasOverlayEntry()) return;
   await stepBack();
   await sweep();
@@ -204,7 +205,7 @@ export function useCloseOnBack(open: boolean, onClose: () => void, options: Opti
     const id = markRef.current;
     markRef.current = null;
     if (id === null) return;
-    if (step) await whenIdle();
+    while (step) await step;
     if (readMark() !== id) {
       orphans.add(id);
       return;

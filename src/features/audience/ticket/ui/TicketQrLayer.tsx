@@ -3,7 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { assignInlineVars } from '@vanilla-extract/dynamic';
-import { type MouseEvent, useEffect } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import type { MyTicketElement } from '@/api/my-ticket/schema';
@@ -116,7 +116,9 @@ function QrLayerBody({
     scrollTo,
   } = useSnapCarousel({ count: tickets.length, initial: index, onChange: onIndexChange });
   const current = tickets[activeIndex] ?? null;
-  const state = useTicketDetail(current ? cardTarget(current) : null);
+  /** 선물 시트가 열려 있음 — 안내를 읽을 때까지 층을 닫지 않는다 */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const state = useTicketDetail(current ? cardTarget(current) : null, { hold: sheetOpen });
   const view = state.status === 'ready' ? state : null;
   const gone = state.status === 'gone';
   useEffect(() => {
@@ -130,6 +132,7 @@ function QrLayerBody({
           <TicketGiftButton
             key={current?.ticketUuid ?? `i${activeIndex}`}
             view={view}
+            onSheetOpenChange={setSheetOpen}
             onGone={onClose}
             onDone={onGiftDone}
           />
