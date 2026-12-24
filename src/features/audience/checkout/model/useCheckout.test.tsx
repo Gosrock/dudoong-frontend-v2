@@ -12,7 +12,7 @@ import {
   readMockOrder,
   resetOrderStore,
 } from '@/api/__mocks__/order.handlers';
-import { errors, ok } from '@/api/__mocks__/respond';
+import { errors, fail, ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { ApiError } from '@/api/errors';
 import { meQuery } from '@/api/me/queries';
@@ -25,13 +25,9 @@ import { recordRequests } from '@/test/requests';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import { orderTossLink } from '../ui/TossTransfer';
+import { orderMayExist } from './checkout-errors';
 import type { AnswerValue } from './option-form';
-import {
-  keepsAttemptKey,
-  useCheckout,
-  useCheckoutData,
-  type UseCheckoutInput,
-} from './useCheckout';
+import { useCheckout, useCheckoutData, type UseCheckoutInput } from './useCheckout';
 
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -619,13 +615,17 @@ describe('무료 선착순 확정 실패 — 주문이 아니라 에러', () => 
     ).toBe('APPROVED');
   });
 
-  it('입금형의 5xx는 공용 토스트(화면 안내 없음)', async () => {
+  it('입금형의 5xx는 주문이 생겼는지 모르므로 잠그고 [다시 시도] 안내(공용 토스트 없음 — 보안 L2)', async () => {
     server.use(http.post('*/api/v2/me/orders', ({ request }) => errors.serverError(request)));
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error).toBeNull();
-    expect(errorToast).toHaveBeenCalled();
+    expect(r.result.current.submission.error).toMatchObject({
+      kind: 'ORDER_UNCERTAIN',
+      retrySameKey: true,
+    });
+    expect(r.result.current.locked).toBe(true);
+    expect(errorToast).not.toHaveBeenCalled();
   });
 });
 
@@ -730,13 +730,210 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     expect(again[0]).not.toBe(keys[0]);
   });
 
-  it('키를 남길지: 응답 없음 · 5xx · 처리 중만', () => {
-    expect(keepsAttemptKey(new ApiError(0, 'TIMEOUT', ''))).toBe(true);
-    expect(keepsAttemptKey(new ApiError(502, 'BAD_GATEWAY', ''))).toBe(true);
-    expect(keepsAttemptKey(new ApiError(400, 'Order_400_26', ''))).toBe(true);
-    expect(keepsAttemptKey(new ApiError(400, 'Ticket_Item_400_1', ''))).toBe(false);
-    expect(keepsAttemptKey(new ApiError(400, 'BAD_REQUEST', ''))).toBe(false);
-    expect(keepsAttemptKey(new Error('x'))).toBe(false);
+  it('키를 남길지: 주문이 없다고 확실한 4xx만 버린다(보안 L1)', () => {
+    expect(orderMayExist(new ApiError(0, 'TIMEOUT', ''))).toBe(true);
+    expect(orderMayExist(new ApiError(502, 'BAD_GATEWAY', ''))).toBe(true);
+    expect(orderMayExist(new ApiError(400, 'Order_400_26', ''))).toBe(true);
+    expect(orderMayExist(new ApiError(400, 'Ticket_Item_400_1', ''))).toBe(false);
+    expect(orderMayExist(new ApiError(400, 'BAD_REQUEST', ''))).toBe(false);
+    // 무엇인지 모르는 예외 — 주문이 없다고 할 수 없다
+    expect(orderMayExist(new Error('x'))).toBe(true);
+    expect(orderMayExist(new ApiError(200, 'PARSE_ERROR', ''))).toBe(true);
+    expect(orderMayExist(new ApiError(429, 'X', ''))).toBe(true);
+    expect(orderMayExist(new ApiError(401, 'X', ''))).toBe(false);
+    expect(orderMayExist(new ApiError(401, 'X', ''), true)).toBe(true);
+  });
+});
+
+describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(2026-12-24)', () => {
+  /** O-1에 실린 키 · 본문(기본 처리로 넘긴다) */
+  function recordPosts() {
+    const posts: { key: string | null; body: unknown }[] = [];
+    server.use(
+      http.post('*/api/v2/me/orders', async ({ request }) => {
+        posts.push({
+          key: request.headers.get('Idempotency-Key'),
+          body: await request.clone().json(),
+        });
+        return undefined;
+      }),
+    );
+    return posts;
+  }
+
+  it('3-2 · L2: 응답이 끊긴 뒤 답을 바꿔도 [다시 시도]는 처음 보낸 내용 그대로 — 잠금 표시', async () => {
+    resetOrderStore();
+    server.use(...orderHandlers.createLosesResponseOnce());
+    const posts = recordPosts();
+    const r = await openCheckout(CHECKOUT_TICKET.paidWithOptions, 1);
+    fill(r.result, { same: answers('YES', '드럼') });
+    expect(r.result.current.locked).toBe(false);
+    await submitAndWait(r.result);
+    expect(r.result.current.locked).toBe(true);
+
+    fill(r.result, { same: answers('NO', '베이스') });
+    await submitAndWait(r.result);
+    expect(posts).toHaveLength(2);
+    expect(posts[1]).toEqual(posts[0]);
+  });
+
+  it('3-3: 결과를 모르는 동안 O-0이 매진으로 와도 수량 · 금액이 보낸 그대로고 [다시 시도]가 된다', async () => {
+    resetOrderStore();
+    server.use(...orderHandlers.createLosesResponseOnce());
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 2);
+    fill(r.result);
+    const { amount } = r.result.current;
+    await submitAndWait(r.result);
+
+    server.use(...orderHandlers.checkoutWith({ remaining: 0, isSoldOut: true }));
+    await act(async () => {
+      await r.queryClient.fetchQuery({
+        ...checkoutQuery(EVENT_ID, CHECKOUT_TICKET.paidNoOptions),
+        staleTime: 0,
+      });
+      // 구독자에게 알림이 가는 틱까지
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(r.result.current).toMatchObject({ quantity: 2, amount, quantityAdjusted: false });
+    await submitAndWait(r.result);
+    expect(created()).not.toBeNull();
+  });
+
+  it.each([
+    [
+      '200인데 응답을 해석하지 못함',
+      () => HttpResponse.json({ success: true, status: 200, data: {} }),
+    ],
+    ['200인데 래퍼가 아님', () => HttpResponse.json({ hello: 1 })],
+    ['502 HTML', () => new HttpResponse('<html></html>', { status: 502 })],
+    ['429 HTML', () => new HttpResponse('<html></html>', { status: 429 })],
+  ] as const)('L1: %s → ORDER_UNCERTAIN, 다시 보내면 같은 키', async (_, respond) => {
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(r.result);
+    let first: string | null = null;
+    server.use(
+      http.post('*/api/v2/me/orders', ({ request }) => {
+        first = request.headers.get('Idempotency-Key');
+        return respond();
+      }),
+    );
+    await submitAndWait(r.result);
+    expect(r.result.current.submission.error?.kind).toBe('ORDER_UNCERTAIN');
+    expect(errorToast).not.toHaveBeenCalled();
+    server.resetHandlers();
+    const posts = recordPosts();
+    await submitAndWait(r.result);
+    expect(posts[0]?.key).toBe(first);
+  });
+
+  it.each([408, 429, 403])(
+    'L1: 끊긴 뒤 재시도가 %s이어도 키를 버리지 않고 안내가 남는다 — 주문은 하나',
+    async (status) => {
+      resetOrderStore();
+      const before = mockOrderCount();
+      server.use(...orderHandlers.createLosesResponseOnce());
+      const posts = recordPosts();
+      const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+      fill(r.result);
+      await submitAndWait(r.result);
+      server.use(
+        http.post('*/api/v2/me/orders', ({ request }) => fail(request, status, 'X_1', ''), {
+          once: true,
+        }),
+      );
+      await submitAndWait(r.result);
+      expect(r.result.current.submission.error?.kind).toBe('ORDER_UNCERTAIN');
+      expect(r.result.current.locked).toBe(true);
+      await submitAndWait(r.result);
+      expect(posts.at(-1)?.key).toBe(posts[0]?.key);
+      expect(mockOrderCount()).toBe(before + 1);
+    },
+  );
+
+  it('재시도가 주문이 없다고 확실히 답하면(재고 부족) 잠금이 풀리고 다음 제출은 새 키', async () => {
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(r.result);
+    server.use(...orderHandlers.createFailsOnce('Ticket_Item_400_1'));
+    server.use(http.post('*/api/v2/me/orders', () => HttpResponse.error(), { once: true }));
+    const posts = recordPosts();
+    await submitAndWait(r.result);
+    expect(r.result.current.locked).toBe(true);
+    await submitAndWait(r.result);
+    expect(r.result.current.submission.error?.kind).toBe('STOCK');
+    expect(r.result.current.locked).toBe(false);
+    await submitAndWait(r.result);
+    expect(posts).toHaveLength(3);
+    expect(posts[1]?.key).toBe(posts[0]?.key);
+    expect(posts[2]?.key).not.toBe(posts[0]?.key);
+    expect(created()).not.toBeNull();
+  });
+
+  it('L3: 서버 총액이 화면 금액과 다르면 알리고 완료로 간다 — 같으면 알리지 않는다', async () => {
+    resetOrderStore();
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(r.result);
+    await submitAndWait(r.result);
+    expect(toast).not.toHaveBeenCalled();
+    const order = readMockOrder(created()!)!;
+
+    const changed = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(changed.result);
+    const totalAmount = order.payment!.totalAmount + 3_000;
+    server.use(
+      http.post('*/api/v2/me/orders', () =>
+        ok({ ...order, payment: { ...order.payment!, totalAmount } }),
+      ),
+    );
+    await submitAndWait(changed.result);
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringContaining(`${totalAmount.toLocaleString('ko-KR')}원`),
+      expect.anything(),
+    );
+    expect(created()).toBe(order.orderUuid);
+  });
+});
+
+describe('개별 옵션 뒤 잔여가 바뀜 — 전수 리뷰 3-6 · 3-7(2026-12-24)', () => {
+  const reread = (r: Awaited<ReturnType<typeof openCheckout>>, remaining: number) => {
+    server.use(...orderHandlers.checkoutWith({ remaining }));
+    return act(async () => {
+      await r.queryClient.fetchQuery({
+        ...checkoutQuery(EVENT_ID, CHECKOUT_TICKET.paidWithOptions),
+        staleTime: 0,
+      });
+    });
+  };
+
+  it('3-6: 2매 개별에서 1번만 "예" → 잔여 1이 되면 1번 티켓의 답 · 추가금으로 보낸다', async () => {
+    const r = await openCheckout(CHECKOUT_TICKET.paidWithOptions, 2);
+    fill(r.result, { same: answers('NO', 'x') });
+    act(() => void r.result.current.options.setMode('individual'));
+    act(() => r.result.current.form.setValue('options.tickets.0.0.answer', 'YES'));
+    await reread(r, 1);
+    await waitFor(() => expect(r.result.current.quantity).toBe(1));
+    expect(r.result.current.amount).toBe(25_000);
+    const sent = recordRequests();
+    await submitAndWait(r.result);
+    const [post] = await posted(sent);
+    expect(post?.body).toMatchObject({
+      quantity: 1,
+      options: { applyToAll: true, answers: answers('YES', 'x') },
+    });
+  });
+
+  it('3-7: 주소 3매 · 잔여 2에서 개별 전환 → 잔여 3이 되면 셋째 티켓 칸이 생기고 채우면 제출된다', async () => {
+    server.use(...orderHandlers.checkoutWith({ remaining: 2 }));
+    const r = await openCheckout(CHECKOUT_TICKET.paidWithOptions, 3);
+    fill(r.result, { same: answers('NO', 'x') });
+    act(() => void r.result.current.options.setMode('individual'));
+    await reread(r, 3);
+    await waitFor(() => expect(r.result.current.quantity).toBe(3));
+    expect(r.result.current.form.getValues('options.tickets')).toHaveLength(3);
+    act(() => r.result.current.form.setValue('options.tickets.2', answers('YES', 'c')));
+    const sent = recordRequests();
+    await submitAndWait(r.result);
+    const [post] = await posted(sent);
+    expect((post?.body as { perTicketOptions: unknown[] }).perTicketOptions).toHaveLength(3);
   });
 });
 

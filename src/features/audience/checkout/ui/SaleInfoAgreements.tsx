@@ -52,7 +52,12 @@ export function SaleInfoAgreements({
       <AgreementRow
         label={ALL_AGREE_LABEL}
         checkbox={(label) => (
-          <Checkbox checked={allAgreed} onCheckedChange={setAll} label={label} />
+          <Checkbox
+            checked={allAgreed}
+            onCheckedChange={setAll}
+            disabled={c.locked}
+            label={label}
+          />
         )}
       />
 
@@ -69,6 +74,7 @@ export function SaleInfoAgreements({
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   onBlur={field.onBlur}
+                  disabled={c.locked}
                   aria-invalid={fieldState.error ? true : undefined}
                   aria-describedby={fieldState.error ? errorId : undefined}
                   label={label}
@@ -108,6 +114,7 @@ export function SaleInfoAgreements({
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 onBlur={field.onBlur}
+                disabled={c.locked}
                 aria-invalid={fieldState.error ? true : undefined}
                 aria-describedby={fieldState.error ? errorId : undefined}
                 label={label}

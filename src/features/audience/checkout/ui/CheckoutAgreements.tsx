@@ -67,6 +67,7 @@ export function HostProvisionCheck({ c, eventName }: { c: CheckoutState; eventNa
               checked={field.value}
               onCheckedChange={field.onChange}
               onBlur={field.onBlur}
+              disabled={c.locked}
               aria-invalid={fieldState.error ? true : undefined}
               aria-describedby={fieldState.error ? errorId : undefined}
               label={
@@ -123,7 +124,7 @@ export function DudoongNoticeField({ c }: { c: CheckoutState }) {
               checked={field.value}
               onCheckedChange={field.onChange}
               onBlur={field.onBlur}
-              disabled={c.submission.pending}
+              disabled={c.locked}
               label={
                 <Txt typography="labelMd" color={colors.textPrimaryLabel}>
                   {DUDOONG_NOTICE_LABEL}

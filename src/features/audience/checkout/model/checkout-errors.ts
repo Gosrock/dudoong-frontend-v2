@@ -4,6 +4,7 @@
  * 표에 없는 실패도 화면이 "다시 시도" 안내로 맡는다(`useCheckout`).
  */
 
+import { isApiError } from '@/api/errors';
 import { AGREEMENT_REJECTED_MESSAGE } from '@/api/shared/agreement';
 
 export type CheckoutErrorKind =
@@ -25,7 +26,7 @@ export type CheckoutErrorKind =
   | 'DUPLICATE_IN_PROGRESS'
   /** 무료 선착순 확정 실패(표에 없는 에러) — 재시도 안내 */
   | 'FREE_FCFS_FAILED'
-  /** 응답을 받지 못함(TIMEOUT·NETWORK) — 서버가 주문을 만들었을 수 있다. 같은 키로 다시 보내면 그 주문이 돌아온다 */
+  /** 주문이 생겼는지 모름(응답 없음 · 해석 실패 · 5xx 등 `orderMayExist`) — 서버가 주문을 만들었을 수 있다. 같은 키로 다시 보내면 그 주문이 돌아온다 */
   | 'ORDER_UNCERTAIN'
   /** 서버가 동의를 거절(`Agreement_400_1` — 동의 강제, #840). 동의 칸을 풀고 지금 보이는 문구로 다시 동의받는다 */
   | 'AGREEMENT';
@@ -117,8 +118,36 @@ export const ORDER_UNCERTAIN: CheckoutErrorOutcome = row(
   true,
 );
 
-/** 응답을 받지 못한 실패의 코드(`ApiError` status 0 — patterns §5) */
-export const UNCERTAIN_ERROR_CODES = ['TIMEOUT', 'NETWORK'] as const;
+/** 서버가 무엇이라 답했는지 모르는 코드 — 래퍼가 아니거나(nginx HTML 등) `code`가 없다(`src/api/client.ts` `unwrap`) */
+const UNREADABLE_CODES = ['NON_JSON', 'BAD_ENVELOPE', 'PARSE_ERROR', 'UNKNOWN'];
+
+/** 4xx여도 주문 규칙까지 가지 않고 돌아온 응답 — 앞서 보낸 주문이 있는지 말해 주지 않는다 */
+const NOT_ANSWERED_STATUSES = [408, 425, 429];
+
+/**
+ * 실패 뒤에도 주문이 있을 수 있는지(보안 L1, 2026-12-24). 참이면 같은 `Idempotency-Key` · 같은 내용을 남긴다. **주문이 없다고 확실한
+ * 4xx만** 거짓이다 — 키 조회가 판매 조건 검증보다 먼저라(api-contract §1) 업무 규칙 4xx는 이 키의 주문이 없다는 답이다.
+ * 응답 없음 · 5xx · 해석하지 못한 응답(2xx 포함) · 408 · 429 · 처리 중(`retrySameKey`)은 참.
+ * 401 · 403은 이번 요청만 막힌 것이라, 앞 시도의 결과를 모르던 중(`retrying`)이면 여전히 모른다
+ */
+export function orderMayExist(error: unknown, retrying = false): boolean {
+  if (!isApiError(error)) return true;
+  const { status, code } = error;
+  if (status < 400 || status >= 500 || UNREADABLE_CODES.includes(code)) return true;
+  if (NOT_ANSWERED_STATUSES.includes(status)) return true;
+  if (retrying && (status === 401 || status === 403)) return true;
+  return classifyCheckoutError(code)?.retrySameKey ?? false;
+}
+
+/** 결과를 모르는 실패의 안내. 무료 선착순에 서버가 5xx로 답했으면 확정 실패 문구 그대로(다시 시도는 같은 키) */
+export function uncertainOutcome(error: unknown, freeFcfs: boolean): CheckoutErrorOutcome {
+  if (!isApiError(error)) return ORDER_UNCERTAIN;
+  const known = classifyCheckoutError(error.code);
+  if (known?.retrySameKey) return known;
+  return freeFcfs && error.status >= 500 && !UNREADABLE_CODES.includes(error.code)
+    ? { ...FREE_FCFS_FAILED, retrySameKey: true }
+    : ORDER_UNCERTAIN;
+}
 
 export function classifyCheckoutError(code: string | null): CheckoutErrorOutcome | null {
   if (code === null || !Object.hasOwn(CHECKOUT_ERROR_TABLE, code)) return null;
