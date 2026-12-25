@@ -9,6 +9,7 @@ import { toast } from '@/ui/components/Toast/Toast';
 
 import * as s from './GuestsView.css';
 import { CANCEL_ENTRANCE_CONFIRM, GIFT_PENDING_CHECK_IN_CONFIRM } from './model/guest-rules';
+import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
 import { useIssuedTicketList } from './model/useIssuedTicketList';
 import { DetailCell } from './ui/DetailCell';
 import { NameWithGift } from './ui/GiftIcon';
@@ -36,13 +37,13 @@ import { IssuedTicketDetailOverlay } from './ui/IssuedTicketDetailOverlay';
  */
 export function IssuedTicketsTab({
   eventId,
-  onMasked,
+  mask,
 }: {
   eventId: string;
-  /** 가린 값이 보였다 — 제목 아래 안내(`useGuestsNotice`) */
-  onMasked: () => void;
+  /** 구매자 정보 가림 여부(`useGuestsNotice`) */
+  mask: BuyerInfoMask;
 }) {
-  const list = useIssuedTicketList(eventId, onMasked);
+  const list = useIssuedTicketList(eventId, mask);
   const canCheckIn = list.checkIn.can && list.checkIn.blockMessage === null;
 
   // GUI(`1030:8448`)대로 확인 없이 바로 처리하고 토스트 — 잘못 누르면 매니저가 [입장 취소](Q-3)로 되돌린다(백엔드 #929 B37

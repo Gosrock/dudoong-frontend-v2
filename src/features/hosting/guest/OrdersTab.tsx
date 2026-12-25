@@ -18,6 +18,7 @@ import {
   bulkResultMessage,
   useBulkOrderActions,
 } from './model/useBulkOrderActions';
+import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
 import { useOrderList } from './model/useOrderList';
 import { DetailCell } from './ui/DetailCell';
 import { dateTimeText, orderStatusChipOf, text } from './ui/guest-labels';
@@ -38,14 +39,14 @@ import { RefuseOverlay, SelectionBar } from './ui/OrderBulk';
 export function OrdersTab({
   eventId,
   onOpen,
-  onMasked,
+  mask,
 }: {
   eventId: string;
   onOpen: (uuid: string) => void;
-  /** 가린 값이 보였다 — 제목 아래 안내(`useGuestsNotice`) */
-  onMasked: () => void;
+  /** 구매자 정보 가림 여부(`useGuestsNotice`) */
+  mask: BuyerInfoMask;
 }) {
-  const list = useOrderList(eventId, onMasked);
+  const list = useOrderList(eventId, mask);
   const bulk = useBulkOrderActions(eventId);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   /** 행 [거절](주문 하나) · 선택 바 [거절](고른 주문) */

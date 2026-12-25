@@ -31,7 +31,7 @@ export function GuestsView({ eventId }: { eventId: string }) {
 
 function Guests({ eventId }: { eventId: string }) {
   const url = useGuestsUrlState();
-  const { notice, onMasked } = useGuestsNotice(eventId);
+  const { notice, mask } = useGuestsNotice(eventId);
   const detail = useOrderDetail(eventId, url.orderUuid, { onMissing: url.closeOrder });
   return (
     <section aria-labelledby="guests-title" className={s.page}>
@@ -59,13 +59,13 @@ function Guests({ eventId }: { eventId: string }) {
           </div>
         )}
         <TabPanel value="orders" className={s.panel}>
-          <OrdersTab eventId={eventId} onOpen={url.openOrder} onMasked={onMasked} />
+          <OrdersTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
         <TabPanel value="tickets" className={s.panel}>
-          <IssuedTicketsTab eventId={eventId} onMasked={onMasked} />
+          <IssuedTicketsTab eventId={eventId} mask={mask} />
         </TabPanel>
         <TabPanel value="refunds" className={s.panel}>
-          <RefundsTab eventId={eventId} onOpen={url.openOrder} onMasked={onMasked} />
+          <RefundsTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
       </Tabs>
       {detail.open && (

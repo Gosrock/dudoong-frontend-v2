@@ -16,12 +16,14 @@ export function useGuestsNotice(eventId: string) {
   const key = `${eventId}:${role ?? ''}`;
   const [maskedKey, setMaskedKey] = useState<string | null>(null);
   const onMasked = useCallback(() => setMaskedKey(key), [key]);
+  const masked = maskedKey === key;
   return {
     notice: guestsNoticeOf({
       ended: readOnlyReason === 'ended',
       canceled: isEventCanceled(event),
-      masked: maskedKey === key,
+      masked,
     }),
-    onMasked,
+    /** 탭에 넘긴다 — 한 탭에서 가림을 보면 다른 탭의 검색 안내도 맞춘다 */
+    mask: { masked, onMasked },
   };
 }

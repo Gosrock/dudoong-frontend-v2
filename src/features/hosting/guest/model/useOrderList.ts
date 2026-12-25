@@ -15,7 +15,7 @@ import {
   searchHintOf,
   searchPlaceholderOf,
 } from './guest-rules';
-import { useBuyerInfoMasked } from './useBuyerInfoMasked';
+import { type BuyerInfoMask, useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useClampPage, useLastCounts, useTableQueryState } from './useTableQueryState';
 
@@ -26,11 +26,11 @@ import { useClampPage, useLastCounts, useTableQueryState } from './useTableQuery
  * - 상태 탭 5개(FAILED 숨김 — 사용자 결정 2026-10-31, Q32). 탭 건수는 서버 `counts`(검색어 반영, 상태 필터 무시). 상태·검색·페이지는 주소에 남기지 않는다
  * - 검색: 기준(이름·연락처·입금자명) + 검색어 50자. `submitSearch()`로 적용하고 첫 페이지부터. 검색 칸 안내(`hint`) —
  *   일반 멤버의 연락처·입금자명은 완전 일치(#846), 매니저 이상의 연락처는 뒤 4자리 또는 전체 번호(#485)
- * - 가림 기간이 지난 공연(#447): 가린 값이 보이면 `onMasked`(제목 아래 안내)와 이름까지 완전 일치 안내
+ * - 가림 기간이 지난 공연(#447): 가린 값이 보이면 `mask.onMasked`(제목 아래 안내)와 이름까지 완전 일치 안내
  * - 표는 페이지 번호(patterns §12 — `keepPreviousData`로 넘기는 동안 이전 행을 둔다)
  * - 엑셀: 매니저 이상만 `canExport`. 지금 상태·검색 필터로 받는다
  */
-export function useOrderList(eventId: string, onMasked?: () => void) {
+export function useOrderList(eventId: string, mask?: BuyerInfoMask) {
   const scope = useEventScope(eventId);
   const table = useTableQueryState<HostOrderStatusFilter, OrderSearchType>('ALL', 'NAME');
   const { filter: status, page, searchType, applied } = table;
@@ -48,7 +48,7 @@ export function useOrderList(eventId: string, onMasked?: () => void) {
     eventId,
     scope.role,
     rows.map((o) => ({ names: [o.buyerName], contacts: [o.buyerPhone, o.depositorName] })),
-    onMasked,
+    mask,
   );
 
   const exporter = useGuestExport(

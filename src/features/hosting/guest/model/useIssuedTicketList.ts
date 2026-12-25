@@ -30,7 +30,7 @@ import {
   TICKET_MISSING_MESSAGE,
   TICKET_SEARCH_TYPE_OPTIONS,
 } from './guest-rules';
-import { useBuyerInfoMasked } from './useBuyerInfoMasked';
+import { type BuyerInfoMask, useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useMissingDetail } from './useMissingDetail';
 import { useClampPage, useLastCounts, useTableQueryState } from './useTableQueryState';
@@ -46,7 +46,7 @@ import { useClampPage, useLastCounts, useTableQueryState } from './useTableQuery
 /** 입장 취소 결과 — 성공 `true` · 표의 코드(안내 + 다시 읽기, 확인 창을 닫는다) `'reread'` · 그 밖 실패 `false` */
 export type EntranceCancelResult = boolean | 'reread';
 
-export function useIssuedTicketList(eventId: string, onMasked?: () => void) {
+export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
   const queryClient = useQueryClient();
   const scope = useEventScope(eventId);
   const table = useTableQueryState<EntranceFilter, IssuedTicketSearchType>('ALL', 'NAME');
@@ -63,7 +63,7 @@ export function useIssuedTicketList(eventId: string, onMasked?: () => void) {
     eventId,
     scope.role,
     rows.map((t) => ({ names: [t.buyerName, t.ownerName] })),
-    onMasked,
+    mask,
   );
 
   // ─── 상세(GI-2) ───

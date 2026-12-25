@@ -139,7 +139,7 @@ describe('주문 탭(GR-1)', () => {
   it('일반 멤버: 엑셀 없음, 연락처·입금자명 검색에 완전 일치 안내, 가린 값 그대로', async () => {
     actAsRole(11, 'GUEST');
     const onMasked = vi.fn();
-    const { result } = setup(() => useOrderList('101', onMasked));
+    const { result } = setup(() => useOrderList('101', { masked: false, onMasked }));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.excel.can).toBe(false);
     expect(result.current.search.hint).toBeNull();
@@ -402,7 +402,7 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
 
   it('주문 탭(매니저 이상): 가린 이름 · 안내 한 줄, 환불 요청 중 유료 주문만 원본, 이름도 완전 일치', async () => {
     const onMasked = vi.fn();
-    const { result } = setup(() => useOrderList('101', onMasked));
+    const { result } = setup(() => useOrderList('101', { masked: false, onMasked }));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(onMasked).toHaveBeenCalled();
     const byUuid = (uuid: string) => result.current.rows.find((o) => o.orderUuid === uuid);
@@ -429,7 +429,7 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
 
   it('발급 티켓 탭: 이름이 가려지면 안내(환불 요청 중 예외 없음)', async () => {
     const onMasked = vi.fn();
-    const { result } = setup(() => useIssuedTicketList('101', onMasked));
+    const { result } = setup(() => useIssuedTicketList('101', { masked: false, onMasked }));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.rows.every((t) => t.ownerName?.includes('*'))).toBe(true);
     expect(onMasked).toHaveBeenCalled();
@@ -438,15 +438,25 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
   it('일반 멤버도 이름이 가려지면 안내', async () => {
     actAsRole(11, 'GUEST');
     const onMasked = vi.fn();
-    const { result } = setup(() => useRefundList('101', onMasked));
+    const { result } = setup(() => useRefundList('101', { masked: false, onMasked }));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(onMasked).toHaveBeenCalled();
+  });
+
+  it('다른 탭에서 가림을 봤으면 이 탭에 원본만 있어도 전체 번호 안내', async () => {
+    setBuyerInfoExpiredScenario([]);
+    const mask = { masked: true, onMasked: () => {} };
+    const { result } = setup(() => useRefundList('101', mask));
+    await waitFor(() => expect(result.current?.status).toBe('success'));
+    act(() => result.current.search.setType('PHONE'));
+    expect(result.current.search.hint).toBe(MASKED_EXACT_MATCH_HINT);
+    expect(result.current.search.placeholder).toBe('휴대전화 전체 번호');
   });
 
   it('가림 전 공연은 안내 없음', async () => {
     setBuyerInfoExpiredScenario([]);
     const onMasked = vi.fn();
-    const { result } = setup(() => useRefundList('101', onMasked));
+    const { result } = setup(() => useRefundList('101', { masked: false, onMasked }));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(onMasked).not.toHaveBeenCalled();
   });
