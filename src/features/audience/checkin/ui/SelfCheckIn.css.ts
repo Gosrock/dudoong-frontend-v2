@@ -5,7 +5,7 @@ import { vars } from '@/ui/theme/tokens.css';
 
 /**
  * 셀프 체크인(GUI `2488:6920`~`2488:7439`, 모바일) — 본문이 남은 높이를 채우고 버튼은 화면 아래.
- * PC 프레임은 없다: 폰으로 QR을 찍어 여는 화면이라 가운데 390폭 한 열에 버튼을 본문 바로 아래 둔다.
+ * PC 프레임은 없다: 폰으로 QR을 찍어 여는 화면이라 가운데 한 열(최대 480 — 디자이너 답 2026-12-25)에 버튼을 본문 바로 아래 둔다.
  */
 export const page = style({
   flex: '1 0 auto',
@@ -19,8 +19,8 @@ export const screen = style({
   display: 'flex',
   flexDirection: 'column',
   width: '100%',
-  /** 내용 390 + 좌우 여백 24씩 */
-  maxWidth: 438,
+  /** 좌우 여백 24씩 포함 */
+  maxWidth: 480,
   '@media': { [media.desktop]: { flex: '0 0 auto' } },
 });
 
@@ -76,5 +76,35 @@ export const ticketRow = style({
   },
 });
 
-/** 티켓 줄 사이 8 — `RadioGroup` 기본(12) 대신 */
+/** 티켓 줄 사이 8 */
 export const ticketRows = style({ display: 'flex', flexDirection: 'column', gap: vars.space[2] });
+
+/** 여러 장 결과(`2497:7323`) — 회색 판 r12 · 16 · 줄 사이 16 */
+export const batchList = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[4],
+  margin: 0,
+  padding: vars.space[4],
+  listStyle: 'none',
+  borderRadius: vars.radius[4],
+  background: vars.color.surface.container,
+});
+
+/** 결과 한 줄(`2497:7324`) — 티켓 이름 · 번호 ↔ 결과 사이 12 */
+export const batchRow = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space[3],
+});
+
+export const batchTicket = style({ flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere' });
+
+/** 아이콘 20 + 글자, 사이 4(`2497:7328`) */
+export const batchStatus = style({
+  display: 'flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  gap: vars.space[1],
+});
+export const batchIcon = style({ display: 'block', width: 20, height: 20 });

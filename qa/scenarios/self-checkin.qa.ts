@@ -2,19 +2,24 @@ import type { Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
 import { checkInHandlers } from '../../src/api/__mocks__/check-in.handlers';
-import { CHECK_IN_TOKEN, resetTicketStore } from '../../src/api/__mocks__/fixtures/my-ticket';
+import {
+  CHECK_IN_TOKEN,
+  listMyTickets,
+  resetTicketStore,
+  TICKET_UUID,
+} from '../../src/api/__mocks__/fixtures/my-ticket';
 import type { CheckInResponse, CheckInTicket } from '../../src/api/check-in/schema';
 import { envelope, expect, scenario } from '../scenario';
 
 /**
  * 관객 셀프 체크인 `/check-in?token=…`(plan P8c 완료 기준 V — `result` 분기 전부 렌더, 여러 장이면 고르기).
- * 근거: GUI Ready 10장 `2488:6920`~`2488:7439`(모바일, Design Sync #604). 취소 · 모르는 값 · 남의 티켓은 프레임이 없어 같은 틀.
+ * 근거: GUI Ready `2488:6920`~`2488:7439`(#604) · `2497:7246` · `2497:7344`(#608) · `2498:7331`~`2498:7449`(#609), 모두 모바일.
  *
  * 범주 검토
  * - 빈 상태: 해당 없음 — 내 티켓이 없으면 서버가 `OTHER_EVENT`를 준다(CHK-3에서 찍음)
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
  * - 권한: 비로그인 → 로그인 → `/check-in` 복귀(CHK-7). 화면 안 역할 분기 없음
- * - 반응형: PC 프레임 없음 — 모바일 한 열을 가운데 390폭으로, 버튼은 본문 바로 아래(기본 두 뷰포트)
+ * - 반응형: PC 프레임 없음 — 모바일 한 열을 가운데 최대 480폭으로, 버튼은 본문 바로 아래(기본 두 뷰포트)
  */
 
 const SELF = '**/api/v2/check-ins/self';
@@ -46,12 +51,6 @@ const enter = (page: Page) =>
   page.getByRole('region', { name: '입장 확인' }).getByRole('button', { name: '입장하기' }).click();
 /** 여러 장 고르는 화면 */
 const picker = (page: Page) => page.getByRole('region', { name: '티켓 고르기' });
-/** 여러 장 — [입장하기] 뒤 확인 팝업의 [입장하기] */
-const confirmPick = (page: Page) =>
-  page
-    .getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' })
-    .getByRole('button', { name: '입장하기' })
-    .click();
 const failRegion = (page: Page) => page.getByRole('region', { name: '체크인 실패' });
 
 scenario(
@@ -88,16 +87,12 @@ scenario(
 
 scenario(
   'CHK-2',
-  '여러 장이면 고르고 [입장하기]를 눌러야 입장',
+  '여러 장을 골라 확인 창 없이 한 번에 입장',
   {
     kind: '정상',
     summary:
-      '`SELECT_TICKET` → 후보 라디오 목록. 고르기만으로는 보내지 않고, 버튼 → 확인 팝업(이슈 #106 §6)의 [입장하기]를 눌러야 `{token, ticketUuid}`로 다시 보낸다.',
-    basis: [
-      'plan P8c V 범위 "후보 선택 화면"',
-      'api-contract PQ-5 SELECT_TICKET',
-      'useSelfCheckIn select',
-    ],
+      '`SELECT_TICKET` → 체크박스 목록. [N장 입장하기]를 누르면 바로 티켓마다 `{token, ticketUuid}`를 차례로 보내고 결과를 모은다(#608).',
+    basis: ['GUI 2488:6985 · 2497:7246', 'Design Sync #608', 'useSelfCheckIn enter'],
   },
   async ({ page, mockApi, step }) => {
     resetTicketStore();
@@ -106,25 +101,21 @@ scenario(
     await step('열면 입장할 티켓을 고르는 화면이 보이고 버튼은 비활성', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
       await enter(page);
-      await expect(picker(page).getByRole('radio')).toHaveCount(2);
+      await expect(picker(page).getByRole('checkbox')).toHaveCount(2);
       await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeDisabled();
     });
-    await step('하나를 고르면 버튼이 켜지고 아직 요청은 한 번', async () => {
-      await page.getByRole('radio').first().click();
-      await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeEnabled();
+    await step('두 장을 고르면 "2장 입장하기" — 아직 요청은 한 번', async () => {
+      await picker(page).getByRole('checkbox').first().click();
+      await picker(page).getByRole('checkbox').last().click();
+      await expect(picker(page).getByRole('button', { name: '2장 입장하기' })).toBeEnabled();
       expect(selfCalls()).toHaveLength(1);
     });
-    await step('[입장하기]를 누르면 확인 팝업 — 아직 요청은 한 번', async () => {
-      await picker(page).getByRole('button', { name: '입장하기' }).click();
-      await expect(
-        page.getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' }),
-      ).toContainText('되돌릴 수 없어요');
-      expect(selfCalls()).toHaveLength(1);
-    });
-    await step('팝업의 [입장하기]를 누르면 입장 완료', async () => {
-      await confirmPick(page);
-      await expect(resultRegion(page)).toHaveAttribute('data-result', 'ENTERED');
-      expect(selfCalls()).toHaveLength(2);
+    await step('누르면 확인 창 없이 "2장 모두 입장했어요"', async () => {
+      await picker(page).getByRole('button', { name: '2장 입장하기' }).click();
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'ALL_ENTERED');
+      await expect(page.getByRole('heading', { name: '2장 모두 입장했어요' })).toBeVisible();
+      await expect(resultRegion(page).getByText('입장 완료')).toHaveCount(2);
+      expect(selfCalls()).toHaveLength(3);
     });
   },
 );
@@ -163,7 +154,7 @@ scenario(
         result: 'CANCELED',
         res: { result: 'CANCELED', ticket: ticket({ entrance: 'CANCELED' }), candidates: [] },
         title: '취소된 티켓이에요',
-        text: '두둥이',
+        text: '취소된 티켓으로는 입장할 수 없어요.',
         showsTicket: true,
       },
       {
@@ -257,38 +248,124 @@ scenario(
   },
 );
 
+const twoCandidates = okBody({
+  result: 'SELECT_TICKET',
+  ticket: null,
+  candidates: [
+    ticket(),
+    ticket({ ticketUuid: 'qa-ticket-2', issuedTicketNo: 'T1000002', ticketName: '얼리버드' }),
+  ],
+});
+
 scenario(
   'CHK-6',
-  '에러 — 고른 티켓이 내 것이 아니면 고르는 화면에 남아 안내',
+  '에러 — 고른 티켓이 내 것이 아니면 안내 뒤 다시 고르기',
   {
     kind: '에러',
     summary:
-      '`IssuedTicket_400_1` — 후보 화면을 유지하고 위에 빨간 안내. 다른 티켓을 골라 다시 보낼 수 있다.',
-    basis: ['patterns §24 P8c 행', 'useSelfCheckIn(고르다 실패하면 select 유지)'],
+      '`IssuedTicket_400_1` — "내 티켓이 아니에요" 화면. [티켓 다시 고르기]로 목록에 돌아간다.',
+    basis: ['GUI 2498:7449', 'Design Sync #609', 'patterns §24 P8c 행'],
   },
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
+    await answerSelf(page, twoCandidates, {
+      status: 400,
+      body: envelope.error(400, 'IssuedTicket_400_1'),
+    });
+    await step('한 장을 골라 입장을 누르면 내 티켓이 아니라는 안내', async () => {
+      await page.goto('/check-in?token=qa-not-mine');
+      await enter(page);
+      await picker(page)
+        .getByRole('checkbox', { name: /얼리버드/ })
+        .click();
+      await picker(page).getByRole('button', { name: '1장 입장하기' }).click();
+      await expect(failRegion(page)).toHaveAttribute('data-error', 'NOT_MY_TICKET');
+      await expect(page.getByRole('heading', { name: '내 티켓이 아니에요' })).toBeVisible();
+    });
+    await step('[티켓 다시 고르기]를 누르면 고르는 화면', async () => {
+      await page.getByRole('button', { name: '티켓 다시 고르기' }).click();
+      await expect(picker(page).getByRole('checkbox')).toHaveCount(2);
+    });
+  },
+);
+
+scenario(
+  'CHK-9',
+  '여러 장 중 일부만 입장 → [다시 시도]는 실패한 티켓만',
+  {
+    kind: '에러',
+    summary:
+      '두 장 중 하나가 실패하면 줄마다 결과를 보여 주고, [다시 시도]가 실패한 티켓만 다시 보낸다.',
+    basis: ['GUI 2497:7344', 'Design Sync #608 디자이너 답(2026-12-25)'],
+  },
+  async ({ page, step }) => {
+    await setMockSession(page, 'loggedIn');
+    const sent: (string | undefined)[] = [];
+    page.on('request', (r) => {
+      if (r.method() !== 'POST' || !r.url().endsWith('/api/v2/check-ins/self')) return;
+      sent.push((r.postDataJSON() as { ticketUuid?: string }).ticketUuid);
+    });
+    const entered = okBody({ result: 'ENTERED', ticket: ticket(), candidates: [] });
+    await answerSelf(
+      page,
+      twoCandidates,
+      entered,
+      { status: 500, body: envelope.error(500, 'GLOBAL_500_1') },
+      entered,
+    );
+    await step('두 장을 골라 입장하면 "2장 중 1장만 입장했어요"', async () => {
+      await page.goto('/check-in?token=qa-partly');
+      await enter(page);
+      await picker(page).getByRole('checkbox').first().click();
+      await picker(page).getByRole('checkbox').last().click();
+      await picker(page).getByRole('button', { name: '2장 입장하기' }).click();
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'PARTLY_ENTERED');
+      await expect(page.getByRole('heading', { name: '2장 중 1장만 입장했어요' })).toBeVisible();
+      await expect(resultRegion(page).getByText('입장 실패')).toHaveCount(1);
+    });
+    await step('[다시 시도]를 누르면 실패한 티켓만 보내 모두 입장', async () => {
+      await page.getByRole('button', { name: '다시 시도' }).click();
+      await expect(page.getByRole('heading', { name: '2장 모두 입장했어요' })).toBeVisible();
+      expect(sent).toEqual([undefined, 'qa-ticket-1', 'qa-ticket-2', 'qa-ticket-2']);
+    });
+  },
+);
+
+scenario(
+  'CHK-10',
+  '결과를 확인할 수 없으면 [내 티켓 QR 보기]로 그 티켓의 입장 QR',
+  {
+    kind: '정상',
+    summary:
+      '모르는 `result`면 노란 안내. 버튼이 티켓탭에서 그 티켓의 QR 층을 바로 연다(주소에는 티켓 번호만, 열면 지운다).',
+    basis: ['GUI 2498:7399', 'Design Sync #609 디자이너 답(2026-12-25)'],
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    const mine = listMyTickets()
+      .groups.flatMap((g) => g.tickets)
+      .find((t) => t.ticketUuid === TICKET_UUID.received)!;
     await answerSelf(
       page,
       okBody({
-        result: 'SELECT_TICKET',
-        ticket: null,
-        candidates: [
-          ticket(),
-          ticket({ ticketUuid: 'qa-ticket-2', issuedTicketNo: 'T1000002', ticketName: '얼리버드' }),
-        ],
-      }),
-      { status: 400, body: envelope.error(400, 'IssuedTicket_400_1') },
+        result: 'SOMETHING_NEW',
+        ticket: ticket({ issuedTicketNo: mine.issuedTicketNo }),
+        candidates: [],
+      } as unknown as CheckInResponse),
     );
-    await step('고르고 입장을 누르면 실패 안내가 뜨고 목록은 그대로', async () => {
-      await page.goto('/check-in?token=qa-not-mine');
+    await step('결과를 확인할 수 없다는 안내', async () => {
+      await page.goto('/check-in?token=qa-unknown');
       await enter(page);
-      await page.getByRole('radio', { name: /얼리버드/ }).click();
-      await picker(page).getByRole('button', { name: '입장하기' }).click();
-      await confirmPick(page);
-      await expect(picker(page).getByRole('alert')).toContainText('내 티켓이 아니에요');
-      await expect(picker(page).getByRole('radio')).toHaveCount(2);
-      await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeEnabled();
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'UNKNOWN');
+    });
+    await step('[내 티켓 QR 보기]를 누르면 그 티켓의 입장 QR', async () => {
+      await page.getByRole('link', { name: '내 티켓 QR 보기' }).click();
+      await expect(page.getByTestId('qr-layer').getByTestId('qr-value')).toHaveAttribute(
+        'data-value',
+        TICKET_UUID.received,
+      );
+      await expect(page).toHaveURL('/tickets');
     });
   },
 );

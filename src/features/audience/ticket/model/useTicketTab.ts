@@ -67,9 +67,22 @@ export function useTicketTab() {
     [groups],
   );
 
+  /** 티켓 번호로 카드(묶음) 번호와 묶음 안 번호를 찾는다 — 셀프 체크인 [내 티켓 QR 보기]. 없으면 null */
+  const locateTicketNo = useCallback(
+    (issuedTicketNo: string): { group: number; ticket: number } | null => {
+      for (const [group, g] of groups.entries()) {
+        const ticket = g.group.tickets.findIndex((t) => t.issuedTicketNo === issuedTicketNo);
+        if (ticket >= 0) return { group, ticket };
+      }
+      return null;
+    },
+    [groups],
+  );
+
   return {
     groups,
     locateGift,
+    locateTicketNo,
     empty: groups.length === 0,
     /** 정렬 라벨(서버 정렬이 하나) */
     sortLabel: '공연임박순' as const,
