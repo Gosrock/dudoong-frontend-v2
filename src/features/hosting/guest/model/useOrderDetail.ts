@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { FALLBACK_ERROR_MESSAGE, notifyError } from '@/api/error-toast';
 import { getErrorCode } from '@/api/errors';
+import { isEventCanceled } from '@/api/event/schema';
 import { type ErrorCodeHandlers, handleError } from '@/api/handle-error';
 import {
   approveOrderMutation,
@@ -30,7 +31,9 @@ import {
   type CancelReasonKey,
   cancelReasonTextOf,
   DETAIL_MISSING_MESSAGE,
+  expiredAnswersNoticeOf,
   hasCancelBlockingTicket,
+  hasExpiredAnswer,
   isDudoongOrder,
   ORDER_ACTION_BLOCK_MESSAGE,
   type OrderActionKey,
@@ -287,6 +290,11 @@ export function useOrderDetail(
     blockedMessage: blocked ? ORDER_ACTION_BLOCK_MESSAGE[blocked] : null,
     /** 환불 계좌 전체 보기(매니저 이상 — 일반 멤버에게는 서버가 null을 준다) */
     canSeeRefundAccount,
+    /** 가린 추가 질문 응답이 있으면 "발급 티켓" 제목 아래 안내(#611) */
+    expiredAnswersNotice:
+      detail && hasExpiredAnswer(detail.issuedTickets)
+        ? expiredAnswersNoticeOf(isEventCanceled(scope.event))
+        : null,
     pending,
     actionError,
     dismissActionError: () => setActionError(null),

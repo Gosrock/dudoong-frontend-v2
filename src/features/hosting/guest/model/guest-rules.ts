@@ -18,6 +18,7 @@ import {
   type RefuseOrderRequest,
 } from '@/api/order/schema';
 import { CANCEL_ENTRANCE_STALE_MESSAGE } from '@/features/hosting/shared/model/cancel-entrance-messages';
+import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
 /**
@@ -157,12 +158,15 @@ const isExactMatchSearch = (
  * 완전 일치 검색 칸의 안내 문구(GUI `1029:4569` — 일반 멤버의 연락처·입금자명). 이름 · 주문 번호 · 티켓 번호는 부분 일치라 안내 없음
  */
 export const EXACT_MATCH_HINT = '연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
-/** 🤖 가림 기간이 지난 공연은 이름도 완전 일치(#447 — 서버 `exactNameSearch`). GUI 없음 — Q317 */
+/**
+ * 가림 기간이 지난 공연은 이름도 완전 일치(#447 — 서버 `exactNameSearch`). GUI `2507:11686`(#614)은 "휴대전화번호는 뒤 4자리 또는
+ * 전체 번호"라고 하지만 가린 공연에서 서버는 전체 번호로만 찾는다(`ContactSearch.phoneExact`) — 🤖 말투만 GUI대로, 내용은 서버대로
+ */
 export const MASKED_EXACT_MATCH_HINT =
-  '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
+  '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.';
 /**
  * 매니저 이상의 연락처 검색(#485 — 백엔드 #1047 휴대전화번호 암호화): 숫자 정확히 4개면 뒤 4자리, 그 밖은 전체 번호 일치만.
- * 🤖 문구는 이슈 예시 그대로(GUI 없음 — Q318). 배포 전 서버(부분 일치)에서도 뒤 4자리 · 전체 번호는 찾아지므로 틀린 안내가 아니다
+ * 문구는 GUI `2507:11316` · placeholder도 같은 프레임(#613). 배포 전 서버(부분 일치)에서도 뒤 4자리 · 전체 번호는 찾아지므로 틀린 안내가 아니다
  */
 export const PHONE_SEARCH_HINT =
   '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.';
@@ -246,11 +250,36 @@ export function buyerInfoMaskedIn(
   );
 }
 
+/** 가린 추가 질문 응답 대신 보이는 글자(GUI `2503:11189`, #611 — 서버 글자 "기간 만료로 가려짐"을 바꿔 보인다) */
+export const EXPIRED_ANSWER_LABEL = '응답 기간이 지나 가려졌어요';
 /**
- * 🤖 가림 안내 한 줄(목록 위 — 백엔드 #447 댓글 예시를 줄임). GUI 없음 — Q317. 되돌리려면 이 문구를 null로
+ * 가린 응답이 하나라도 있으면 "발급 티켓" 제목 아래 한 줄(GUI `2503:11443`, #611).
+ * 🤖 취소된 공연은 GUI가 없어 제목 아래 안내(`CANCELED_MASKED_NOTICE`)와 같은 말로
  */
-export const BUYER_INFO_MASKED_NOTICE =
-  '공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요. 취소된 공연은 취소하고 1주 뒤부터 가려요.';
+export const expiredAnswersNoticeOf = (canceled: boolean) =>
+  `공연이 ${canceled ? '취소되고' : '끝나고'} 1주가 지나 추가 질문 응답을 가렸어요.`;
+export const hasExpiredAnswer = (
+  tickets: readonly { optionAnswers: readonly { answer: string | null }[] }[],
+) => tickets.some((t) => t.optionAnswers.some((a) => isExpiredOptionAnswer(a.answer)));
+
+/** 제목 아래 노란 안내(GUI `2507:12010`, #614 — 취소된 공연 문구는 디자이너 답, Figma 코멘트 `2058993779`) */
+export const ENDED_MASKED_NOTICE = `${EVENT_ENDED_MESSAGE}. 공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요.`;
+export const CANCELED_MASKED_NOTICE =
+  '취소된 공연은 수정할 수 없어요. 공연이 취소되고 1주가 지나 구매자 정보를 가려서 보여요.';
+
+/** 끝난 공연 안내와 가림 안내를 한 상자에. 가리기 전(끝나고 1주 안)이면 끝난 공연 안내만 */
+export function guestsNoticeOf({
+  ended,
+  canceled,
+  masked,
+}: {
+  ended: boolean;
+  canceled: boolean;
+  masked: boolean;
+}): string | null {
+  if (masked) return canceled ? CANCELED_MASKED_NOTICE : ENDED_MASKED_NOTICE;
+  return ended ? `${EVENT_ENDED_MESSAGE}.` : null;
+}
 
 // ─── 주문 처리 ───────────────────────────────────────────────
 

@@ -22,7 +22,6 @@ import { can } from '@/features/shared/permission/model/can';
 
 import { invalidateGuestLists } from './guest-cache';
 import {
-  BUYER_INFO_MASKED_NOTICE,
   CANCEL_ENTRANCE_ERROR_MESSAGE,
   ENTRANCE_FILTER_OPTIONS,
   searchEmptyMessageOf,
@@ -47,7 +46,7 @@ import { useClampPage, useLastCounts, useTableQueryState } from './useTableQuery
 /** 입장 취소 결과 — 성공 `true` · 표의 코드(안내 + 다시 읽기, 확인 창을 닫는다) `'reread'` · 그 밖 실패 `false` */
 export type EntranceCancelResult = boolean | 'reread';
 
-export function useIssuedTicketList(eventId: string) {
+export function useIssuedTicketList(eventId: string, onMasked?: () => void) {
   const queryClient = useQueryClient();
   const scope = useEventScope(eventId);
   const table = useTableQueryState<EntranceFilter, IssuedTicketSearchType>('ALL', 'NAME');
@@ -64,6 +63,7 @@ export function useIssuedTicketList(eventId: string) {
     eventId,
     scope.role,
     rows.map((t) => ({ names: [t.buyerName, t.ownerName] })),
+    onMasked,
   );
 
   // ─── 상세(GI-2) ───
@@ -201,8 +201,6 @@ export function useIssuedTicketList(eventId: string) {
       /** 검색 결과가 없을 때 문구(완전 일치 칸이면 전체 값 안내) */
       emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType, masked),
     },
-    /** 가림 기간이 지난 공연 안내(#447) */
-    maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
     empty: listStatus === 'success' && data?.tickets.content.length === 0,
     pagination: {

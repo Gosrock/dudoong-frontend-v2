@@ -31,11 +31,14 @@ import {
 export function RefundsTab({
   eventId,
   onOpen,
+  onMasked,
 }: {
   eventId: string;
   onOpen: (uuid: string) => void;
+  /** 가린 값이 보였다 — 제목 아래 안내(`useGuestsNotice`) */
+  onMasked: () => void;
 }) {
-  const list = useRefundList(eventId);
+  const list = useRefundList(eventId, onMasked);
   const columns = nowrapColumns<{ refund: RefundElement }>([
     {
       id: 'orderNo',
@@ -115,7 +118,6 @@ export function RefundsTab({
           />
         }
         hint={list.search.hint}
-        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>

@@ -1,6 +1,7 @@
 import type { Locator, Page, TestInfo } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
+import { saveStoredEvent, storedEvent } from '../../src/api/__mocks__/event-store';
 import { resetTicketStore as resetMyTicketStore } from '../../src/api/__mocks__/fixtures/my-ticket';
 import { CHECKOUT_TICKET } from '../../src/api/__mocks__/fixtures/order';
 import {
@@ -1070,7 +1071,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '백엔드 #1047(휴대전화번호 암호화)로 연락처 검색이 "숫자 정확히 4개 = 뒤 4자리, 그 밖 = 전체 번호"로 바뀐다(#485). 연락처 기준이면 placeholder · 안내 줄을 바꾼다(🤖 이슈 예시 문구, GUI 없음 — Q318). 번호 가운데 일부는 0건 + 안내.',
+      '백엔드 #1047(휴대전화번호 암호화)로 연락처 검색이 "숫자 정확히 4개 = 뒤 4자리, 그 밖 = 전체 번호"로 바뀐다(#485). 연락처 기준이면 placeholder · 안내 줄을 바꾼다(GUI `2507:11283`, #613). 번호 가운데 일부는 0건 + 안내.',
     basis: ['프론트 #485 · 백엔드 #1047 `ContactSearch.phone`', 'api-contract §6 예매자 관리'],
   },
   async ({ page, step, testInfo }) => {
@@ -1108,35 +1109,45 @@ scenario(
 
 scenario(
   'HG-25',
-  '가림 기간이 지난 공연 — 목록 위 안내 · 가린 값 · 계좌 [복사] 없음 · 만료 응답 회색',
+  '가림 기간이 지난 공연 — 제목 아래 안내 · 가린 값 · 계좌 [복사] 없음 · 만료 응답 회색',
   {
     kind: '정상',
     summary:
-      '공연 종료 1주 뒤(취소 공연은 취소 1주 뒤) 서버가 매니저 이상에게도 이름 · 연락처 · 이메일 · 입금자명 · 환불 계좌(`********`)를 가리고 추가 질문 응답을 "기간 만료로 가려짐"으로 준다(#447 · 백엔드 #1013 · #1029 · #1028). 🤖 가린 값이 보이면 표 위 회색 안내 한 줄(Q317), 이름까지 완전 일치 안내, 가린 계좌는 [복사] 없음, 만료 응답은 회색(Q319). 환불 요청 중 유료 주문은 원본.',
+      '공연 종료 1주 뒤(취소 공연은 취소 1주 뒤) 서버가 매니저 이상에게도 이름 · 연락처 · 이메일 · 입금자명 · 환불 계좌(`********`)를 가리고 추가 질문 응답을 "기간 만료로 가려짐"으로 준다(#447 · 백엔드 #1013 · #1029 · #1028). 가린 값이 보이면 제목 아래 노란 안내 상자(끝난 공연 안내와 한 상자, 취소된 공연은 다른 문구 — GUI `2507:11653`, #614), 이름까지 완전 일치 안내(🤖 서버 규칙대로 전체 번호), 가린 계좌는 [복사] 없음(`2507:12021`, #612), 만료 응답은 회색 "응답 기간이 지나 가려졌어요" + 발급 티켓 제목 아래 한 줄(`2503:11005`, #611). 환불 요청 중 유료 주문은 원본.',
     basis: ['프론트 #447 · 백엔드 #1018 · #1033 · #1034', 'api-contract §2 권한 표'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
     setBuyerInfoExpiredScenario([101]);
-    await step('주문 탭 — 가린 이름과 목록 위 안내 한 줄, 이름 검색도 완전 일치 안내', async () => {
+    await step('주문 탭 — 가린 이름과 제목 아래 안내, 연락처 검색도 완전 일치 안내', async () => {
       await page.goto(GUESTS);
       await expect(page.getByTestId('order-row')).toHaveCount(10);
-      await expect(page.getByTestId('masked-notice')).toBeVisible();
+      await expect(page.getByTestId('guests-notice')).toHaveText(
+        '끝난 공연은 수정할 수 없어요. 공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요.',
+      );
+      await page.getByRole('combobox', { name: '검색 기준' }).click();
+      await page.getByRole('option', { name: '연락처' }).click();
       await expect(page.getByTestId('search-hint')).toHaveText(
-        '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
+        '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.',
       );
     });
     await step(
-      '가린 주문 상세 — 연락처 · 이메일 · 계좌 가림, [복사] 없음, 응답 "기간 만료로 가려짐"',
+      '가린 주문 상세 — 연락처 · 이메일 · 계좌 가림, [복사] 없음, 응답 "응답 기간이 지나 가려졌어요"',
       async () => {
         await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
         const d = detail(page);
         await expect(d.getByTestId('detail-phone')).toHaveText('010-****-7890');
         await expect(d.getByTestId('refund-account')).toContainText('********');
         await expect(d.getByRole('button', { name: '계좌번호 복사' })).toHaveCount(0);
-        await expect(d.getByText('기간 만료로 가려짐').first()).toBeVisible();
+        await expect(d.getByText('응답 기간이 지나 가려졌어요').first()).toBeVisible();
       },
     );
+    await step('발급된 티켓이 있는 주문 — "발급 티켓" 제목 아래 응답 가림 안내 한 줄', async () => {
+      await page.goto(`${GUESTS}?order=${GUEST_ORDER.approved}`);
+      await expect(detail(page).getByTestId('expired-answers-notice')).toHaveText(
+        '공연이 끝나고 1주가 지나 추가 질문 응답을 가렸어요.',
+      );
+    });
     await step('환불 요청 중 유료 주문 — 이름 · 계좌 원본, [복사] 있음', async () => {
       await page.goto(`${GUESTS}?order=${GUEST_ORDER.hostCanceled}`);
       await expect(detail(page).getByRole('button', { name: '계좌번호 복사' })).toBeVisible();
@@ -1144,7 +1155,23 @@ scenario(
     await step('발급된 티켓 탭에도 같은 안내', async () => {
       await page.goto(`${GUESTS}?tab=tickets`);
       await expect(page.getByTestId('ticket-row').first()).toBeVisible();
-      await expect(page.getByTestId('masked-notice')).toBeVisible();
+      await expect(page.getByTestId('guests-notice')).toBeVisible();
+    });
+    await step('취소된 공연이면 취소 문구', async () => {
+      saveStoredEvent({ ...storedEvent(101)!, canceledAt: '2026.10.01 12:00' });
+      await page.goto(GUESTS);
+      await expect(page.getByTestId('guests-notice')).toHaveText(
+        '취소된 공연은 수정할 수 없어요. 공연이 취소되고 1주가 지나 구매자 정보를 가려서 보여요.',
+      );
+      await page.goto(`${GUESTS}?order=${GUEST_ORDER.approved}`);
+      await expect(detail(page).getByTestId('expired-answers-notice')).toHaveText(
+        '공연이 취소되고 1주가 지나 추가 질문 응답을 가렸어요.',
+      );
+    });
+    await step('끝나고 1주 안(가리기 전)이면 끝난 공연 안내만', async () => {
+      await page.goto('/hosting/events/90/guests');
+      await expect(page.getByTestId('guests-notice')).toHaveText('끝난 공연은 수정할 수 없어요.');
+      await expect(page.getByTestId('read-only')).toHaveCount(0);
     });
   },
 );

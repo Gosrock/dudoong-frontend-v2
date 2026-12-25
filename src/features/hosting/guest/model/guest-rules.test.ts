@@ -5,8 +5,10 @@ import {
   CANCEL_CONFIRM,
   EXACT_MATCH_HINT,
   guestsHref,
+  guestsNoticeOf,
   guestsSearch,
   hasCancelBlockingTicket,
+  hasExpiredAnswer,
   isDudoongOrder,
   isEventStarted,
   isExpiredOptionAnswer,
@@ -141,6 +143,28 @@ describe('구매자 정보 가림(#447 — 공연 종료 1주 뒤, 백엔드 #10
     expect(isExpiredOptionAnswer('기간 만료로 가려짐')).toBe(true);
     expect(isExpiredOptionAnswer('예')).toBe(false);
     expect(isExpiredOptionAnswer(null)).toBe(false);
+  });
+
+  it('제목 아래 안내 — 끝난 공연과 가림을 한 상자에, 취소된 공연은 다른 문구(#614)', () => {
+    const at = (ended: boolean, canceled: boolean, masked: boolean) =>
+      guestsNoticeOf({ ended, canceled, masked });
+    expect(at(true, false, true)).toBe(
+      '끝난 공연은 수정할 수 없어요. 공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요.',
+    );
+    expect(at(false, true, true)).toBe(
+      '취소된 공연은 수정할 수 없어요. 공연이 취소되고 1주가 지나 구매자 정보를 가려서 보여요.',
+    );
+    expect(at(true, false, false)).toBe('끝난 공연은 수정할 수 없어요.');
+    expect(at(false, true, false)).toBeNull();
+    expect(at(false, false, false)).toBeNull();
+  });
+
+  it('가린 응답이 하나라도 있는지(#611) — 응답이 없던 칸(null)은 아니다', () => {
+    const ticket = (...answers: (string | null)[]) => ({
+      optionAnswers: answers.map((answer) => ({ answer })),
+    });
+    expect(hasExpiredAnswer([ticket('예'), ticket(null, '기간 만료로 가려짐')])).toBe(true);
+    expect(hasExpiredAnswer([ticket('예', null), ticket()])).toBe(false);
   });
 
   it('이름이 가려졌으면 어느 역할이든, 연락처는 매니저 이상일 때만 가림으로 본다(일반 멤버 연락처는 언제나 가린 값)', () => {

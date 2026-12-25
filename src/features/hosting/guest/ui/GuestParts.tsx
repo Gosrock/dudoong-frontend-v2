@@ -58,7 +58,7 @@ export function FilterRow<K extends string>({
 /**
  * 검색 — [기준 ⇕] [검색어를 입력해 주세요 🔍]. GUI에 [검색] 버튼이 없다 — Enter로 적용(입력 중 자동 검색 없음 — L 결정 3),
  * 지우기 버튼은 검색을 푼다. 일반 멤버의 완전 일치 안내는 검색 줄 아래(GUI `1029:4569` — PC 오른쪽 정렬).
- * 연락처 기준이면 placeholder가 "휴대전화 뒤 4자리 또는 전체 번호"(#485 — 🤖 이슈 예시, GUI 없음 Q318)
+ * 연락처 기준이면 placeholder가 "휴대전화 뒤 4자리 또는 전체 번호"(#485 · GUI `2507:11283`, #613)
  */
 export function SearchBar<K extends string>({
   label,
@@ -119,19 +119,16 @@ export function SearchBar<K extends string>({
 }
 
 /**
- * 상태 필터 + 검색 한 줄(PC) · 두 줄(모바일). 검색 안내(완전 일치 · 연락처 뒤 4자리)는 그 아래, 가림 안내(#447)는 그다음 줄 —
- * 🤖 표 바로 위 작은 회색 한 줄(GUI 없음 — Q317. 되돌리려면 `notice`를 넘기지 않는다)
+ * 상태 필터 + 검색 한 줄(PC) · 두 줄(모바일). 검색 안내(완전 일치 · 연락처 뒤 4자리)는 그 아래
  */
 export function Toolbar({
   filters,
   search,
   hint,
-  notice,
 }: {
   filters: ReactNode;
   search?: ReactNode;
   hint?: string | null;
-  notice?: string | null;
 }) {
   return (
     <Flex direction="column" gap={3}>
@@ -142,11 +139,6 @@ export function Toolbar({
       {hint && (
         <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.hint}>
           <span data-testid="search-hint">{hint}</span>
-        </Txt>
-      )}
-      {notice && (
-        <Txt as="p" typography="bodyMd" color={colors.textSecondary}>
-          <span data-testid="masked-notice">{notice}</span>
         </Txt>
       )}
     </Flex>

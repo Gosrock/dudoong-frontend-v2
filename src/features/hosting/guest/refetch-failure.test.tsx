@@ -47,9 +47,24 @@ const idle = (queryClient: QueryClient) =>
 describe('6-4 예매자 관리 표 — 보이는 채로 다시 읽기가 실패해도 행이 남는다', () => {
   const noop = () => {};
   it.each([
-    ['주문', <OrdersTab key="o" eventId="101" onOpen={noop} />, 'order-row', 'orders'],
-    ['발급 티켓', <IssuedTicketsTab key="t" eventId="101" />, 'ticket-row', 'issued-tickets'],
-    ['환불', <RefundsTab key="r" eventId="101" onOpen={noop} />, 'refund-row', 'refunds'],
+    [
+      '주문',
+      <OrdersTab key="o" eventId="101" onOpen={noop} onMasked={() => {}} />,
+      'order-row',
+      'orders',
+    ],
+    [
+      '발급 티켓',
+      <IssuedTicketsTab key="t" eventId="101" onMasked={() => {}} />,
+      'ticket-row',
+      'issued-tickets',
+    ],
+    [
+      '환불',
+      <RefundsTab key="r" eventId="101" onOpen={noop} onMasked={() => {}} />,
+      'refund-row',
+      'refunds',
+    ],
   ])('%s', async (_, view, row, path) => {
     const { queryClient } = renderWithProviders(view);
     const before = (await screen.findAllByTestId(row)).length;
@@ -60,7 +75,9 @@ describe('6-4 예매자 관리 표 — 보이는 채로 다시 읽기가 실패�
   });
 
   it('조건을 바꾼 첫 조회가 실패하면 앞 조건의 행 대신 오류 + [다시 시도]', async () => {
-    const { user } = renderWithProviders(<OrdersTab eventId="101" onOpen={noop} />);
+    const { user } = renderWithProviders(
+      <OrdersTab eventId="101" onOpen={noop} onMasked={() => {}} />,
+    );
     await screen.findAllByTestId('order-row');
     failGets('*/api/v2/events/101/orders');
     await user.click(screen.getByTestId('status-REFUSED'));
@@ -70,7 +87,7 @@ describe('6-4 예매자 관리 표 — 보이는 채로 다시 읽기가 실패�
 });
 
 it('6-5 발급 티켓 상세가 실패하면 안내와 [다시 시도]가 나오고, 누르면 열린다', async () => {
-  const { user } = renderWithProviders(<IssuedTicketsTab eventId="101" />);
+  const { user } = renderWithProviders(<IssuedTicketsTab eventId="101" onMasked={() => {}} />);
   const [row] = await screen.findAllByTestId('ticket-row');
   failGets('*/api/v2/events/101/issued-tickets/:uuid');
   await user.click(row!);
@@ -103,7 +120,7 @@ it('6-7 수동 입장이 "이미 입장"으로 끝나도 표가 최신 상태로
 });
 
 it('입장 처리 중 상세를 닫고 다른 티켓을 열어도 그 상세는 자기 상태 그대로다(#600 남은 것)', async () => {
-  const { user } = renderWithProviders(<IssuedTicketsTab eventId="101" />);
+  const { user } = renderWithProviders(<IssuedTicketsTab eventId="101" onMasked={() => {}} />);
   const rows = await screen.findAllByTestId('ticket-row');
   const waiting = rows.filter((r) => within(r).queryByRole('button', { name: '입장 처리' }));
   expect(waiting.length).toBeGreaterThan(1);
@@ -128,7 +145,9 @@ it('입장 처리 중 상세를 닫고 다른 티켓을 열어도 그 상세는 
 
 it('6-9 행 하나를 승인해도 골라 둔 다른 주문은 그대로다', async () => {
   addPendingOrders(101, 4);
-  const { user } = renderWithProviders(<OrdersTab eventId="101" onOpen={() => {}} />);
+  const { user } = renderWithProviders(
+    <OrdersTab eventId="101" onOpen={() => {}} onMasked={() => {}} />,
+  );
   await screen.findAllByTestId('order-row');
   const boxes = () => screen.getAllByRole<HTMLInputElement>('checkbox', { name: /주문 선택$/ });
   const total = boxes().length;

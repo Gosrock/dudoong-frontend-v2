@@ -24,7 +24,6 @@ import { saveBlob } from '@/utils/download';
 
 import { applyChangedOrder } from './guest-cache';
 import {
-  BUYER_INFO_MASKED_NOTICE,
   CANCEL_ENTRANCE_ERROR_MESSAGE,
   EXACT_MATCH_HINT,
   EXPORT_TOO_MANY_MESSAGE,
@@ -139,14 +138,15 @@ describe('주문 탭(GR-1)', () => {
 
   it('일반 멤버: 엑셀 없음, 연락처·입금자명 검색에 완전 일치 안내, 가린 값 그대로', async () => {
     actAsRole(11, 'GUEST');
-    const { result } = setup(() => useOrderList('101'));
+    const onMasked = vi.fn();
+    const { result } = setup(() => useOrderList('101', onMasked));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.excel.can).toBe(false);
     expect(result.current.search.hint).toBeNull();
     act(() => result.current.search.setType('PHONE'));
     expect(result.current.search.hint).toBe(EXACT_MATCH_HINT);
     expect(result.current.search.placeholder).toBe('휴대전화 전체 번호');
-    expect(result.current.maskedNotice).toBeNull();
+    expect(onMasked).not.toHaveBeenCalled();
     expect(result.current.rows.find((o) => o.orderUuid === GUEST_ORDER.pendingToss)).toMatchObject({
       buyerPhone: '010-****-7890',
       depositorName: '이***마',
@@ -401,9 +401,10 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
   beforeEach(() => setBuyerInfoExpiredScenario([101]));
 
   it('주문 탭(매니저 이상): 가린 이름 · 안내 한 줄, 환불 요청 중 유료 주문만 원본, 이름도 완전 일치', async () => {
-    const { result } = setup(() => useOrderList('101'));
+    const onMasked = vi.fn();
+    const { result } = setup(() => useOrderList('101', onMasked));
     await waitFor(() => expect(result.current?.status).toBe('success'));
-    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    expect(onMasked).toHaveBeenCalled();
     const byUuid = (uuid: string) => result.current.rows.find((o) => o.orderUuid === uuid);
     expect(byUuid(GUEST_ORDER.pendingTransfer)).toMatchObject({
       buyerName: '김*수',
@@ -419,8 +420,7 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
     act(() => result.current.search.setInput('김'));
     act(() => result.current.search.submit());
     await waitFor(() => expect(result.current.empty).toBe(true));
-    // 0건이어도 가림 안내 · 완전 일치 안내는 남는다
-    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    // 0건이어도 완전 일치 안내는 남는다
     expect(result.current.search.emptyMessage).toBe(SEARCH_EMPTY_MASKED_EXACT_MESSAGE);
     act(() => result.current.search.setType('PHONE'));
     expect(result.current.search.hint).toBe(MASKED_EXACT_MATCH_HINT);
@@ -428,24 +428,27 @@ describe('가림 기간이 지난 공연(#447 — 공연 종료 1주 뒤, 백엔
   });
 
   it('발급 티켓 탭: 이름이 가려지면 안내(환불 요청 중 예외 없음)', async () => {
-    const { result } = setup(() => useIssuedTicketList('101'));
+    const onMasked = vi.fn();
+    const { result } = setup(() => useIssuedTicketList('101', onMasked));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     expect(result.current.rows.every((t) => t.ownerName?.includes('*'))).toBe(true);
-    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    expect(onMasked).toHaveBeenCalled();
   });
 
   it('일반 멤버도 이름이 가려지면 안내', async () => {
     actAsRole(11, 'GUEST');
-    const { result } = setup(() => useRefundList('101'));
+    const onMasked = vi.fn();
+    const { result } = setup(() => useRefundList('101', onMasked));
     await waitFor(() => expect(result.current?.status).toBe('success'));
-    expect(result.current.maskedNotice).toBe(BUYER_INFO_MASKED_NOTICE);
+    expect(onMasked).toHaveBeenCalled();
   });
 
   it('가림 전 공연은 안내 없음', async () => {
     setBuyerInfoExpiredScenario([]);
-    const { result } = setup(() => useRefundList('101'));
+    const onMasked = vi.fn();
+    const { result } = setup(() => useRefundList('101', onMasked));
     await waitFor(() => expect(result.current?.status).toBe('success'));
-    expect(result.current.maskedNotice).toBeNull();
+    expect(onMasked).not.toHaveBeenCalled();
   });
 });
 

@@ -38,11 +38,14 @@ import { RefuseOverlay, SelectionBar } from './ui/OrderBulk';
 export function OrdersTab({
   eventId,
   onOpen,
+  onMasked,
 }: {
   eventId: string;
   onOpen: (uuid: string) => void;
+  /** 가린 값이 보였다 — 제목 아래 안내(`useGuestsNotice`) */
+  onMasked: () => void;
 }) {
-  const list = useOrderList(eventId);
+  const list = useOrderList(eventId, onMasked);
   const bulk = useBulkOrderActions(eventId);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   /** 행 [거절](주문 하나) · 선택 바 [거절](고른 주문) */
@@ -232,7 +235,6 @@ export function OrdersTab({
           />
         }
         hint={list.search.hint}
-        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
