@@ -34,15 +34,16 @@ const reset = () => {
   resetMyTicketStore();
 };
 
-type Camera = 'fake' | 'denied' | 'none';
+type Camera = 'fake' | 'denied' | 'none' | 'unsupported';
 
-/** 카메라 바꾸기 — fake: 회색 캔버스 영상 · denied: 권한 거부 · none: 카메라 없음 */
+/** 카메라 바꾸기 — fake: 회색 캔버스 영상 · denied: 권한 거부 · none: 카메라 없음 · unsupported: 브라우저 미지원 */
 async function stubCamera(page: Page, camera: Camera) {
   await page.addInitScript((mode: Camera) => {
     if (!navigator.mediaDevices) return;
     navigator.mediaDevices.getUserMedia = async () => {
       if (mode === 'denied') throw new DOMException('denied', 'NotAllowedError');
       if (mode === 'none') throw new DOMException('no camera', 'NotFoundError');
+      if (mode === 'unsupported') throw new Error('This browser has no Stream API support');
       const c = document.createElement('canvas');
       c.width = 640;
       c.height = 480;
@@ -268,6 +269,25 @@ scenario(
       await expect(page.getByTestId('camera-problem')).toContainText('카메라를 찾을 수 없어요');
       // 설명 속 탭 이름도 [관객이 스캔](디자이너 답 2026-11-15, Q228 — #247 탭 이름과 같게)
       await expect(page.getByTestId('camera-problem')).toContainText('[관객이 스캔]');
+    });
+  },
+);
+
+scenario(
+  'QR-4c',
+  '브라우저 미지원 — "이 브라우저에서는 카메라를 쓸 수 없어요", [다시 켜기] 없음',
+  {
+    kind: '에러',
+    summary: '다시 켜도 안 되는 실패라 [다시 켜기]가 없다. 다른 브라우저나 [관객이 스캔]을 권한다.',
+    basis: ['plan P13b V 범위(스캔 실패 UI)', 'GUI 1352:32046 · 1360:23692', 'Q287 ①'],
+  },
+  async ({ page, step }) => {
+    await setUp(page, 'unsupported');
+    await step('브라우저가 카메라를 지원하지 않으면 안내만 있고 버튼이 없다', async () => {
+      await page.goto(QR);
+      const problem = page.getByTestId('camera-problem');
+      await expect(problem).toContainText('이 브라우저에서는 카메라를 쓸 수 없어요');
+      await expect(problem.getByRole('button')).toHaveCount(0);
     });
   },
 );

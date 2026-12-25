@@ -25,8 +25,10 @@ import { Line, Section, TicketCard } from './OrderDetailParts';
 /** 상세 단계 본문 — 주문 정보 · 주문자 · 티켓 · 환불 정보 */
 export function OrderInfo({ state, detail }: { state: OrderDetailState; detail: HostOrderDetail }) {
   const { order } = detail;
-  // GUI `1029:8522` "취소한 사람: 예매자/호스트"(GR-2 `canceledBy` — 백엔드 #929 B35). 값이 없으면(운영 2.5.3 · 취소 전) 줄 없음
-  const canceledByLabel = detail.canceledBy ? CANCELED_BY_LABEL[detail.canceledBy] : null;
+  // GUI `1029:8522` "취소한 사람: 예매자/호스트"(GR-2 `canceledBy` — 백엔드 #929 B35). 값이 없으면(운영 2.5.3 · 취소 전) 줄 없음.
+  // 서버는 거절에도 HOST를 주지만 거절 상세에는 줄이 없다(디자이너 답 2026-12-25, Q284)
+  const canceledByLabel =
+    detail.canceledBy && order.status !== 'REFUSED' ? CANCELED_BY_LABEL[detail.canceledBy] : null;
   return (
     <>
       <Section title="주문 정보">
