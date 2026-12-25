@@ -574,11 +574,11 @@ export const CANCEL_ENTRANCE_CONFIRM = {
 
 /**
  * 선물 대기 티켓 입장 처리 확인(Api 2.5.28, #582) — 처리하면 서버가 선물을 취소하고, 입장을 취소해도 선물은 돌아오지 않는다.
- * 디자인 없음 — 🤖 문구(design-requests Q323)
+ * GUI `2521:20784` 문구 그대로(Design Sync #626, Q323 닫음)
  */
 export const GIFT_PENDING_CHECK_IN_CONFIRM = {
   title: '선물 대기 중인 티켓이에요',
-  description: '입장 처리하면 선물이 취소되고, 입장을 취소해도 선물은 되돌릴 수 없어요.',
+  description: '입장 처리하면 보낸 선물이 취소돼요. 입장을 취소해도 선물은 되돌릴 수 없어요.',
   confirmLabel: '입장 처리',
 } as const;
 

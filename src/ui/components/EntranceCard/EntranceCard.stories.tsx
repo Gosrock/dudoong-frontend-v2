@@ -40,3 +40,14 @@ export const NoneIssued: Story = {
 
 /** 모두 입장 */
 export const Full: Story = { args: { entered: 54, total: 54 } };
+
+/** 불러오는 중 — 제목만 글자, 나머지는 스켈레톤(GUI `1887:2127`, Design Sync #629) */
+export const Loading: Story = {
+  args: { loading: true, 'data-testid': 'card' },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('region', { name: '입장 현황' })).toHaveAttribute('aria-busy', 'true');
+    await expect(c.getByTestId('card-loading')).toHaveTextContent(/^$/);
+    await expect(c.queryByRole('link')).toBeNull();
+  },
+};

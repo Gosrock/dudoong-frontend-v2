@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { cardHover } from '../../theme/card-hover.css';
 import { desktopText } from '../../theme/text-style';
 import { vars } from '../../theme/tokens.css';
@@ -78,3 +79,23 @@ export const count = style(desktopText('headingMd2Emphasized'));
 
 /** "QR 체크인 열기" — 모바일 `Label/lg-emphasized`(16) / PC `Label/md-emphasized`(14, #408) */
 export const actionLabel = style(desktopText('labelMdEmphasized'));
+
+/** 불러오는 중(GUI `2523:7387`) — 막대 색 #DDDCDA(통계 카드 스켈레톤과 같음) */
+export const loading = style({ display: 'flex', flexDirection: 'column' });
+globalStyle(`${loading} span[aria-hidden]`, { backgroundColor: vars.color.surface.defaultBorder });
+
+/** 숫자 자리 — 숫자 줄 높이(모바일 31 · PC 23)에 맞춰 불러온 뒤 카드 높이가 튀지 않게 */
+export const countSkeleton = style({
+  display: 'flex',
+  alignItems: 'center',
+  height: 31,
+  '@media': { [media.desktop]: { height: 23 } },
+});
+
+/** 링크 자리 — 링크 줄 높이(모바일 22 · PC 17) + 위아래 16 */
+export const actionSkeleton = style({
+  display: 'flex',
+  alignItems: 'center',
+  height: 54,
+  '@media': { [media.desktop]: { height: 49 } },
+});

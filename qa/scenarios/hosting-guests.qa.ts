@@ -473,7 +473,9 @@ scenario(
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await row('T2000003').getByRole('button', { name: '입장 처리' }).click();
-        await expect(confirm).toContainText('입장을 취소해도 선물은 되돌릴 수 없어요.');
+        await expect(confirm).toContainText(
+          '입장 처리하면 보낸 선물이 취소돼요. 입장을 취소해도 선물은 되돌릴 수 없어요.',
+        );
       },
     );
     await step('확인하면 입장 완료, 선물 아이콘이 사라진다', async () => {
@@ -1035,26 +1037,33 @@ scenario.manual('HG-13', '스테이징에서 크리티컬 패스 실제 왕복 1
 
 scenario(
   'HG-22',
-  '대시보드 통계 불러오는 중 · 실패 — 카드 수치 스켈레톤, 실패면 문구 + [다시 시도]',
+  '대시보드 통계 불러오는 중 · 실패 — 통계 카드 수치와 판매 · 입장 카드 스켈레톤, 실패면 문구 + [다시 시도]',
   {
     kind: '에러',
     summary:
-      'GD-1을 기다리는 동안 통계 카드 4개는 이름 · 아이콘 그대로 수치만 스켈레톤(48×22). 실패하면 카드 자리에 "통계를 불러오지 못했어요." + [다시 시도]. 판매 · 입장 카드는 GD-1 값이라 그리지 않는다(🤖 Figma 코멘트 2018256081).',
+      'GD-1을 기다리는 동안 통계 카드 4개는 이름 · 아이콘 그대로 수치만 스켈레톤(48×22), 판매 · 입장 카드는 제목만 글자이고 나머지는 스켈레톤([QR 체크인 열기] 없음). 실패하면 카드 자리에 "통계를 불러오지 못했어요." + [다시 시도].',
     basis: [
-      'GUI 1887:2127 · 1901:34559 불러오는 중 · 1887:2382 · 1913:36842 실패(Design Sync #323 · #324 · #329 · #330)',
+      'GUI 1887:2127 · 1901:34559 불러오는 중 · 1887:2382 · 1913:36842 실패(Design Sync #323 · #324 · #329 · #330 · #629)',
       'patterns §9 InlineError',
     ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
-    await step('GD-1이 오기 전 — 카드 이름과 수치 스켈레톤', async () => {
+    await step('GD-1이 오기 전 — 카드 이름과 스켈레톤', async () => {
       await page.route(/\/api\/v2\/events\/101\/dashboard(\?|$)/, () => {
         // 응답하지 않는다(불러오는 중 그대로)
       });
       await page.goto('/hosting/events/101/dashboard');
       await expect(page.getByTestId('stat-pendingApprove')).toContainText('승인 대기');
       await expect(page.getByTestId('stat-pendingApprove-loading')).toBeVisible();
-      await expect(page.getByTestId('sales')).toHaveCount(0);
+      const sales = page.getByTestId('sales');
+      const entrance = page.getByTestId('entrance');
+      await expect(sales).toHaveAttribute('aria-busy', 'true');
+      await expect(sales).toHaveText('티켓 판매 정보');
+      await expect(page.getByTestId('sales-loading')).toBeVisible();
+      await expect(entrance).toHaveAttribute('aria-busy', 'true');
+      await expect(entrance).toHaveText('입장 현황');
+      await expect(page.getByTestId('entrance-loading')).toBeVisible();
     });
     await step('실패하면 문구 + [다시 시도]', async () => {
       await page.unroute(/\/api\/v2\/events\/101\/dashboard(\?|$)/);
@@ -1066,6 +1075,7 @@ scenario(
       await expect(alert.getByRole('button', { name: '다시 시도' })).toBeVisible({
         timeout: 15_000,
       });
+      await expect(page.getByTestId('sales')).toHaveCount(0);
       await expect(page.getByTestId('event-cancel')).toBeVisible();
     });
   },

@@ -77,3 +77,17 @@ export const Narrow: Story = {
     ),
   ],
 };
+
+/** 불러오는 중 — 제목만 글자, 나머지는 스켈레톤(GUI `1887:2127`, Design Sync #629) */
+export const Loading: Story = {
+  args: { loading: true, 'data-testid': 'card' },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('region', { name: '티켓 판매 정보' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await expect(c.getByTestId('card-loading')).toHaveTextContent(/^$/);
+    await expect(c.queryByText('540,000')).toBeNull();
+  },
+};

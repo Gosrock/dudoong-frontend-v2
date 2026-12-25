@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { saveStoredEvent, setStoredValidTicket, storedEvent } from '@/api/__mocks__/event-store';
+import { dashboardOf } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
@@ -50,4 +53,32 @@ it('등록이 Event_400_7로 실패하면 확인 창이 닫히고 이유가 화�
   await user.click(within(confirm).getByRole('button', { name: '등록하기' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(screen.getByRole('alert')).toHaveTextContent('아직 채우지 않은 항목이 있어요');
+});
+
+it('통계를 기다리는 동안 판매 · 입장 카드는 스켈레톤, 값이 오면 바뀐다(GUI 1887:2127, #629)', async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.get('*/api/v2/events/101/dashboard', async () => {
+      await held;
+      return ok(dashboardOf(101));
+    }),
+  );
+  renderWithProviders(<EventDashboardView eventId="101" />);
+
+  const sales = await screen.findByRole('region', { name: '티켓 판매 정보' });
+  const entrance = screen.getByRole('region', { name: '입장 현황' });
+  for (const card of [sales, entrance]) expect(card).toHaveAttribute('aria-busy', 'true');
+  // 읽히는 글자는 제목뿐 — 0 같은 임시 값도, [QR 체크인 열기]도 없다
+  expect(sales).toHaveTextContent(/^티켓 판매 정보$/);
+  expect(entrance).toHaveTextContent(/^입장 현황$/);
+  expect(within(entrance).queryByRole('progressbar')).toBeNull();
+
+  release();
+  expect(await within(entrance).findByText('1/3')).toBeInTheDocument();
+  expect(within(entrance).getByRole('link', { name: 'QR 체크인 열기' })).toBeInTheDocument();
+  expect(within(sales).getByRole('list', { name: '티켓별 판매' })).toBeInTheDocument();
+  for (const card of [sales, entrance]) expect(card).not.toHaveAttribute('aria-busy');
 });

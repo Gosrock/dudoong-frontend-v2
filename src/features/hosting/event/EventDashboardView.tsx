@@ -314,7 +314,8 @@ function RegisteredDashboard({ d, eventId }: { d: Dashboard; eventId: string }) 
   );
 }
 
-/** 통계 카드 4개 → 판매 · 입장 두 칸(GUI `712:1646`). 불러오는 중은 카드 수치만 스켈레톤, 실패는 카드 자리에 문구 + [다시 시도] */
+/** 통계 카드 4개 → 판매 · 입장 두 칸(GUI `712:1646`). 불러오는 중은 통계 카드 수치와
+ * 판매 · 입장 카드 본문이 스켈레톤(`1887:2127`, Design Sync #629), 실패는 카드 자리에 문구 + [다시 시도] */
 function RegisteredStats({ d, eventId }: { d: Dashboard; eventId: string }) {
   if (d.statsStatus === 'error') {
     return (
@@ -344,23 +345,23 @@ function RegisteredStats({ d, eventId }: { d: Dashboard; eventId: string }) {
           ))}
         </ul>
       </section>
-      {d.stats && (
-        <div className={s.salesRow}>
-          <SalesCard
-            data-testid="sales"
-            items={d.stats.sales.legend}
-            soldCount={d.stats.sales.totalSoldCount}
-            amount={d.stats.sales.salesAmount}
-          />
-          <EntranceCard
-            data-testid="entrance"
-            entered={d.stats.entrance.entered}
-            total={d.stats.entrance.issued}
-            action={{ href: d.stats.qrHref, label: 'QR 체크인 열기' }}
-            linkAs={Link}
-          />
-        </div>
-      )}
+      <div className={s.salesRow}>
+        <SalesCard
+          data-testid="sales"
+          items={d.stats?.sales.legend ?? []}
+          soldCount={d.stats?.sales.totalSoldCount ?? 0}
+          amount={d.stats?.sales.salesAmount ?? 0}
+          loading={loading}
+        />
+        <EntranceCard
+          data-testid="entrance"
+          entered={d.stats?.entrance.entered ?? 0}
+          total={d.stats?.entrance.issued ?? 0}
+          action={d.stats ? { href: d.stats.qrHref, label: 'QR 체크인 열기' } : undefined}
+          loading={loading}
+          linkAs={Link}
+        />
+      </div>
     </>
   );
 }
