@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '@/api/errors';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
+import { ApiError, isUncertainChange } from '@/api/errors';
 import type { BulkOrderResultResponse } from '@/api/order/schema';
 import type { Result } from '@/utils/try-catch';
 
@@ -149,6 +150,25 @@ describe('bulkFailureNotice', () => {
     expect(bulkFailureNotice({ kind: 'refuse', succeeded: 1, failed: [f(code)] })).toBe(
       `1건을 거절하지 못했어요. ${label} 1건.${tail(refuseTail)}`,
     );
+  });
+
+  it.each([
+    ['TIMEOUT', '응답 지연'],
+    ['NETWORK', '알 수 없는 오류'],
+  ])('응답을 받지 못하면(%s) 다시 시도가 아니라 확인부터 권한다', async (code, label) => {
+    expect(isUncertainChange(new ApiError(0, code, '', 'POST orders/bulk-approve'))).toBe(true);
+    const out = await runBulkOrders('approve', ['a', 'b'], async () => fail(0, code), never);
+    expect(bulkFailureNotice(out!.result)).toBe(
+      `2건 모두 승인하지 못했어요. ${label} 2건. ${UNCERTAIN_ERROR_MESSAGE}`,
+    );
+    // 다른 이유와 섞여도 확인이 먼저
+    expect(
+      bulkFailureNotice({
+        kind: 'approve',
+        succeeded: 1,
+        failed: [f('Ticket_Item_400_1'), f(code)],
+      }),
+    ).toBe(`2건을 승인하지 못했어요. 재고 부족 1건 · ${label} 1건. ${UNCERTAIN_ERROR_MESSAGE}`);
   });
 
   it.each([

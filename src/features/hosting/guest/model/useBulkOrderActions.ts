@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { getErrorCode, getErrorStatus, isSessionLost } from '@/api/errors';
 import {
   approveOrderMutation,
@@ -64,6 +65,7 @@ const FAILURE_LABEL: Record<string, string> = {
   Event_400_5: '판매 중이 아닌 공연',
   Event_400_6: '시작된 공연',
   [BULK_NOT_PROCESSED]: '응답 지연',
+  TIMEOUT: '응답 지연',
 };
 const UNKNOWN_FAILURE_LABEL = '알 수 없는 오류';
 /** 승인 실패 뒤 거절로 정리하라고 안내하는 이유(가이드 `2510:11573` "뒤 문장 (승인 실패)") */
@@ -80,8 +82,13 @@ const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Order_400_9']);
 /** 그 사이 처리돼 목록을 다시 읽은 실패 — 뒤 문장이 없다 */
 const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 
-/** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 항상 "다시 시도". 이미 처리된 주문뿐이면 없다(가이드 `2510:11643`) */
+/** 응답을 받지 못한 실패(`isUncertainChange`와 같은 코드) — 이미 반영됐을 수 있다 */
+const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK']);
+
+/** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 항상 "다시 시도". 이미 처리된 주문뿐이면 없다(가이드 `2510:11643`).
+ * 응답을 받지 못한 주문이 있으면 확인부터 권한다 — 가이드에 없다(🤖 Claude 판단, design-requests Q331) */
 function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): string | null {
+  if (codes.some((c) => c && UNCERTAIN.has(c))) return UNCERTAIN_ERROR_MESSAGE;
   const open = codes.filter((c) => !(c && ALREADY_DONE.has(c)));
   if (open.length === 0) return null;
   if (kind === 'approve' && open.some((c) => c && CLEAN_UP_BY_REFUSE.has(c))) {
