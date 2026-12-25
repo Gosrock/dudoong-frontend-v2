@@ -46,7 +46,6 @@ export function RefuseStep({ state }: { state: OrderDetailState }) {
         textLabel="기타 사유"
         textError={form.errors.reasonText}
         typeError={form.errors.reasonType}
-        indentMobile
       />
       <DepositUnconfirmedNote reasonType={form.reasonType} />
       {state.refuseConfirm.dudoongNotice && (

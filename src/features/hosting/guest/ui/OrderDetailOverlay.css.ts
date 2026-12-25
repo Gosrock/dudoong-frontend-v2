@@ -1,6 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -100,8 +99,8 @@ export const alert = style({ margin: 0 });
 export const centerNote = style({ margin: 0, textAlign: 'center' });
 
 /**
- * 입금 미확인 거절 안내 — 왼쪽 두 줄(줄바꿈은 문구에) · 사유 목록 아래 24(묶음 간격 8 + 16). 모바일은 라디오와 같이 16 들여쓴다
- * (GUI `1029:7305` · 모바일 `2506:18963`, #616)
+ * 입금 미확인 거절 안내 — 왼쪽 두 줄(줄바꿈은 문구에) · 사유 목록 아래 24(묶음 간격 8 + 16). 라디오와 같이 16 들여쓴다
+ * (GUI `1029:7305` · 모바일 `2506:18963`, #616 · Q286 ③)
  */
 export const depositNote = style({
   margin: 0,
@@ -109,7 +108,6 @@ export const depositNote = style({
   whiteSpace: 'pre-line',
   wordBreak: 'keep-all',
   paddingInline: vars.space[4],
-  '@media': { [media.desktop]: { paddingInline: 0 } },
 });
 
 /** 사유 라디오 — 세로(간격 12, GUI 라디오 줄 32 간격) */
@@ -128,11 +126,8 @@ export const reasonText = style({
   paddingLeft: `calc(${vars.space[5]} + ${vars.space[1]})`,
 });
 
-/** 모바일 거절 사유 — 라디오 · 기타 입력 좌우 16(GUI `996:1410` "사유 목록" 패딩 16 — PC `1029:6920`은 0, Ready 전수조사 2026-12-06 ②) */
-export const reasonsIndentMobile = style({
-  paddingInline: vars.space[4],
-  '@media': { [media.desktop]: { paddingInline: 0 } },
-});
+/** 사유 목록 — 라디오 · 기타 입력 좌우 16(GUI `996:1410` · `1000:1695` · `1029:6920` · `1029:7509` "사유 목록", Q286 ③) */
+export const reasonFields = style({ paddingInline: vars.space[4] });
 
 /** 기타 입력 글자 수 — 칸 아래 오른쪽(간격 4는 `reasonText` gap) */
 export const reasonCount = style({

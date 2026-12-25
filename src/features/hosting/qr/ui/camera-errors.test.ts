@@ -8,14 +8,19 @@ describe('카메라 안내(이슈 #93 §5)', () => {
     expect(cameraWaitHint(true).description).toContain('[관객이 스캔]');
   });
 
-  it('권한 거부 · 지원 안 함 모두 다시 켜기(P13b-GUI — 다섯 화면 모두 [다시 켜기])', () => {
+  it('[다시 켜기]는 브라우저 미지원만 없다(Q287 ①)', () => {
     expect(cameraProblemOf('permission-denied')).toMatchObject({
       title: '카메라 권한이 필요해요',
       canRetry: true,
     });
-    expect(cameraProblemOf('insecure-context')).toMatchObject({
-      title: '이 브라우저에서는 카메라를 쓸 수 없어요',
-      canRetry: true,
-    });
+    for (const kind of ['no-camera', 'in-use', 'unknown'] as const) {
+      expect(cameraProblemOf(kind).canRetry).toBe(true);
+    }
+    for (const kind of ['unsupported', 'insecure-context'] as const) {
+      expect(cameraProblemOf(kind)).toMatchObject({
+        title: '이 브라우저에서는 카메라를 쓸 수 없어요',
+        canRetry: false,
+      });
+    }
   });
 });

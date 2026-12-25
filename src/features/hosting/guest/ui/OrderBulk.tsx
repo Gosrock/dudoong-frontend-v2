@@ -131,7 +131,6 @@ export function RefuseOverlay({
           textMax={REFUSE_REASON_TEXT_MAX}
           textLabel="기타 사유"
           textError={errors.reasonText}
-          indentMobile
         />
         <DepositUnconfirmedNote reasonType={form.reasonType} />
         {dudoong && (

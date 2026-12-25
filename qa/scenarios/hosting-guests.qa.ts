@@ -852,7 +852,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '발급 티켓 카드(입장 완료 칩 · 선물 아이콘(GUI #160과 같은 아이콘)) 아래 "입장했거나 선물한 티켓이 있어 주문을 취소할 수 없어요." + 비활성 [주문 취소]. 판정은 entrance == DONE 또는 giftState != NONE(GR-2), 서버도 Order_400_30. 취소된 주문은 "취소한 사람: 호스트/예매자".',
+      '발급 티켓 카드(입장 완료 칩 · 선물 아이콘(GUI #160과 같은 아이콘)) 아래 "입장했거나 선물한 티켓이 있어 주문을 취소할 수 없어요." + 비활성 [주문 취소]. 판정은 entrance == DONE 또는 giftState != NONE(GR-2), 서버도 Order_400_30. 취소된 주문은 "취소한 사람: 호스트/예매자", 거절된 주문은 그 줄이 없다(Q284).',
     basis: ['GUI 1029:7706 · 1000:1793 · 1029:8522', '#112', '백엔드 #929 B35'],
   },
   async ({ page, step, testInfo }) => {
@@ -891,6 +891,11 @@ scenario(
       await expect(detail(page).getByTestId('detail-canceled-by')).toHaveText('호스트');
       await page.goto(`${GUESTS}?order=${GUEST_ORDER.userRefunded}`);
       await expect(detail(page).getByTestId('detail-canceled-by')).toHaveText('예매자');
+    });
+    await step('거절된 주문 상세에는 "취소한 사람"이 없다', async () => {
+      await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
+      await expect(detail(page).getByText('거절 사유')).toBeVisible();
+      await expect(detail(page).getByTestId('detail-canceled-by')).toHaveCount(0);
     });
   },
 );

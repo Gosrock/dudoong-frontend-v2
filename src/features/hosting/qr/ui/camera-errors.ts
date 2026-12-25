@@ -3,7 +3,7 @@ import type { ScannerErrorKind } from '@yudiel/react-qr-scanner';
 /**
  * 카메라를 켜지 못한 이유 → 화면 문구. P13b-GUI — Ready 화면 글자 그대로(`1360:23457` 권한 · `1360:23536` 카메라 없음 ·
  * `1360:23614` 다른 앱 · `1360:23692` 브라우저 · `1360:23770` 알 수 없는 오류, Design Sync #226 · #230). `canRetry`면 [다시 켜기] —
- * 다섯 화면 모두 버튼이 있다(브라우저 미지원도 — 다른 브라우저로 옮겨 오지 않아도 권한 설정을 바꾼 뒤 다시 켤 수 있다)
+ * 브라우저 미지원만 없다(다시 켜도 안 된다 — 디자이너 답 2026-12-25, Q287 ①)
  */
 export type CameraProblem = { title: string; description: string; canRetry: boolean };
 
@@ -35,7 +35,7 @@ export function cameraProblemOf(kind: ScannerErrorKind): CameraProblem {
         title: '이 브라우저에서는 카메라를 쓸 수 없어요',
         description:
           '최신 Chrome이나 Safari를 사용해 주세요. 혹은 [관객이 스캔]으로 입장을 받아 주세요.',
-        canRetry: true,
+        canRetry: false,
       };
     default:
       return {

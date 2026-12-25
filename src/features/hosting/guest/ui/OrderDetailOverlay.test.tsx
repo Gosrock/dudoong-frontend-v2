@@ -24,8 +24,8 @@ afterEach(() => {
   resetHostingStore();
 });
 
-function Detail() {
-  const state = useOrderDetail('101', GUEST_ORDER.pendingTransfer, { onMissing: () => {} });
+function Detail({ orderUuid = GUEST_ORDER.pendingTransfer }: { orderUuid?: string }) {
+  const state = useOrderDetail('101', orderUuid, { onMissing: () => {} });
   return <OrderDetailOverlay state={state} onClose={() => {}} />;
 }
 
@@ -40,4 +40,19 @@ it('사유를 고르는 사이 다른 매니저가 거절했으면 사유 단계
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByRole('button', { name: '거절' })).toBeNull();
   expect(screen.getByText(WITHDRAW_ERROR_MESSAGE.Order_400_5)).toBeInTheDocument();
+});
+
+// 서버는 거절에도 `canceledBy: HOST`를 준다 — 줄은 취소 상세에만(디자이너 답 2026-12-25, Q284)
+it('거절 상세에는 "취소한 사람" 줄이 없다', async () => {
+  renderWithProviders(<Detail orderUuid={GUEST_ORDER.refusedEtc} />);
+  expect(await screen.findByText('거절 사유')).toBeInTheDocument();
+  expect(screen.queryByText('취소한 사람')).toBeNull();
+});
+
+it.each([
+  ['호스트', GUEST_ORDER.hostCanceled],
+  ['예매자', GUEST_ORDER.userRefunded],
+])('취소 상세에는 "취소한 사람: %s" 줄이 있다', async (label, orderUuid) => {
+  renderWithProviders(<Detail orderUuid={orderUuid} />);
+  expect(await screen.findByTestId('detail-canceled-by')).toHaveTextContent(label);
 });
