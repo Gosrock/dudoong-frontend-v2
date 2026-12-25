@@ -343,7 +343,7 @@ test.describe('연락처 검색 · 가림 기간이 지난 공연(#485 · #447)'
     );
     // 기본 기준(이름)도 완전 일치
     await expect(page.getByTestId('search-hint')).toHaveText(
-      '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.',
+      '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
     );
     await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
     const d = detail(page);

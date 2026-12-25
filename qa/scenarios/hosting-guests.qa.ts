@@ -705,7 +705,11 @@ scenario(
 /**
  * 선택 바 [승인] 응답에서 고른 주문 중 `failUuids`만 실패로 바꾼다(재고 부족 `Ticket_Item_400_1`) — 나머지는 가짜 백엔드가 실제로 승인한다
  */
-async function failBulkApprove(page: Page, failUuids: readonly string[]) {
+async function failBulkApprove(
+  page: Page,
+  failUuids: readonly string[],
+  error = { errorCode: 'Ticket_Item_400_1', reason: '재고가 부족합니다.' },
+) {
   await page.route(/\/api\/v2\/events\/101\/orders\/approve$/, async (route) => {
     const { orderUuids } = route.request().postDataJSON() as { orderUuids: string[] };
     const okUuids = orderUuids.filter((u) => !failUuids.includes(u));
@@ -714,8 +718,7 @@ async function failBulkApprove(page: Page, failUuids: readonly string[]) {
       .map((orderUuid) => ({
         orderUuid,
         success: false,
-        errorCode: 'Ticket_Item_400_1',
-        reason: '재고가 부족합니다.',
+        ...error,
       }));
     if (okUuids.length === 0) {
       await route.fulfill({
@@ -737,10 +740,15 @@ scenario(
   {
     kind: '에러',
     summary:
-      '선택 바 [승인]에서 일부가 실패하면 토스트 "1건을 승인했어요. 1건은 승인하지 못했어요." + 표 위 노란 안내 "1건을 승인하지 못했어요. 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요."(× 닫기), 실패한 주문은 선택된 채 남는다. 전부 실패면 "2건 모두 승인하지 못했어요."',
-    basis: ['GUI 1268:11182 · 1268:11544 · 1268:11906 · 1268:12128', '#175'],
+      '선택 바 [승인]에서 일부가 실패하면 토스트 "1건을 승인했어요. 1건은 승인하지 못했어요." + 표 위 노란 안내 "1건을 승인하지 못했어요. 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요."(× 닫기), 실패한 주문은 선택된 채 남는다. 전부 실패면 "2건 모두 승인하지 못했어요.". 시작된 공연은 이유 이름까지만, 연결이 끊기면 안내 전체가 확인 문구(#619)',
+    basis: [
+      'GUI 1268:11182 · 1268:11544 · 1268:11906 · 1268:12128 · 가이드 2510:11553',
+      '#175 · #619',
+    ],
   },
   async ({ page, step, testInfo }) => {
+    // 끊긴 요청을 확인하는 시간(14초쯤)이 든다
+    testInfo.setTimeout(60_000);
     await setUp(page, testInfo);
     await step('2건 중 1건이 재고 부족이면 안내가 보이고 그 주문은 선택된 채 남는다', async () => {
       await failBulkApprove(page, [GUEST_ORDER.pendingToss]);
@@ -770,6 +778,33 @@ scenario(
         '2건 모두 승인하지 못했어요. 재고 부족 2건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.',
       );
       await expect(page.getByTestId('selection-bar')).toContainText('2개 선택 됨');
+    });
+    await step('시작된 공연이라 실패하면 이유 이름에서 끝난다(뒤 문장 없음)', async () => {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      reset();
+      await failBulkApprove(page, [GUEST_ORDER.pendingToss], {
+        errorCode: 'Event_400_6',
+        reason: '이미 시작된 공연입니다.',
+      });
+      await page.goto(GUESTS);
+      await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();
+      await page.getByTestId('selection-bar').getByRole('button', { name: '승인' }).click();
+      await expect(page.getByTestId('bulk-failure-notice')).toHaveText(
+        '1건을 승인하지 못했어요. 시작된 공연 1건.',
+      );
+    });
+    await step('연결이 끊기면 이유를 세지 않고 안내 전체가 확인 문구', async () => {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      reset();
+      await page.route(/\/api\/v2\/events\/101\/orders\/approve$/, (route) => route.abort());
+      await page.goto(GUESTS);
+      await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();
+      await page.getByTestId('selection-bar').getByRole('button', { name: '승인' }).click();
+      // 끊긴 요청은 반영됐는지 14초쯤 확인한 뒤 실패로 정한다(`confirmLost`)
+      await expect(page.getByTestId('bulk-failure-notice')).toHaveText(
+        '처리 결과를 확인하지 못했어요. 반영됐는지 확인한 뒤 다시 시도해 주세요.',
+        { timeout: 25_000 },
+      );
     });
   },
 );
@@ -1113,7 +1148,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '공연 종료 1주 뒤(취소 공연은 취소 1주 뒤) 서버가 매니저 이상에게도 이름 · 연락처 · 이메일 · 입금자명 · 환불 계좌(`********`)를 가리고 추가 질문 응답을 "기간 만료로 가려짐"으로 준다(#447 · 백엔드 #1013 · #1029 · #1028). 가린 값이 보이면 제목 아래 노란 안내 상자(끝난 공연 안내와 한 상자, 취소된 공연은 다른 문구 — GUI `2507:11653`, #614), 이름까지 완전 일치 안내(🤖 서버 규칙대로 전체 번호), 가린 계좌는 [복사] 없음(`2507:12021`, #612), 만료 응답은 회색 "응답 기간이 지나 가려졌어요" + 발급 티켓 제목 아래 한 줄(`2503:11005`, #611). 환불 요청 중 유료 주문은 원본.',
+      '공연 종료 1주 뒤(취소 공연은 취소 1주 뒤) 서버가 매니저 이상에게도 이름 · 연락처 · 이메일 · 입금자명 · 환불 계좌(`********`)를 가리고 추가 질문 응답을 "기간 만료로 가려짐"으로 준다(#447 · 백엔드 #1013 · #1029 · #1028). 가린 값이 보이면 제목 아래 노란 안내 상자(끝난 공연 안내와 한 상자, 취소된 공연은 다른 문구 — GUI `2507:11653`, #614), 이름까지 완전 일치 안내(`2507:11686`, #618), 가린 계좌는 [복사] 없음(`2507:12021`, #612), 만료 응답은 회색 "응답 기간이 지나 가려졌어요" + 발급 티켓 제목 아래 한 줄(`2503:11005`, #611). 환불 요청 중 유료 주문은 원본.',
     basis: ['프론트 #447 · 백엔드 #1018 · #1033 · #1034', 'api-contract §2 권한 표'],
   },
   async ({ page, step, testInfo }) => {
@@ -1128,7 +1163,7 @@ scenario(
       await page.getByRole('combobox', { name: '검색 기준' }).click();
       await page.getByRole('option', { name: '연락처' }).click();
       await expect(page.getByTestId('search-hint')).toHaveText(
-        '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.',
+        '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
       );
     });
     await step(

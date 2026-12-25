@@ -159,11 +159,11 @@ const isExactMatchSearch = (
  */
 export const EXACT_MATCH_HINT = '연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
 /**
- * 가림 기간이 지난 공연은 이름도 완전 일치(#447 — 서버 `exactNameSearch`). GUI `2507:11686`(#614)은 "휴대전화번호는 뒤 4자리 또는
- * 전체 번호"라고 하지만 가린 공연에서 서버는 전체 번호로만 찾는다(`ContactSearch.phoneExact`) — 🤖 말투만 GUI대로, 내용은 서버대로
+ * 가림 기간이 지난 공연은 이름도 완전 일치(#447 — 서버 `exactNameSearch`), 연락처는 전체 번호만(`ContactSearch.phoneExact`).
+ * 문구는 GUI `2507:11686`(#618)
  */
 export const MASKED_EXACT_MATCH_HINT =
-  '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.';
+  '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.';
 /**
  * 매니저 이상의 연락처 검색(#485 — 백엔드 #1047 휴대전화번호 암호화): 숫자 정확히 4개면 뒤 4자리, 그 밖은 전체 번호 일치만.
  * 문구는 GUI `2507:11316` · placeholder도 같은 프레임(#613). 배포 전 서버(부분 일치)에서도 뒤 4자리 · 전체 번호는 찾아지므로 틀린 안내가 아니다
@@ -171,7 +171,10 @@ export const MASKED_EXACT_MATCH_HINT =
 export const PHONE_SEARCH_HINT =
   '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.';
 export const PHONE_SEARCH_PLACEHOLDER = '휴대전화 뒤 4자리 또는 전체 번호';
-/** 연락처를 전체 번호로만 찾을 때(일반 멤버 · 가린 공연)의 placeholder */
+/**
+ * 연락처를 전체 번호로만 찾을 때(일반 멤버 · 가린 공연)의 placeholder. 가린 공연의 GUI 입력 칸(`2507:11684`)은 아직 "뒤 4자리 또는
+ * 전체 번호"지만 뒤 4자리로는 찾을 수 없어 전체 번호로 둔다(🤖 Claude 판단, design-requests Q332)
+ */
 export const PHONE_EXACT_PLACEHOLDER = '휴대전화 전체 번호';
 
 /** 검색 칸 아래 안내(없으면 null) — 완전 일치 칸이면 완전 일치 안내, 매니저 이상의 연락처면 뒤 4자리 안내 */
