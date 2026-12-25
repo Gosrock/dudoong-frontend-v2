@@ -18,6 +18,7 @@ import {
   bulkResultMessage,
   useBulkOrderActions,
 } from './model/useBulkOrderActions';
+import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
 import { useOrderList } from './model/useOrderList';
 import { DetailCell } from './ui/DetailCell';
 import { dateTimeText, orderStatusChipOf, text } from './ui/guest-labels';
@@ -38,11 +39,14 @@ import { RefuseOverlay, SelectionBar } from './ui/OrderBulk';
 export function OrdersTab({
   eventId,
   onOpen,
+  mask,
 }: {
   eventId: string;
   onOpen: (uuid: string) => void;
+  /** 구매자 정보 가림 여부(`useGuestsNotice`) */
+  mask: BuyerInfoMask;
 }) {
-  const list = useOrderList(eventId);
+  const list = useOrderList(eventId, mask);
   const bulk = useBulkOrderActions(eventId);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   /** 행 [거절](주문 하나) · 선택 바 [거절](고른 주문) */
@@ -232,7 +236,6 @@ export function OrdersTab({
           />
         }
         hint={list.search.hint}
-        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>

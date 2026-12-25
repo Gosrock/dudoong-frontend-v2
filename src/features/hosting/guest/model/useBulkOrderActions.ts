@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { errorMessageOf } from '@/api/error-toast';
+import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { getErrorCode, getErrorStatus, isSessionLost } from '@/api/errors';
 import {
   approveOrderMutation,
@@ -28,15 +28,15 @@ import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
 import { invalidateGuestLists, patchOrderRows } from './guest-cache';
-import { APPROVE_ERROR_MESSAGE, orderActionsOf, WITHDRAW_ERROR_MESSAGE } from './guest-rules';
+import { orderActionsOf } from './guest-rules';
 import { readProcessedOrder, readProcessedOrders } from './lost-order';
 
 export type BulkKind = 'approve' | 'refuse';
 export type BulkResult = {
   kind: BulkKind;
   succeeded: number;
-  /** 실패한 주문과 그 이유 — `code`는 서버 에러 코드, `message`는 코드 문구 → 없으면 서버 `reason`(둘 다 없으면 null) */
-  failed: { orderUuid: string; code: string | null; message: string | null }[];
+  /** 실패한 주문과 서버 에러 코드(코드가 없는 실패는 null — 안내에서는 "알 수 없는 오류") */
+  failed: { orderUuid: string; code: string | null }[];
 };
 
 /**
@@ -51,8 +51,7 @@ export function bulkResultMessage({ kind, succeeded, failed }: BulkResult): stri
 }
 
 /**
- * 실패 이유를 짧게 묶는 이름(GUI `1269:28457` "재고 부족 1건 · 1인 구매 제한 초과 1건") — 코드로 나눈다.
- * GUI에 있는 것은 재고 부족 · 1인 구매 제한 초과 둘뿐이고 나머지 이름은 🤖 Claude 판단(design-requests Q204)
+ * 실패 이유 이름(가이드 `2510:11573` "화면에 보이는 이름", #615) — 코드로 나눈다. 표에 없는 코드는 모두 "알 수 없는 오류"
  */
 const FAILURE_LABEL: Record<string, string> = {
   Ticket_Item_400_1: '재고 부족',
@@ -60,24 +59,47 @@ const FAILURE_LABEL: Record<string, string> = {
   Order_400_14: '탈퇴한 주문자',
   Order_400_3: '이미 처리된 주문',
   Order_400_5: '이미 처리된 주문',
-  Order_400_30: '입장·선물한 티켓 있음',
+  // 그 사이 승인되고 입장 · 선물까지 된 주문
+  Order_400_30: '이미 처리된 주문',
   Order_400_9: '시작된 공연',
-  Order_400_18: '기타 사유 길이 초과',
   Event_400_5: '판매 중이 아닌 공연',
   Event_400_6: '시작된 공연',
-  ORDER_BULK_NOT_PROCESSED: '시간 초과',
+  [BULK_NOT_PROCESSED]: '응답 지연',
+  TIMEOUT: '응답 지연',
 };
-/** 주문이 승인 대기로 남아 거절로 정리해야 하는 실패(GUI 문구 "주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.") */
-const LEFT_PENDING = new Set(['Ticket_Item_400_1', 'Ticket_Item_400_6', 'Order_400_14']);
+const UNKNOWN_FAILURE_LABEL = '알 수 없는 오류';
+/** 승인 실패 뒤 거절로 정리하라고 안내하는 이유(가이드 `2510:11573` "뒤 문장 (승인 실패)") */
+const CLEAN_UP_BY_REFUSE = new Set([
+  'Ticket_Item_400_1',
+  'Ticket_Item_400_6',
+  'Order_400_14',
+  'Event_400_5',
+  'Event_400_6',
+  'Order_400_9',
+]);
 /** 공연 상태가 화면과 다르다는 실패 — 공연(GE-3)을 다시 읽어 버튼을 맞춘다. 주문 상세(`useOrderDetail`)와 같은 코드 */
 const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Order_400_9']);
-/** 그 사이 처리돼 목록을 다시 읽은 실패 */
+/** 그 사이 처리돼 목록을 다시 읽은 실패 — 뒤 문장이 없다 */
 const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 
+/** 응답을 받지 못한 실패(`isUncertainChange`와 같은 코드) — 이미 반영됐을 수 있다 */
+const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK']);
+
+/** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 항상 "다시 시도". 이미 처리된 주문뿐이면 없다(가이드 `2510:11643`).
+ * 응답을 받지 못한 주문이 있으면 확인부터 권한다 — 가이드에 없다(🤖 Claude 판단, design-requests Q331) */
+function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): string | null {
+  if (codes.some((c) => c && UNCERTAIN.has(c))) return UNCERTAIN_ERROR_MESSAGE;
+  const open = codes.filter((c) => !(c && ALREADY_DONE.has(c)));
+  if (open.length === 0) return null;
+  if (kind === 'approve' && open.some((c) => c && CLEAN_UP_BY_REFUSE.has(c))) {
+    return '주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.';
+  }
+  return '잠시 후 다시 시도해 주세요.';
+}
+
 /**
- * 표 위 실패 안내(GUI `1268:11182` 일부 실패 · `1268:11544` 전부 실패 — #175):
- * "{m}건을 승인하지 못했어요." / "{m}건 모두 승인하지 못했어요." + "재고 부족 1건 · 1인 구매 제한 초과 1건." + 뒷일 안내.
- * 거절 실패는 GUI가 없어 같은 모양에 동사만 바꾼다(🤖 Claude 판단 — Q204). 실패가 없으면 null
+ * 표 위 실패 안내(가이드 `2510:11553`, #615): "{n}건을 승인하지 못했어요. {이유} n건 · {이유} n건. {뒤 문장}".
+ * 전부 실패면 "{n}건 모두 …"(GUI `1268:11544`, #175). 실패가 없으면 null
  */
 export function bulkFailureNotice({ kind, succeeded, failed }: BulkResult): string | null {
   if (failed.length === 0) return null;
@@ -87,38 +109,16 @@ export function bulkFailureNotice({ kind, succeeded, failed }: BulkResult): stri
       ? `${failed.length}건 모두 ${verb}하지 못했어요.`
       : `${failed.length}건을 ${verb}하지 못했어요.`;
   const counts = new Map<string, number>();
-  for (const f of failed) {
-    const label = (f.code && FAILURE_LABEL[f.code]) || '기타';
+  for (const { code } of failed) {
+    const label = (code && FAILURE_LABEL[code]) || UNKNOWN_FAILURE_LABEL;
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   const breakdown = `${[...counts].map(([label, n]) => `${label} ${n}건`).join(' · ')}.`;
-  const codes = failed.map((f) => f.code);
-  const tails: string[] = [];
-  if (codes.some((c) => c && LEFT_PENDING.has(c))) {
-    tails.push('주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.');
-  }
-  if (codes.some((c) => c && ALREADY_DONE.has(c))) tails.push('최신 상태를 불러왔어요.');
-  if (codes.some((c) => c === BULK_NOT_PROCESSED)) tails.push('다시 시도해 주세요.');
-  // 이름이 없는 실패(예상 못 한 오류 · 네트워크)는 그 이유 문구를 한 번 붙인다(코드 문구 → 서버 reason 폴백)
-  const unknown = failed.find((f) => !(f.code && FAILURE_LABEL[f.code]) && f.message)?.message;
-  if (unknown) tails.push(/[.!?]$/.test(unknown) ? unknown : `${unknown}.`);
-  return [head, breakdown, ...tails].join(' ');
-}
-
-/** 시간 상한으로 끝내 처리하지 못한 주문(다시 보내도 하나도 처리되지 않았을 때) */
-export const BULK_NOT_PROCESSED_MESSAGE = '시간이 오래 걸려 처리하지 못했어요. 다시 시도해 주세요.';
-
-/** 실패 이유 — 화면 문구는 코드로 나누고 서버 `reason`은 폴백만(CLAUDE.md) */
-export function bulkFailureMessage(
-  kind: BulkKind,
-  code: string | null,
-  reason: string | null,
-): string | null {
-  const table: Record<string, string> =
-    kind === 'approve' ? APPROVE_ERROR_MESSAGE : WITHDRAW_ERROR_MESSAGE;
-  if (code && code in table) return table[code]!;
-  if (code === BULK_NOT_PROCESSED) return BULK_NOT_PROCESSED_MESSAGE;
-  return reason;
+  const tail = failureTailOf(
+    kind,
+    failed.map((f) => f.code),
+  );
+  return [head, breakdown, tail].filter(Boolean).join(' ');
 }
 
 /** 일괄 API가 없는 서버(운영 2.5.3 — 컷오버 전)의 응답. 이때는 단건 API를 차례로 부른다 */
@@ -155,12 +155,7 @@ export async function runBulkOrders(
       const [, error] = await sendOne(uuid);
       if (isSessionLost(error)) return null;
       if (error) {
-        const code = getErrorCode(error);
-        result.failed.push({
-          orderUuid: uuid,
-          code,
-          message: bulkFailureMessage(kind, code, null),
-        });
+        result.failed.push({ orderUuid: uuid, code: getErrorCode(error) });
       } else {
         result.succeeded += 1;
         succeededUuids.push(uuid);
@@ -176,8 +171,7 @@ export async function runBulkOrders(
         continue;
       }
       const code = getErrorCode(error);
-      const message = bulkFailureMessage(kind, code, null) ?? errorMessageOf(error);
-      result.failed.push(...queue.map((orderUuid) => ({ orderUuid, code, message })));
+      result.failed.push(...queue.map((orderUuid) => ({ orderUuid, code })));
       break;
     }
     const notProcessed: string[] = [];
@@ -188,11 +182,7 @@ export async function runBulkOrders(
         result.succeeded += 1;
         succeededUuids.push(r.orderUuid);
       } else {
-        result.failed.push({
-          orderUuid: r.orderUuid,
-          code: r.errorCode,
-          message: bulkFailureMessage(kind, r.errorCode, r.reason),
-        });
+        result.failed.push({ orderUuid: r.orderUuid, code: r.errorCode });
       }
     }
     const rest = queue.slice(chunk.length);
@@ -202,7 +192,6 @@ export async function runBulkOrders(
         ...[...notProcessed, ...rest].map((orderUuid) => ({
           orderUuid,
           code: BULK_NOT_PROCESSED,
-          message: BULK_NOT_PROCESSED_MESSAGE,
         })),
       );
       break;
@@ -217,7 +206,7 @@ export async function runBulkOrders(
  *
  * - 일괄 API R-7 · R-8(백엔드 #929 — B34, 2.5.7)로 보낸다(`runBulkOrders` — 50건씩, 처리되지 않은 주문만 다시). 운영 2.5.3처럼 API가
  *   없으면 단건 PR-3 · PR-4를 차례로 부른다
- * - 결과: 성공·실패 건수 + 실패 이유(코드 문구 → 서버 `reason`)
+ * - 결과: 성공·실패 건수 + 실패 이유(코드로 나눈 이름)
  * - 고를 수 있는 행: 매니저 이상 + 승인 대기 + 승인·거절이 열린 공연(OPEN · 시작 전 — `orderActionsOf`)
  * - 끝나면 처리한 주문 상세(GR-2)·목록·대시보드·티켓 판매 수치를 다시 읽는다(일괄 응답에는 주문 상세가 없다)
  */

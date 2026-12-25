@@ -1,12 +1,14 @@
 'use client';
 
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
+import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
 import { Txt } from '@/ui/primitives/Txt';
 
 import * as s from './GuestsView.css';
 import { IssuedTicketsTab } from './IssuedTicketsTab';
 import { GUEST_TABS, type GuestTab } from './model/guest-rules';
+import { useGuestsNotice } from './model/useGuestsNotice';
 import { useGuestsUrlState } from './model/useGuestsUrlState';
 import { useOrderDetail } from './model/useOrderDetail';
 import { OrdersTab } from './OrdersTab';
@@ -29,12 +31,19 @@ export function GuestsView({ eventId }: { eventId: string }) {
 
 function Guests({ eventId }: { eventId: string }) {
   const url = useGuestsUrlState();
+  const { notice, mask } = useGuestsNotice(eventId);
   const detail = useOrderDetail(eventId, url.orderUuid, { onMissing: url.closeOrder });
   return (
     <section aria-labelledby="guests-title" className={s.page}>
       <h1 id="guests-title" className={s.desktopTitle}>
         <Txt typography="headingLgEmphasized">예매자 관리</Txt>
       </h1>
+      {/* 끝난 공연 · 구매자 정보 가림 안내 — `안내_끝난 공연·정보 가림`(PC `2507:12008`, #614) */}
+      {notice && (
+        <NoticeBox icon="important">
+          <span data-testid="guests-notice">{notice}</span>
+        </NoticeBox>
+      )}
       <Tabs value={url.tab} onValueChange={(v) => url.setTab(v as GuestTab)}>
         {/* GUI 데스크탑도 탭 44h · 16(`1026:4508` — DS tab 모바일 크기) */}
         <TabList aria-label="예매자 관리 탭" size="md">
@@ -50,13 +59,13 @@ function Guests({ eventId }: { eventId: string }) {
           </div>
         )}
         <TabPanel value="orders" className={s.panel}>
-          <OrdersTab eventId={eventId} onOpen={url.openOrder} />
+          <OrdersTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
         <TabPanel value="tickets" className={s.panel}>
-          <IssuedTicketsTab eventId={eventId} />
+          <IssuedTicketsTab eventId={eventId} mask={mask} />
         </TabPanel>
         <TabPanel value="refunds" className={s.panel}>
-          <RefundsTab eventId={eventId} onOpen={url.openOrder} />
+          <RefundsTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
       </Tabs>
       {detail.open && (

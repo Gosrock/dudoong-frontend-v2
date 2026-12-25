@@ -80,3 +80,11 @@ export const rowActions = style({
   alignItems: 'center',
   gap: vars.space[1],
 });
+
+/** 검색 줄 ↔ 검색 안내 — 모바일 12, PC 20(GUI `2507:11315` · `2507:11685` "검색 안내 줄", #613 · #614) */
+export const toolbarStack = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[3],
+  '@media': { [media.desktop]: { gap: `calc(${vars.space[4]} + ${vars.space[1]})` } },
+});

@@ -8,6 +8,7 @@ import { formatWon } from '@/utils/money';
 
 import * as s from './GuestsView.css';
 import { refundRowStateOf } from './model/guest-rules';
+import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
 import { useRefundList } from './model/useRefundList';
 import { DetailCell } from './ui/DetailCell';
 import { dateTimeText, REFUND_STATE_CHIP, text } from './ui/guest-labels';
@@ -31,11 +32,14 @@ import {
 export function RefundsTab({
   eventId,
   onOpen,
+  mask,
 }: {
   eventId: string;
   onOpen: (uuid: string) => void;
+  /** 구매자 정보 가림 여부(`useGuestsNotice`) */
+  mask: BuyerInfoMask;
 }) {
-  const list = useRefundList(eventId);
+  const list = useRefundList(eventId, mask);
   const columns = nowrapColumns<{ refund: RefundElement }>([
     {
       id: 'orderNo',
@@ -115,7 +119,6 @@ export function RefundsTab({
           />
         }
         hint={list.search.hint}
-        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>

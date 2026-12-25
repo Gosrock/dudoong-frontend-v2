@@ -55,18 +55,29 @@ export function OrderInfo({ state, detail }: { state: OrderDetailState; detail: 
           {order.depositorName && <Line label="입금자명">{order.depositorName}</Line>}
         </dl>
       </Section>
-      <OrderTickets detail={detail} />
+      <OrderTickets detail={detail} expiredNotice={state.expiredAnswersNotice} />
       {state.canSeeRefundAccount && order.refundStatus !== 'NONE' && <RefundInfo detail={detail} />}
     </>
   );
 }
 
-/** 발급 티켓(발급됐으면 티켓마다 입장 칩) 또는 주문한 티켓(줄마다 "미발급") */
-function OrderTickets({ detail }: { detail: HostOrderDetail }) {
+/** 발급 티켓(발급됐으면 티켓마다 입장 칩) 또는 주문한 티켓(줄마다 "발급 전") */
+function OrderTickets({
+  detail,
+  expiredNotice,
+}: {
+  detail: HostOrderDetail;
+  expiredNotice: string | null;
+}) {
   const dudoong = isDudoongOrder(detail.order);
   if (detail.issuedTickets.length > 0) {
     return (
       <Section title="발급 티켓">
+        {expiredNotice && (
+          <Txt as="p" typography="labelSm" color={colors.textSecondary} className={s.plain}>
+            <span data-testid="expired-answers-notice">{expiredNotice}</span>
+          </Txt>
+        )}
         <ul className={s.cards}>
           {detail.issuedTickets.map((t, i) => {
             const chip = entranceChipOf(t.entrance, 'border');

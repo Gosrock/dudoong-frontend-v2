@@ -316,7 +316,7 @@ test.describe('연락처 검색 · 가림 기간이 지난 공연(#485 · #447)'
     await setMockSession(page, 'loggedIn');
     await page.goto(GUESTS);
     await expect(page.getByTestId('order-row')).toHaveCount(10);
-    await expect(page.getByTestId('masked-notice')).toHaveCount(0);
+    await expect(page.getByTestId('guests-notice')).toHaveCount(0);
     await page.getByRole('combobox', { name: '검색 기준' }).click();
     await page.getByRole('option', { name: '연락처' }).click();
     const search = page.getByRole('searchbox', { name: '주문 검색어' });
@@ -331,26 +331,27 @@ test.describe('연락처 검색 · 가림 기간이 지난 공연(#485 · #447)'
     await expect(page.getByTestId('order-row')).toContainText('오세훈');
   });
 
-  test('가림 기간이 지나면 목록 위 안내, 가린 계좌는 [복사] 없음, 만료 응답은 그대로 보인다', async ({
+  test('가림 기간이 지나면 제목 아래 안내, 가린 계좌는 [복사] 없음, 만료 응답은 바꾼 문구', async ({
     page,
   }) => {
     setBuyerInfoExpiredScenario([101]);
     await setMockSession(page, 'loggedIn');
     await page.goto(GUESTS);
     await expect(page.getByTestId('order-row')).toHaveCount(10);
-    await expect(page.getByTestId('masked-notice')).toHaveText(
-      '공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요. 취소된 공연은 취소하고 1주 뒤부터 가려요.',
+    await expect(page.getByTestId('guests-notice')).toHaveText(
+      '끝난 공연은 수정할 수 없어요. 공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요.',
     );
     // 기본 기준(이름)도 완전 일치
     await expect(page.getByTestId('search-hint')).toHaveText(
-      '이름, 연락처, 입금자명은 전체를 정확히 입력해야 찾을 수 있어요.',
+      '이름·입금자명·휴대전화번호는 전체를 입력해야 찾을 수 있어요.',
     );
     await page.goto(`${GUESTS}?order=${GUEST_ORDER.refusedEtc}`);
     const d = detail(page);
     await expect(d.getByTestId('detail-phone')).toHaveText('010-****-7890');
     await expect(d.getByTestId('refund-account')).toContainText('********');
     await expect(d.getByRole('button', { name: '계좌번호 복사' })).toHaveCount(0);
-    await expect(d.getByText('기간 만료로 가려짐').first()).toBeVisible();
+    await expect(d.getByText('응답 기간이 지나 가려졌어요').first()).toBeVisible();
+    await expect(d.getByText('기간 만료로 가려짐')).toHaveCount(0);
     // 환불 요청 중 유료 주문은 계좌 원본 — [복사] 있음
     await page.goto(`${GUESTS}?order=${GUEST_ORDER.hostCanceled}`);
     await expect(detail(page).getByRole('button', { name: '계좌번호 복사' })).toBeVisible();

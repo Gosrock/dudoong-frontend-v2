@@ -9,6 +9,7 @@ import { toast } from '@/ui/components/Toast/Toast';
 
 import * as s from './GuestsView.css';
 import { CANCEL_ENTRANCE_CONFIRM, GIFT_PENDING_CHECK_IN_CONFIRM } from './model/guest-rules';
+import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
 import { useIssuedTicketList } from './model/useIssuedTicketList';
 import { DetailCell } from './ui/DetailCell';
 import { NameWithGift } from './ui/GiftIcon';
@@ -34,8 +35,15 @@ import { IssuedTicketDetailOverlay } from './ui/IssuedTicketDetailOverlay';
  * 검색 기준 "주문 번호 · 입금자명 · 티켓 번호"도 #929(B36). 선물 티켓(#160): 티켓 이름 옆 선물 아이콘, 선물 대기도 [입장 처리] — 서버가 입장시키고
  * 선물을 취소한다(Api 2.5.28, #582). FIGMA-CUSTOM: GUI `1182:9802`의 입장 전 칩과 다르다
  */
-export function IssuedTicketsTab({ eventId }: { eventId: string }) {
-  const list = useIssuedTicketList(eventId);
+export function IssuedTicketsTab({
+  eventId,
+  mask,
+}: {
+  eventId: string;
+  /** 구매자 정보 가림 여부(`useGuestsNotice`) */
+  mask: BuyerInfoMask;
+}) {
+  const list = useIssuedTicketList(eventId, mask);
   const canCheckIn = list.checkIn.can && list.checkIn.blockMessage === null;
 
   // GUI(`1030:8448`)대로 확인 없이 바로 처리하고 토스트 — 잘못 누르면 매니저가 [입장 취소](Q-3)로 되돌린다(백엔드 #929 B37
@@ -177,7 +185,6 @@ export function IssuedTicketsTab({ eventId }: { eventId: string }) {
           />
         }
         hint={list.search.hint}
-        notice={list.maskedNotice}
       />
       {list.excel.error && (
         <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>

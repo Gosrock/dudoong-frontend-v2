@@ -10,14 +10,13 @@ import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
 
 import {
-  BUYER_INFO_MASKED_NOTICE,
   ORDER_SEARCH_TYPE_OPTIONS,
   REFUND_FILTER_OPTIONS,
   searchEmptyMessageOf,
   searchHintOf,
   searchPlaceholderOf,
 } from './guest-rules';
-import { useBuyerInfoMasked } from './useBuyerInfoMasked';
+import { type BuyerInfoMask, useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useGuestExport } from './useGuestExport';
 import { useClampPage, useTableQueryState } from './useTableQueryState';
 
@@ -30,7 +29,7 @@ import { useClampPage, useTableQueryState } from './useTableQueryState';
  * - 계좌는 매니저 이상에게만 값이 온다(`canSeeRefundAccount` — 일반 멤버는 서버가 null)
  * - [환불 완료](PF-2)는 주문 상세에만 있다(`useOrderDetail`) — 누르면 이 목록의 행도 응답 값으로 바로 바뀐다(`patchRefundRows`)
  */
-export function useRefundList(eventId: string) {
+export function useRefundList(eventId: string, mask?: BuyerInfoMask) {
   const scope = useEventScope(eventId);
   const table = useTableQueryState<RefundStatusFilter, OrderSearchType>('ALL', 'NAME');
   const { filter: status, setFilter: setStatus, page, setPage, searchType, applied } = table;
@@ -57,6 +56,7 @@ export function useRefundList(eventId: string) {
       names: [r.buyerName],
       contacts: [r.refundAccount?.accountNumber, r.refundAccount?.accountHolder],
     })),
+    mask,
   );
   const rows = (query.data?.content ?? []).map((r) => ({ refund: r }));
 
@@ -89,8 +89,6 @@ export function useRefundList(eventId: string) {
       placeholder: searchPlaceholderOf(scope.role, searchType, masked),
       emptyMessage: searchEmptyMessageOf(scope.role, applied.searchType, masked),
     },
-    /** 가림 기간이 지난 공연 안내(#447) */
-    maskedNotice: masked ? BUYER_INFO_MASKED_NOTICE : null,
     rows,
     empty: listStatus === 'success' && rows.length === 0,
     /** 엑셀(GF-3) — 매니저 이상만. 지금 상태·검색 필터로 받는다 */
