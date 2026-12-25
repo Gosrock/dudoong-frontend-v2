@@ -740,7 +740,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '선택 바 [승인]에서 일부가 실패하면 토스트 "1건을 승인했어요. 1건은 승인하지 못했어요." + 표 위 노란 안내 "1건을 승인하지 못했어요. 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요."(× 닫기), 실패한 주문은 선택된 채 남는다. 전부 실패면 "2건 모두 승인하지 못했어요.". 시작된 공연은 이유 이름까지만, 연결이 끊기면 안내 전체가 확인 문구(#619)',
+      '선택 바 [승인]에서 일부가 실패하면 토스트 "1건을 승인했어요. 1건은 승인하지 못했어요." + 표 위 노란 안내 "1건을 승인하지 못했어요. 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요."(× 닫기), 실패한 주문은 선택된 채 남는다. 전부 실패면 "2건 모두 승인하지 못했어요.". 시작된 공연은 이유 이름까지만, 연결이 끊기면 안내 전체가 확인 문구이고 토스트가 없다(#619 · 디자이너 답 2026-12-25)',
     basis: [
       'GUI 1268:11182 · 1268:11544 · 1268:11906 · 1268:12128 · 가이드 2510:11553',
       '#175 · #619',
@@ -793,19 +793,23 @@ scenario(
         '1건을 승인하지 못했어요. 시작된 공연 1건.',
       );
     });
-    await step('연결이 끊기면 이유를 세지 않고 안내 전체가 확인 문구', async () => {
-      await page.unrouteAll({ behavior: 'ignoreErrors' });
-      reset();
-      await page.route(/\/api\/v2\/events\/101\/orders\/approve$/, (route) => route.abort());
-      await page.goto(GUESTS);
-      await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();
-      await page.getByTestId('selection-bar').getByRole('button', { name: '승인' }).click();
-      // 끊긴 요청은 반영됐는지 14초쯤 확인한 뒤 실패로 정한다(`confirmLost`)
-      await expect(page.getByTestId('bulk-failure-notice')).toHaveText(
-        '처리 결과를 확인하지 못했어요. 반영됐는지 확인한 뒤 다시 시도해 주세요.',
-        { timeout: 25_000 },
-      );
-    });
+    await step(
+      '연결이 끊기면 이유를 세지 않고 안내 전체가 확인 문구 — 결과 토스트는 없다',
+      async () => {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        reset();
+        await page.route(/\/api\/v2\/events\/101\/orders\/approve$/, (route) => route.abort());
+        await page.goto(GUESTS);
+        await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();
+        await page.getByTestId('selection-bar').getByRole('button', { name: '승인' }).click();
+        // 끊긴 요청은 반영됐는지 14초쯤 확인한 뒤 실패로 정한다(`confirmLost`)
+        await expect(page.getByTestId('bulk-failure-notice')).toHaveText(
+          '처리 결과를 확인하지 못했어요. 반영됐는지 확인한 뒤 다시 시도해 주세요.',
+          { timeout: 25_000 },
+        );
+        await expect(page.getByText(/모두 승인하지 못했어요/)).toHaveCount(0);
+      },
+    );
   },
 );
 

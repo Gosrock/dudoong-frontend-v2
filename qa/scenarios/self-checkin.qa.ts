@@ -161,7 +161,7 @@ scenario(
         result: 'GIFT_PENDING',
         res: { result: 'GIFT_PENDING', ticket: ticket(), candidates: [] },
         title: '선물 대기 중인 티켓이에요',
-        text: '선물을 취소하면 입장할 수 있어요',
+        text: '선물을 취소하거나 호스트에게 입장 처리를 요청해 주세요.',
         showsTicket: true,
       },
       {

@@ -450,6 +450,7 @@ scenario(
       '기본 4탭 + 탭 추가(+) + 툴바 있는 에디터 카드. 본문을 쓰면 [미리보기]가 섹션 뷰어로 열린다. 고른 탭을 한 번 더 누르면 탭 메뉴(PC 드롭다운 · 모바일 시트) — [이름 바꾸기]는 PC 탭 입력칸 · 모바일 창, [탭 삭제]는 확인 뒤 토스트. 저장하면 PE-6 본문이 남은 탭으로 바뀐다(전체 교체).',
     basis: [
       'GUI 767:39585 · 767:39645(#190)',
+      'GUI 고정 판매정보 탭 2517:1012 · 2517:1305(#622)',
       'GUI 탭 메뉴 1316:383 · 1336:957(#191) · 이름 변경 1320:383 · 1336:1015(#192) · 삭제 1325:14881 · 1325:15101 · 1336:1073 · 1336:1131(#193)',
       'plan P11 완료 기준 V "섹션 저장이 전체 교체임을 UI가 반영"',
       'P5b SectionViewer 재사용',
@@ -473,6 +474,12 @@ scenario(
       await page.keyboard.type(' 앵콜 공연이 추가되었어요');
       await page.getByRole('button', { name: '미리보기' }).click();
       await expect(page.getByTestId('sections-preview')).toContainText('앵콜 공연이 추가되었어요');
+      // 자물쇠는 편집 화면에만(#622)
+      const saleTab = page
+        .getByTestId('sections-preview')
+        .getByRole('tab', { name: '판매정보', exact: true });
+      await expect(saleTab).toBeVisible();
+      await expect(saleTab.locator('svg')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('sections-preview')).toHaveCount(0);
     });
@@ -483,13 +490,18 @@ scenario(
         await expect(
           page.getByRole('tablist', { name: '상세 정보 탭' }).getByRole('tab').last(),
         ).toHaveText('판매정보');
+        await expect(fixed).toHaveAccessibleName('판매정보 (읽기 전용)');
         await fixed.click();
         await fixed.click();
         await expect(tabMenuItem(page, testInfo, '이름 바꾸기')).toHaveCount(0);
         const preview = page.getByTestId('sale-info-preview');
         await expect(preview).toContainText('두둥 서비스 티켓 종류 안내');
         await expect(preview.getByRole('textbox')).toHaveCount(0);
-        await expect(page.getByText('이름을 바꾸거나 수정 · 삭제할 수 없어요.')).toBeVisible();
+        await expect(
+          page.getByText(
+            '판매정보는 두둥이 모든 공연 상세 마지막에 자동으로 넣는 탭이에요. 수정하거나 삭제할 수 없어요.',
+          ),
+        ).toBeVisible();
       },
     );
     await step('다른 탭을 누르면 고르기만, 고른 탭을 한 번 더 누르면 탭 메뉴', async () => {

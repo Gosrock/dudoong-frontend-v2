@@ -48,3 +48,17 @@ it('고르지 않은 탭에 칸 오류가 있으면 [저장하기]가 그 탭을
   await user.click(screen.getByRole('button', { name: '저장하기' }));
   expect(await screen.findByText(SECTION_ERROR.contentTooLong)).toBeVisible();
 });
+
+it('고정 "판매정보" 탭 — 이름에 읽기 전용, 고르면 안내와 본문(#622)', async () => {
+  const { user } = renderWithProviders(<EventDetailView eventId="101" />);
+  const tab = await screen.findByRole('tab', { name: '판매정보 (읽기 전용)' });
+  // 자물쇠는 장식
+  expect(tab.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  await user.click(tab);
+  expect(
+    screen.getByText(
+      '판매정보는 두둥이 모든 공연 상세 마지막에 자동으로 넣는 탭이에요. 수정하거나 삭제할 수 없어요.',
+    ),
+  ).toBeVisible();
+  expect(screen.getByTestId('sale-info-preview')).toHaveTextContent('두둥 서비스 티켓 종류 안내');
+});

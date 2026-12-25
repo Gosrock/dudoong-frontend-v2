@@ -46,11 +46,12 @@ type Copy = {
   showTicket: boolean;
 };
 
-/** 셀프(PQ-5) 전용 — 호스트가 찍으면 서버가 입장시킨다(Api 2.5.28, #582) */
+/** 셀프(PQ-5) 전용 — 호스트가 찍으면 서버가 입장시킨다(Api 2.5.28, #582). 문구는 GUI `2488:7183`(#625) */
 const GIFT_PENDING_SELF: Copy = {
   tone: 'warning',
   title: '선물 대기 중인 티켓이에요',
-  description: () => '선물을 보낸 티켓은 입장할 수 없어요.\n선물을 취소하면 입장할 수 있어요.',
+  description: () =>
+    '선물을 보낸 티켓은 셀프 체크인할 수 없어요.\n선물을 취소하거나 호스트에게 입장 처리를 요청해 주세요.',
   showTicket: true,
 };
 

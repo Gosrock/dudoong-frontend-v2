@@ -48,6 +48,7 @@ export type IconName =
   | 'link'
   | 'list'
   | 'location'
+  | 'lock'
   | 'log-out'
   | 'mail'
   | 'menu'
@@ -152,6 +153,7 @@ export type IconSpec =
   | { name: 'link'; variant?: 'outline'; size?: 24 }
   | { name: 'list'; variant: 'filled'; size?: 24 }
   | { name: 'location'; variant?: 'outline'; size?: 24 }
+  | { name: 'lock'; variant: 'filled'; size?: 24 }
   | { name: 'log-out'; variant?: 'outline'; size?: 24 }
   | { name: 'mail'; variant: 'filled'; size?: 24 }
   | { name: 'menu'; variant?: 'outline'; size?: 24 }
@@ -493,6 +495,10 @@ export const icons: Record<string, IconEntry> = {
     viewBox: '0 0 24 24',
     body: '<path d="M20 10C20 16.4183 12 21.5 12 21.5C12 21.5 4 16.4183 4 10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M15.25 9.75C15.25 11.5449 13.7949 13 12 13C10.2051 13 8.75 11.5449 8.75 9.75C8.75 7.95507 10.2051 6.5 12 6.5C13.7949 6.5 15.25 7.95507 15.25 9.75Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>',
   },
+  'lock/filled/24': {
+    viewBox: '0 0 24 24',
+    body: '<path d="M11.6448 0.136597C15.5165 -0.0652738 17.8968 2.32247 18.2659 6.13074C18.312 6.60684 18.3456 7.14018 18.4592 7.60339C18.6381 7.70656 18.9205 7.79689 19.1243 7.83777C20.09 8.03161 20.908 8.72645 21.3411 9.6239C21.737 10.4444 21.9522 11.696 21.9915 12.6219C22.0371 13.7009 21.8902 14.8484 21.7874 15.9218C21.6274 17.4035 21.5462 19.1468 20.553 20.3446C20.326 20.6182 19.5592 21.1297 19.2297 21.2557C18.1665 21.6626 16.9691 21.7632 15.845 21.868C14.6099 22.0089 13.576 22.068 12.3391 22.1014C11.3626 22.1323 10.3849 22.1331 9.40845 22.1024C6.06019 21.9975 2.82073 21.7673 2.25317 17.5878C1.94303 15.3038 1.8466 12.9071 2.37915 10.6503C2.4721 10.2565 2.76439 9.79968 2.93774 9.4325C3.53081 8.45665 4.44254 8.02813 5.48755 7.75183C5.5428 7.35488 5.56036 6.82633 5.59399 6.40417C5.7124 4.91751 6.18684 3.44468 7.14771 2.29089C8.339 0.860455 9.82802 0.271656 11.6448 0.136597ZM11.9954 11.9784C11.0542 12.0797 10.666 12.743 10.6067 13.6415C10.5871 13.9383 10.5706 14.2347 10.5745 14.5331C10.6077 15.3395 10.4606 17.3254 11.176 17.8827C11.4159 18.0687 11.7665 18.2177 12.0618 18.2274C12.4718 18.178 13.0316 17.8904 13.2131 17.4999C13.4121 17.0715 13.4284 15.5161 13.4377 15.0487C13.4603 13.922 13.7195 11.8747 11.9954 11.9784ZM11.3713 3.04968C10.6839 3.14837 10.1009 3.36725 9.58423 3.85632C8.56911 4.8175 8.17429 6.42808 8.36157 7.79968C9.71488 7.90393 10.9545 7.94578 12.3157 7.8407C12.9792 7.81462 13.6145 7.72135 14.2698 7.62292C14.6065 7.57237 15.1217 7.54204 15.4368 7.46863C15.5921 5.28385 14.3326 3.19262 12.051 3.03699C11.8245 3.02297 11.5972 3.02696 11.3713 3.04968Z" fill="currentColor"/>',
+  },
   'log-out/outline/24': {
     viewBox: '0 0 24 24',
     body: '<path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M16 17L21 12L16 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M21 12H9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>',
@@ -701,6 +707,7 @@ export const iconList = [
   { name: 'link', variant: 'outline', size: 24 },
   { name: 'list', variant: 'filled', size: 24 },
   { name: 'location', variant: 'outline', size: 24 },
+  { name: 'lock', variant: 'filled', size: 24 },
   { name: 'log-out', variant: 'outline', size: 24 },
   { name: 'mail', variant: 'filled', size: 24 },
   { name: 'menu', variant: 'outline', size: 24 },

@@ -115,9 +115,36 @@ export const menuTrigger = style({
 
 export const preview = style({ minHeight: 240 });
 
-/** 고정 "판매정보" 탭 본문(읽기 전용) — 에디터 카드 자리에 연한 바탕 상자(🤖 — 디자인 없음) */
+/** 고정 "판매정보" 탭 — 자물쇠(간격 4 + 16)가 들어갈 자리를 오른쪽 바깥에 둔다 */
+export const fixedTab = style({
+  position: 'relative',
+  marginRight: `calc(${vars.space[1]} + 16px)`,
+});
+
+/**
+ * 자물쇠(GUI `2517:1042` · `2517:1388`) 16. 탭 상자 밖에 놓아 밑줄(탭의 아래 테두리)은 글자 폭까지만이고, 버튼 안이라 눌러도 탭이 골라진다.
+ * 색은 탭 글자를 따른다(고르지 않으면 회색 — `2518:1564`)
+ */
+export const lock = style({
+  position: 'absolute',
+  left: `calc(100% + ${vars.space[1]})`,
+  top: 0,
+  // 밑줄 2px까지 넣은 탭 높이의 가운데
+  bottom: -2,
+  width: 16,
+  height: 16,
+  marginBlock: 'auto',
+});
+
+/** 탭 줄 → 안내 → 상자 사이 16 */
+export const fixedPanel = style({ gap: vars.space[4] });
+
+/** 고정 "판매정보" 탭 본문(읽기 전용) — GUI `2517:1044` · `2517:1319`: 회색 판 · 테두리 · 모서리 12 · 안쪽 24 · 최소 높이 402(테두리 포함) */
 export const fixedPreview = style({
+  boxSizing: 'border-box',
+  minHeight: 402,
   padding: vars.space[5],
+  border: `1px solid ${vars.color.surface.defaultBorder}`,
   borderRadius: vars.radius[4],
   background: vars.color.surface.container,
 });
