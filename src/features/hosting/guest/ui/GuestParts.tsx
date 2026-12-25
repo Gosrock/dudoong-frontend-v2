@@ -131,7 +131,7 @@ export function Toolbar({
   hint?: string | null;
 }) {
   return (
-    <Flex direction="column" gap={3}>
+    <div className={s.toolbarStack}>
       <div className={s.toolbar}>
         {filters}
         {search}
@@ -141,7 +141,7 @@ export function Toolbar({
           <span data-testid="search-hint">{hint}</span>
         </Txt>
       )}
-    </Flex>
+    </div>
   );
 }
 
