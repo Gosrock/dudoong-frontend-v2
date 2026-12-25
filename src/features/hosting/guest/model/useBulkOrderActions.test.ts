@@ -127,15 +127,24 @@ describe('bulkFailureNotice', () => {
     );
   });
 
+  it.each([
+    ['approve', '2건 모두 승인하지 못했어요. 시작된 공연 2건.'],
+    ['refuse', '2건 모두 거절하지 못했어요. 시작된 공연 2건.'],
+  ] as const)('전부 시작된 공연이면 이유 이름에서 끝난다(#619) — %s', (kind, expected) => {
+    expect(
+      bulkFailureNotice({ kind, succeeded: 0, failed: [f('Event_400_6'), f('Order_400_9')] }),
+    ).toBe(expected);
+  });
+
   const CLEAN_UP = '주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.';
   const RETRY = '잠시 후 다시 시도해 주세요.';
   it.each([
     ['Ticket_Item_400_1', '재고 부족', CLEAN_UP, RETRY],
     ['Ticket_Item_400_6', '1인 구매 제한 초과', CLEAN_UP, RETRY],
     ['Order_400_14', '탈퇴한 주문자', CLEAN_UP, RETRY],
-    ['Event_400_5', '판매 중이 아닌 공연', CLEAN_UP, RETRY],
-    ['Event_400_6', '시작된 공연', CLEAN_UP, RETRY],
-    ['Order_400_9', '시작된 공연', CLEAN_UP, RETRY],
+    ['Event_400_5', '판매 중이 아닌 공연', null, null],
+    ['Event_400_6', '시작된 공연', null, null],
+    ['Order_400_9', '시작된 공연', null, null],
     ['Order_400_3', '이미 처리된 주문', null, null],
     ['Order_400_5', '이미 처리된 주문', null, null],
     ['Order_400_30', '이미 처리된 주문', null, null],
@@ -152,23 +161,16 @@ describe('bulkFailureNotice', () => {
     );
   });
 
-  it.each([
-    ['TIMEOUT', '응답 지연'],
-    ['NETWORK', '알 수 없는 오류'],
-  ])('응답을 받지 못하면(%s) 다시 시도가 아니라 확인부터 권한다', async (code, label) => {
+  it.each(['TIMEOUT', 'NETWORK'])('연결이 끊기면(%s) 안내 전체가 확인 문구', async (code) => {
     expect(isUncertainChange(new ApiError(0, code, '', 'POST orders/bulk-approve'))).toBe(true);
     const out = await runBulkOrders('approve', ['a', 'b'], async () => fail(0, code), never);
-    expect(bulkFailureNotice(out!.result)).toBe(
-      `2건 모두 승인하지 못했어요. ${label} 2건. ${UNCERTAIN_ERROR_MESSAGE}`,
-    );
-    // 다른 이유와 섞여도 확인이 먼저
-    expect(
-      bulkFailureNotice({
-        kind: 'approve',
-        succeeded: 1,
-        failed: [f('Ticket_Item_400_1'), f(code)],
-      }),
-    ).toBe(`2건을 승인하지 못했어요. 재고 부족 1건 · ${label} 1건. ${UNCERTAIN_ERROR_MESSAGE}`);
+    expect(bulkFailureNotice(out!.result)).toBe(UNCERTAIN_ERROR_MESSAGE);
+    // 다른 이유와 섞여도, 거절이어도 같다
+    for (const kind of ['approve', 'refuse'] as const) {
+      expect(
+        bulkFailureNotice({ kind, succeeded: 1, failed: [f('Ticket_Item_400_1'), f(code)] }),
+      ).toBe(UNCERTAIN_ERROR_MESSAGE);
+    }
   });
 
   it.each([
@@ -191,6 +193,22 @@ describe('bulkFailureNotice', () => {
       'refuse',
       ['Order_400_5', 'GLOBAL_500_1'],
       '2건을 거절하지 못했어요. 이미 처리된 주문 1건 · 알 수 없는 오류 1건. 잠시 후 다시 시도해 주세요.',
+    ],
+    // 뒤 문장이 없는 이유(시작된 · 판매 중이 아닌 공연, #619)는 다른 이유의 뒤 문장을 막지 않는다
+    [
+      'approve',
+      ['Event_400_6', 'Ticket_Item_400_1'],
+      '2건을 승인하지 못했어요. 시작된 공연 1건 · 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.',
+    ],
+    [
+      'refuse',
+      ['Event_400_5', 'GLOBAL_500_1'],
+      '2건을 거절하지 못했어요. 판매 중이 아닌 공연 1건 · 알 수 없는 오류 1건. 잠시 후 다시 시도해 주세요.',
+    ],
+    [
+      'approve',
+      ['Event_400_6', 'Event_400_5', 'Order_400_3'],
+      '3건을 승인하지 못했어요. 시작된 공연 1건 · 판매 중이 아닌 공연 1건 · 이미 처리된 주문 1건.',
     ],
   ] as const)('이유가 섞이면 뒤 문장은 하나만(가이드 표 4) — %s %j', (kind, codes, expected) => {
     expect(bulkFailureNotice({ kind, succeeded: 1, failed: codes.map((c) => f(c)) })).toBe(

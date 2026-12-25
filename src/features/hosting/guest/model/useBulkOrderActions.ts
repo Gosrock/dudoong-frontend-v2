@@ -65,19 +65,12 @@ const FAILURE_LABEL: Record<string, string> = {
   Event_400_5: '판매 중이 아닌 공연',
   Event_400_6: '시작된 공연',
   [BULK_NOT_PROCESSED]: '응답 지연',
-  TIMEOUT: '응답 지연',
 };
 const UNKNOWN_FAILURE_LABEL = '알 수 없는 오류';
 /** 승인 실패 뒤 거절로 정리하라고 안내하는 이유(가이드 `2510:11573` "뒤 문장 (승인 실패)") */
-const CLEAN_UP_BY_REFUSE = new Set([
-  'Ticket_Item_400_1',
-  'Ticket_Item_400_6',
-  'Order_400_14',
-  'Event_400_5',
-  'Event_400_6',
-  'Order_400_9',
-]);
-/** 공연 상태가 화면과 다르다는 실패 — 공연(GE-3)을 다시 읽어 버튼을 맞춘다. 주문 상세(`useOrderDetail`)와 같은 코드 */
+const CLEAN_UP_BY_REFUSE = new Set(['Ticket_Item_400_1', 'Ticket_Item_400_6', 'Order_400_14']);
+/** 공연 상태가 화면과 다르다는 실패 — 공연(GE-3)을 다시 읽어 버튼을 맞춘다. 주문 상세(`useOrderDetail`)와 같은 코드.
+ * 승인도 거절도 할 수 없어 뒤 문장이 없다(#619) */
 const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Order_400_9']);
 /** 그 사이 처리돼 목록을 다시 읽은 실패 — 뒤 문장이 없다 */
 const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
@@ -85,11 +78,10 @@ const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 /** 응답을 받지 못한 실패(`isUncertainChange`와 같은 코드) — 이미 반영됐을 수 있다 */
 const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK']);
 
-/** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 항상 "다시 시도". 이미 처리된 주문뿐이면 없다(가이드 `2510:11643`).
- * 응답을 받지 못한 주문이 있으면 확인부터 권한다 — 가이드에 없다(🤖 Claude 판단, design-requests Q331) */
+/** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 "다시 시도". 뒤 문장이 없는 이유(이미 처리된 주문 · 시작된 공연 ·
+ * 판매 중이 아닌 공연)뿐이면 없다(가이드 `2510:11643`) */
 function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): string | null {
-  if (codes.some((c) => c && UNCERTAIN.has(c))) return UNCERTAIN_ERROR_MESSAGE;
-  const open = codes.filter((c) => !(c && ALREADY_DONE.has(c)));
+  const open = codes.filter((c) => !(c && (ALREADY_DONE.has(c) || EVENT_CHANGED.has(c))));
   if (open.length === 0) return null;
   if (kind === 'approve' && open.some((c) => c && CLEAN_UP_BY_REFUSE.has(c))) {
     return '주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.';
@@ -99,10 +91,12 @@ function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): strin
 
 /**
  * 표 위 실패 안내(가이드 `2510:11553`, #615): "{n}건을 승인하지 못했어요. {이유} n건 · {이유} n건. {뒤 문장}".
- * 전부 실패면 "{n}건 모두 …"(GUI `1268:11544`, #175). 실패가 없으면 null
+ * 전부 실패면 "{n}건 모두 …"(GUI `1268:11544`, #175). 실패가 없으면 null.
+ * 응답을 받지 못한 주문이 있으면 결과를 알 수 없어 이유를 세지 않고 안내 전체를 확인 문구로 바꾼다(가이드 `2512:11574`, #619)
  */
 export function bulkFailureNotice({ kind, succeeded, failed }: BulkResult): string | null {
   if (failed.length === 0) return null;
+  if (failed.some(({ code }) => code && UNCERTAIN.has(code))) return UNCERTAIN_ERROR_MESSAGE;
   const verb = kind === 'approve' ? '승인' : '거절';
   const head =
     succeeded === 0
