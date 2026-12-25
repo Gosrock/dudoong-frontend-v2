@@ -10,6 +10,7 @@ import {
   FieldError,
   useLeaveGuard,
 } from '@/features/hosting/shared/ui/EditorParts';
+import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
 import { SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
 import { sanitizeSectionHtml } from '@/features/shared/section-viewer/model/sanitize-section-html';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
@@ -20,6 +21,7 @@ import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
 import { toast } from '@/ui/components/Toast/Toast';
 import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
+import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -51,6 +53,7 @@ type Form = ReturnType<typeof useEventSections>;
  *
  * 탭 줄 끝에는 **"판매정보" 고정 탭**(사용자 요청 2026-12-20 — 관객 공연 상세의 항상 마지막 섹션). 서버 섹션(PE 섹션 API)이 아니라
  * 프론트가 덧붙이는 탭이라 저장 · 섹션 개수 한도에 들지 않고, 이름 바꾸기 · 삭제 · 내용 편집이 없다(누르면 메뉴 대신 읽기 전용 본문).
+ * 모양은 GUI Ready PC `2517:1012` · 모바일 `2517:1305`(#622) — 이름 옆 자물쇠 · 노란 안내 · 회색 상자. [미리보기]와 관객 화면에는 자물쇠가 없다.
  */
 export function EventDetailView({ eventId }: { eventId: string }) {
   // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 버리고 나간 값이 남지 않게
@@ -264,10 +267,16 @@ function EventDetail({ eventId }: { eventId: string }) {
                       </span>
                     );
                   })}
-                  {/* 고정 마지막 탭(사용자 요청 2026-12-20) — 메뉴 없음(이름 바꾸기 · 삭제 · 순서 없음). 잠금 아이콘은 두지 않고
-                      본문 위 안내 한 줄로 알린다(🤖 — DS에 자물쇠 아이콘 없음) */}
-                  <Tab value={SALE_INFO_TAB} data-testid="fixed-section" className={s.tab}>
+                  {/* 고정 마지막 탭(사용자 요청 2026-12-20) — 메뉴 없음(이름 바꾸기 · 삭제 · 순서 없음). 자물쇠는 장식이라
+                      읽기 전용임은 탭 이름으로 전한다 */}
+                  <Tab
+                    value={SALE_INFO_TAB}
+                    data-testid="fixed-section"
+                    aria-label={`${SALE_INFO_TITLE} (읽기 전용)`}
+                    className={`${s.tab} ${s.fixedTab}`}
+                  >
                     {SALE_INFO_TITLE}
+                    <Icon name="lock" variant="filled" className={s.lock} />
                   </Tab>
                 </TabList>
                 {tabs.canAdd && <NumberingButton icon="plus" aria-label="탭 추가" onClick={add} />}
@@ -296,10 +305,8 @@ function EventDetail({ eventId }: { eventId: string }) {
                   </TabPanel>
                 );
               })}
-              <TabPanel value={SALE_INFO_TAB} className={s.panel}>
-                <Txt as="p" typography="bodyMd" color={colors.textTertiary}>
-                  {SALE_INFO_NOTE}
-                </Txt>
+              <TabPanel value={SALE_INFO_TAB} className={`${s.panel} ${s.fixedPanel}`}>
+                <NoticeBox icon="important">{SALE_INFO_NOTE}</NoticeBox>
                 <div className={s.fixedPreview} data-testid="sale-info-preview">
                   <SaleInfoContent />
                 </div>
@@ -326,9 +333,9 @@ function EventDetail({ eventId }: { eventId: string }) {
 /** 고정 "판매정보" 탭 — 서버 섹션 키(`section-…`)와 겹치지 않는 값 */
 const SALE_INFO_TAB = 'fixed-sale-info';
 const SALE_INFO_TITLE = '판매정보';
-/** 🤖 문구(디자인 없음) */
+/** GUI `2519:1311` · 모바일 `2519:1343` 문구 그대로(#622) */
 const SALE_INFO_NOTE =
-  '판매정보는 두둥이 모든 공연 상세의 마지막 탭에 넣는 안내예요. 이름을 바꾸거나 수정 · 삭제할 수 없어요.';
+  '판매정보는 두둥이 모든 공연 상세 마지막에 자동으로 넣는 탭이에요. 수정하거나 삭제할 수 없어요.';
 
 /** [미리보기] — 관객 공연 상세의 섹션 뷰어(P5b `SectionViewer`)로 지금 탭들(저장 전)을 보여 준다. 저장할 수 있을 때만 열린다 */
 function openSectionsPreview(sections: Form['sections']) {

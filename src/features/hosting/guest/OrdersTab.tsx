@@ -16,6 +16,7 @@ import { isDudoongOrder } from './model/guest-rules';
 import {
   bulkFailureNotice,
   bulkResultMessage,
+  isBulkResultUnknown,
   useBulkOrderActions,
 } from './model/useBulkOrderActions';
 import type { BuyerInfoMask } from './model/useBuyerInfoMasked';
@@ -70,7 +71,7 @@ export function OrdersTab({
     result: Awaited<ReturnType<typeof bulk.approveMany>>,
   ) => {
     if (!result) return false;
-    toast(bulkResultMessage(result));
+    if (!isBulkResultUnknown(result)) toast(bulkResultMessage(result));
     setBulkNotice(bulkFailureNotice(result));
     // 이번에 보낸 주문만 — 행 [승인]은 골라 둔 다른 주문을 건드리지 않는다. 처리한 주문은 선택에서 빼고 못 한 주문은 골라 둔다 — 바로 [거절]로 정리하게(GUI `1268:11182` · `1268:11906`, #175).
     // 그 사이 처리돼 고를 수 없게 된 주문은 `selected`가 거른다

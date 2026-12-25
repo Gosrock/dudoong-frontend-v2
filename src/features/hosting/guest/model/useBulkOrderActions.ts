@@ -41,7 +41,7 @@ export type BulkResult = {
 
 /**
  * 결과 토스트 문구(GUI `1029:5720` "2건을 승인했어요." · 일부 실패 `1268:11543` "1건을 승인했어요. 2건은 승인하지 못했어요." ·
- * 전부 실패 `1268:11544` "2건 모두 승인하지 못했어요." — #175)
+ * 전부 실패 `1268:11544` "2건 모두 승인하지 못했어요." — #175). 결과를 모르면(`isBulkResultUnknown`) 띄우지 않는다
  */
 export function bulkResultMessage({ kind, succeeded, failed }: BulkResult): string {
   const verb = kind === 'approve' ? '승인' : '거절';
@@ -78,6 +78,10 @@ const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 /** 응답을 받지 못한 실패(`isUncertainChange`와 같은 코드) — 이미 반영됐을 수 있다 */
 const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK']);
 
+/** 응답을 받지 못한 주문이 있어 결과를 모르는지 — 표 위 안내가 확인 문구가 되고 결과 토스트는 띄우지 않는다(디자이너 답 2026-12-25, 코멘트 `1999000148`) */
+export const isBulkResultUnknown = ({ failed }: BulkResult) =>
+  failed.some(({ code }) => code !== null && UNCERTAIN.has(code));
+
 /** 뒤 문장은 하나만 — 승인은 "거절로 정리" > "다시 시도", 거절은 "다시 시도". 뒤 문장이 없는 이유(이미 처리된 주문 · 시작된 공연 ·
  * 판매 중이 아닌 공연)뿐이면 없다(가이드 `2510:11643`) */
 function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): string | null {
@@ -94,9 +98,10 @@ function failureTailOf(kind: BulkKind, codes: readonly (string | null)[]): strin
  * 전부 실패면 "{n}건 모두 …"(GUI `1268:11544`, #175). 실패가 없으면 null.
  * 응답을 받지 못한 주문이 있으면 결과를 알 수 없어 이유를 세지 않고 안내 전체를 확인 문구로 바꾼다(가이드 `2512:11574`, #619)
  */
-export function bulkFailureNotice({ kind, succeeded, failed }: BulkResult): string | null {
+export function bulkFailureNotice(result: BulkResult): string | null {
+  const { kind, succeeded, failed } = result;
   if (failed.length === 0) return null;
-  if (failed.some(({ code }) => code && UNCERTAIN.has(code))) return UNCERTAIN_ERROR_MESSAGE;
+  if (isBulkResultUnknown(result)) return UNCERTAIN_ERROR_MESSAGE;
   const verb = kind === 'approve' ? '승인' : '거절';
   const head =
     succeeded === 0

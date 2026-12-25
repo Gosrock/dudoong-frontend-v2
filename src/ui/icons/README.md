@@ -1,7 +1,7 @@
 # 아이콘
 
 Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 세트 밖 낱개 `ic/ticket/filled/24`(`183:1130`)에서
-뽑은 SVG를 `<Icon />`으로 쓴다(2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
+뽑은 SVG를 `<Icon />`으로 쓴다(2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
 `lucide-react`는 쓰지 않는다(`.claude/docs/design-system.md` §4). 라이선스 고지는 루트 `THIRD_PARTY_NOTICES.md`.
 
 ```tsx
@@ -54,6 +54,8 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
      `ic_archiving`(`1128:1167`) · `ic_add host`(`1128:1173`) · `ic_add concert`(`1128:1176`) · `ic_update`(`1133:49`)를 `<key>-filled-24.svg`로 넣었다(단색).
      **`settings-filled-24.svg`는 ic_v2 `ic_settings` filled(`740:1356` — 검정 톱니 단색)로 바꿨다** — 옛 ic 세트 `Settings` filled(회색 원 배경, 다색)는
      코드에서 쓰는 곳이 없었고 GUI 햄버거바가 ic_v2 판을 쓴다. 다시 뽑을 때 ic 세트 것으로 덮어쓰지 않는다.
+   - 2026-12-25 판의 새 세트 `ic_lock`(`1164:20`)에서 filled 24(`1164:21`, 단색)를 `lock-filled-24.svg`로 넣었다(#622 상세 정보 "판매정보" 탭).
+     outline 24(`1164:38`)는 쓰는 화면이 없어 넣지 않았다(design-system §8 반영 대기).
    - 세트 밖 낱개 `important` 24(`751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
 2. 파일을 `src/ui/icons/svg/`에 넣는다(같은 키의 기존 파일은 지운다).
