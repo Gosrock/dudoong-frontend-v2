@@ -28,7 +28,7 @@ describe('체크인 result → 화면 상태(셀프·호스트 공용)', () => {
     ],
     ['OTHER_EVENT', 'host', 'error', '이 공연 티켓이 아니에요', null, false],
     ['OTHER_EVENT', 'self', 'error', '이 공연 티켓이 없어요', expect.any(String), false],
-    ['CANCELED', 'self', 'error', '취소된 티켓이에요', null, true],
+    ['CANCELED', 'self', 'error', '취소된 티켓이에요', '취소된 티켓으로는 입장할 수 없어요.', true],
     [
       'GIFT_PENDING',
       'self',
@@ -40,9 +40,9 @@ describe('체크인 result → 화면 상태(셀프·호스트 공용)', () => {
     [
       'UNKNOWN',
       'self',
-      'error',
+      'warning',
       '체크인 결과를 확인할 수 없어요',
-      '호스트에게 티켓 QR을 보여 주세요',
+      '입장이 됐는지 확인하지 못했어요.\n호스트에게 티켓 QR을 보여 주세요.',
       false,
     ],
   ] as const)('%s(%s) → %s "%s"', (result, mode, tone, title, description, showTicket) => {

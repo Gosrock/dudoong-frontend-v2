@@ -15,6 +15,14 @@ export const RECEIVED_GIFT_PARAM = 'gift';
 export const ticketsTabHref = (giftId?: number | null) =>
   giftId == null ? '/tickets' : `/tickets?${RECEIVED_GIFT_PARAM}=${giftId}`;
 
+/** 티켓탭에서 입장 QR을 바로 열 티켓을 고르는 쿼리 이름(값 = 티켓 번호) */
+export const TICKET_QR_PARAM = 'qr';
+/** 그 티켓의 입장 QR을 연 티켓탭. 티켓 uuid(= QR 값) 대신 번호를 싣는다. 번호를 모르면 티켓탭 */
+export const ticketQrHref = (issuedTicketNo: string | null) =>
+  issuedTicketNo === null
+    ? '/tickets'
+    : `/tickets?${TICKET_QR_PARAM}=${encodeURIComponent(issuedTicketNo)}`;
+
 /** 주문상세 `/orders/[orderUuid]` */
 export const orderHref = (orderUuid: string) => `/orders/${encodeURIComponent(orderUuid)}`;
 

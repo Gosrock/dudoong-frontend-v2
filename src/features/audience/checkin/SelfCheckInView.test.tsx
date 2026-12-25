@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { checkInHandlers } from '@/api/__mocks__/check-in.handlers';
-import { CHECK_IN_TOKEN, resetTicketStore, TICKET_UUID } from '@/api/__mocks__/fixtures/my-ticket';
+import { CHECK_IN_TOKEN, resetTicketStore } from '@/api/__mocks__/fixtures/my-ticket';
 import { server } from '@/api/__mocks__/server';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
@@ -25,23 +25,6 @@ afterEach(() => {
   restore();
 });
 
-/** PQ-5가 나갈 때마다 그 순간 확인 창이 열려 있었는지 기록한다 */
-function recordDialogAtRequest() {
-  const seen: { ticketUuid: string | undefined; dialogOpen: boolean }[] = [];
-  const listener = ({ request }: { request: Request }) => {
-    if (request.method !== 'POST' || !request.url.endsWith('/api/v2/check-ins/self')) return;
-    const dialogOpen = document.querySelector('[role="alertdialog"]') !== null;
-    void request
-      .clone()
-      .json()
-      .then((body: { ticketUuid?: string }) =>
-        seen.push({ ticketUuid: body.ticketUuid, dialogOpen }),
-      );
-  };
-  server.events.on('request:start', listener);
-  return { seen, stop: () => server.events.removeListener('request:start', listener) };
-}
-
 async function openSelect() {
   const r = renderWithProviders(<SelfCheckInView token={CHECK_IN_TOKEN.multi} />);
   await r.user.click(screen.getByRole('button', { name: '입장하기' }));
@@ -49,35 +32,36 @@ async function openSelect() {
   return r;
 }
 
-describe('셀프 체크인 — 후보 확인 창(patterns §6 확인 창 계약)', () => {
-  it('확인 창이 열린 채 {token, ticketUuid}를 보내고, 입장이 끝나면 창이 닫혀 결과를 보여 준다', async () => {
-    const rec = recordDialogAtRequest();
+describe('셀프 체크인 — 여러 장(Design Sync #608 · #609)', () => {
+  it('고른 수만큼 "N장 입장하기", 누르면 확인 창 없이 바로 입장해 줄마다 결과를 보여 준다', async () => {
     const { user } = await openSelect();
-    // 후보 순서: approved · received
-    await user.click(screen.getAllByRole('radio')[1]!);
-    await user.click(screen.getByRole('button', { name: '입장하기' }));
-    const dialog = await screen.findByRole('alertdialog', { name: '이 티켓으로 입장할까요?' });
-    // 확인 전에는 보내지 않는다
-    expect(rec.seen.filter((s) => s.ticketUuid)).toEqual([]);
-    await user.click(within(dialog).getByRole('button', { name: '입장하기' }));
-    await screen.findByRole('region', { name: '체크인 결과' });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    await waitFor(() =>
-      expect(rec.seen.filter((s) => s.ticketUuid)).toEqual([
-        { ticketUuid: TICKET_UUID.received, dialogOpen: true },
-      ]),
+    expect(screen.getByRole('button', { name: '입장하기' })).toBeDisabled();
+    for (const box of screen.getAllByRole('checkbox')) await user.click(box);
+    await user.click(screen.getByRole('button', { name: '2장 입장하기' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByRole('heading', { name: '2장 모두 입장했어요' })).toBeVisible();
+    const rows = within(screen.getByRole('region', { name: '체크인 결과' })).getAllByRole(
+      'listitem',
     );
-    rec.stop();
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).toHaveTextContent('입장 완료');
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
   });
 
-  it('고른 티켓이 실패해도 창을 닫아 본문 안내("내 티켓이 아니에요")가 보인다', async () => {
+  it('한 장만 고르면 기존 "입장이 완료됐어요"', async () => {
+    const { user } = await openSelect();
+    await user.click(screen.getAllByRole('checkbox')[1]!);
+    await user.click(screen.getByRole('button', { name: '1장 입장하기' }));
+    expect(await screen.findByRole('heading', { name: '입장이 완료됐어요' })).toBeVisible();
+  });
+
+  it('남의 티켓이면 [티켓 다시 고르기]로 고르는 화면', async () => {
     const { user } = await openSelect();
     server.use(...checkInHandlers.fails('IssuedTicket_400_1'));
-    await user.click(screen.getAllByRole('radio')[0]!);
-    await user.click(screen.getByRole('button', { name: '입장하기' }));
-    const dialog = await screen.findByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: '입장하기' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(await screen.findByRole('alert')).toHaveTextContent('내 티켓이 아니에요');
+    await user.click(screen.getAllByRole('checkbox')[0]!);
+    await user.click(screen.getByRole('button', { name: '1장 입장하기' }));
+    await user.click(await screen.findByRole('button', { name: '티켓 다시 고르기' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: '입장하기' })).toBeDisabled();
   });
 });

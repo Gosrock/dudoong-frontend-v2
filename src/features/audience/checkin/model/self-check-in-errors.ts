@@ -30,7 +30,8 @@ export const SELF_CHECK_IN_ERRORS: Record<SelfCheckInErrorKind, SelfCheckInError
   NOT_MY_TICKET: {
     kind: 'NOT_MY_TICKET',
     title: '내 티켓이 아니에요',
-    description: '내 티켓을 다시 골라 주세요',
+    // GUI `2498:7449`(#609) — [티켓 다시 고르기]
+    description: '고른 티켓이 지금 로그인한 계정의 티켓이 아니에요.\n내 티켓을 다시 골라 주세요.',
     canRetry: false,
   },
   FAILED: {

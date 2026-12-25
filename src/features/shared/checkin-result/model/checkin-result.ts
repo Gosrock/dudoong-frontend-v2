@@ -98,7 +98,13 @@ const COPY: Record<
   },
   CANCELED: {
     host: { tone: 'error', title: '취소된 티켓이에요', description: () => null, showTicket: true },
-    self: { tone: 'error', title: '취소된 티켓이에요', description: () => null, showTicket: true },
+    // GUI `2498:7331`(#609)
+    self: {
+      tone: 'error',
+      title: '취소된 티켓이에요',
+      description: () => '취소된 티켓으로는 입장할 수 없어요.',
+      showTicket: true,
+    },
   },
   UNKNOWN: {
     host: {
@@ -107,10 +113,11 @@ const COPY: Record<
       description: () => '다시 시도해 주세요',
       showTicket: false,
     },
+    // GUI `2498:7399`(#609)
     self: {
-      tone: 'error',
+      tone: 'warning',
       title: '체크인 결과를 확인할 수 없어요',
-      description: () => '호스트에게 티켓 QR을 보여 주세요',
+      description: () => '입장이 됐는지 확인하지 못했어요.\n호스트에게 티켓 QR을 보여 주세요.',
       showTicket: false,
     },
   },

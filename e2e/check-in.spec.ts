@@ -64,24 +64,22 @@ test.describe('셀프 체크인', () => {
     expect(selfCalls(mockApi.calls())).toEqual([]);
   });
 
-  test('여러 장이면 고르고 다시 요청해 입장', async ({ page, mockApi }) => {
+  test('여러 장을 골라 확인 창 없이 한 번에 입장(#608)', async ({ page, mockApi }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
     await page.getByRole('button', { name: '입장하기' }).click();
     const picker = page.getByRole('region', { name: '티켓 고르기' });
-    await expect(picker.getByRole('radio')).toHaveCount(2);
-    await picker.getByRole('radio').first().click();
-    await picker.getByRole('button', { name: '입장하기' }).click();
-    // 고른 티켓을 한 번 더 확인(이슈 #106 §6) — 확인 전에는 두 번째 요청이 없다
-    const confirm = page.getByRole('alertdialog', { name: '이 티켓으로 입장할까요?' });
-    await expect(confirm).toBeVisible();
+    await expect(picker.getByRole('checkbox')).toHaveCount(2);
+    await picker.getByRole('checkbox').first().click();
+    await picker.getByRole('checkbox').last().click();
     expect(selfCalls(mockApi.calls())).toHaveLength(1);
-    await confirm.getByRole('button', { name: '입장하기' }).click();
+    await picker.getByRole('button', { name: '2장 입장하기' }).click();
     await expect(page.getByRole('region', { name: '체크인 결과' })).toHaveAttribute(
       'data-result',
-      'ENTERED',
+      'ALL_ENTERED',
     );
-    expect(selfCalls(mockApi.calls())).toHaveLength(2);
+    // 고르기 전 1 + 티켓마다 1
+    expect(selfCalls(mockApi.calls())).toHaveLength(3);
   });
 
   for (const [query, kind, requests] of [

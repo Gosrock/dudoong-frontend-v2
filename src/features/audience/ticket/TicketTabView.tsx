@@ -7,7 +7,7 @@ import { startTransition, useCallback, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
 import { DELETED_EVENT } from '@/features/shared/event-labels';
-import { RECEIVED_GIFT_PARAM, ticketsTabHref } from '@/features/shared/routes';
+import { RECEIVED_GIFT_PARAM, TICKET_QR_PARAM, ticketsTabHref } from '@/features/shared/routes';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { button } from '@/ui/components/Button/Button.css';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -153,8 +153,9 @@ function TicketTabContent() {
   }, [shownDone]);
 
   // 선물받기에서 왔으면(`?gift=`) 받은 티켓 카드로 — 캐시가 옛 목록이면 다시 읽어 그 카드가 생길 때까지 기다린다. 한 번 옮기면 주소에서 지운다
-  const giftParam = useSearchParams().get(RECEIVED_GIFT_PARAM);
-  const { groups, locateGift, select } = tab;
+  const searchParams = useSearchParams();
+  const giftParam = searchParams.get(RECEIVED_GIFT_PARAM);
+  const { groups, locateGift, locateTicketNo, select } = tab;
   useEffect(() => {
     if (giftParam === null) return;
     const at = locateGift(Number(giftParam));
@@ -163,6 +164,21 @@ function TicketTabContent() {
     scrollTo(at.group, 'instant');
     window.history.replaceState(null, '', ticketsTabHref());
   }, [giftParam, groups, locateGift, select, scrollTo]);
+
+  // 셀프 체크인 [내 티켓 QR 보기]에서 왔으면(`?qr=티켓 번호`) 그 티켓의 입장 QR 층까지 연다. 한 번 열면 주소에서 지운다
+  const qrParam = searchParams.get(TICKET_QR_PARAM);
+  useEffect(() => {
+    if (qrParam === null) return;
+    const at = locateTicketNo(qrParam);
+    if (!at) return;
+    const { key } = groups[at.group]!;
+    select(key, at.ticket);
+    scrollTo(at.group, 'instant');
+    window.history.replaceState(null, '', ticketsTabHref());
+    dropFailedTicketDetails(queryClient);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소로 들어온 한 번만
+    setOpen({ key, top: null });
+  }, [qrParam, groups, locateTicketNo, select, scrollTo, queryClient]);
 
   const active = tab.groups[activeIndex] ?? null;
   const openGroup = open ? (tab.groups.find((g) => g.key === open.key) ?? null) : null;

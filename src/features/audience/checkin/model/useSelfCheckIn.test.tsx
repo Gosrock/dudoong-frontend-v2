@@ -1,10 +1,16 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { type ReactNode, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { checkInHandlers } from '@/api/__mocks__/check-in.handlers';
-import { CHECK_IN_TOKEN, resetTicketStore, TICKET_UUID } from '@/api/__mocks__/fixtures/my-ticket';
+import {
+  CHECK_IN_TOKEN,
+  hostCheckIn,
+  resetTicketStore,
+  TICKET_UUID,
+} from '@/api/__mocks__/fixtures/my-ticket';
 import { server } from '@/api/__mocks__/server';
 import { SelfCheckInRequestSchema } from '@/api/check-in/schema';
 import { errorToast } from '@/test/error-toast';
@@ -35,6 +41,13 @@ function open(token: string | null, { start = true } = {}) {
   const rendered = renderHook(() => useSelfCheckIn(token), { wrapper });
   if (start) act(() => rendered.result.current.start());
   return { ...rendered, queryClient };
+}
+
+/** 여러 장 공연을 열어 고르는 화면까지 */
+async function openSelect() {
+  const rendered = open(CHECK_IN_TOKEN.multi);
+  await waitFor(() => expect(rendered.result.current.state.status).toBe('select'));
+  return rendered;
 }
 
 const posts = async (sent: ReturnType<typeof recordRequests>) =>
@@ -73,7 +86,7 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
       TICKET_UUID.approved,
       TICKET_UUID.received,
     ]);
-    await act(() => result.current.select(TICKET_UUID.received));
+    act(() => result.current.enter([TICKET_UUID.received]));
     await waitFor(() => expect(result.current.state.status).toBe('result'));
     expect(result.current.state).toMatchObject({ view: { result: 'ENTERED' } });
     expect((await posts(sent)).map((r) => r.body)).toEqual([
@@ -86,22 +99,42 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
     const sent = recordRequests();
     const { result } = open(CHECK_IN_TOKEN.multi);
     await waitFor(() => expect(result.current.state.status).toBe('select'));
-    await act(() => result.current.select(TICKET_UUID.othersInSameEvent));
+    act(() => result.current.enter([TICKET_UUID.othersInSameEvent]));
     expect(result.current.state.status).toBe('select');
     expect(await posts(sent)).toHaveLength(1);
   });
 
-  it('고른 티켓이 남의 것(IssuedTicket_400_1)이면 고르는 화면에 남아 "내 티켓이 아니에요"', async () => {
-    const { result } = open(CHECK_IN_TOKEN.multi);
-    await waitFor(() => expect(result.current.state.status).toBe('select'));
+  it('고른 티켓이 남의 것(IssuedTicket_400_1)이면 "내 티켓이 아니에요" → [티켓 다시 고르기]로 고르는 화면', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
     server.use(...checkInHandlers.fails('IssuedTicket_400_1'));
-    await act(() => result.current.select(TICKET_UUID.approved));
+    act(() => result.current.enter([TICKET_UUID.approved]));
     await waitFor(() =>
       expect(result.current.state).toMatchObject({
-        status: 'select',
-        error: { kind: 'NOT_MY_TICKET', title: '내 티켓이 아니에요' },
+        status: 'error',
+        error: { kind: 'NOT_MY_TICKET', title: '내 티켓이 아니에요', canRetry: false },
       }),
     );
+    act(() => result.current.reselect());
+    expect(result.current.state).toMatchObject({ status: 'select' });
+    expect(await posts(sent)).toHaveLength(2);
+  });
+
+  it('고른 한 장이 실패하면 [다시 시도]는 그 티켓을 다시 보낸다(토큰만 보내면 다른 티켓이 입장될 수 있다)', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    server.use(...checkInHandlers.serverError);
+    act(() => result.current.enter([TICKET_UUID.received]));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ status: 'error', error: { kind: 'FAILED' } }),
+    );
+    server.resetHandlers();
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.state.status).toBe('result'));
+    expect((await posts(sent)).slice(1).map((r) => r.body)).toEqual([
+      { token: CHECK_IN_TOKEN.multi, ticketUuid: TICKET_UUID.received },
+      { token: CHECK_IN_TOKEN.multi, ticketUuid: TICKET_UUID.received },
+    ]);
   });
 
   it('토큰이 없거나 틀린 모양이면 요청 없이 "잘못된 체크인 QR"', async () => {
@@ -164,18 +197,126 @@ describe('셀프 체크인 — useSelfCheckIn(PQ-5)', () => {
   });
 });
 
-describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요청은 한 번(직접 써 보기 2026-12-19)', () => {
-  it('후보 [입장하기] — 고른 티켓 POST 한 번', async () => {
-    const sent = recordRequests();
-    const { result } = open(CHECK_IN_TOKEN.multi);
-    await waitFor(() => expect(result.current.state.status).toBe('select'));
-    const select = result.current.select;
-    await act(async () => {
-      await Promise.all([select(TICKET_UUID.received), select(TICKET_UUID.received)]);
+describe('여러 장 한 번에 입장(Design Sync #608)', () => {
+  const both = [TICKET_UUID.approved, TICKET_UUID.received];
+  const picks = async (sent: ReturnType<typeof recordRequests>) =>
+    (await posts(sent)).map((r) => (r.body as { ticketUuid?: string }).ticketUuid).slice(1);
+  /** 이 티켓만 `answer`로 답한다. 나머지는 기본 동작 */
+  const answerFor = (ticketUuid: string, answer: () => Response) =>
+    http.post('*/api/v2/check-ins/self', async ({ request }) => {
+      const body = (await request.clone().json()) as { ticketUuid?: string };
+      return body.ticketUuid === ticketUuid ? answer() : undefined;
     });
-    await waitFor(() => expect(result.current.state.status).toBe('result'));
-    expect(
-      (await posts(sent)).filter((r) => r.body && 'ticketUuid' in (r.body as object)),
-    ).toHaveLength(1);
+  const serverError = () => HttpResponse.json({}, { status: 500 });
+
+  it('고른 티켓을 한 장씩 차례로 보내고 모두 입장', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    act(() => result.current.enter(both));
+    expect(result.current.submitting).toBe(true);
+    await waitFor(() => expect(result.current.state.status).toBe('batch'));
+    expect(result.current.state).toMatchObject({ rows: [{ entered: true }, { entered: true }] });
+    expect(await picks(sent)).toEqual(both);
+  });
+
+  it('일부만 입장하면 [다시 시도]는 실패한 티켓만 보내고, 들어가면 모두 입장으로 바뀐다', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    server.use(answerFor(TICKET_UUID.approved, serverError));
+    act(() => result.current.enter(both));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({
+        status: 'batch',
+        rows: [{ entered: false }, { entered: true }],
+      }),
+    );
+    server.resetHandlers();
+    act(() => result.current.retry());
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ rows: [{ entered: true }, { entered: true }] }),
+    );
+    expect(await picks(sent)).toEqual([...both, TICKET_UUID.approved]);
+  });
+
+  it('이미 입장한 티켓은 입장으로 센다', async () => {
+    const { result } = await openSelect();
+    hostCheckIn(101, TICKET_UUID.approved);
+    act(() => result.current.enter(both));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ rows: [{ entered: true }, { entered: true }] }),
+    );
+  });
+
+  it('공연이 닫히면 남은 티켓은 보내지 않고, 한 장도 못 들어갔으면 그 이유 화면', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    server.use(...checkInHandlers.fails('Event_400_5'));
+    act(() => result.current.enter(both));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({
+        status: 'error',
+        error: { kind: 'EVENT_NOT_OPEN' },
+      }),
+    );
+    expect(await picks(sent)).toEqual([TICKET_UUID.approved]);
+  });
+
+  it('모두 실패하면 "입장 처리를 하지 못했어요" → [다시 시도]는 고른 티켓을 다시', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    server.use(...checkInHandlers.serverError);
+    act(() => result.current.enter(both));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ status: 'error', error: { kind: 'FAILED' } }),
+    );
+    server.resetHandlers();
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.state.status).toBe('batch'));
+    expect(await picks(sent)).toEqual([...both, ...both]);
+  });
+
+  it('응답이 끊겨도 서버에 반영됐으면 다시 보내지 않고 입장으로 본다(confirmLost)', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    server.use(
+      answerFor(TICKET_UUID.approved, () => {
+        hostCheckIn(101, TICKET_UUID.approved);
+        return HttpResponse.error();
+      }),
+    );
+    act(() => result.current.enter(both));
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ rows: [{ entered: true }, { entered: true }] }),
+    );
+    expect(await picks(sent)).toEqual(both);
+  });
+
+  it('끊긴 뒤 확인하지 못하면 거기서 멈춘다 — 남은 티켓을 보내지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const sent = recordRequests();
+      const { result } = await openSelect();
+      server.use(answerFor(TICKET_UUID.approved, () => HttpResponse.error()));
+      act(() => result.current.enter(both));
+      // 확인 조회 사이 쉬는 시간(0 · 2 · 4 · 8초)
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      await waitFor(() =>
+        expect(result.current.state).toMatchObject({ status: 'error', error: { kind: 'FAILED' } }),
+      );
+      expect(await picks(sent)).toEqual([TICKET_UUID.approved]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('같은 틱에 두 번 눌러도 티켓마다 한 번', async () => {
+    const sent = recordRequests();
+    const { result } = await openSelect();
+    act(() => {
+      result.current.enter(both);
+      result.current.enter(both);
+    });
+    await waitFor(() => expect(result.current.state.status).toBe('batch'));
+    expect(await picks(sent)).toEqual(both);
   });
 });
