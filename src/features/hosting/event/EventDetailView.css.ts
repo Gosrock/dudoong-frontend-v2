@@ -115,6 +115,7 @@ export const menuTrigger = style({
 
 export const preview = style({ minHeight: 240 });
 
+// FIGMA-CUSTOM: 고정 탭 + 자물쇠(gui 2517:1039 "Frame 1707480464" · 2517:1387 "판매정보 탭") 커스텀 → 커스텀 EventDetailView.css.ts. DS 후보(design-system §3)
 /** 고정 "판매정보" 탭 — 자물쇠(간격 4 + 16)가 들어갈 자리를 오른쪽 바깥에 둔다 */
 export const fixedTab = style({
   position: 'relative',
@@ -139,6 +140,7 @@ export const lock = style({
 /** 탭 줄 → 안내 → 상자 사이 16 */
 export const fixedPanel = style({ gap: vars.space[4] });
 
+// FIGMA-CUSTOM: 읽기 전용 회색 상자(gui 2517:1044 · 2517:1319 "에디터 카드") 커스텀 → 커스텀 EventDetailView.css.ts. DS 후보(design-system §3)
 /** 고정 "판매정보" 탭 본문(읽기 전용) — GUI `2517:1044` · `2517:1319`: 회색 판 · 테두리 · 모서리 12 · 안쪽 24 · 최소 높이 402(테두리 포함) */
 export const fixedPreview = style({
   boxSizing: 'border-box',
