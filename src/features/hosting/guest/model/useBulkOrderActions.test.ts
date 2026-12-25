@@ -4,14 +4,7 @@ import { ApiError } from '@/api/errors';
 import type { BulkOrderResultResponse } from '@/api/order/schema';
 import type { Result } from '@/utils/try-catch';
 
-import { APPROVE_ERROR_MESSAGE } from './guest-rules';
-import {
-  BULK_NOT_PROCESSED_MESSAGE,
-  bulkFailureMessage,
-  bulkFailureNotice,
-  bulkResultMessage,
-  runBulkOrders,
-} from './useBulkOrderActions';
+import { bulkFailureNotice, bulkResultMessage, runBulkOrders } from './useBulkOrderActions';
 
 /** 일괄 실행부(백엔드 #929 B34) — 50건 나누기 · 처리되지 않은 주문만 다시 · 일괄 API가 없으면 단건 차례 호출 */
 
@@ -43,7 +36,7 @@ describe('runBulkOrders', () => {
     expect(out?.result).toEqual({ kind: 'approve', succeeded: 120, failed: [] });
   });
 
-  it('실패 이유는 코드 문구 → 없으면 서버 reason', async () => {
+  it('실패한 주문은 서버 코드와 함께 남는다', async () => {
     const send = vi.fn(async () =>
       results([
         success('a'),
@@ -53,12 +46,8 @@ describe('runBulkOrders', () => {
     );
     const out = await runBulkOrders('approve', ['a', 'b', 'c'], send, never);
     expect(out?.result.failed).toEqual([
-      {
-        orderUuid: 'b',
-        code: 'Ticket_Item_400_1',
-        message: APPROVE_ERROR_MESSAGE.Ticket_Item_400_1,
-      },
-      { orderUuid: 'c', code: 'GLOBAL_500_1', message: '서버 오류' },
+      { orderUuid: 'b', code: 'Ticket_Item_400_1' },
+      { orderUuid: 'c', code: 'GLOBAL_500_1' },
     ]);
     expect(bulkResultMessage(out!.result)).toBe('1건을 승인했어요. 2건은 승인하지 못했어요.');
   });
@@ -78,9 +67,7 @@ describe('runBulkOrders', () => {
     const out = await runBulkOrders('refuse', ['a', 'b', 'c'], send, never);
     expect(send.mock.calls.map(([c]) => c)).toEqual([['a', 'b', 'c'], ['b', 'c'], ['c']]);
     expect(out?.result.succeeded).toBe(2);
-    expect(out?.result.failed).toEqual([
-      { orderUuid: 'c', code: 'ORDER_BULK_NOT_PROCESSED', message: BULK_NOT_PROCESSED_MESSAGE },
-    ]);
+    expect(out?.result.failed).toEqual([{ orderUuid: 'c', code: 'ORDER_BULK_NOT_PROCESSED' }]);
   });
 
   it('일괄 API가 없으면(404 · 405) 단건을 차례로', async () => {
@@ -94,28 +81,22 @@ describe('runBulkOrders', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(order).toEqual(['a', 'b']);
     expect(out?.result.succeeded).toBe(1);
-    expect(out?.result.failed).toEqual([
-      { orderUuid: 'b', code: 'Order_400_3', message: APPROVE_ERROR_MESSAGE.Order_400_3 },
-    ]);
+    expect(out?.result.failed).toEqual([{ orderUuid: 'b', code: 'Order_400_3' }]);
   });
 
   it('요청 전체가 실패하면 남은 주문 모두 그 이유', async () => {
     const send = vi.fn(async () => fail(400, 'Order_400_18'));
     const out = await runBulkOrders('refuse', ['a', 'b'], send, never);
-    expect(out?.result.failed.map((f) => f.message)).toEqual([
-      bulkFailureMessage('refuse', 'Order_400_18', null),
-      bulkFailureMessage('refuse', 'Order_400_18', null),
+    expect(out?.result.failed).toEqual([
+      { orderUuid: 'a', code: 'Order_400_18' },
+      { orderUuid: 'b', code: 'Order_400_18' },
     ]);
   });
 });
 
-/** 표 위 실패 안내(GUI `1268:11182` · `1268:11544` — #175) */
+/** 표 위 실패 안내(GUI `1268:11182` · `1268:11544` — #175, 문구 가이드 `2510:11553` — #615) */
 describe('bulkFailureNotice', () => {
-  const f = (code: string | null, message: string | null = null) => ({
-    orderUuid: 'x',
-    code,
-    message,
-  });
+  const f = (code: string | null) => ({ orderUuid: 'x', code });
 
   it('실패가 없으면 없다', () => {
     expect(bulkFailureNotice({ kind: 'approve', succeeded: 2, failed: [] })).toBeNull();
@@ -145,15 +126,55 @@ describe('bulkFailureNotice', () => {
     );
   });
 
-  it('이미 처리됨 · 시간 초과 · 모르는 코드(서버 reason 폴백) — 거절도 같은 모양', () => {
-    expect(
-      bulkFailureNotice({
-        kind: 'refuse',
-        succeeded: 0,
-        failed: [f('Order_400_5'), f('ORDER_BULK_NOT_PROCESSED'), f('GLOBAL_500_1', '서버 오류')],
-      }),
-    ).toBe(
-      '3건 모두 거절하지 못했어요. 이미 처리된 주문 1건 · 시간 초과 1건 · 기타 1건. 최신 상태를 불러왔어요. 다시 시도해 주세요. 서버 오류.',
+  const CLEAN_UP = '주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.';
+  const RETRY = '잠시 후 다시 시도해 주세요.';
+  it.each([
+    ['Ticket_Item_400_1', '재고 부족', CLEAN_UP, RETRY],
+    ['Ticket_Item_400_6', '1인 구매 제한 초과', CLEAN_UP, RETRY],
+    ['Order_400_14', '탈퇴한 주문자', CLEAN_UP, RETRY],
+    ['Event_400_5', '판매 중이 아닌 공연', CLEAN_UP, RETRY],
+    ['Event_400_6', '시작된 공연', CLEAN_UP, RETRY],
+    ['Order_400_9', '시작된 공연', CLEAN_UP, RETRY],
+    ['Order_400_3', '이미 처리된 주문', null, null],
+    ['Order_400_5', '이미 처리된 주문', null, null],
+    ['Order_400_30', '이미 처리된 주문', null, null],
+    ['ORDER_BULK_NOT_PROCESSED', '응답 지연', RETRY, RETRY],
+    ['GLOBAL_500_1', '알 수 없는 오류', RETRY, RETRY],
+    [null, '알 수 없는 오류', RETRY, RETRY],
+  ])('가이드 표 1 — %s → %s', (code, label, approveTail, refuseTail) => {
+    const tail = (t: string | null) => (t ? ` ${t}` : '');
+    expect(bulkFailureNotice({ kind: 'approve', succeeded: 1, failed: [f(code)] })).toBe(
+      `1건을 승인하지 못했어요. ${label} 1건.${tail(approveTail)}`,
+    );
+    expect(bulkFailureNotice({ kind: 'refuse', succeeded: 1, failed: [f(code)] })).toBe(
+      `1건을 거절하지 못했어요. ${label} 1건.${tail(refuseTail)}`,
+    );
+  });
+
+  it.each([
+    [
+      'approve',
+      ['Ticket_Item_400_1', 'Order_400_3'],
+      '2건을 승인하지 못했어요. 재고 부족 1건 · 이미 처리된 주문 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.',
+    ],
+    [
+      'approve',
+      ['ORDER_BULK_NOT_PROCESSED', 'Ticket_Item_400_1'],
+      '2건을 승인하지 못했어요. 응답 지연 1건 · 재고 부족 1건. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요.',
+    ],
+    [
+      'refuse',
+      ['Order_400_14', 'ORDER_BULK_NOT_PROCESSED'],
+      '2건을 거절하지 못했어요. 탈퇴한 주문자 1건 · 응답 지연 1건. 잠시 후 다시 시도해 주세요.',
+    ],
+    [
+      'refuse',
+      ['Order_400_5', 'GLOBAL_500_1'],
+      '2건을 거절하지 못했어요. 이미 처리된 주문 1건 · 알 수 없는 오류 1건. 잠시 후 다시 시도해 주세요.',
+    ],
+  ] as const)('이유가 섞이면 뒤 문장은 하나만(가이드 표 4) — %s %j', (kind, codes, expected) => {
+    expect(bulkFailureNotice({ kind, succeeded: 1, failed: codes.map((c) => f(c)) })).toBe(
+      expected,
     );
   });
 });

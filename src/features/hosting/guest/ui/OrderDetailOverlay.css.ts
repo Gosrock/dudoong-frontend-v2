@@ -100,13 +100,17 @@ export const alert = style({ margin: 0 });
 export const centerNote = style({ margin: 0, textAlign: 'center' });
 
 /**
- * 입금 미확인 거절 안내 — 가운데 · 사유 목록 아래 24(묶음 간격 8 + 16 — GUI `1029:7114` · `1000:2640`). 문구가 GUI보다 길어(Q285 기본안 —
- * "되돌릴 수 없어요" 유지) 모바일에서 두 줄이 되므로 낱말 단위로 고르게 끊는다(Ready 전수조사 2026-12-06 ⑧)
+ * 입금 미확인 거절 안내 — 왼쪽 두 줄(줄바꿈은 문구에) · 사유 목록 아래 24(묶음 간격 8 + 16). 모바일은 라디오와 같이 16 들여쓴다
+ * (GUI `1029:7305` · 모바일 `2506:18963`, #616)
  */
-export const depositNote = style([
-  centerNote,
-  { marginTop: vars.space[4], wordBreak: 'keep-all', textWrap: 'balance' },
-]);
+export const depositNote = style({
+  margin: 0,
+  marginTop: vars.space[4],
+  whiteSpace: 'pre-line',
+  wordBreak: 'keep-all',
+  paddingInline: vars.space[4],
+  '@media': { [media.desktop]: { paddingInline: 0 } },
+});
 
 /** 사유 라디오 — 세로(간격 12, GUI 라디오 줄 32 간격) */
 export const reasons = style({

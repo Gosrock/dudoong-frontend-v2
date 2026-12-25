@@ -18,13 +18,13 @@ import * as s from './OrderDetailOverlay.css';
 import { ReasonFields } from './ReasonFields';
 
 /**
- * 입금 미확인 거절 안내(GUI `1029:7114` — 사유 아래 가운데 한 줄). 그 사유를 고르면 꼭 보인다 — 환불 요청이 생기지 않고 되돌릴 수 없다
+ * 입금 미확인 거절 안내(GUI `1029:7114` — 사유 아래 왼쪽 두 줄, #616). 그 사유를 고르면 꼭 보인다 — 환불 요청이 생기지 않고 되돌릴 수 없다
  * (백엔드 #929 B35). 주문 상세 거절 단계 · 표에서 거절(`RefuseOverlay`)이 같이 쓴다
  */
 export function DepositUnconfirmedNote({ reasonType }: { reasonType: RefuseReasonKey | null }) {
   if (!showsDepositUnconfirmedNote(reasonType)) return null;
   return (
-    <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.depositNote}>
+    <Txt as="p" typography="bodyMd" color={colors.textDangerLabel} className={s.depositNote}>
       <span data-testid="refuse-deposit-note">{REFUSE_DEPOSIT_UNCONFIRMED_NOTE}</span>
     </Txt>
   );
