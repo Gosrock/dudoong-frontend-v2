@@ -1,6 +1,7 @@
 import { Txt } from '../../primitives/Txt';
 import { colors } from '../../theme/colors';
 import { vars } from '../../theme/tokens.css';
+import { Skeleton } from '../Skeleton/Skeleton';
 import * as s from './SalesCard.css';
 
 /** 도넛 · 범례 색 자리 — 1~6은 판매량 순서 색, `other`는 「기타」 · 판매 0(회색) */
@@ -24,6 +25,8 @@ export type SalesCardProps = {
   soldCount: number;
   /** 판매 금액(원) */
   amount: number;
+  /** 불러오는 중 — 제목만 글자, 나머지는 스켈레톤(GUI `1887:2127`, Design Sync #629). `items` · `soldCount` · `amount`는 쓰지 않는다 */
+  loading?: boolean;
   title?: string;
   'data-testid'?: string;
 };
@@ -77,6 +80,34 @@ function Donut({ items, total }: { items: readonly SalesCardItem[]; total: numbe
   );
 }
 
+/** 불러오는 중 범례 줄 수(GUI `1887:2127`) */
+const LOADING_ROWS = [0, 1, 2, 3];
+
+/** 불러오는 중 — 회색 고리 · 범례 네 줄 · 구분선 아래 막대 둘(GUI `티켓 판매 정보_스켈레톤` `2523:7367`) */
+function LoadingBody({ testId }: { testId?: string }) {
+  return (
+    <div className={s.loading} data-testid={testId}>
+      <div className={s.body}>
+        <Skeleton shape="circle" height={120} className={s.donutSkeleton} />
+        <div className={s.legend}>
+          {LOADING_ROWS.map((i) => (
+            <div key={i} className={s.legendSkeleton}>
+              <Skeleton shape="text" width={96} height={14} />
+              <Skeleton shape="text" width={28} height={14} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className={s.total}>
+        <Skeleton width={32} height={17} />
+        <span className={s.totalAmountSkeleton}>
+          <Skeleton width={90} height={23} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /**
  * FIGMA-CUSTOM: 티켓 판매 정보(gui 1905:3535 "티켓 판매 정보_v2") 화면 로컬 컴포넌트가 DS `티켓 판매 정보`를 대신함 → 화면대로(R1). DS 후보(v2를 DS로)
  * 대시보드 티켓 판매 카드 — GUI `티켓 판매 정보_v2`(`1905:3535`, Design Sync #335 · 2026-11-21 — `레이아웃=가로` / `세로`).
@@ -87,21 +118,24 @@ export function SalesCard({
   items,
   soldCount,
   amount,
+  loading = false,
   title = '티켓 판매 정보',
   'data-testid': testId,
 }: SalesCardProps) {
-  const selling = soldCount > 0;
+  const selling = !loading && soldCount > 0;
   return (
     <section
       className={s.card}
       aria-label={title}
+      aria-busy={loading || undefined}
       data-testid={testId}
-      data-empty={selling ? undefined : ''}
+      data-empty={selling || loading ? undefined : ''}
     >
       <Txt as="h2" typography="headingMd2Emphasized" className={s.title}>
         {title}
       </Txt>
-      {selling ? (
+      {loading && <LoadingBody testId={testId && `${testId}-loading`} />}
+      {selling && (
         <>
           <div className={s.body}>
             <Donut items={items} total={soldCount} />
@@ -141,7 +175,8 @@ export function SalesCard({
             </Txt>
           </div>
         </>
-      ) : (
+      )}
+      {!loading && !selling && (
         <div className={s.empty}>
           <Txt as="p" typography="bodyMd" color={colors.textTertiaryLabel} className={s.emptyText}>
             아직 판매된 티켓이 없어요!

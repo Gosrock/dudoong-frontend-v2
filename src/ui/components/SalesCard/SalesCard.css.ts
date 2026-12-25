@@ -1,5 +1,6 @@
-import { createContainer, style } from '@vanilla-extract/css';
+import { createContainer, globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { cardHover } from '../../theme/card-hover.css';
 import { sprinkles } from '../../theme/sprinkles.css';
 import { desktopText } from '../../theme/text-style';
@@ -143,3 +144,26 @@ export const totalAmount = style(desktopText('headingMd2Emphasized'));
 
 /** 판매 전 문구 — 모바일 `Body/md` / PC `Label/md`(14/500, #408) */
 export const emptyText = style(desktopText('labelMd'));
+
+/** 불러오는 중(GUI `2523:7367`) — 카드 간격 16 그대로, 막대 색 #DDDCDA(통계 카드 스켈레톤과 같음) */
+export const loading = style({ display: 'flex', flexDirection: 'column', gap: vars.space[4] });
+globalStyle(`${loading} span[aria-hidden]`, { backgroundColor: vars.color.surface.defaultBorder });
+
+/** 도넛 자리 — 120 원에서 안쪽 66%를 비운 고리 */
+export const donutSkeleton = style({
+  maskImage: 'radial-gradient(closest-side, transparent 66%, #000 calc(66% + 0.5px))',
+});
+
+export const legendSkeleton = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: vars.space[2],
+});
+
+/** 금액 자리 — 금액 글자 줄 높이(모바일 26 · PC 23)에 맞춰 불러온 뒤 카드 높이가 튀지 않게 */
+export const totalAmountSkeleton = style({
+  display: 'flex',
+  alignItems: 'center',
+  height: 26,
+  '@media': { [media.desktop]: { height: 23 } },
+});
