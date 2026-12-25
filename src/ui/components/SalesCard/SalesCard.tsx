@@ -83,7 +83,10 @@ function Donut({ items, total }: { items: readonly SalesCardItem[]; total: numbe
 /** 불러오는 중 범례 줄 수(GUI `1887:2127`) */
 const LOADING_ROWS = [0, 1, 2, 3];
 
-/** 불러오는 중 — 회색 고리 · 범례 네 줄 · 구분선 아래 막대 둘(GUI `티켓 판매 정보_스켈레톤` `2523:7367`) */
+/**
+ * FIGMA-CUSTOM: 불러오는 중(gui 2523:7367 "티켓 판매 정보_스켈레톤") DS `티켓 판매 정보`에 없는 모양을 화면에 직접 그림 → 화면대로 `loading` 변형. DS 후보
+ * 회색 고리 · 범례 네 줄 · 구분선 아래 막대 둘
+ */
 function LoadingBody({ testId }: { testId?: string }) {
   return (
     <div className={s.loading} data-testid={testId}>
@@ -92,8 +95,8 @@ function LoadingBody({ testId }: { testId?: string }) {
         <div className={s.legend}>
           {LOADING_ROWS.map((i) => (
             <div key={i} className={s.legendSkeleton}>
-              <Skeleton shape="text" width={96} height={14} />
-              <Skeleton shape="text" width={28} height={14} />
+              <Skeleton shape="text" height={14} />
+              <Skeleton shape="text" height={14} />
             </div>
           ))}
         </div>

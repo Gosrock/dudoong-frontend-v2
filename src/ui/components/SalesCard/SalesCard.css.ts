@@ -154,8 +154,10 @@ export const donutSkeleton = style({
   maskImage: 'radial-gradient(closest-side, transparent 66%, #000 calc(66% + 0.5px))',
 });
 
+/** 범례 줄 — 이름 막대는 96까지, 좁은 폰(375)에서는 줄어든다(카드 안쪽이 132보다 좁아 넘치지 않게) */
 export const legendSkeleton = style({
-  display: 'flex',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 96px) 28px',
   justifyContent: 'space-between',
   gap: vars.space[2],
 });

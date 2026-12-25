@@ -19,7 +19,10 @@ export type EntranceCardProps = {
   'data-testid'?: string;
 };
 
-/** 불러오는 중 — 숫자 72×23 · 막대 전체 폭 10 · 링크 자리 102×17(GUI `입장 현황_스켈레톤` `2523:7387`) */
+/**
+ * FIGMA-CUSTOM: 불러오는 중(gui 2523:7387 "입장 현황_스켈레톤") DS `입장 현황`에 없는 모양을 화면에 직접 그림 → 화면대로 `loading` 변형. DS 후보
+ * 숫자 72×23 · 막대 전체 폭 10 · 링크 자리 102×17
+ */
 function LoadingBody({ testId }: { testId?: string }) {
   return (
     <div className={s.loading} data-testid={testId}>
