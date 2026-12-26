@@ -6,7 +6,6 @@ import { Button } from '@/ui/components/Button/Button';
 import { Dropdown } from '@/ui/components/Dropdown/Dropdown';
 import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
-import { Flex } from '@/ui/primitives/Flex';
 
 import { PAY_TYPE_LABEL } from '../model/ticket-rules';
 import type { useTicketForm } from '../model/useTicketForm';
@@ -120,9 +119,13 @@ export function PriceSupplySection({ form, readOnly, err }: TicketSectionProps) 
               placeholder="0"
               trailing="장"
               value={v.unlimited ? '' : v.supplyCount}
-              disabled={v.unlimited}
+              // 무제한이어도 흰 칸(GUI `767:46664` · `821:25649`) — 숫자를 쓰면 '수량 지정'으로 바뀐다 🤖. 판매된 무제한 티켓은 바꿀 수 없어 막는다
+              disabled={v.unlimited && supplyDisabled}
               readOnly={readOnly}
-              onChange={(e) => form.set.supplyCount(e.target.value)}
+              onChange={(e) => {
+                if (v.unlimited) form.set.unlimited(false);
+                form.set.supplyCount(e.target.value);
+              }}
             />
           </span>
         </RadioGroup>
@@ -150,7 +153,7 @@ export function AccountSection({
       // 은행 목록을 못 불러왔으면 [다시 불러오기]는 잠긴 티켓에서도 눌린다
       inactive={locked && bank.status !== 'error'}
     >
-      <Flex direction="column" gap={2} fullWidth>
+      <div className={s.account}>
         <div className={s.accountRow}>
           {/* GUI는 은행명 자유 입력 — 서버 은행 목록 선택(사용자 결정 2026-10-31, 디자이너에게 전달됨) */}
           <Dropdown
@@ -187,7 +190,7 @@ export function AccountSection({
             은행 목록 다시 불러오기
           </Button>
         )}
-      </Flex>
+      </div>
     </FormSection>
   );
 }

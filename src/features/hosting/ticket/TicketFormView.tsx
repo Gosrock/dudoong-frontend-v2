@@ -109,7 +109,7 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
         <div className={s.desktopHead}>
           <Link href={form.listHref} className={s.crumb}>
             <Icon name="chevron-left" size={16} />
-            <Txt typography="labelMd">티켓 관리</Txt>
+            <Txt typography="headingSm">티켓 관리</Txt>
           </Link>
         </div>
         <h1 id="ticket-form-title" className={s.title}>

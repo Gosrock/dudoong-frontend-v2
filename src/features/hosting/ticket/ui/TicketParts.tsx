@@ -123,6 +123,7 @@ export function ToggleSection({
   onInfo,
   infoLabel,
   dimmed,
+  contentGap = 'default',
   children,
   testId,
 }: {
@@ -134,8 +135,10 @@ export function ToggleSection({
   /** 제목 옆 ⓘ(`information` 16)를 누르면 */
   onInfo?: () => void;
   infoLabel?: string;
-  /** 제목까지 흐리게(잠긴 칸) */
+  /** 제목 · 안내 글을 흐리게(잠긴 칸) */
   dimmed?: boolean;
+  /** 머리 → `children` 간격(`TicketParts.css.ts` toggleContent) */
+  contentGap?: keyof typeof s.toggleContent;
   children?: ReactNode;
   testId?: string;
 }) {
@@ -143,7 +146,7 @@ export function ToggleSection({
   const descriptionId = useId();
   return (
     <div
-      className={[s.toggleSection, dimmed && s.dimmed].filter(Boolean).join(' ')}
+      className={s.toggleSection}
       // a11y e2e가 잠긴 칸의 안내 글만 대비에서 빼는 표시
       data-locked={dimmed && disabled ? '' : undefined}
       data-testid={testId}
@@ -151,7 +154,11 @@ export function ToggleSection({
       <div className={s.toggleHead}>
         <div className={s.toggleText}>
           <h2 className={s.toggleTitle}>
-            <Txt id={titleId} typography="headingMd2Emphasized">
+            <Txt
+              id={titleId}
+              typography="headingMd2Emphasized"
+              className={dimmed ? s.dimmed : undefined}
+            >
               {title}
             </Txt>
             {onInfo && (
@@ -166,7 +173,12 @@ export function ToggleSection({
             )}
           </h2>
           {description && (
-            <Txt as="p" id={descriptionId} typography="bodyMd" className={s.preLine}>
+            <Txt
+              as="p"
+              id={descriptionId}
+              typography="bodyMd"
+              className={dimmed ? `${s.preLine} ${s.dimmed}` : s.preLine}
+            >
               {description}
             </Txt>
           )}
@@ -179,7 +191,7 @@ export function ToggleSection({
           onCheckedChange={onCheckedChange}
         />
       </div>
-      {children}
+      {children && <div className={s.toggleContent[contentGap]}>{children}</div>}
     </div>
   );
 }

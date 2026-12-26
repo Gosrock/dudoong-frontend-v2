@@ -5,7 +5,6 @@ import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { DatePicker } from '@/ui/components/DatePicker/DatePicker';
 import { Input } from '@/ui/components/Input/Input';
 import { TimePicker } from '@/ui/components/TimePicker/TimePicker';
-import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 
 import type { TicketSectionProps } from './ticket-form-props';
@@ -23,7 +22,7 @@ export function TicketFormToggles({ form, readOnly, err }: TicketSectionProps) {
         description="관리자가 승인해야 티켓이 발급돼요."
         checked={v.approvalRequired}
         disabled={readOnly || form.locks.approval}
-        // 판매된 티켓이면 제목까지 흐리게(GUI `2448:9779` · PC `2448:10521` — 40%)
+        // 판매된 티켓이면 제목 · 안내 글을 흐리게(GUI `2448:9779` · PC `2448:10521` — 40%)
         dimmed={form.locks.locked}
         onCheckedChange={form.set.approvalRequired}
         onInfo={() => void openApprovalGuide()}
@@ -62,6 +61,7 @@ export function TicketFormToggles({ form, readOnly, err }: TicketSectionProps) {
         description={'티켓을 구매할 수 있는 기간을 설정해요.\n판매는 공연 시작 전까지만 가능해요.'}
         checked={v.salePeriod}
         disabled={readOnly}
+        contentGap="period"
         onCheckedChange={form.set.salePeriod}
       >
         {v.salePeriod && <SalePeriodBox form={form} readOnly={readOnly} err={err} />}
@@ -82,15 +82,19 @@ function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
   return (
     // FIGMA-CUSTOM: 판매 기간 상자(gui 767:46768 "Frame 1707480415") 커스텀 → 커스텀 ui/TicketFormSections.css.ts. DS 후보(design-system §3)
     <div className={s.period} data-testid="sale-period">
-      <Flex direction="column" gap={2} fullWidth>
+      <div className={s.periodGroup}>
         <div className={s.periodHead}>
           <Txt typography="labelLgEmphasized">판매 시작</Txt>
-          <Checkbox
-            label={<Txt typography="labelMd">공연 등록 즉시 판매 시작</Txt>}
-            checked={v.saleStartNow}
-            disabled={readOnly}
-            onCheckedChange={form.set.saleStartNow}
-          />
+          {/* FIGMA-CUSTOM: 즉시 판매 체크(gui 767:46774 "Box") DS Checkbox 20을 16으로 덮어씀(글자 사이 4) → 이 화면 css. DS 후보(Checkbox 16) */}
+          <label className={s.startNow} data-disabled={readOnly ? '' : undefined}>
+            <Checkbox
+              className={s.startNowBox}
+              checked={v.saleStartNow}
+              disabled={readOnly}
+              onCheckedChange={form.set.saleStartNow}
+            />
+            <Txt typography="labelMd">공연 등록 즉시 판매 시작</Txt>
+          </label>
         </div>
         {!v.saleStartNow && (
           <div className={s.dateTime}>
@@ -111,8 +115,8 @@ function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
           </div>
         )}
         <FieldError>{err('saleStart')}</FieldError>
-      </Flex>
-      <Flex direction="column" gap={2} fullWidth>
+      </div>
+      <div className={s.periodGroup}>
         <div className={s.periodHead}>
           <Txt typography="labelLgEmphasized">판매 종료</Txt>
         </div>
@@ -133,7 +137,7 @@ function SalePeriodBox({ form, readOnly, err }: TicketSectionProps) {
           />
         </div>
         <FieldError>{err('saleEnd')}</FieldError>
-      </Flex>
+      </div>
     </div>
   );
 }
