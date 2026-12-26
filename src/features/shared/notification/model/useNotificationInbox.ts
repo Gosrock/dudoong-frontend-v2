@@ -1,10 +1,10 @@
 'use client';
 
-import { useQuery, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 
-import { notificationsQuery, unreadNotificationCountQuery } from '@/api/notification/queries';
+import { notificationsQuery } from '@/api/notification/queries';
 import type { NotificationSort } from '@/api/notification/schema';
 import { flattenPages, type PageParams } from '@/api/shared/page';
 
@@ -17,7 +17,11 @@ import {
   parseNotificationTab,
   toNotificationView,
 } from './notification-kind';
+import { isNewNotification, markSeen, readSeenIds } from './seen-notifications';
+import { useNewNotifications } from './useNewNotifications';
 import { useReadNotifications } from './useReadNotifications';
+
+type TabState = readonly [tab: NotificationTab, setTab: (next: NotificationTab) => void];
 
 /** 창을 주소에 남긴다 — 서버를 다시 부르지 않는 얕은 교체(첫 인자 `null`, patterns §13). 알림을 누르고 돌아와도 그 창 */
 function replaceTab(tab: NotificationTab) {
@@ -32,7 +36,7 @@ function replaceTab(tab: NotificationTab) {
  * 탭이 안 눌린 것처럼 앞 창에 멈춘다(`useDeferredValue`도 트랜지션 안에서는 미루지 않는다). 그래서 누른 창을 바로 상태로 들고,
  * 주소가 달라지면(뒤로 가기 · 벨 링크) 주소를 따른다.
  */
-function useInboxTab() {
+function useUrlTab(): TabState {
   const urlTab = parseNotificationTab(useSearchParams());
   const [tab, setTabState] = useState(urlTab);
   const [seenUrlTab, setSeenUrlTab] = useState(urlTab);
@@ -44,7 +48,7 @@ function useInboxTab() {
     setTabState(next);
     replaceTab(next);
   }, []);
-  return [tab, setTab] as const;
+  return [tab, setTab];
 }
 
 /** 알림함 정렬 메뉴(GUI `1047:4070` SortButton "최신순") — GN-1 `sort`(Api 2.5.28) */
@@ -53,11 +57,23 @@ export const NOTIFICATION_SORT_OPTIONS = [
   { value: 'OLDEST', label: '오래된순' },
 ] as const satisfies readonly { value: NotificationSort; label: string }[];
 
-/** 한 줄 + "새 알림"으로 보일지 */
+/** 한 줄 + 붉은 점. 진하게 · 흐리게는 `isRead`가 정한다(누르거나 [모두 읽음]을 누르면 바로 흐려진다 — #535) */
 export type InboxItem = NotificationView & {
-  /** 안 읽은 알림(진하게). 누르거나 [모두 읽음]을 누르면 바로 흐려진다(#535 — 옛: 창을 연 방문 동안 진하게) */
+  /** 새 알림(붉은 점) — 안 읽었고 이번에 열기 전까지 본 적 없다(#718). 읽으면 점도 바로 빠진다 */
   isNew: boolean;
 };
+
+/**
+ * 이번 방문 전까지 본 기록. 화면을 열 때 한 번 읽어 두고 방문 동안 그대로 쓴다 — 여는 순간 본 것으로 저장하지만(`markSeen`)
+ * 점은 다음에 열 때 사라진다. 방문 중에 새로 온 알림은 기록보다 뒤라 점이 붙는다. 회원이 바뀌면 다시 읽는다
+ */
+function useSeenBeforeVisit(userId: number | undefined) {
+  const [visit, setVisit] = useState(() => ({ userId, seen: readSeenIds(userId) }));
+  if (visit.userId === userId) return visit.seen;
+  const next = { userId, seen: readSeenIds(userId) };
+  setVisit(next);
+  return next.seen;
+}
 
 /**
  * 알림함(`/mypage/notifications`, plan P9b · GUI #375 · #376). 보호 화면이라 `<AsyncBoundary>` 안에서 GN-1을 무한 쿼리로 읽는다.
@@ -66,20 +82,34 @@ export type InboxItem = NotificationView & {
  * - **창(관객 / 호스트) · 정렬**: GN-1 `box` · `sort`(Api 2.5.28 — 이슈 #578)로 따로 읽는다. 창은 주소 `?tab=host`(관객은 기본), 정렬은
  *   화면 상태다. 바꾸면 탭 · 정렬 글자는 바로 바뀌고, 목록은 읽힐 때까지(`useDeferredValue`) 화면 전체가 멈춤 표시로 빠지지 않는다 —
  *   창을 바꾸면 `switchingTab`(목록 자리만 로딩), 정렬만 바꾸면 앞 목록을 그대로 둔다(`sorting`)
- * - **다른 창 빨간 점 · [모두 읽음]을 누를 수 있는지**: GN-2 창별 수. 아직 안 불러온 알림도 센다
+ * - **붉은 점과 읽음은 다르다**(#718): 창을 열면 그 창을 본 것으로 남겨(`markSeen`) 벨 · 탭 점이 빠지고, 카드의 점은 이번 방문 동안 남는다.
+ *   읽음(회색)은 누르거나 [모두 읽음]을 눌러야 한다
+ * - **다른 창 빨간 점**: 그 창에 새 알림이 있음(`useNewNotifications`)
+ * - **[모두 읽음]을 누를 수 있는지**: GN-2 창별 수. 아직 안 불러온 알림도 센다
  * - **[모두 읽음]**(#535 · #536): `readAllInTab()` — PN-3 `{readAll: true, box}`로 그 창 전체(안 불러온 페이지까지)
  * - 다음 페이지 실패는 기존 행을 지우지 않고 `nextPageFailed` + `fetchNext()`로 다시(전역 토스트 없음)
  * - `open(id)` — 알림을 누를 때. 안 읽은 알림만 PN-3 단건(이동은 V가 `href`로)
  */
 export function useNotificationInbox(params: PageParams = {}) {
-  const [tab, setTab] = useInboxTab();
+  return useInbox(useUrlTab(), params);
+}
+
+/** PC 벨 팝오버의 알림함(#721) — 페이지와 같고, 창을 주소에 쓰지 않는다. 열 때마다 관객 창부터 */
+export function useNotificationPopoverInbox() {
+  return useInbox(useState<NotificationTab>('audience'), {});
+}
+
+export type NotificationInbox = ReturnType<typeof useInbox>;
+
+function useInbox([tab, setTab]: TabState, params: PageParams) {
   const [sort, setSort] = useState<NotificationSort>('LATEST');
   const listTab = useDeferredValue(tab);
   const listSort = useDeferredValue(sort);
   const q = useSuspenseInfiniteQuery(
     notificationsQuery({ ...params, box: boxOfTab(listTab), sort: listSort }),
   );
-  const { data: unread } = useQuery(unreadNotificationCountQuery());
+  const { userId, unread, hasNew } = useNewNotifications();
+  const seenBefore = useSeenBeforeVisit(userId);
   const { read, readBox } = useReadNotifications();
   const switchingTab = listTab !== tab;
 
@@ -87,19 +117,22 @@ export function useNotificationInbox(params: PageParams = {}) {
     () =>
       flattenPages(q.data, (n) => n.notificationId).map((n) => ({
         ...toNotificationView(n),
-        isNew: !n.isRead,
+        isNew: userId !== undefined && isNewNotification(n, seenBefore[boxOfTab(listTab)]),
       })),
-    [q.data],
+    [q.data, userId, seenBefore, listTab],
   );
 
-  const tabs = useMemo(
-    () =>
-      NOTIFICATION_TABS.map((t) => ({
-        ...t,
-        hasUnread: t.key !== tab && (unread?.[t.key] ?? 0) > 0,
-      })),
-    [unread, tab],
-  );
+  // 보여 준 알림까지 본 것으로 남긴다 — 오래된순이면 아직 안 불러온 새 알림은 본 것이 아니라 점이 남는다. 숨은 화면(Activity)에서는 effect가 돌지 않는다
+  const latestId = items.reduce((max, i) => Math.max(max, i.id), 0);
+  useEffect(() => {
+    if (userId !== undefined && latestId > 0) markSeen(userId, boxOfTab(listTab), latestId);
+  }, [userId, listTab, latestId]);
+
+  const tabs = NOTIFICATION_TABS.map((t) => ({
+    ...t,
+    /** 다른 창의 붉은 점 — 지금 창은 보고 있으니 없다 */
+    hasNew: t.key !== tab && hasNew[t.key],
+  }));
   // GN-2를 못 읽었거나 그 뒤에 온 알림이면 불러온 행으로도 본다
   const hasUnreadInTab =
     (unread?.[tab] ?? 0) > 0 || (!switchingTab && items.some((i) => !i.isRead));

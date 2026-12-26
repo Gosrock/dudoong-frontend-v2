@@ -660,9 +660,13 @@ scenario(
       expect(await navColor('공연 둘러보기')).toBe(BLACK);
       expect(await navColor('공연 준비하기')).toBe(BLACK);
     });
-    await step('🔔를 누르면 알림함으로 간다', async () => {
+    await step('🔔를 누르면 그 아래 알림함 팝오버가 열린다 — 주소는 그대로(#721)', async () => {
       await bar().getByRole('link', { name: /^알림/ }).click();
-      await expect(page).toHaveURL(/\/mypage\/notifications$/);
+      const popover = page.getByRole('dialog', { name: '알림함' });
+      await expect(popover.getByTestId('notification').first()).toBeVisible();
+      await expect(page).toHaveURL(/\/$/);
+      await page.keyboard.press('Escape');
+      await expect(popover).toHaveCount(0);
     });
     await step(
       '아바타 메뉴는 바 아래 12 · 화면 오른쪽 21에 열린다(1960:2475 My x1156 y70)',

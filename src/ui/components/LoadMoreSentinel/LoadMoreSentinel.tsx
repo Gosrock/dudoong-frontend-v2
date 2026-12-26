@@ -10,6 +10,9 @@ import { colors } from '../../theme/colors';
 import { Button } from '../Button/Button';
 import { Spinner } from '../Loader/Loader';
 
+/** 문서가 아니라 자기 안에서 스크롤하는 상자에 단다 — 안의 `LoadMoreSentinel`이 이 상자를 기준으로 본다 */
+export const SCROLL_ROOT_ATTR = 'data-scroll-root';
+
 /** 무한 목록 훅이 `infiniteListControls(query)`(`src/api/shared/page.ts`)로 만든다 */
 export type LoadMoreState = InfiniteListControls;
 
@@ -28,7 +31,8 @@ export function LoadMoreSentinel({ list }: { list: LoadMoreState }) {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) loadMore();
       },
-      { rootMargin: '200px 0px' },
+      // 상자 안에서 스크롤하는 목록(PC 알림함 팝오버)은 그 상자를 기준으로 — 화면 기준이면 상자에 가려져 200 앞에서 미리 읽지 못한다
+      { root: el.closest(`[${SCROLL_ROOT_ATTR}]`), rootMargin: '200px 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();

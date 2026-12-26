@@ -265,13 +265,13 @@ function seed(): MockNotification[] {
       isRead: true,
     });
   }
-  // 최신 순(id 내림차순). 시각은 id마다 한 시간씩 앞으로
+  // 최신 순(id 내림차순). 시각은 id마다 한 시간씩 앞으로, 더한 리마인더 중 뒤 5건은 9일 전부터 — 구역 셋(오늘 · 지난 7일 · 이전)이 다 있다
   return rows
     .sort((a, b) => b.notificationId - a.notificationId)
     .map((r, i) => ({
       ...r,
       box: HOST_BOX_TYPES.includes(r.type) ? 'HOST' : 'AUDIENCE',
-      createdAt: createdAt(i),
+      createdAt: createdAt(r.notificationId <= 101 ? i + 9 * 24 : i),
     }));
 }
 

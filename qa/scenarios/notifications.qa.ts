@@ -8,8 +8,8 @@ import { envelope, expect, scenario } from '../scenario';
 
 /**
  * 알림함 · 벨 빨간 점(plan P9b 완료 기준 V) — GUI 관객 창 `1047:4070` · 호스트 창 `2025:1471`(2026-11-22 Ready, #375 · #376),
- * 2026-12-17 판(#535 · #536 [모두 읽음] · 읽은 행 회색 바탕, #540 빈 상태 `2370:1544`). PC는 2026-12-20 판 카드 2열 `2394:1999`(1440) ·
- * `2404:2142`(1024)(#551 · #556 — 옛 한 열 `2370:1673` #541은 #550으로 지워짐).
+ * 2026-12-17 판(#535 · #536 [모두 읽음], #540 빈 상태 `2370:1544`), 2026-12-27 카드형 · 구역 · 붉은 점과 읽음 나누기(#718 · #719).
+ * PC는 벨 아래 팝오버 `2394:1999`(1440 #721) · `2404:2142`(1024 #725). PC에서 주소로 바로 연 화면은 시안이 없다(옛 카드 2열 #551 · #556 틀).
  * mock 알림 29건에 18종이 다 있다 — 관객 창 24건(두 페이지) · 호스트 창 5건(새 주문 · 멤버 추가 · 환불 요청 · 주문자 취소 · 환불 계좌 변경).
  * 안 읽음은 관객 창 4건(승인 · 곧 시작 · 선물 도착 · 모르는 타입) + 호스트 창 1건(새 주문).
  * 브라우저 시계를 mock 알림 시각 근처(2026.10.25 21:30 KST)로 고정해 상대 시간이 "N분 전"·"N시간 전"으로 갈리게 한다.
@@ -130,16 +130,14 @@ scenario(
   {
     kind: '정상',
     summary:
-      '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 {readAll, box: AUDIENCE} — 관객 창만(호스트 창 새 주문은 그대로), 행은 바로 회색 글자 + (모바일) 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
+      '#535(2026-12-17): [모두 읽음] 버튼이 생겨 창을 열 때 자동으로 읽지 않는다(옛 #375). 누르면 PN-3 {readAll, box: AUDIENCE} — 관객 창만(호스트 창 새 주문은 그대로), 카드는 바로 회색 글자 + 회색 바탕, 버튼은 비활성. 다시 들어와도 그대로, 호스트 탭 빨간 점은 남는다.',
     basis: [
       'GUI 1047:4070 알림함 - 관객(#535 — 모두 읽음 · 회색 배경 · 회색 글자)',
-      'GUI 2394:1999 [WEB] 알림함 - 관객 - 카드 2열(#551 — PC 카드는 읽은 행 바탕 없음)',
       'patterns §21',
       'Frontend #578 창별 전체 읽음(Api 2.5.28)',
     ],
   },
-  async ({ page, step, note, testInfo }) => {
-    const isMobile = testInfo.project.name === 'mobile';
+  async ({ page, step, note }) => {
     const style = async (text: string) =>
       row(page, text).evaluate((li) => {
         const el = li.firstElementChild as HTMLElement;
@@ -165,8 +163,9 @@ scenario(
         await note(`새 알림 ${JSON.stringify(fresh)} · 읽은 알림 ${JSON.stringify(old)}`);
         expect(fresh.color).toBe('rgb(20, 20, 19)');
         expect(old.color).toBe('rgb(184, 183, 179)');
-        // 모바일은 회색 바탕(#F7F7F6), PC 프레임은 바탕 없음
-        expect(old.background).toBe(isMobile ? 'rgb(247, 247, 246)' : 'rgba(0, 0, 0, 0)');
+        // 읽은 카드는 폭과 상관없이 회색 바탕(#F7F7F6) — 2026-12-27 카드형(#718)
+        expect(old.background).toBe('rgb(247, 247, 246)');
+        expect(fresh.background).toBe('rgba(0, 0, 0, 0)');
       },
     );
     await step('[모두 읽음]을 누르면 관객 창만 PN-3로 읽고 바로 회색, 버튼은 비활성', async () => {
@@ -364,19 +363,130 @@ scenario(
   },
 );
 
+scenario(
+  'NOTI-8',
+  '붉은 점은 새 알림에만 — 한 번 열어 보면 사라지고, 안 읽은 카드는 진한 채 남는다',
+  {
+    kind: '정상',
+    summary:
+      '#718(2026-12-27): 붉은 점 = 안 읽음 + 알림함에서 본 적 없음. 연 동안은 점이 보이고, 다시 열면 점은 없지만 읽지 않았으므로 흐려지지 않는다. 벨 점은 두 창을 모두 보면 꺼진다.',
+    basis: ['GUI 1047:4070(#718)', 'GUI 2025:1471(#719)', 'patterns §21'],
+  },
+  async ({ page, step, testInfo }) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const news = page.locator('[data-testid=notification][data-new=true]');
+    const unread = page.locator('[data-testid=notification][data-read=false]');
+    await step('처음 열면 구역 제목과 안 읽은 4건에 붉은 점', async () => {
+      await open(page);
+      await expect(news).toHaveCount(4);
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+        '오늘',
+        '지난 7일',
+        '이전',
+      ]);
+    });
+    await step('다시 열면 점은 없고 4건은 진한 글자 그대로', async () => {
+      await page.reload();
+      await expect(rows(page).first()).toBeVisible();
+      await expect(news).toHaveCount(0);
+      await expect(unread).toHaveCount(4);
+    });
+    await step('호스트 창을 아직 안 봐서 벨에 점이 남아 있다', async () => {
+      await expect(await bellName(page, isMobile)).toHaveAccessibleName('알림(새 알림 있음)');
+    });
+    await step('호스트 창까지 보면 벨 점이 꺼진다 — 읽지 않았어도', async () => {
+      await page.goto(`${PATH}?tab=host`);
+      await expect(news).toHaveCount(1);
+      await expect(await bellName(page, isMobile)).toHaveAccessibleName('알림');
+    });
+    await step('오래된순이면 구역도 이전부터', async () => {
+      await page.goto(PATH);
+      await page.getByRole('button', { name: '정렬: 최신순' }).click();
+      await page.getByRole('menuitem', { name: '오래된순' }).click();
+      await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('이전');
+    });
+  },
+);
+
 for (const width of [1440, 1024]) {
   scenario(
-    `NOTI-PC-${width}`,
-    `PC ${width} — 제목 24 · 탭 줄 · 알림 카드 2열(테두리 · 모서리 16), 읽은 카드는 바탕 없이 회색 글자`,
+    `NOTI-POP-${width}`,
+    `PC ${width} — 벨을 누르면 그 아래 360×480 팝오버, 창 · 스크롤 · 빈 창이 그 안에서`,
     {
       kind: '반응형',
       summary:
-        '[WEB] 알림함 - 관객 - 카드 2열(#551 1440 · #556 1024): 본문 좌우 40(1024) · 80(1440), 최대 1280. 카드 2열 사이 24, 안쪽 24, 읽은 카드는 회색 글자 · 바탕 없음. 맨 위로.',
+        '벨 버튼 오른쪽 끝에 맞춰 위 70에 360×480 · 모서리 20. 관객 · 호스팅 상단 바가 같은 부품. 낮은 화면(500)에서는 화면 안에 들어오고 안에서 스크롤한다.',
       basis: [
         width === 1440
-          ? 'GUI 2394:1999 [WEB] 알림함 - 관객 - 카드 2열(#551)'
-          : 'GUI 2404:2142 [WEB] 알림함 - 관객 - 카드 2열 (1024)(#556)',
+          ? 'GUI 2394:1999 [WEB] 알림함 - 관객(#721)'
+          : 'GUI 2404:2142 [WEB] 알림함 - 관객 (1024)(#725)',
       ],
+      viewports: ['desktop'],
+    },
+    async ({ page, step, mockApi }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const bell = page.getByRole('link', { name: /^알림/ });
+      const popover = page.getByRole('dialog', { name: '알림함' });
+      await step('공연 둘러보기 위에 팝오버 — 자리 · 크기', async () => {
+        resetTicketStore();
+        resetNotificationStore();
+        await page.clock.setFixedTime(NOW);
+        await setMockSession(page, 'loggedIn');
+        await page.goto('/events');
+        await bell.click();
+        await expect(rows(page).first()).toBeVisible();
+        const box = (await popover.boundingBox())!;
+        const at = (await bell.boundingBox())!;
+        expect([box.width, box.height, Math.round(box.y)]).toEqual([360, 480, 70]);
+        expect(Math.round(box.x + box.width)).toBe(Math.round(at.x + at.width));
+        await expect(popover).toHaveCSS('border-radius', '20px');
+      });
+      await step('안에서 내리면 다음 페이지까지 24건', async () => {
+        await rows(page).last().scrollIntoViewIfNeeded();
+        await expect(rows(page)).toHaveCount(24);
+      });
+      await step('호스트 창', async () => {
+        await tab(page, '호스트').click();
+        await expect(rows(page)).toHaveCount(5);
+      });
+      await step(
+        '호스팅 상단 바에서도 같은 팝오버 — 낮은 화면(500)이면 화면 안에 들어온다',
+        async () => {
+          await page.setViewportSize({ width, height: 500 });
+          await page.goto('/hosting');
+          await bell.click();
+          await expect(rows(page).first()).toBeVisible();
+          const box = (await popover.boundingBox())!;
+          expect(Math.round(box.y)).toBe(70);
+          expect(box.y + box.height).toBeLessThanOrEqual(500 - 16);
+          await page.setViewportSize({ width, height: 900 });
+        },
+      );
+      await step('빈 창', async () => {
+        mockApi.use(...notificationHandlers.empty);
+        await page.goto('/events');
+        await bell.click();
+        await expect(popover.getByText('아직 받은 알림이 없어요')).toBeVisible();
+      });
+      await step('목록 실패 — 팝오버 안에 [다시 시도]', async () => {
+        mockApi.use(...notificationHandlers.listServerError);
+        await page.goto('/events');
+        await bell.click();
+        await expect(popover.getByRole('button', { name: '다시 시도' })).toBeVisible();
+      });
+    },
+  );
+}
+
+for (const width of [1440, 1024]) {
+  scenario(
+    `NOTI-PC-${width}`,
+    `PC ${width} 직접 주소(디자인 없음) — 제목 · 탭 줄 · 알림 카드 2열`,
+    {
+      kind: '반응형',
+      summary:
+        'PC에서 /mypage/notifications로 바로 들어온 화면. 1440 · 1024 시안이 팝오버로 바뀌어(#721 · #725) 디자인이 없다 — 옛 2열 틀에 새 카드. 본문 좌우 40(1024) · 80(1440), 최대 1280. 맨 위로.',
+      basis: ['근거 시안 없음(design-requests Q337)', '옛 카드 2열 #551 · #556의 틀'],
       viewports: ['desktop'],
     },
     async ({ page, step }) => {
@@ -392,13 +502,13 @@ for (const width of [1440, 1024]) {
         expect(
           await rows(page)
             .nth(0)
-            .evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+            .evaluate((el) => getComputedStyle(el.firstElementChild!).borderTopLeftRadius),
         ).toBe('16px');
         // 맨 위로는 화면 절반을 내린 뒤에만 보인다(공용 ScrollTopButton #92-8)
         await page.mouse.wheel(0, 1500);
         await expect(page.getByRole('button', { name: '맨 위로' })).toBeVisible();
       });
-      await step('읽은 카드는 바탕 없이 회색 글자', async () => {
+      await step('읽은 카드는 회색 바탕 · 회색 글자', async () => {
         const old = await row(page, '모르는 대상으로 온 알림이에요.').evaluate((li) => {
           const el = li.firstElementChild as HTMLElement;
           return {
@@ -407,7 +517,7 @@ for (const width of [1440, 1024]) {
           };
         });
         expect(old.color).toBe('rgb(184, 183, 179)');
-        expect(old.background).toBe('rgba(0, 0, 0, 0)');
+        expect(old.background).toBe('rgb(247, 247, 246)');
       });
     },
   );

@@ -179,13 +179,18 @@ export function useLeaveGuard(dirty: boolean) {
       const a = (e.target as Element | null)?.closest?.('a[href]');
       if (!(a instanceof HTMLAnchorElement) || a.target === '_blank' || a.hasAttribute('download'))
         return;
+      // PC 상단 바 벨은 링크지만 눌러도 이동하지 않고 알림함 팝오버를 연다(`ShellBellPopover`)
+      if (a.getAttribute('aria-haspopup') === 'dialog') return;
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search) return;
       e.preventDefault();
-      e.stopPropagation();
-      // 드로어 안 링크는 오버레이 안 이동이라 replace(patterns §6)
-      const inOverlay = Boolean(a.closest('[role="dialog"]'));
+      const dialog = a.closest('[role="dialog"]');
+      // 벨 알림함 팝오버 — 링크의 onClick(읽음 · 닫기)은 그대로 돌게 둔다. 이동은 위 preventDefault로 next/link도 하지 않는다
+      const inPopover = Boolean(dialog?.closest('[data-radix-popper-content-wrapper]'));
+      if (!inPopover) e.stopPropagation();
+      // 드로어 안 링크는 오버레이 안 이동이라 replace(patterns §6). 팝오버는 기록을 쌓지 않아 아니다
+      const inOverlay = Boolean(dialog) && !inPopover;
       void openLeaveConfirm().then((ok) => {
         if (!ok) return;
         const to = url.pathname + url.search + url.hash;

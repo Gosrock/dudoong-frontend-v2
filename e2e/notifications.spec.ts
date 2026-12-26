@@ -44,8 +44,21 @@ test.describe('알림함', () => {
     await expect(page.getByTestId('notification')).toHaveCount(20);
     await expect(page.locator('[data-testid=notification][data-tab=host]')).toHaveCount(0);
     const lists = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/me/notifications?'));
-    expect(lists.map((c) => [c.from, c.path])).toEqual([
+    const isPeek = (c: { path: string }) => c.path.includes('size=5');
+    expect(lists.filter((c) => !isPeek(c)).map((c) => [c.from, c.path])).toEqual([
       ['browser', '/api/v2/me/notifications?page=0&box=AUDIENCE'],
+    ]);
+    // 붉은 점(새 알림) 확인은 안 읽은 것이 있는 창마다 한 번 — 벨과 탭이 같이 쓴다(#718)
+    await expect(page.getByRole('tab', { name: '호스트 · 새 알림' })).toBeVisible();
+    expect(
+      mockApi
+        .calls()
+        .filter(isPeek)
+        .map((c) => [c.from, c.path])
+        .sort(),
+    ).toEqual([
+      ['browser', '/api/v2/me/notifications?page=0&box=AUDIENCE&size=5'],
+      ['browser', '/api/v2/me/notifications?page=0&box=HOST&size=5'],
     ]);
   });
 
@@ -187,5 +200,142 @@ test.describe('알림함', () => {
     await page.goto(`${PATH}?tab=host`);
     await expect(page.getByTestId('notification')).toHaveCount(5);
     await expect(page.locator('[data-testid="notification"][data-read="false"]')).toHaveCount(0);
+  });
+});
+
+test.describe('PC 벨 팝오버(#721)', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'PC 상단 바의 벨만 팝오버를 연다');
+  });
+  const bell = (page: Page) => page.getByRole('link', { name: /^알림/ });
+  const popover = (page: Page) => page.getByRole('dialog', { name: '알림함' });
+
+  test('벨을 누르면 주소는 그대로 팝오버가 열리고, Esc · 바깥 · 다시 누르기로 닫힌다', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    await bell(page).click();
+    await expect(popover(page).getByTestId('notification')).toHaveCount(20);
+    await expect(page).toHaveURL('/events');
+    await expect(bell(page)).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(popover(page)).toHaveCount(0);
+    await expect(bell(page)).toBeFocused();
+
+    await bell(page).click();
+    await expect(popover(page)).toBeVisible();
+    await bell(page).click();
+    await expect(popover(page)).toHaveCount(0);
+
+    await bell(page).click();
+    await expect(popover(page)).toBeVisible();
+    // Radix는 연 다음 태스크(setTimeout 0)부터 바깥 누름을 듣는다 — 사람은 못 누르는 0~5ms 안에 누르지 않게 한다
+    await page.waitForTimeout(100);
+    await page.mouse.click(20, 500);
+    await expect(popover(page)).toHaveCount(0);
+  });
+
+  test('정렬 메뉴를 써도 팝오버가 남고, 창을 바꿔도 주소는 그대로다', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    await bell(page).click();
+    await popover(page).getByRole('button', { name: '정렬: 최신순' }).click();
+    await page.getByRole('menuitem', { name: '오래된순' }).click();
+    await expect(popover(page).getByTestId('notification').first()).toContainText(
+      '공연까지 D-1 남았습니다',
+    );
+    await popover(page)
+      .getByRole('tab', { name: /^호스트/ })
+      .click();
+    await expect(popover(page).getByTestId('notification')).toHaveCount(5);
+    await expect(page).toHaveURL('/events');
+  });
+
+  test('다음 페이지는 팝오버 안에서 내릴 때만 읽는다', async ({ page, mockApi }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    await bell(page).click();
+    const rows = popover(page).getByTestId('notification');
+    await expect(rows).toHaveCount(20);
+    await page.waitForTimeout(500);
+    expect(mockApi.calls().filter((c) => c.path.includes('page=1&box=AUDIENCE'))).toEqual([]);
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(rows).toHaveCount(24);
+  });
+
+  test('알림을 누르면 읽고 이동하며 닫힌다. 뒤로가면 앞 화면이고 팝오버는 없다', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    await bell(page).click();
+    const read = readRequest(page);
+    await row(page, '공연이 1시간 뒤에 시작됩니다!').getByRole('link').click();
+    expect((await read).postDataJSON()).toMatchObject({ notificationIds: [expect.any(Number)] });
+    await expect(page).toHaveURL('/events/101');
+    await expect(popover(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL('/events');
+    await expect(popover(page)).toHaveCount(0);
+  });
+
+  test('열린 채 뒤로가거나 폭이 1024 아래로 줄면 닫힌다', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    await page.locator('main a[href^="/events/"]').first().click();
+    await expect(page).toHaveURL(/\/events\/\d+$/);
+    await bell(page).click();
+    await expect(popover(page)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/events');
+    await expect(popover(page)).toHaveCount(0);
+
+    await bell(page).click();
+    await expect(popover(page)).toBeVisible();
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(popover(page)).toHaveCount(0);
+  });
+
+  test('새 탭으로 열 수 있고, 알림함 화면에서는 팝오버를 겹쳐 열지 않는다', async ({
+    page,
+    context,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/events');
+    const opened = context.waitForEvent('page');
+    await bell(page).click({ modifiers: ['ControlOrMeta'] });
+    const tab = await opened;
+    await expect(tab).toHaveURL(PATH);
+    await tab.close();
+    await expect(popover(page)).toHaveCount(0);
+
+    await page.goto(`${PATH}?tab=host`);
+    await expect(page.getByTestId('notification')).toHaveCount(5);
+    await bell(page).click();
+    await expect(page).toHaveURL(PATH);
+    await expect(popover(page)).toHaveCount(0);
+  });
+
+  test('호스팅 편집 중(저장 안 한 변경) — 벨은 확인 창 없이 열리고, 알림을 누를 때 묻는다', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/events/101/info');
+    await page.getByLabel('공연 이름').fill('바꾼 이름');
+    await bell(page).click();
+    await expect(popover(page).getByTestId('notification').first()).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    const read = readRequest(page);
+    await row(page, '공연이 1시간 뒤에 시작됩니다!').getByRole('link').click();
+    // 가드가 이동을 막아도 누른 알림은 읽는다
+    await read;
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm).toContainText('저장하지 않고 이동할까요?');
+    await expect(popover(page)).toHaveCount(0);
+    await confirm.getByRole('button', { name: '이동하기' }).click();
+    await expect(page).toHaveURL('/events/101');
+    await page.goBack();
+    await expect(page).toHaveURL('/hosting/events/101/info');
   });
 });

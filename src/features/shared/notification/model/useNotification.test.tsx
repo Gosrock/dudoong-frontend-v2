@@ -4,6 +4,7 @@ import { delay, http } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { me } from '@/api/__mocks__/fixtures/me';
 import {
   NEW_APPROVED_ORDER_UUID,
   resetTicketStore,
@@ -19,15 +20,20 @@ import { notificationHandlers } from '@/api/__mocks__/notification.handlers';
 import { errors } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { newApprovedTicketsQuery } from '@/api/my-ticket/queries';
-import { notificationsQuery, unreadNotificationCountQuery } from '@/api/notification/queries';
+import {
+  latestNotificationsQuery,
+  notificationsQuery,
+  unreadNotificationCountQuery,
+} from '@/api/notification/queries';
 import { shouldToastQueryError } from '@/api/query-client';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
+import { markSeen, resetSeenNotificationsMemory } from './seen-notifications';
 import { useNotificationBell } from './useNotificationBell';
-import { useNotificationInbox } from './useNotificationInbox';
+import { useNotificationInbox, useNotificationPopoverInbox } from './useNotificationInbox';
 import { useReadNotifications } from './useReadNotifications';
 
 /** Next의 `useSearchParams`를 흉내 낸다 — `replaceState` 뒤의 주소를 실제처럼 **트랜지션으로** 준다(긴급 갱신으로 흉내 내면 멈춤을 못 잡는다) */
@@ -50,6 +56,8 @@ vi.mock('next/navigation', async () => {
 const realReplace = window.history.replaceState.bind(window.history);
 let restore: (() => void) | null = null;
 beforeEach(() => {
+  localStorage.clear();
+  resetSeenNotificationsMemory();
   resetTicketStore();
   resetNotificationStore();
   realReplace(null, '', '/mypage/notifications');
@@ -84,6 +92,9 @@ function useBoth() {
 }
 
 const LIST = 'GET /api/v2/me/notifications';
+/** 알림함 목록 GN-1 — 새 알림 확인(size=5, 벨 · 탭 점)은 뺀다 */
+const isInboxList = (r: { method: string; path: string; query: Record<string, string> }) =>
+  `${r.method} ${r.path}` === LIST && r.query.size !== '5';
 const COUNT = 'GET /api/v2/me/notifications/unread-count';
 const READ = 'POST /api/v2/me/notifications/read';
 const NOTICE = 'GET /api/v2/me/tickets/new-approved';
@@ -95,16 +106,16 @@ describe('벨 — useNotificationBell', () => {
     const { result } = renderHook(() => useNotificationBell(), { wrapper });
     await waitFor(async () => expect(await sent.lines()).toContain('GET /api/v2/me'));
     await new Promise((r) => setTimeout(r, 20));
-    expect(result.current).toMatchObject({ visible: false, hasUnread: false });
+    expect(result.current).toMatchObject({ visible: false, hasNew: false });
     expect(await sent.lines()).not.toContain(COUNT);
   });
 
-  it('로그인하면 GN-2(쿠키 포함)를 읽고 count > 0이면 빨간 점', async () => {
+  it('로그인하면 GN-2(쿠키 포함)를 읽고 본 적 없는 안 읽은 알림이 있으면 빨간 점', async () => {
     loggedIn();
     const sent = recordRequests();
     const { wrapper } = setup();
     const { result } = renderHook(() => useNotificationBell(), { wrapper });
-    await waitFor(() => expect(result.current.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current.hasNew).toBe(true));
     expect(result.current.visible).toBe(true);
     const count = (await sent.list()).find((r) => r.path.endsWith('/unread-count'));
     expect(count?.credentials).toBe('include');
@@ -122,7 +133,7 @@ describe('벨 — useNotificationBell', () => {
         host: 0,
       }),
     );
-    expect(result.current).toMatchObject({ visible: true, hasUnread: false });
+    expect(result.current).toMatchObject({ visible: true, hasNew: false });
   });
 
   it('벨 조회(GN-2)는 배경 재조회가 실패해도 전역 토스트를 띄우지 않는다(meta.silent)', () => {
@@ -142,7 +153,7 @@ describe('벨 — useNotificationBell', () => {
         'error',
       ),
     );
-    expect(result.current).toMatchObject({ visible: true, hasUnread: false });
+    expect(result.current).toMatchObject({ visible: true, hasNew: false });
   });
 
   it('refresh()는 GN-2를 다시 읽는다(메뉴·드로어 진입)', async () => {
@@ -150,7 +161,7 @@ describe('벨 — useNotificationBell', () => {
     const sent = recordRequests();
     const { wrapper } = setup();
     const { result } = renderHook(() => useNotificationBell(), { wrapper });
-    await waitFor(() => expect(result.current.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current.hasNew).toBe(true));
     act(() => result.current.refresh());
     await waitFor(async () =>
       expect((await sent.lines()).filter((l) => l === COUNT)).toHaveLength(2),
@@ -179,7 +190,7 @@ describe('읽음 — useReadNotifications', () => {
       { wrapper },
     );
     await waitFor(() => expect(result.current?.notice.data?.hasNew).toBe(true));
-    await waitFor(() => expect(result.current.bell.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(true));
 
     const sent = recordRequests();
     act(() => result.current.read(NOTIFICATION_ID.approved));
@@ -255,7 +266,7 @@ describe('읽음 — useReadNotifications', () => {
     loggedIn();
     const { wrapper } = setup();
     const { result } = renderHook(() => useReader(), { wrapper });
-    await waitFor(() => expect(result.current?.bell.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current?.bell.hasNew).toBe(true));
     const sent = recordRequests();
     act(() => result.current.read(NOTIFICATION_ID.giftReceived));
     await waitFor(() => expect(result.current.isPending).toBe(false));
@@ -274,7 +285,7 @@ describe('읽음 — useReadNotifications', () => {
     );
     const { wrapper, queryClient } = setup();
     const { result } = renderHook(() => useReader(), { wrapper });
-    await waitFor(() => expect(result.current?.bell.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current?.bell.hasNew).toBe(true));
     act(() => result.current.read(NOTIFICATION_ID.startingSoon));
     await waitFor(() => expect(result.current.isRead(NOTIFICATION_ID.startingSoon)).toBe(true));
     await waitFor(() => expect(result.current.isRead(NOTIFICATION_ID.startingSoon)).toBe(false));
@@ -297,7 +308,7 @@ describe('읽음 — useReadNotifications', () => {
     loggedIn();
     const { wrapper, queryClient } = setup();
     const { result } = renderHook(() => useReader(), { wrapper });
-    await waitFor(() => expect(result.current?.bell.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current?.bell.hasNew).toBe(true));
     const counts = () => queryClient.getQueryData(unreadNotificationCountQuery().queryKey);
     const sent = recordRequests();
     act(() => result.current.readBox('HOST'));
@@ -309,7 +320,7 @@ describe('읽음 — useReadNotifications', () => {
     expect(counts()).toEqual({ count: 4, audience: 4, host: 0 });
     act(() => result.current.readBox('AUDIENCE'));
     await waitFor(() => expect(result.current.isRead(NOTIFICATION_ID.approved)).toBe(true));
-    await waitFor(() => expect(result.current.bell.hasUnread).toBe(false));
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(false));
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(counts()).toEqual({ count: 0, audience: 0, host: 0 });
     const list = await sent.list();
@@ -329,7 +340,7 @@ describe('읽음 — useReadNotifications', () => {
     );
     const { wrapper, queryClient } = setup();
     const { result } = renderHook(() => useReader(), { wrapper });
-    await waitFor(() => expect(result.current?.bell.hasUnread).toBe(true));
+    await waitFor(() => expect(result.current?.bell.hasNew).toBe(true));
     const counts = () => queryClient.getQueryData(unreadNotificationCountQuery().queryKey);
     act(() => result.current.readBox('AUDIENCE'));
     await waitFor(() => expect(result.current.isRead(NOTIFICATION_ID.approved)).toBe(true));
@@ -378,7 +389,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     act(() => result.current.fetchNext());
     await waitFor(() => expect(result.current.items).toHaveLength(24));
     expect(result.current.hasNext).toBe(false);
-    const lists = (await sent.list()).filter((r) => `${r.method} ${r.path}` === LIST);
+    const lists = (await sent.list()).filter(isInboxList);
     expect(lists.map((r) => r.query)).toEqual([
       { page: '0', box: 'AUDIENCE' },
       { page: '1', box: 'AUDIENCE' },
@@ -437,10 +448,10 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     await waitFor(() => expect(result.current.notice.data?.hasNew).toBe(false));
     // 호스트 창의 새 주문 알림은 아직 안 읽음 → 호스트 탭 빨간 점, 벨도 빨간 점
     expect(result.current.inbox.tabs).toEqual([
-      { key: 'audience', label: '관객', hasUnread: false },
-      { key: 'host', label: '호스트', hasUnread: true },
+      { key: 'audience', label: '관객', hasNew: false },
+      { key: 'host', label: '호스트', hasNew: true },
     ]);
-    expect(result.current.bell.hasUnread).toBe(true);
+    expect(result.current.bell.hasNew).toBe(true);
   });
 
   it('호스트 창으로 바꾸면 주소 ?tab=host. 그 창의 [모두 읽음]은 호스트 알림만 읽어 벨이 꺼지고, 읽을 것이 없으면 다시 보내지 않는다', async () => {
@@ -461,7 +472,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
       result.current.inbox.items.find((i) => i.id === NOTIFICATION_ID.hostPendingApprove),
     ).toMatchObject({ isRead: false, isNew: true });
     act(() => result.current.inbox.readAllInTab());
-    await waitFor(() => expect(result.current.bell.hasUnread).toBe(false));
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(false));
     expect(
       result.current.inbox.items.find((i) => i.id === NOTIFICATION_ID.hostPendingApprove),
     ).toMatchObject({ isRead: true, isNew: false });
@@ -517,7 +528,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     const sent = recordRequests();
     act(() => result.current.open(NOTIFICATION_ID.unknownTarget));
     await new Promise((r) => setTimeout(r, 20));
-    expect(await sent.lines()).toEqual([]);
+    expect(await sent.lines()).not.toContain(READ);
     act(() => result.current.open(NOTIFICATION_ID.approved));
     await waitFor(async () => expect(await sent.lines()).toContain(READ));
     const reads = (await sent.list()).filter((r) => `${r.method} ${r.path}` === READ);
@@ -575,7 +586,7 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     await waitFor(() => expect(result.current.sorting).toBe(false));
     const ids = result.current.items.map((i) => i.id);
     expect(ids).toEqual([...ids].sort((a, b) => a - b));
-    const lists = (await sent.list()).filter((r) => `${r.method} ${r.path}` === LIST);
+    const lists = (await sent.list()).filter(isInboxList);
     expect(lists.map((r) => r.query)).toEqual([{ page: '0', box: 'AUDIENCE', sort: 'OLDEST' }]);
     // 최신순에서 읽은 알림은 오래된순에서도 읽음 — 두 정렬의 캐시를 같이 바꾼다
     act(() => result.current.readAllInTab());
@@ -608,5 +619,184 @@ describe('알림함 — useNotificationInbox(GUI #375 · #376)', () => {
     await waitFor(() => expect(result.current?.empty).toBe(true));
     expect(result.current.hasNext).toBe(false);
     expect(result.current.hasUnreadInTab).toBe(false);
+  });
+});
+
+describe('붉은 점(새 알림)과 읽음 — Design Sync #718', () => {
+  /** GN-1 중 새 알림 확인(size=5)만 */
+  const peeks = async (sent: ReturnType<typeof recordRequests>) =>
+    (await sent.list())
+      .filter((r) => `${r.method} ${r.path}` === LIST && r.query.size === '5')
+      .map((r) => r.query.box);
+  const newIds = (items: { id: number; isNew: boolean }[]) =>
+    items.filter((i) => i.isNew).map((i) => i.id);
+
+  it('열면 벨 점은 본 창부터 빠지고 카드 점은 이번 방문 동안 남는다. 다시 열면 점은 없고 안 읽음은 그대로', async () => {
+    loggedIn();
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const bell = renderHook(() => useNotificationBell(), { wrapper });
+    await waitFor(() => expect(bell.result.current.hasNew).toBe(true));
+
+    const first = renderHook(() => useNotificationPopoverInbox(), { wrapper });
+    await waitFor(() => expect(first.result.current?.items).toHaveLength(20));
+    const unread = first.result.current.items.filter((i) => !i.isRead).map((i) => i.id);
+    expect(unread).toHaveLength(4);
+    expect(newIds(first.result.current.items)).toEqual(unread);
+    // 호스트 창은 아직 안 봤다
+    await waitFor(() =>
+      expect(first.result.current.tabs.map((t) => t.hasNew)).toEqual([false, true]),
+    );
+    expect(bell.result.current.hasNew).toBe(true);
+    act(() => first.result.current.setTab('host'));
+    await waitFor(() => expect(first.result.current.items).toHaveLength(5));
+    expect(newIds(first.result.current.items)).toEqual([NOTIFICATION_ID.hostPendingApprove]);
+    await waitFor(() => expect(bell.result.current.hasNew).toBe(false));
+    // 돌아와도 이번 방문이다
+    act(() => first.result.current.setTab('audience'));
+    await waitFor(() => expect(first.result.current.items).toHaveLength(20));
+    expect(newIds(first.result.current.items)).toEqual(unread);
+    expect(first.result.current.tabs.map((t) => t.hasNew)).toEqual([false, false]);
+    first.unmount();
+
+    const second = renderHook(() => useNotificationPopoverInbox(), { wrapper });
+    await waitFor(() => expect(second.result.current?.items).toHaveLength(20));
+    expect(newIds(second.result.current.items)).toEqual([]);
+    expect(second.result.current.items.filter((i) => !i.isRead).map((i) => i.id)).toEqual(unread);
+    expect(second.result.current.hasUnreadInTab).toBe(true);
+    // 읽음 요청은 없었다
+    expect(await sent.lines()).not.toContain(READ);
+  });
+
+  it('방문 중 새로 온 알림에는 점이 붙고 벨은 켜지지 않는다. 누르면 그 점만 바로 빠진다', async () => {
+    loggedIn();
+    markSeen(me.userId, 'AUDIENCE', NOTIFICATION_ID.approved - 1);
+    markSeen(me.userId, 'HOST', 999);
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ bell: useNotificationBell(), inbox: useNotificationPopoverInbox() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current?.inbox.items).toHaveLength(20));
+    await waitFor(() =>
+      expect(newIds(result.current.inbox.items)).toEqual([NOTIFICATION_ID.approved]),
+    );
+    await waitFor(() => expect(result.current.inbox.hasUnreadInTab).toBe(true));
+    expect(result.current.bell.hasNew).toBe(false);
+    act(() => result.current.inbox.open(NOTIFICATION_ID.approved));
+    await waitFor(() => expect(newIds(result.current.inbox.items)).toEqual([]));
+  });
+
+  it('읽음이 실패하면 되돌린 카드에 점도 돌아온다', async () => {
+    loggedIn();
+    server.use(
+      http.post('*/api/v2/me/notifications/read', async ({ request }) => {
+        await delay(100);
+        return errors.serverError(request);
+      }),
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useNotificationPopoverInbox(), { wrapper });
+    const isNew = () => result.current?.items.find((i) => i.id === NOTIFICATION_ID.approved)?.isNew;
+    await waitFor(() => expect(isNew()).toBe(true));
+    act(() => result.current.open(NOTIFICATION_ID.approved));
+    await waitFor(() => expect(isNew()).toBe(false));
+    await waitFor(() => expect(isNew()).toBe(true));
+  });
+
+  it('벨 호출 — 안 읽은 것이 있는 창만 GN-1을 한 번씩, 안 읽은 수가 바뀔 때만 다시', async () => {
+    loggedIn();
+    readNotifications('all', 'HOST');
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ bell: useNotificationBell(), ...useReadNotifications() }),
+      {
+        wrapper,
+      },
+    );
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(true));
+    expect(await peeks(sent)).toEqual(['AUDIENCE']);
+    act(() => result.current.bell.refresh());
+    await waitFor(async () =>
+      expect((await sent.lines()).filter((l) => l === COUNT)).toHaveLength(2),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await peeks(sent)).toEqual(['AUDIENCE']);
+    act(() => result.current.readBox('AUDIENCE'));
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(false));
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(await peeks(sent)).toEqual(['AUDIENCE']);
+  });
+
+  it('안 읽은 알림이 모두 본 것이면 벨 점이 없고, 새로 오면(안 읽은 수가 늘면) 켜진다', async () => {
+    loggedIn();
+    // 가장 새 알림(승인)은 이미 읽었고, 그 뒤 알림이 새로 온다 — 최신 한 건만 보면 놓치는 경우
+    readNotifications([NOTIFICATION_ID.approved, NOTIFICATION_ID.startingSoon]);
+    markSeen(me.userId, 'AUDIENCE', NOTIFICATION_ID.startingSoon - 1);
+    markSeen(me.userId, 'HOST', NOTIFICATION_ID.hostPendingApprove);
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(() => useNotificationBell(), { wrapper });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toMatchObject({
+        count: 3,
+      }),
+    );
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(result.current.hasNew).toBe(false);
+    markNotificationUnread(NOTIFICATION_ID.startingSoon);
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.hasNew).toBe(true));
+  });
+
+  it('안 읽은 수가 옛 값으로 돌아와도 최신 목록을 다시 읽는다 — 읽은 뒤 바로 온 새 알림에 점이 켜진다', async () => {
+    loggedIn();
+    readNotifications('all', 'AUDIENCE');
+    readNotifications('all', 'HOST');
+    markNotificationUnread(NOTIFICATION_ID.followedHostEvent);
+    markSeen(me.userId, 'AUDIENCE', NOTIFICATION_ID.followedHostEvent);
+    const sent = recordRequests();
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(
+      () => ({ bell: useNotificationBell(), ...useReadNotifications() }),
+      {
+        wrapper,
+      },
+    );
+    await waitFor(async () => expect(await peeks(sent)).toEqual(['AUDIENCE']));
+    act(() => result.current.read(NOTIFICATION_ID.followedHostEvent));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toMatchObject({
+        count: 0,
+      }),
+    );
+    expect(result.current.bell.hasNew).toBe(false);
+    // 안 읽은 수 1 → 0 → 다시 1
+    markNotificationUnread(NOTIFICATION_ID.startingSoon);
+    act(() => result.current.bell.refresh());
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(true));
+  });
+
+  it('새 알림 확인(GN-1)이 실패하면 점을 그리지 않는다', async () => {
+    loggedIn();
+    server.use(...notificationHandlers.listServerError);
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(() => useNotificationBell(), { wrapper });
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(latestNotificationsQuery('AUDIENCE', 4).queryKey)?.status,
+      ).toBe('error'),
+    );
+    expect(result.current).toMatchObject({ visible: true, hasNew: false });
+  });
+
+  it('팝오버의 창은 주소를 바꾸지 않는다', async () => {
+    loggedIn();
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useNotificationPopoverInbox(), { wrapper });
+    await waitFor(() => expect(result.current?.items).toHaveLength(20));
+    act(() => result.current.setTab('host'));
+    await waitFor(() => expect(result.current.items).toHaveLength(5));
+    expect(window.location.search).toBe('');
   });
 });

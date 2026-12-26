@@ -17,8 +17,8 @@ export type ShellMenuState =
   | {
       status: 'ready';
       menu: ShellMenu;
-      /** 빨간 점(GN-2 `count > 0`). 익명·확인 전·실패면 false */
-      hasUnread: boolean;
+      /** 빨간 점 — 알림함에서 아직 보지 않은 새 알림(#718). 익명·확인 전·실패면 false */
+      hasNew: boolean;
       /** 햄버거·드롭다운을 열 때 부른다(벨을 다시 읽는다). 익명이면 아무것도 하지 않는다 */
       refreshBell: () => void;
       /** 로그인일 때만. `useLogout` 그대로 — 진행 중인 변경이 있으면 `disabled` */
@@ -29,7 +29,7 @@ export type ShellMenuState =
  * 셸 메뉴 상태(plan P4s-L). 관객 햄버거 · 관객 PC 아바타 드롭다운 · 호스팅 드로어 · 호스팅 PC 아바타 드롭다운이 같이 쓴다.
  * UI 동작(열기·닫기)은 없다 — 데이터와 동작만 돌려준다(plan §0).
  *
- * - 세션은 `useSession`(GM-1, 캐시 한 벌), 벨은 `useNotificationBell`(P9b, 세션일 때만 GN-2), 로그아웃은 `useLogout`(P4a)
+ * - 세션은 `useSession`(GM-1, 캐시 한 벌), 벨은 `useNotificationBell`(P9b, 세션일 때만 GN-2 + 안 읽은 것이 있는 창의 GN-1), 로그아웃은 `useLogout`(P4a)
  * - 익명의 [로그인]은 지금 주소로 돌아오는 `/login?redirect=…`(`useLoginHref` — 서버·하이드레이션 때는 `/login`)
  */
 export function useShellMenu(): ShellMenuState {
@@ -50,7 +50,7 @@ export function useShellMenu(): ShellMenuState {
   return {
     status: 'ready',
     menu,
-    hasUnread: bell.hasUnread,
+    hasNew: bell.hasNew,
     refreshBell: bell.refresh,
     logout: menu.kind === 'session' ? logout : null,
   };

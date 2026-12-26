@@ -7,8 +7,9 @@ import { LoginRequiredLink } from '@/features/shared/auth/LoginRequiredLink';
 import { NoticeBannerView } from '@/features/shared/notice/NoticeBannerView';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { barSpace } from '@/features/shared/shell/shell.css';
+import { ShellBellPopover } from '@/features/shared/shell/ShellBellPopover';
 import { ShellMenuButton } from '@/features/shared/shell/ShellMenuButton';
-import { ShellAccountMenu, ShellBell, ShellRetry } from '@/features/shared/shell/ShellParts';
+import { ShellAccountMenu, ShellRetry } from '@/features/shared/shell/ShellParts';
 import { button } from '@/ui/components/Button/Button.css';
 import { Header, HeaderIconLink } from '@/ui/components/Header/Header';
 import { TopBar, TopBarIconLink } from '@/ui/components/TopBar/TopBar';
@@ -111,7 +112,7 @@ function AudienceAccount() {
   }
   return (
     <>
-      <ShellBell state={state} />
+      <ShellBellPopover state={state} />
       <ShellAccountMenu menu={state.menu} state={state} noticesHref="/notices" />
     </>
   );
