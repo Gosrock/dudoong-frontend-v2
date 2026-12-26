@@ -4,7 +4,9 @@ import { setMockSession } from '../../e2e/support/auth';
 import { checkInHandlers } from '../../src/api/__mocks__/check-in.handlers';
 import {
   CHECK_IN_TOKEN,
+  hostCheckIn,
   listMyTickets,
+  markTicketCanceled,
   resetTicketStore,
   TICKET_UUID,
 } from '../../src/api/__mocks__/fixtures/my-ticket';
@@ -16,13 +18,14 @@ import { envelope, expect, scenario } from '../scenario';
  * 근거: GUI Ready `2488:6920`~`2488:7439`(#604) · `2497:7246` · `2497:7344`(#608) · `2498:7331`~`2498:7449`(#609), 모두 모바일.
  *
  * 범주 검토
- * - 빈 상태: 해당 없음 — 내 티켓이 없으면 서버가 `OTHER_EVENT`를 준다(CHK-3에서 찍음)
+ * - 빈 상태: 입장할 티켓이 없으면 이유 화면(CHK-11)
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
  * - 권한: 비로그인 → 로그인 → `/check-in` 복귀(CHK-7). 화면 안 역할 분기 없음
  * - 반응형: PC 프레임 없음 — 모바일 한 열을 가운데 최대 480폭으로, 버튼은 본문 바로 아래(기본 두 뷰포트)
  */
 
 const SELF = '**/api/v2/check-ins/self';
+const PREVIEW = '**/api/v2/check-ins/self/preview';
 
 const ticket = (over: Partial<CheckInTicket> = {}): CheckInTicket => ({
   ticketUuid: 'qa-ticket-1',
@@ -35,8 +38,12 @@ const ticket = (over: Partial<CheckInTicket> = {}): CheckInTicket => ({
   ...over,
 });
 
-/** 브라우저의 PQ-5 응답을 순서대로 바꾼다(마지막 응답이 이어진다) */
+/**
+ * 브라우저의 PQ-5 응답을 순서대로 바꾼다(마지막 응답이 이어진다). 미리보기(PQ-5b)는 없는 서버(404)로 둔다 — 공연 정보 없는 확인 단계에서
+ * 토큰만 보내는 길이라 `result` 분기를 응답 하나로 볼 수 있다
+ */
 async function answerSelf(page: Page, ...answers: Array<{ status: number; body: unknown }>) {
+  await page.route(PREVIEW, (route) => route.fulfill({ status: 404, json: {} }));
   let i = 0;
   await page.route(SELF, (route) => {
     const a = answers[Math.min(i++, answers.length - 1)]!;
@@ -59,17 +66,22 @@ scenario(
   {
     kind: '정상',
     summary:
-      'QR로 열린 주소는 먼저 확인 단계(요청 없음, 이슈 #106 §6) — [입장하기]에 PQ-5를 한 번 보내고, 1장이면 서버가 바로 입장 처리한다.',
-    basis: ['plan P8c 완료 기준 V', 'api-contract PQ-5', 'checkin-result ENTERED(self)'],
+      'QR로 열린 주소는 먼저 미리보기(PQ-5b, 읽기만)로 공연 포스터 · 이름 · 일시와 내 티켓을 보인다 — [입장하기]를 눌러야 PQ-5를 한 번 보낸다.',
+    basis: ['GUI 2488:6920 · 2488:7055', 'api-contract PQ-5 · PQ-5b', 'design-requests Q326'],
   },
   async ({ page, mockApi, step }) => {
     resetTicketStore();
     await setMockSession(page, 'loggedIn');
-    await step('셀프 체크인 주소를 열면 확인 단계 — 아직 요청이 없다', async () => {
-      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
-      await expect(page.getByRole('heading', { name: '공연장에 입장할까요?' })).toBeVisible();
-      expect(mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self')).toEqual([]);
-    });
+    await step(
+      '셀프 체크인 주소를 열면 공연 · 내 티켓과 확인 단계 — 아직 입장 요청이 없다',
+      async () => {
+        await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+        await expect(page.getByRole('heading', { name: '공연장에 입장할까요?' })).toBeVisible();
+        await expect(page.getByTestId('check-in-poster')).toBeVisible();
+        await expect(page.getByTestId('check-in-ticket')).toContainText('두둥이');
+        expect(mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self')).toEqual([]);
+      },
+    );
     await step('[입장하기]를 누르면 입장 완료와 내 티켓 정보가 보인다', async () => {
       await enter(page);
       await expect(resultRegion(page)).toHaveAttribute('data-result', 'ENTERED');
@@ -91,7 +103,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '`SELECT_TICKET` → 체크박스 목록. [N장 입장하기]를 누르면 바로 티켓마다 `{token, ticketUuid}`를 차례로 보내고 결과를 모은다(#608).',
+      '미리보기에서 입장할 티켓이 여러 장이면 바로 체크박스 목록(입장 요청 없음).  [N장 입장하기]를 누르면 바로 티켓마다 `{token, ticketUuid}`를 차례로 보내고 결과를 모은다(#608).',
     basis: ['GUI 2488:6985 · 2497:7246', 'Design Sync #608', 'useSelfCheckIn enter'],
   },
   async ({ page, mockApi, step }) => {
@@ -100,22 +112,21 @@ scenario(
     const selfCalls = () => mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self');
     await step('열면 입장할 티켓을 고르는 화면이 보이고 버튼은 비활성', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
-      await enter(page);
       await expect(picker(page).getByRole('checkbox')).toHaveCount(2);
       await expect(picker(page).getByRole('button', { name: '입장하기' })).toBeDisabled();
     });
-    await step('두 장을 고르면 "2장 입장하기" — 아직 요청은 한 번', async () => {
+    await step('두 장을 고르면 "2장 입장하기" — 아직 입장 요청이 없다', async () => {
       await picker(page).getByRole('checkbox').first().click();
       await picker(page).getByRole('checkbox').last().click();
       await expect(picker(page).getByRole('button', { name: '2장 입장하기' })).toBeEnabled();
-      expect(selfCalls()).toHaveLength(1);
+      expect(selfCalls()).toEqual([]);
     });
     await step('누르면 확인 창 없이 "2장 모두 입장했어요"', async () => {
       await picker(page).getByRole('button', { name: '2장 입장하기' }).click();
       await expect(resultRegion(page)).toHaveAttribute('data-result', 'ALL_ENTERED');
       await expect(page.getByRole('heading', { name: '2장 모두 입장했어요' })).toBeVisible();
       await expect(resultRegion(page).getByText('입장 완료')).toHaveCount(2);
-      expect(selfCalls()).toHaveLength(3);
+      expect(selfCalls()).toHaveLength(2);
     });
   },
 );
@@ -202,19 +213,17 @@ scenario(
     const selfCalls = () => mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self');
     await step('없는 토큰이면 잘못된 체크인 QR 안내', async () => {
       await page.goto('/check-in?token=invalid-token');
-      await enter(page);
       await expect(failRegion(page)).toHaveAttribute('data-error', 'INVALID_QR');
       await expect(page.getByRole('heading', { name: '잘못된 체크인 QR이에요' })).toBeVisible();
-      expect(selfCalls()).toHaveLength(1);
+      expect(selfCalls()).toEqual([]);
     });
     await step('토큰이 없으면 요청 없이 같은 안내', async () => {
       await page.goto('/check-in');
       await expect(failRegion(page)).toHaveAttribute('data-error', 'INVALID_QR');
-      expect(selfCalls()).toHaveLength(1);
+      expect(selfCalls()).toEqual([]);
     });
     await step('끝난 공연이면 입장할 수 없다는 안내와 [티켓탭으로]', async () => {
       await page.goto(`/check-in?token=${CHECK_IN_TOKEN.ended}`);
-      await enter(page);
       await expect(failRegion(page)).toHaveAttribute('data-error', 'EVENT_NOT_OPEN');
       await expect(failRegion(page)).toContainText('준비 중이거나 이미 끝난 공연이에요');
       await expect(page.getByRole('button', { name: '다시 시도' })).toHaveCount(0);
@@ -366,6 +375,72 @@ scenario(
         TICKET_UUID.received,
       );
       await expect(page).toHaveURL('/tickets');
+    });
+  },
+);
+
+scenario(
+  'CHK-11',
+  '입장할 티켓이 없으면 입장 요청 없이 이유를 보인다 — 티켓 없음 · 이미 입장 · 선물 대기 · 취소',
+  {
+    kind: '빈 상태',
+    summary:
+      '미리보기에 입장할 수 있는 티켓이 하나도 없으면 [입장하기] 없이 기존 결과 화면. 상태가 섞이면 입장할 수 있는 티켓만 보인다.',
+    basis: ['api-contract PQ-5b', 'self-check-in-preview previewStep', 'design-requests Q326'],
+  },
+  async ({ page, mockApi, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    await step('내 티켓이 없는 공연이면 "이 공연 티켓이 없어요"', async () => {
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.none}`);
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'OTHER_EVENT');
+    });
+    await step('이미 입장한 티켓뿐이면 "이미 입장한 티켓이에요"', async () => {
+      hostCheckIn(103, TICKET_UUID.single);
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'ALREADY_ENTERED');
+    });
+    await step('취소된 티켓뿐이면 "취소된 티켓이에요"', async () => {
+      markTicketCanceled(TICKET_UUID.single);
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'CANCELED');
+    });
+    await step('세 장 중 한 장만 입장할 수 있으면 그 티켓만 확인 단계에', async () => {
+      hostCheckIn(101, TICKET_UUID.approved);
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
+      await expect(page.getByRole('heading', { name: '공연장에 입장할까요?' })).toBeVisible();
+      await expect(page.getByTestId('check-in-ticket')).toContainText('T1000011');
+    });
+    await step('남은 것이 선물 대기면 "선물 대기 중인 티켓이에요"', async () => {
+      hostCheckIn(101, TICKET_UUID.received);
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
+      await expect(resultRegion(page)).toHaveAttribute('data-result', 'GIFT_PENDING');
+    });
+    expect(mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self')).toEqual([]);
+  },
+);
+
+scenario(
+  'CHK-12',
+  '미리보기를 못 받아도 공연 정보 없이 입장할 수 있다',
+  {
+    kind: '에러',
+    summary:
+      '망 끊김 · 5xx · 옛 서버 404면 다시 시도를 시키지 않고 QR 아이콘 확인 단계로 이어 간다. 여러 장이면 PQ-5의 `SELECT_TICKET`으로 고른다.',
+    basis: ['useSelfCheckIn 미리보기 실패(🤖)', 'design-requests Q326'],
+    mocks: checkInHandlers.previewServerError,
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    await step('공연 정보 없는 확인 단계', async () => {
+      await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
+      await expect(page.getByRole('heading', { name: '공연장에 입장할까요?' })).toBeVisible();
+      await expect(page.getByTestId('check-in-poster')).toHaveCount(0);
+    });
+    await step('[입장하기]를 누르면 고르는 화면', async () => {
+      await enter(page);
+      await expect(picker(page).getByRole('checkbox')).toHaveCount(2);
     });
   },
 );

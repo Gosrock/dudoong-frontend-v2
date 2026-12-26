@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { EntranceStateSchema } from '../order/schema';
+import { kstDateTime } from '../shared/date';
 import { openEnum } from '../shared/open-enum';
 
 /**
@@ -41,6 +42,8 @@ export const CheckInResponseSchema = z.object({
   result: CheckInResultSchema,
   ticket: CheckInTicketSchema.nullable(),
   candidates: z.array(CheckInTicketSchema),
+  /** 호스트 입장(PQ-2 · PQ-2b)이 이번 요청으로 대기 선물을 취소했으면 true, 셀프는 늘 false(백엔드 #1087 — 2.5.30). 옛 서버는 없다 */
+  giftCanceled: z.boolean().optional(),
 });
 export type CheckInResponse = z.infer<typeof CheckInResponseSchema>;
 
@@ -53,6 +56,42 @@ export const SelfCheckInRequestSchema = z.strictObject({
   ticketUuid: z.string().min(1).max(64).optional(),
 });
 export type SelfCheckInRequest = z.infer<typeof SelfCheckInRequestSchema>;
+
+/** PQ-5b 본문(엄격) */
+export const SelfCheckInPreviewRequestSchema = SelfCheckInRequestSchema.pick({ token: true });
+export type SelfCheckInPreviewRequest = z.infer<typeof SelfCheckInPreviewRequestSchema>;
+
+/** 미리보기 티켓 상태(`V2SelfCheckInTicketState`) — 입장 가능 · 이미 입장 · 취소 · 선물 대기 */
+export const SelfCheckInTicketStateSchema = openEnum('SelfCheckInTicketState', [
+  'ENTERABLE',
+  'ALREADY_ENTERED',
+  'CANCELED',
+  'GIFT_PENDING',
+]);
+
+/**
+ * PQ-5b 셀프 체크인 미리보기(`V2SelfCheckInPreviewResponse`, 백엔드 #1089 — 2.5.30). `tickets`는 이 공연의 내 티켓 전부(발급 순),
+ * 없으면 빈 목록. 조회 뒤 상태가 바뀔 수 있다 — 결과는 PQ-5 `result`로 판단한다
+ */
+export const SelfCheckInPreviewSchema = z.object({
+  event: z.object({
+    eventId: z.number().int(),
+    name: z.string().nullable(),
+    posterImageUrl: z.string().nullable(),
+    startAt: kstDateTime.nullable(),
+  }),
+  tickets: z.array(
+    z.object({
+      ticketUuid: z.string().nullable(),
+      issuedTicketNo: z.string().nullable(),
+      ticketName: z.string().nullable(),
+      ownerName: z.string().nullable(),
+      state: SelfCheckInTicketStateSchema,
+      enteredAt: z.string().nullable(),
+    }),
+  ),
+});
+export type SelfCheckInPreview = z.infer<typeof SelfCheckInPreviewSchema>;
 
 /** 티켓 uuid 최대 길이(`V2OperationRequests.kt` `UUID_MAX`). PQ-2 `ticketUuid`·PQ-5 `ticketUuid` 공통 */
 export const CHECK_IN_TICKET_UUID_MAX = 64;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HOST_SCAN_FAILURES } from '@/features/hosting/shared/model/qr-check-in-rules';
 import { checkInResultView } from '@/features/shared/checkin-result/model/checkin-result';
 
-import { hostScanCard, ticketNoCard } from './scan-card';
+import { GIFT_CANCELED_DESCRIPTION, hostScanCard, ticketNoCard } from './scan-card';
 import type { HostScanState } from './useHostScan';
 
 const ticket = {
@@ -135,5 +135,32 @@ describe('티켓 번호 결과 카드', () => {
     expect(ticketNoCard({ status: 'checking', ticketNo: 'T1' })).toBeNull();
     expect(ticketNoCard({ status: 'invalid', message: 'x' })).toBeNull();
     expect(ticketNoCard({ status: 'idle' })).toBeNull();
+  });
+});
+
+describe('선물 취소 안내(#627)', () => {
+  const entered = (giftCanceled?: boolean) => {
+    const view = checkInResultView(
+      { result: 'ENTERED', ticket, candidates: [], giftCanceled },
+      'host',
+    );
+    if (view.kind !== 'result') throw new Error('select');
+    return view;
+  };
+
+  it('QR 입장 완료 카드 — giftCanceled일 때만 설명이 붙는다(옛 서버는 값이 없다)', () => {
+    const card = (g?: boolean) =>
+      hostScanCard({ status: 'result', value: 'u1', view: entered(g) })?.description;
+    expect(card(true)).toBe(GIFT_CANCELED_DESCRIPTION);
+    expect(card(false)).toBeNull();
+    expect(card(undefined)).toBeNull();
+  });
+
+  it('번호 입장 완료 카드 — 본인 확인 안내를 남기고 아래 줄에 잇는다', () => {
+    const card = (g: boolean) =>
+      ticketNoCard({ status: 'result', ticketNo: 'T1', view: entered(g), ticketUuid: 'u1' })
+        ?.description;
+    expect(card(true)).toBe(`본인이 맞는지 확인해 주세요\n${GIFT_CANCELED_DESCRIPTION}`);
+    expect(card(false)).toBe('본인이 맞는지 확인해 주세요');
   });
 });
