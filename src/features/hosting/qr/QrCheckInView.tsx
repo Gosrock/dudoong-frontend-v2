@@ -27,6 +27,7 @@ import { CameraNotice } from './ui/CameraNotice';
 import type { CameraPhase } from './ui/CameraScanner';
 import * as s from './ui/QrCheckIn.css';
 import { subscribeInjectedScan } from './ui/scan-injection';
+import { ScanGuide } from './ui/ScanGuide';
 import { ScanResult } from './ui/ScanResult';
 import { TicketNoCheckIn } from './ui/TicketNoCheckIn';
 import { useStageFullscreen } from './ui/useStageFullscreen';
@@ -152,17 +153,15 @@ function CheckInStats({ eventId }: { eventId: string }) {
 function StatBox({ label, value, testId }: { label: string; value: string; testId: string }) {
   return (
     <div className={s.statBox}>
-      <dt>
+      <dt className={s.statLabel}>
         <Txt typography="labelMd" color={colors.textSecondary}>
           {label}
         </Txt>
       </dt>
       <dd className={s.statValue}>
-        <span data-testid={testId}>
-          <Txt typography="headingMd2Emphasized" className={s.statNumber}>
-            {value}
-          </Txt>
-        </span>
+        <Txt typography="headingMd2Emphasized" className={s.statNumber}>
+          <span data-testid={testId}>{value}</span>
+        </Txt>
       </dd>
     </div>
   );
@@ -217,21 +216,6 @@ function HostScan({ eventId }: { eventId: string }) {
         live && status === 'idle' && <FullscreenButton onClick={enter} />
       )}
       <ScanResult state={scan.state} onRetry={scan.retry} onNext={scan.reset} fullscreen={full} />
-    </div>
-  );
-}
-
-/** 스캔 가이드 네 모서리(`1360:13502` — 흰 꺾쇠). 꾸밈 */
-function ScanGuide({ fullscreen, raised }: { fullscreen: boolean; raised: boolean }) {
-  const className = [s.guide, fullscreen && s.guideFullscreen, raised && s.guideRaised]
-    .filter(Boolean)
-    .join(' ');
-  return (
-    <div className={className} data-raised={raised || undefined} aria-hidden>
-      <span className={s.guideCorner.tl} />
-      <span className={s.guideCorner.tr} />
-      <span className={s.guideCorner.bl} />
-      <span className={s.guideCorner.br} />
     </div>
   );
 }
