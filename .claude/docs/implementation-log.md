@@ -5714,5 +5714,5 @@ Design Sync #655가 근거다. 판매된 티켓을 고칠 때도 환불 의무 �
 **변경**
 - `e2e/support/carousel.ts` `centerCard` — 캐러셀이 멈춘 뒤 가운데 카드가 아니면 자동 스크롤 없이(`dispatchEvent('click')`) 넘기고 다시 멈출 때까지 기다린다. 티켓탭 카드를 넘기는 e2e · QA는 이것을 쓴다(`tickets` · `refetch-failure` · `overlay-back`, QA `tickets` · `gift` · `integration`).
 - `tickets.spec.ts`는 옆 카드를 넘긴 뒤 QR 층이 없는지도 본다.
-- 같은 파일의 `toLayerTicket` — 입장 QR 층 안에서 옆 티켓으로 넘기기. 층의 캐러셀도 같은 성질이라, 6개를 동시에 돌려 부하를 주면 "2번째 티켓으로" 버튼이 누르기 전에 사라졌다(모바일 40번 중 7번). 화면에 걸친 부분을 마우스로 바로 누른다.
+- `carousel.ts` `toLayerTicket` — 입장 QR 층 안에서 옆 티켓으로 넘기기. 층의 캐러셀도 같은 성질이라, 6개를 동시에 돌려 부하를 주면 "2번째 티켓으로" 버튼이 누르기 전에 사라졌다(모바일 40번 중 7번). 화면에 걸친 부분을 마우스로 바로 누른다.
 - `overlay-back.spec.ts` 알림 벨 뒤로가기는 `/orders` 대신 `/events`에서 연다. 모바일 `/orders`는 하위 화면 헤더가 ☰를 숨겨서, 숨기 직전의 틈에 눌러야만 통과했다(20번 중 1번 실패).
