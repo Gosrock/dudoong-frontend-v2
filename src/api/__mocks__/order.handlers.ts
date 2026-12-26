@@ -667,6 +667,15 @@ export const orderHandlers = {
       );
     }),
   ] as HttpHandler[],
+  /** O-3 응답의 값을 바꾼다 — fixture에 없는 상태(발급 전 취소)나 긴 공연 이름. `eventName`은 공연이 남은 주문에만 */
+  detailWith: (patch: Partial<MyOrderDetail>, eventName?: string): HttpHandler[] => [
+    http.get('*/api/v2/me/orders/:orderUuid', ({ request, params, cookies }) => {
+      const order = orders.get(String(params.orderUuid));
+      if (!order) return undefined;
+      const event = order.event && eventName ? { ...order.event, name: eventName } : order.event;
+      return requireAuth(request, cookies) ?? ok({ ...order, event, ...patch });
+    }),
+  ],
   /** O-5가 언제나 이 코드로 실패한다 */
   refundAccountFails: (code: OrderErrorCode): HttpHandler[] => [
     http.put('*/api/v2/me/orders/:orderUuid/refund-account', ({ request }) =>

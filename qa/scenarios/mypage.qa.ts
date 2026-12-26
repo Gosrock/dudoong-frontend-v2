@@ -297,13 +297,13 @@ scenario(
 
 scenario(
   'MY-6',
-  '승인 대기 주문상세 — 티켓 줄 없음, 결제정보 · 금액 · 취소 안내(B18 잠정안)',
+  '승인 대기 주문상세 — 티켓번호 미발급, 결제정보 · 금액 · 취소 안내(B18 잠정안)',
   {
     kind: '정상',
     summary:
-      '발급 티켓이 없어 옵션 답(lines)만 그리고 티켓번호·티켓상태 줄이 없다(Q15). 금액은 티켓 · 옵션 · 총액(Q12). 결제방식 한 줄.',
+      '발급 티켓이 없어 티켓번호 "미발급" · 티켓상태 "승인대기"(#713 규칙 🤖)와 옵션 답(lines). 금액은 티켓 · 옵션 · 총액(Q12). 결제방식 한 줄.',
     basis: [
-      'plan P9 GUI "승인대기에 티켓 줄 없음"',
+      'GUI 2360:20804 승인거절(#713) — 승인 대기도 같은 규칙',
       'legal-copy A-8 · B18 잠정안',
       'GUI 1175:19046 주문내역 - 상세내역(2026-11-07 Ready)',
     ],
@@ -320,11 +320,13 @@ scenario(
       .getByRole('link')
       .getAttribute('href');
     await step(
-      '승인 대기 주문을 열면 [주문취소] · 옵션 답 · 결제정보가 보이고 티켓번호 줄은 없다',
+      '승인 대기 주문을 열면 [주문취소] · 옵션 답 · 결제정보가 보이고 티켓번호는 "미발급"',
       async () => {
         await page.goto(href!);
         await expect(page.getByRole('button', { name: '주문취소' })).toBeVisible();
-        await expect(page.getByRole('region', { name: '예매정보' })).not.toContainText('티켓번호');
+        const info = page.getByRole('region', { name: '예매정보' });
+        await expect(info).toContainText('티켓번호미발급');
+        await expect(info).toContainText('티켓상태승인대기');
         await expect(page.getByRole('region', { name: '결제정보', exact: true })).toContainText(
           '계좌이체',
         );
@@ -355,7 +357,7 @@ scenario(
       await expect(notice.getByText('아직 호스트가 승인하기 전이에요')).toBeVisible();
     });
     await step(
-      '화면 아래 고정 바 — [💬](호스트 문의, 아이콘만) + [주문취소 요청하기](GUI 2360:8752, #529)',
+      '화면 아래 고정 바 — [문의](호스트 문의, 아이콘만) + [주문취소 요청하기](GUI 2360:8752, #529)',
       async () => {
         const cancel = page.getByRole('button', { name: '주문취소 요청하기' });
         const inquiry = page.getByRole('button', { name: '호스트 문의', exact: true });
@@ -481,7 +483,7 @@ scenario(
       },
     );
     await step(
-      '거절된 주문도 아래 고정 바는 [💬] + 비활성 [주문취소 요청하기](디자이너 답 2053855567), 예매취소 안내는 없음',
+      '거절된 주문도 아래 고정 바는 [문의] + 비활성 [주문취소 요청하기](디자이너 답 2053855567), 예매취소 안내는 없음',
       async () => {
         await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
         await expect(page.getByRole('button', { name: '호스트 문의', exact: true })).toHaveText('');
@@ -568,7 +570,7 @@ scenario(
       await expect(info).toContainText('생일 축하해! 같이 보러 가자');
     });
     await step(
-      '취소할 수 없어 아래 고정 바는 [💬] + 비활성 [주문취소 요청하기](GUI 2420:5508 — Design Sync #565)',
+      '취소할 수 없어 아래 고정 바는 [문의] + 비활성 [주문취소 요청하기](GUI 2420:5508 — Design Sync #565)',
       async () => {
         const inquiry = page.getByRole('button', { name: '호스트 문의', exact: true });
         await expect(inquiry).toBeInViewport();
@@ -587,7 +589,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '주문마다 하나인 세 줄은 제목 바로 아래(#705). 티켓을 펼치면 위 상자(티켓번호 · 티켓상태 · 선물메모)와 아래 상자(옵션)가 점선으로 이어진다. 옵션이 없으면 위 상자만, 발급 티켓이 없는 주문은 옵션 상자만, 둘 다 없으면 접는 줄이 아니다(🤖).',
+      '주문마다 하나인 세 줄은 제목 바로 아래(#705). 티켓을 펼치면 위 상자(티켓번호 · 티켓상태 · 선물메모)와 아래 상자(옵션)가 점선으로 이어진다. 옵션이 없으면 위 상자만, 발급 티켓이 없는 주문은 티켓번호 "미발급" · 티켓상태 = 주문 상태(#713).',
     basis: [
       'GUI 2360:8336 · 2420:5508 · 2360:20625 · 2360:20804(Design Sync #705)',
       'GUI 2390:33002 · 2404:2427(PC)',
@@ -625,21 +627,69 @@ scenario(
       await expect(info.getByText('티켓번호', { exact: true })).toBeVisible();
       await expect(info.getByRole('textbox')).toHaveCount(0);
     });
-    await step('승인거절 · 옵션 있음 — 티켓번호 없이 옵션 상자만', async () => {
-      await show(P9_ORDER.refusedWithOptions);
-      await expect(info.getByText('티켓번호', { exact: true })).toHaveCount(0);
-      await expect(info.getByRole('textbox', { name: /답$/ }).first()).toBeVisible();
-    });
-    await step('승인거절 · 옵션 없음 — 펼칠 것이 없어 이름과 수량만', async () => {
+    await step(
+      '승인거절 · 옵션 있음 — 티켓번호 "미발급" · 티켓상태 "승인거절" + 옵션 상자',
+      async () => {
+        await show(P9_ORDER.refusedWithOptions);
+        await expect(info).toContainText('티켓번호미발급');
+        await expect(info).toContainText('티켓상태승인거절');
+        await expect(info.getByRole('textbox', { name: /답$/ }).first()).toBeVisible();
+      },
+    );
+    await step('승인거절 · 옵션 없음 — 위 상자만', async () => {
       await show(P9_ORDER.refusedDeposit);
-      await expect(info.getByText('(1매)')).toBeVisible();
-      await expect(info.getByRole('button')).toHaveCount(0);
+      await expect(info.getByRole('button', { name: /\(1매\)/ })).toBeVisible();
+      await expect(info).toContainText('티켓번호미발급');
+      await expect(info.getByRole('textbox')).toHaveCount(0);
     });
     await step('선물메모를 쓰지 않은 선물은 "-"', async () => {
       mockApi.use(...orderHandlers.giftMemoMissing);
       await show(P9_ORDER.giftPending);
       await expect(info.locator('dl', { hasText: '선물메모' }).locator('dd')).toHaveText('-');
     });
+  },
+);
+
+scenario(
+  'MY-25',
+  '주문 요약 — 상태 칩은 모바일만, "티켓" 줄은 PC만, 긴 공연 이름은 자르지 않는다',
+  {
+    kind: '반응형',
+    summary:
+      '모바일은 공연 이름 위에 주문 상태 칩, 표는 호스트 · 일자 · 시간 · 장소. PC는 칩 없이 "티켓" 줄까지. 공연 이름은 두 줄이 넘어도 전부 보이고 좌우로 넘치지 않는다.',
+    basis: [
+      'GUI 2360:8336 · 2360:20804 · 2360:20625 · 2420:5508(#713 · #715~#717)',
+      'GUI 2615:3193 제목 2줄(#714)',
+      'GUI 2390:33002(PC)',
+    ],
+  },
+  async ({ page, mockApi, step }) => {
+    reset();
+    await setMockSession(page, 'loggedIn');
+    const mobile = page.viewportSize()!.width < 1024;
+    const summary = page.getByRole('region', { name: '공연', exact: true });
+    await step('승인거절 주문 — 칩과 표 줄', async () => {
+      await page.goto(detail(P9_ORDER.refusedDeposit));
+      await expect(summary.getByText('호스트', { exact: true })).toBeVisible();
+      await expect(summary.getByTestId('order-status')).toBeVisible({ visible: mobile });
+      await expect(summary.getByText('티켓', { exact: true })).toBeVisible({ visible: !mobile });
+    });
+    for (const name of [
+      '제 29회 고스락 정기공연 제목이 긴 25자의 예시를 보여주마',
+      '가나다라마바사아자차카타파하가나다라마바사아자차카',
+    ]) {
+      await step(`긴 공연 이름 — "${name.slice(0, 8)}…"`, async () => {
+        mockApi.use(...orderHandlers.detailWith({}, name));
+        await page.goto(detail(P9_ORDER.approvedPaid));
+        const title = summary.getByText(name, { exact: true });
+        await expect(title).toBeVisible();
+        expect(
+          await title.evaluate(
+            (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth,
+          ),
+        ).toBe(true);
+      });
+    }
   },
 );
 
@@ -1023,7 +1073,7 @@ for (const width of [1440, 1024]) {
     {
       kind: '반응형',
       summary:
-        '[WEB] 주문내역 - 상세내역(#553 1440 · #554 1024): 첫 줄 "주문일시", 요약 포스터 193 · 공연 이름 28 · 호스트(호스트홈으로) · 일자 · 시간(끝 · 진행 시간) · 장소(지도보기) · 티켓 표(#575). 오른쪽 최종 결제정보 패널 안에 [💬] [주문취소 요청하기], 아래 회색 예매취소 안내 패널. 모바일 하단 고정 바는 없다.',
+        '[WEB] 주문내역 - 상세내역(#553 1440 · #554 1024): 첫 줄 "주문일시", 요약 포스터 193 · 공연 이름 28 · 호스트(호스트홈으로) · 일자 · 시간(끝 · 진행 시간) · 장소(지도보기) · 티켓 표(#575). 오른쪽 최종 결제정보 패널 안에 [문의] [주문취소 요청하기], 아래 회색 예매취소 안내 패널. 모바일 하단 고정 바는 없다.',
       basis: [
         width === 1440
           ? 'GUI 2390:33002 [WEB] 주문내역 - 상세내역(#553)'

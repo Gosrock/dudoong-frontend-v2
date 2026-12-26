@@ -202,7 +202,7 @@ Light 값이 같은 의미 색이 있는 것도 있다(Coral-red/50 = `brand/acc
 
 | 그룹 | 스타일 (크기/행간) |
 |---|---|
-| Title | `Title` Kartrider Kor ExtraBold 28/130%, `Title_number` Saira Condensed Bold 28/130%. **2026-11-29(#405)**: 24 크기가 생김 — `Title`(`1043:844`) Kartrider 24/120% · `Title_number`(`400:655`, 옛 28 스타일 자리가 24로 바뀌고 28은 새 `1043:848`) Saira 24/120%, 자간 -1%. Figma 이름이 28과 같아 코드는 `title24` · `titleNumber24`(숫자는 Pretendard, Q14). 쓰는 GUI Ready 노드 없음 — 토큰만 |
+| Title | `Title` Kartrider Kor ExtraBold 28/130%, `Title_number` Saira Condensed Bold 28/130%. **2026-11-29(#405)**: 24 크기가 생김 — `Title`(`1043:844`) Kartrider 24/120% · `Title_number`(`400:655`, 옛 28 스타일 자리가 24로 바뀌고 28은 새 `1043:848`) Saira 24/120%, 자간 -1%. Figma 이름이 28과 같아 코드는 `title24` · `titleNumber24`(숫자는 Pretendard, Q14). 쓰는 GUI Ready 노드 없음 — 토큰만. **2026-12-27(#714)**: `Title(sm)` Kartrider 18/120% · -1% → `titleSm`(모바일 주문상세 공연 이름) |
 | Heading | `2xl` 32 SemiBold · `xl` 28 ExtraBold · `lg` 24 SemiBold · `lg-emphasized` 24 Bold · `md` 20 Regular · `md-emphasized` 20 Bold · `md2` 18 Regular · `md2-emphasized` 18 Bold · `sm` 16 Medium · `sm-emphasized` 16 Bold (모두 130%) |
 | Body | `lg` 16 · `md` 14 · `sm` 13, Regular, 140% |
 | Label | `lg-emphasized` 16 Bold 140%. 나머지 5개는 120% — `lg` 16 Regular · `md` 14 Medium · `md-emphasized` 14 Bold · `sm` 12 Medium · `xs` 11 Regular |
@@ -213,7 +213,7 @@ Light 값이 같은 의미 색이 있는 것도 있다(Coral-red/50 = `brand/acc
 - 코드 이름 예: `Heading/md - emphasized` → `headingMdEmphasized`.
 
 **텍스트 스타일 없이 쓰인 글자가 있다.**
-- ConcertCard 제목은 Kartrider Kor ExtraBold **18**이다. Title 스타일은 28 하나뿐이라 맞는 프리셋이 없다. 프리셋 `titleSm`(18) 추가를 요청한다(§5).
+- ConcertCard 제목은 Kartrider Kor ExtraBold **18**이다. Title 스타일은 28 하나뿐이라 맞는 프리셋이 없다. 프리셋 `titleSm`(18) 추가를 요청한다(§5). → 2026-12-27 `Title(sm)` 18/120%가 생겨 `titleSm`으로 넣음(ConcertCard는 130% 그대로).
 - Input·Dropdown의 입력 글자(Pretendard Medium 14), Badge 숫자(흰색 12), list의 "복사" 버튼(SemiBold 10)도 스타일이 연결돼 있지 않다. 코드에서는 가장 가까운 프리셋(`labelMd`, `labelSm`)을 쓴다.
 
 **폰트.**
@@ -456,7 +456,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | Toast | 성공·에러 구분, 액션 | 문구만 |
 | Badge | 두 자리 이상 숫자 | 폭 늘림, 99+ |
 | Ticket state chip | 서버 상태 11가지(`PENDING_APPROVE` · `REFUSED` · `APPROVED` · `GIFT_PENDING` · `GIFT_EXPIRED` · `GIFT_SENT` · `RECEIVED` · `ENTERED` · `CANCELED` · `REFUND_REQUESTED` · `REFUNDED`) 중 승인대기·승인완료·선물대기·선물완료 4가지만 있다 | **디자이너에게 에러·중립 칩 색을 요청한다**(§5). 기존 색으로 바로 만들 수 없는 이유: `status/error` = `brand/accent`라 거절 칩이 선물대기 칩과 똑같아지고, 회색(`interaction/disabled-*`)은 이미 승인대기가 쓰고 있으며 용도가 다른 토큰이다. 그때까지 코드는 컴포넌트 전용 토큰 `chip/neutral`·`chip/danger`를 두고 — 거절·취소는 `chip/danger`(글자 Coral + 테두리만, 배경 없음), 환불 요청·환불 완료·입장 완료는 `chip/neutral`, 선물 만료(`GIFT_EXPIRED`, 회수 안내가 필요한 상태)는 선물대기 모양, 받은 선물(`RECEIVED`)은 승인완료 모양 |
-| Concert state chip | D-0 표기. 공연 중(`ONGOING`)은 2026-10-25에 `ing`("공연중")으로 생겼다 | `ONGOING`은 `ing` 모양("공연중"), `dDay` 0은 "D-day". **글자는 `src/api/shared/dday.ts` 한 곳**(2026-11-02 패턴 점검 A4 — `formatDday`·`eventTimingLabel`): 사이드바 `D-0`·마이페이지 `D-DAY`는 ③④에서 이것으로 옮긴다. 🤖 칩 밖 글자의 공연 중·종료는 띄어 쓴다("공연 중"·"공연 종료" — `EVENT_ONGOING_LABEL`·`EVENT_ENDED_LABEL`) |
+| Concert state chip | D-0 표기. 공연 중(`ONGOING`)은 2026-10-25에 `ing`("공연중")으로 생겼다 | `ONGOING`은 `ing` 모양("공연중"), `dDay` 0은 **"D-DAY"**(디자이너 답 2026-12-27, Figma 코멘트 `2059063143` — 모든 화면 같게). **글자는 `src/api/shared/dday.ts` 한 곳**(2026-11-02 패턴 점검 A4 — `formatDday`·`eventTimingLabel`): 사이드바 · 마이페이지 · 호스팅 모두 이것을 쓴다. 🤖 칩 밖 글자의 공연 중·종료는 띄어 쓴다("공연 중"·"공연 종료" — `EVENT_ONGOING_LABEL`·`EVENT_ENDED_LABEL`) |
 | Checkbox | indeterminate | 지금 계획에는 쓰는 곳이 없다. 필요해지면 가운데 가로선 |
 | Search Field | 지우기 버튼, disabled | Input과 같게 |
 | dropdown item | disabled, hover | disabled는 `interaction/disabled-text`. hover는 선택 배경과 구별되는 옅은 배경(디자이너 확인) |
@@ -730,7 +730,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | 같은 셋의 outline 24 · `ic_clock`(16 · 24) · `ic_settings` filled | 다시 그림 | 반영 대기 — 대시보드 안내 · 멤버 권한 시트 · 공연 취소 등 다른 화면 |
 | Button medium Disabled(Primary · Warning) 위아래 안쪽 10 → 14(높이 37 → 45) · Secondary Large 아이콘만 4변형 | | 반영 대기(코드와 대조 필요) |
 | Filter Chip 고른 개수 배지 빨강 → 보라 `33:103` · Badge red/violet 변형 · Bottom sheet raised 본문 모서리 8 → 12 · List new host 테두리 보라 | | 반영 대기(코드와 대조 필요) |
-| 새 것: `tag_v2 - removable` · `Bottom sheet - profile` · list `second-radio` none · Title(sm) · 여러 아이콘 filled | | 반영 대기(코드에 이미 있는 것은 대조만) |
+| 새 것: `tag_v2 - removable` · `Bottom sheet - profile` · list `second-radio` none · ~~Title(sm)~~(2026-12-27 `titleSm`) · ~~`ic_chat` filled(헤드셋)~~(2026-12-27) · 여러 아이콘 filled | | 반영 대기(코드에 이미 있는 것은 대조만) |
 
 ### 2026-12-06(2) — #421 dropdown 화살표(`ic_up-down`) · `ready-fix-confirm-dialog`
 

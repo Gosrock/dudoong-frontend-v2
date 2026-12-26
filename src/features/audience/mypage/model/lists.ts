@@ -14,10 +14,8 @@ export const FOLLOWING_TABS: readonly { status: FollowingHostFilter; label: stri
 
 /**
  * 대표 공연 배지: 예정 D-n · 공연 중 · 공연 종료 — 공용 `eventTimingLabel`(A4). 대표 공연이 없거나 모르는 상태면 null.
- * 당일만 대문자 "D-DAY"(gui `1175:21309`, 모바일 · PC 모두 — 디자이너 답 2026-12-26, Figma 코멘트 `2059063143`). 공용 `formatDday`는 "D-day" 그대로
  */
 export function representativeBadge(event: RepresentativeEvent | null): string | null {
-  if (event?.displayStatus === 'UPCOMING' && event.dDay === 0) return 'D-DAY';
   return event ? eventTimingLabel(event) : null;
 }
 

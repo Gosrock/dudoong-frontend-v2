@@ -17,6 +17,8 @@
 //   /api/__mock/hosting-mixed-roles — 내 호스트에 일반 멤버(GUEST) 호스트를 섞는다(공연준비 홈 · 간편 공연 만들기 호스트 선택 흐림, #496).
 //   /api/__mock/tickets-canceled — 티켓 페이지에 취소 · 환불 완료 · 섞인 묶음을 더한다(#697 · #698).
 //   /api/__mock/gift-memo-missing — 주문상세의 선물한 티켓에 메모가 없다(선물메모 "-", #705).
+//   /api/__mock/order-detail?name=&status=&refund= — 주문상세의 공연 이름 · 주문 상태를 바꾼다(#713~#717).
+//   /api/__mock/event-today?eventId=101 — 그 공연을 당일(dDay 0)로("D-DAY").
 //   기본 고스락(11)은 등록한 공연이 있어 막힌다. dev 서버를 다시 띄우면 풀린다
 import './ts-import.mjs';
 
@@ -32,6 +34,7 @@ const { startMockBackend } = await import('../e2e/support/mock-backend.ts');
 const { hostSets } = await import('../src/api/__mocks__/host.handlers.ts');
 const { eventBrowseSets } = await import('../src/api/__mocks__/event.handlers.ts');
 const { orderHandlers } = await import('../src/api/__mocks__/order.handlers.ts');
+const { saveStoredEvent, storedEvent } = await import('../src/api/__mocks__/event-store.ts');
 const { hostingSets } = await import('../src/api/__mocks__/hosting.handlers.ts');
 const { addCanceledTickets } = await import('../src/api/__mocks__/fixtures/my-ticket.ts');
 const { setMockS3Origin } = await import('../src/api/__mocks__/upload-handlers.ts');
@@ -133,6 +136,23 @@ backend.use(
   // 선물한 티켓에 메모가 없는 주문상세(#705 확인용). 되돌리려면 dev:mock을 다시 띄운다
   http.get('*/api/__mock/gift-memo-missing', ({ request }) => {
     backend.use(...orderHandlers.giftMemoMissing);
+    return sessionPage(request, [], 'keep');
+  }),
+  // 주문상세를 바꿔 본다 — ?name= 공연 이름, ?status=&refund= 주문 상태(발급 전 취소 등). 값 없이 열면 원래대로(#713~#717 확인용)
+  http.get('*/api/__mock/order-detail', ({ request }) => {
+    const q = new URL(request.url).searchParams;
+    const patch = {
+      ...(q.get('status') && { status: q.get('status') }),
+      ...(q.get('refund') && { refundStatus: q.get('refund') }),
+    };
+    backend.use(...orderHandlers.detailWith(patch, q.get('name') ?? undefined));
+    return sessionPage(request, [], 'keep');
+  }),
+  // 등록한 공연(기본 101)을 당일로 — 공연준비 홈 · 사이드바 · 대시보드의 "D-DAY". 되돌리려면 dev:mock을 다시 띄운다
+  http.get('*/api/__mock/event-today', ({ request }) => {
+    const eventId = Number(new URL(request.url).searchParams.get('eventId') ?? 101);
+    const event = storedEvent(eventId);
+    if (event) saveStoredEvent({ ...event, dDay: 0 });
     return sessionPage(request, [], 'keep');
   }),
 );

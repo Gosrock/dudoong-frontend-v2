@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 
 import type { MyOrderDetail } from '@/api/order/schema';
-import { optionTicketRow, plainTicketRow } from '@/features/audience/checkout/ui/CheckoutForm.css';
+import { optionTicketRow } from '@/features/audience/checkout/ui/CheckoutForm.css';
 import { Accordion } from '@/ui/components/Accordion/Accordion';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -45,7 +45,8 @@ export function OrderOptionMode({ detail }: { detail: OrderDetailState }) {
 /**
  * 예매정보(gui `2360:8336` · `2420:5508` · `2360:20625` · `2360:20804`, PC `2390:33002` · `2404:2427` — Design Sync #705).
  * 주문마다 하나인 예매번호 · 예매자명 · 승인방식은 제목 바로 아래 한 번만, 그 아래 티켓 줄(DS `list` second-open/closed).
- * 발급 티켓이 있으면 티켓마다, 없으면(승인 대기 · 거절) 주문 줄마다 하나. GUI대로 **첫 아코디언만 펼친다**.
+ * 발급 티켓이 있으면 티켓마다, 없으면(승인 대기 · 거절 · 승인 전 취소) 주문 줄마다 하나 — 티켓번호 "미발급" · 티켓상태는 주문 상태
+ * (gui `2360:20804` — Design Sync #713. 승인거절만 그려져 있어 나머지 상태도 같은 규칙으로 🤖). GUI대로 **첫 아코디언만 펼친다**.
  * FIGMA-CUSTOM: 펼친 티켓 줄 아래 선 없음(gui `2360:20651` · PC `2390:33038`) → 결제 화면 `optionTicketRow`로 `Accordion` 아래 선을 덮음
  */
 export function OrderTickets({ detail }: { detail: OrderDetailState }) {
@@ -85,15 +86,21 @@ export function OrderTickets({ detail }: { detail: OrderDetailState }) {
             </Accordion>
           ))
         : order.lines.map((line, i) => (
-            <OrderLineRow
+            <Accordion
               key={i}
+              className={optionTicketRow}
               label={ticketName}
               meta={
                 order.lines.length > 1 ? `(${i + 1}/${order.lines.length})` : `(${line.quantity}매)`
               }
-              answers={line.optionAnswers}
+              trailing={<OptionAmountChip answers={line.optionAnswers} />}
               defaultOpen={i === 0}
-            />
+            >
+              <div className={p.ticketInset}>
+                <TicketInfoBox ticketNo="미발급" state={detail.statusView.label} />
+                <OptionAnswers answers={line.optionAnswers} />
+              </div>
+            </Accordion>
           ))}
     </section>
   );
@@ -107,44 +114,30 @@ function IssuedTicketInfo({ ticket, orderLabel }: { ticket: IssuedTicket; orderL
   const state = issuedTicketStateLabel(ticket, orderLabel);
   const gift = state.tone === 'gift';
   return (
-    <div className={p.ticketInfoBox}>
-      <InfoRow label="티켓번호" value={ticket.issuedTicketNo ?? '—'} />
-      <InfoRow label="티켓상태" value={gift ? `${orderLabel}(${state.label})` : state.label} />
-      {gift && <InfoRow label="선물메모" value={ticket.giftMemo?.trim() ? ticket.giftMemo : '-'} />}
-    </div>
+    <TicketInfoBox
+      ticketNo={ticket.issuedTicketNo ?? '—'}
+      state={gift ? `${orderLabel}(${state.label})` : state.label}
+      giftMemo={gift ? (ticket.giftMemo?.trim() ? ticket.giftMemo : '-') : undefined}
+    />
   );
 }
 
-/**
- * 발급 티켓이 없는 주문(승인 대기 · 거절)의 줄 — 티켓번호 · 티켓상태는 서버에 없어(Q15) 위 상자 없이 옵션 상자만.
- * 🤖 옵션도 없으면 펼칠 것이 없어 ⌄ 없이 이름과 수량만(결제 화면의 펼칠 것 없는 줄과 같게). 시안 `2360:20804`는 T1023을 그려 두었다
- */
-function OrderLineRow({
-  label,
-  meta,
-  answers,
-  defaultOpen,
+function TicketInfoBox({
+  ticketNo,
+  state,
+  giftMemo,
 }: {
-  label: string;
-  meta: string;
-  answers: readonly Answer[];
-  defaultOpen: boolean;
+  ticketNo: string;
+  state: string;
+  /** 선물한 티켓에만 */
+  giftMemo?: string;
 }) {
-  if (answers.length === 0) {
-    return <InfoRow hierarchy="second" className={plainTicketRow} label={label} value={meta} />;
-  }
   return (
-    <Accordion
-      className={optionTicketRow}
-      label={label}
-      meta={meta}
-      trailing={<OptionAmountChip answers={answers} />}
-      defaultOpen={defaultOpen}
-    >
-      <div className={p.ticketInset}>
-        <OptionAnswers answers={answers} />
-      </div>
-    </Accordion>
+    <div className={p.ticketInfoBox}>
+      <InfoRow label="티켓번호" value={ticketNo} />
+      <InfoRow label="티켓상태" value={state} />
+      {giftMemo !== undefined && <InfoRow label="선물메모" value={giftMemo} />}
+    </div>
   );
 }
 

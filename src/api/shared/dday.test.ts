@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ddayOf, eventTimingLabel, formatDday } from './dday';
 
 describe('formatDday', () => {
-  it('0은 D-day', () => expect(formatDday(0)).toBe('D-day'));
+  it('0은 D-DAY', () => expect(formatDday(0)).toBe('D-DAY'));
   it('남은 날', () => expect(formatDday(7)).toBe('D-7'));
   it('지난 날', () => expect(formatDday(-2)).toBe('D+2'));
 });
@@ -37,7 +37,7 @@ describe('ddayOf', () => {
 
 describe('eventTimingLabel', () => {
   it('예정 — D-day 글자', () => {
-    expect(eventTimingLabel({ displayStatus: 'UPCOMING', dDay: 0 })).toBe('D-day');
+    expect(eventTimingLabel({ displayStatus: 'UPCOMING', dDay: 0 })).toBe('D-DAY');
     expect(eventTimingLabel({ displayStatus: 'UPCOMING', dDay: 13 })).toBe('D-13');
   });
 

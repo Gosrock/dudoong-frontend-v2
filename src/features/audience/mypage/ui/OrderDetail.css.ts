@@ -21,8 +21,20 @@ export const summaryPoster = style({
   selectors: { 'span&': { width: 107, aspectRatio: '107 / 151', alignSelf: 'flex-start' } },
 });
 
-/** FIGMA-CUSTOM: 모바일 공연 이름(gui `2360:8344` — Kartrider 20 · 130%). 주문내역 카드 `listTitle`과 같은 까닭 */
-export const summaryTitle = style({ fontFamily: vars.font.display, fontWeight: 800 });
+/**
+ * 모바일 공연 이름(gui `2615:3425` · 두 줄 `2615:3203`) — 자르지 않는다. 표까지 간격이 한 줄이면 16, 두 줄이면 8이라
+ * 간격은 8로 두고 한 줄일 때만 8을 더 차지하게 한다(줄 높이 21.6 + 8)
+ */
+export const summaryTitle = style({
+  display: 'block',
+  minHeight: `calc(21.6px + ${vars.space[2]})`,
+});
+
+/** 상태 칩 줄 — 모바일에만(gui `2615:3423`. PC `2390:33008`에는 없다) */
+export const summaryChip = style({
+  display: 'flex',
+  '@media': { [media.desktop]: { display: 'none' } },
+});
 
 /** 펼친 티켓 바깥 여백 — 위 4 · 아래 24 · 좌우는 줄과 같게(모바일 24 · PC 0. gui `2602:2952` · PC `2597:2688`) */
 export const ticketInset = style({
@@ -81,7 +93,7 @@ export const tossTransfer = style({
 
 /**
  * 하단 고정 바(GUI `2360:8752` — Design Sync #529, 스크롤 FIXED): 흰 바탕 · 위 테두리 `surface/default-border` · 위아래 16 · 좌우 24,
- * [💬](DS Button Secondary Large 아이콘만 56) + [주문취소 요청하기](Secondary Large, 남은 폭) 간격 8. PC 프레임이 없어 PC는 바를 화면 폭에 두고
+ * [문의](DS Button Secondary Large 아이콘만 56) + [주문취소 요청하기](Secondary Large, 남은 폭) 간격 8. PC 프레임이 없어 PC는 바를 화면 폭에 두고
  * 버튼 줄만 본문 열(640) 폭으로(🤖 — 체크아웃 하단 바와 같은 방식)
  */
 export const bottomBar = style({
@@ -222,6 +234,12 @@ export const summaryTable = style({
 });
 
 export const summaryRow = style({ display: 'contents' });
+
+/** PC에만 보이는 줄(티켓 — 모바일 그림에서 빠짐) */
+export const summaryRowDesktop = style({
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'contents' } },
+});
 globalStyle(`${summaryTable} dd`, { margin: 0 });
 
 /** FIGMA-CUSTOM: 값 글자만 불투명도 80%(`2360:8352` · PC `2390:33023`~) — 흰 바탕에서 #434342, 맞는 색 토큰이 없다. 옆 링크는 이미 흐린 회색이라 그대로 */

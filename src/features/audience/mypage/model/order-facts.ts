@@ -9,13 +9,15 @@ export type OrderFact = {
   label: string;
   value: string;
   link?: { label: string; href: string; external?: boolean; ariaLabel?: string };
+  /** PC에만 보이는 줄(모바일 그림에 없음 — 화면이 CSS로 숨긴다) */
+  desktopOnly?: boolean;
 };
 
 const dateTimeOrNull = (v: string | null) => (v && isKstDateTime(v) ? v : null);
 
 /**
  * 주문상세 요약 표(GUI `2390:33014` · 모바일 `2360:8345`) — 호스트 · 일자 "2026.01.15 토요일"(모바일 · PC 모두 — 디자이너 답 2026-12-26) · 시간 "18:00 ~ 21:00 (180분)" · 장소 ·
- * 티켓 "이름 / 3매". 값이 없는 줄(장소 미정 · 삭제된 공연)은 뺀다
+ * 티켓 "이름 / 3매"(PC만 — 모바일은 아래 예매정보와 겹쳐 뺌, Design Sync #713~#717). 값이 없는 줄(장소 미정 · 삭제된 공연)은 뺀다
  */
 export function orderFacts({
   event,
@@ -58,6 +60,10 @@ export function orderFacts({
         : undefined,
     });
   }
-  facts.push({ label: '티켓', value: `${ticket.name ?? '—'} / ${quantity}매` });
+  facts.push({
+    label: '티켓',
+    value: `${ticket.name ?? '—'} / ${quantity}매`,
+    desktopOnly: true,
+  });
   return facts;
 }

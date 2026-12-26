@@ -18,7 +18,7 @@ describe('eventChipOf', () => {
 
 describe('eventMetaLineOf', () => {
   it('호스트명 · D-n', () => {
-    expect(eventMetaLineOf({ hostName: '두둥', dDay: 0, canceledAt: null })).toBe('두둥 · D-day');
+    expect(eventMetaLineOf({ hostName: '두둥', dDay: 0, canceledAt: null })).toBe('두둥 · D-DAY');
   });
 
   it('취소된 공연은 D-n 대신 취소됨 — 서버가 dDay를 줘도(2.5.14 이하)', () => {
@@ -37,7 +37,7 @@ describe('homeEventChipOf — 공연준비 홈 카드 칩은 화면 디자인(�
     displayStatus: 'PREPARING' | 'UPCOMING' | 'ONGOING' | 'PAST',
     dDay: number | null,
   ) => homeEventChipOf({ displayStatus, dDay, canceledAt: null });
-  it('준비중 · D-n은 violet weak, D-day · 공연중은 violet fill', () => {
+  it('준비중 · D-n은 violet weak, D-DAY · 공연중은 violet fill', () => {
     expect(chip('PREPARING', null)).toEqual({ label: '준비중', color: 'violet', theme: 'weak' });
     expect(chip('UPCOMING', 15)).toEqual({ label: 'D-15', color: 'violet', theme: 'weak' });
     expect(chip('UPCOMING', 0)).toMatchObject({ color: 'violet', theme: 'fill' });
