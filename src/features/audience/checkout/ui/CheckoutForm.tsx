@@ -34,7 +34,7 @@ import { OptionFields } from './OptionFields';
 import { SaleInfoAgreements } from './SaleInfoAgreements';
 
 /**
- * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(티켓 아코디언) /
+ * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(예매자명 · 승인방식 · 티켓 줄) /
  * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 — 처음 닫힘, #415 2026-12-06) / 하단 CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약 + 입금 전 확인)를 거친다.
  */
 export function CheckoutForm({
@@ -321,7 +321,10 @@ function OptionModeSection({ c, onIndividual }: { c: CheckoutState; onIndividual
   );
 }
 
-/** 예매정보 — 티켓마다 아코디언(옵션 응답 · 예매자명 · 승인방식) */
+/**
+ * 예매정보 — 예매자명 · 승인방식은 제목 바로 아래 한 번만, 그 아래 티켓 목록(GUI `567:9159` · `564:4156` · PC `1999:2832`,
+ * Design Sync #694 · #695 · #696). 티켓 줄은 옵션 칸이 있을 때만 아코디언이다.
+ */
 function TicketsSection({
   c,
   openTickets,
@@ -338,36 +341,60 @@ function TicketsSection({
   return (
     <section aria-labelledby="checkout-tickets">
       <InfoRow hierarchy="first" label={<span id="checkout-tickets">예매정보</span>} />
-      {Array.from({ length: c.quantity }, (_, t) => (
-        <Accordion
-          key={t}
-          label={ticketName}
-          meta={`(${t + 1}/${c.quantity})`}
-          trailing={
-            c.ticketOptionAmounts[t] ? (
-              // GUI 567:9316 — 유료 옵션을 고른 티켓 줄의 금액 칩(DS tag_v2 small · square · violet · fill)
-              <Chip color="violet" theme="fill">
-                {formatOptionAmount(c.ticketOptionAmounts[t])}
-              </Chip>
-            ) : undefined
-          }
-          open={openTickets[t] ?? false}
-          onOpenChange={(open) => setTicketOpen(t, open)}
-        >
-          {c.options.has && (!same || t === 0) && (
-            <div className={s.optionBox}>
-              <OptionFields
-                c={c}
-                base={same ? 'options.same' : `options.tickets.${t}`}
-                errors={same ? errors.options?.same : errors.options?.tickets?.[t]}
-                idPrefix={`t${t}`}
-              />
+      <InfoRow label="예매자명" value={c.depositorName ?? '—'} />
+      <InfoRow label="승인방식" value={approvalLabel} />
+      {Array.from({ length: c.quantity }, (_, t) => {
+        const meta = `(${t + 1}/${c.quantity})`;
+        const optionAmount = c.ticketOptionAmounts[t];
+        // GUI 567:9316 — 유료 옵션을 고른 티켓 줄의 금액 칩(DS tag_v2 small · square · violet · fill)
+        const amountChip = optionAmount ? (
+          <Chip color="violet" theme="fill">
+            {formatOptionAmount(optionAmount)}
+          </Chip>
+        ) : undefined;
+
+        // 🤖 펼쳐도 보일 것이 없는 줄(무옵션 · 동일 옵션의 2번째 티켓부터)은 ⌄ 없이 이름과 번호만 — 시안은 ⌄를 그려 두었다
+        if (!c.options.has || (same && t > 0)) {
+          return (
+            <InfoRow
+              key={t}
+              hierarchy="second"
+              className={s.plainTicketRow}
+              label={ticketName}
+              value={
+                <>
+                  {amountChip}
+                  <Txt typography="labelMd" color={colors.textSecondaryLabel}>
+                    {meta}
+                  </Txt>
+                </>
+              }
+            />
+          );
+        }
+        return (
+          <Accordion
+            key={t}
+            className={s.optionTicketRow}
+            label={ticketName}
+            meta={meta}
+            trailing={amountChip}
+            open={openTickets[t] ?? false}
+            onOpenChange={(open) => setTicketOpen(t, open)}
+          >
+            <div className={s.optionInset}>
+              <div className={s.optionBox}>
+                <OptionFields
+                  c={c}
+                  base={same ? 'options.same' : `options.tickets.${t}`}
+                  errors={same ? errors.options?.same : errors.options?.tickets?.[t]}
+                  idPrefix={`t${t}`}
+                />
+              </div>
             </div>
-          )}
-          <InfoRow label="예매자명" value={c.depositorName ?? '—'} />
-          <InfoRow label="승인방식" value={approvalLabel} />
-        </Accordion>
-      ))}
+          </Accordion>
+        );
+      })}
     </section>
   );
 }

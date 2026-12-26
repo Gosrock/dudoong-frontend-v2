@@ -148,16 +148,20 @@ scenario(
       },
     );
     await step(
-      '예매정보는 티켓 2장(1/2 펼침 · 2/2 접힘)이고 예매번호·티켓번호 줄이 없다',
+      '예매자명 · 승인방식은 티켓 위에 한 번만, 티켓은 2장(1/2 펼침 · 2/2는 펼칠 것이 없어 ⌄ 없음)이고 예매번호·티켓번호 줄이 없다',
       async () => {
         await expect(page.getByRole('button', { name: /일반 예매.*\(1\/2\)/ })).toHaveAttribute(
           'aria-expanded',
           'true',
         );
-        await expect(page.getByRole('button', { name: /일반 예매.*\(2\/2\)/ })).toHaveAttribute(
-          'aria-expanded',
-          'false',
-        );
+        await expect(page.getByText('(2/2)', { exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: /\(2\/2\)/ })).toHaveCount(0);
+        // 예매자명 · 승인방식 — 제목 아래 한 번만, 티켓 목록보다 위(Design Sync #694 · #695 · #696)
+        await expect(page.getByText('예매자명', { exact: true })).toHaveCount(1);
+        await expect(page.getByText('승인방식', { exact: true })).toHaveCount(1);
+        const approvalBox = await page.getByText('승인방식', { exact: true }).boundingBox();
+        const ticketBox = await page.getByRole('button', { name: /\(1\/2\)/ }).boundingBox();
+        expect(approvalBox!.y).toBeLessThan(ticketBox!.y);
         await expect(
           page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }),
         ).toBeChecked();
@@ -175,10 +179,7 @@ scenario(
       await expect(info.getByText('고스락')).toBeVisible();
       // DS list third 라벨은 `Label/md` 500(GUI `1999:2832` · `564:4156`, Design Sync #559 2026-12-20 — 전에는 700)
       await expect(info.getByText('입금자명', { exact: true })).toHaveCSS('font-weight', '500');
-      await expect(page.getByText('예매자명', { exact: true }).first()).toHaveCSS(
-        'font-weight',
-        '500',
-      );
+      await expect(page.getByText('예매자명', { exact: true })).toHaveCSS('font-weight', '500');
       await expect(page.getByTestId('checkout-amount')).toHaveText('30,000 원');
     });
     await step(
@@ -330,6 +331,10 @@ scenario(
     await step('옵션적용 줄이 없고, 동의 없이 누르면 "환불 규정에 동의해 주세요"', async () => {
       await expect(page.getByRole('button', { name: '결제하기' })).toBeVisible();
       await expect(page.getByText('옵션적용')).toHaveCount(0);
+      // 펼칠 것이 없는 티켓 줄은 이름과 번호만(⌄ 없음 — Design Sync #694)
+      await expect(page.getByText('(1/1)', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /\(1\/1\)/ })).toHaveCount(0);
+      await expect(page.getByText('예매자명', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: '결제하기' }).click();
       await expect(page.getByText('환불 규정에 동의해 주세요')).toBeVisible();
       await expect(confirmDialog(page)).toBeHidden();

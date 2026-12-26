@@ -2,7 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
-import { rowInlinePadding } from '@/ui/theme/row-inset.css';
+import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
 
 export const form = style({ flex: '1 0 auto', display: 'flex', flexDirection: 'column' });
@@ -44,17 +44,28 @@ export const sideColumn = style({
 /** 필수 표시 `*`(빨강, 장식) */
 export const requiredMark = style({ color: vars.color.text.dangerLabel });
 
-/** 옵션 응답 영역(GUI `567:9738` 390 · 채움 `#F7F7F6` 변수 — 위아래 12 · 좌우 24 · 사이 16 · 옵션 사이 선) */
+/** 옵션 상자 바깥 여백 — 좌우는 줄과 같게(모바일 24 · PC 0), 아래 24(GUI `2588:4280` · PC `2569:25255`) */
+export const optionInset = style({ padding: `0 ${rowInline} ${vars.space[5]}` });
+
+/** 옵션 응답 상자(GUI `567:9738` · PC `1999:2947` — 회색 판 · 안쪽 16 · 모서리 12 · 사이 16, Design Sync #695 · #696) */
 export const optionBox = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
-  padding: `${vars.space[3]} ${vars.space[5]}`,
+  padding: vars.space[4],
+  borderRadius: vars.radius[4],
   background: vars.color.surface.container,
 });
 
-/** PC 옵션 상자는 안쪽 12(GUI `1999:2947`) */
-globalStyle(`${mainColumn} ${optionBox}`, { padding: vars.space[3] });
+/** 펼친 티켓 줄은 위 선만 — 아래는 바로 옵션 상자(GUI `567:3471` · PC `1999:2939`) */
+export const optionTicketRow = style({});
+globalStyle(`${optionTicketRow} > button[data-state="open"]`, { borderBottomColor: 'transparent' });
+
+/** 펼칠 것이 없는 티켓 줄 — 앞 줄(접힌 아코디언 · 같은 줄)이 아래 선을 이미 그렸으면 위 선을 비운다(`Accordion`과 같은 규칙) */
+export const plainTicketRow = style({});
+globalStyle(`[data-state="closed"] + ${plainTicketRow}, ${plainTicketRow} + ${plainTicketRow}`, {
+  borderTopColor: 'transparent',
+});
 
 export const errorBanner = style({
   margin: `${vars.space[3]} ${vars.space[5]} 0`,
