@@ -156,7 +156,12 @@ function TicketNoResultCard({
             {card.title}
           </Txt>
           {card.description && (
-            <Txt as="p" typography="bodyMd" color={colors.textSecondary}>
+            <Txt
+              as="p"
+              typography="bodyMd"
+              color={colors.textSecondary}
+              className={s.ticketNoDescription}
+            >
               {card.description}
             </Txt>
           )}

@@ -24,7 +24,7 @@ export const screen = style({
   '@media': { [media.desktop]: { flex: '0 0 auto' } },
 });
 
-/** 본문 — 묶음 사이 24. 위 여백은 결과 56(`2488:7091`) · 티켓 고르기 24(`2488:7021`) */
+/** 본문 — 묶음 사이 24. 위 여백은 결과 56(`2488:7091`) · 포스터가 있는 입장 확인 · 티켓 고르기 24(`2490:17089` · `2488:7021`) */
 export const body = style({
   flex: '1 0 auto',
   display: 'flex',
@@ -55,6 +55,27 @@ export const actions = style({
 
 /** 상태 아이콘 48(`2488:7489`) */
 export const toneIcon = style({ display: 'block', width: 48, height: 48 });
+
+/**
+ * 공연 포스터(DS `example poster` mobile 94×133 · r4) — 티켓 고르기 94(`2490:17091`)
+ * FIGMA-CUSTOM: 입장 확인은 120×169.8(gui 2490:17089) — DS 크기 94 · 145에 없는 값이라 화면대로. DS 후보(design-system §3)
+ */
+export const poster = style({
+  display: 'block',
+  flexShrink: 0,
+  width: 120,
+  aspectRatio: '94 / 133',
+  overflow: 'hidden',
+  borderRadius: vars.radius[1],
+  background: vars.color.surface.imageBg,
+  selectors: { '&[data-size="sm"]': { width: 94 } },
+});
+export const posterImage = style({
+  display: 'block',
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover',
+});
 
 /** 문구에 든 줄바꿈(`\n`)을 그대로 */
 export const lines = style({ whiteSpace: 'pre-line' });

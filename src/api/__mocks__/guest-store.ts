@@ -770,6 +770,7 @@ export function hostCheckInGuestTicket(
         : t.entrance === 'DONE'
           ? 'ALREADY_ENTERED'
           : 'ENTERED';
+    const giftCanceled = result === 'ENTERED' && t.giftState === 'PENDING';
     if (result === 'ENTERED') {
       // 선물 대기 티켓도 입장시키고 그 선물은 취소한다(Api 2.5.28 — 백엔드 #1064)
       if (t.giftState === 'PENDING') t.giftState = 'NONE';
@@ -788,6 +789,7 @@ export function hostCheckInGuestTicket(
         enteredAt: t.enteredAt,
       },
       candidates: [],
+      giftCanceled,
     };
   }
   return null;

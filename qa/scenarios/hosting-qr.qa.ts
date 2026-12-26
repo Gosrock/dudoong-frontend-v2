@@ -67,6 +67,7 @@ async function setUp(page: Page, camera: Camera = 'fake') {
 }
 
 const QR = '/hosting/events/101/qr';
+const GIFT_CANCELED = '선물 대기 중이던 티켓이라 선물은 취소했어요.';
 const result = (page: Page) => page.getByRole('region', { name: '스캔 결과' });
 
 /** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 40, 통계와 사이 모바일 16 · PC 20). 공연 스코프의 회색 줄은 없다 */
@@ -184,6 +185,10 @@ scenario(
         await scan(page, value);
         await expect(result(page)).toHaveAttribute('data-result', code);
         await expect(result(page)).toContainText(title);
+        // 이번 입장으로 선물이 취소됐을 때만(#627 — GUI 2521:21431 · 2521:21539)
+        await expect(result(page).getByText(GIFT_CANCELED)).toHaveCount(
+          value === TICKET_UUID.giftPending ? 1 : 0,
+        );
         if (code === 'OTHER_EVENT') await expect(page.getByTestId('scan-ticket')).toHaveCount(0);
       });
     }
@@ -544,6 +549,90 @@ scenario(
         expect(sent).toEqual([]);
       },
     );
+  },
+);
+
+scenario(
+  'QR-11',
+  '티켓 번호로 입장하는 동안에도 카메라의 [전체화면 전환]이 그대로 있다',
+  {
+    kind: '정상',
+    summary:
+      '번호 입장의 여섯 상태(처리 중 · 입장 완료 · 이미 입장 · 선물 대기였던 티켓 · 입장 취소 확인 · 취소 완료) 모두 카메라 오른쪽 위 버튼(모바일 44 · PC 56). 선물 대기였던 티켓은 본인 확인 안내 아래에 선물 취소 안내.',
+    basis: [
+      'Design Sync #664 — GUI 1368:4991 · 1368:5238 · 1368:5494 · 1368:5752 · 1372:18887 · 1372:19151',
+      'Design Sync #627(번호 카드는 그림 없음)',
+    ],
+  },
+  async ({ page, step }) => {
+    await setUp(page);
+    await page.goto(QR);
+    await expect(page.getByTestId('host-scan')).toHaveAttribute('data-camera', 'live');
+    const box = page.getByTestId('ticket-no-check-in');
+    const res = page.getByTestId('ticket-no-result');
+    const submit = async (no: string) => {
+      await box.getByRole('textbox', { name: '티켓 번호로 입장' }).fill(no);
+      await box.getByRole('button', { name: '입장 처리' }).click();
+    };
+    // 확인 창이 떠 있으면 뒤 화면은 접근성 트리에서 빠진다 — 라벨로 찾는다
+    const expectFullscreenButton = async () => {
+      const button = page.getByLabel('전체화면 전환');
+      await expect(button).toBeVisible();
+      const [b, stage] = await Promise.all([
+        button.boundingBox(),
+        page.getByTestId('host-scan').boundingBox(),
+      ]);
+      const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+      expect([b!.width, b!.height]).toEqual(mobile ? [44, 44] : [56, 56]);
+      // GUI 306,335(카메라 24,319 · 폭 342) — 위 · 오른쪽 16
+      if (mobile) {
+        expect(Math.round(b!.y - stage!.y)).toBe(16);
+        expect(Math.round(stage!.x + stage!.width - b!.x - b!.width)).toBe(16);
+      }
+    };
+    let release = () => {};
+    await step('처리 중', async () => {
+      const held = new Promise<void>((r) => (release = r));
+      await page.route('**/check-ins/by-ticket-no', async (route) => {
+        await held;
+        await route.continue();
+      });
+      await submit('1000001');
+      await expectFullscreenButton();
+    });
+    await step('입장 완료', async () => {
+      release();
+      await expect(res).toHaveAttribute('data-result', 'ENTERED');
+      await expect(res).not.toContainText(GIFT_CANCELED);
+      await expectFullscreenButton();
+    });
+    await step('이미 입장한 티켓', async () => {
+      await submit('1000001');
+      await expect(res).toHaveAttribute('data-result', 'ALREADY_ENTERED');
+      await expectFullscreenButton();
+    });
+    await step('선물 대기였던 티켓은 입장 완료 + 선물 취소 안내', async () => {
+      await submit('1000002');
+      await expect(res).toHaveAttribute('data-result', 'ENTERED');
+      await expect(res).toContainText('본인이 맞는지 확인해 주세요');
+      await expect(res).toContainText(GIFT_CANCELED);
+      await expectFullscreenButton();
+    });
+    const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+    await step('입장 취소 확인', async () => {
+      // 가짜 백엔드의 입장 취소는 예매자 관리 시드 티켓만 안다
+      await submit('2000002');
+      await expect(res).toContainText('T2000002');
+      await expect(res).not.toContainText(GIFT_CANCELED);
+      await res.getByRole('button', { name: '입장 취소' }).click();
+      await expect(dialog).toContainText('입장 처리를 취소할까요?');
+      await expectFullscreenButton();
+    });
+    await step('입장 취소 완료', async () => {
+      await dialog.getByRole('button', { name: '입장 취소' }).click();
+      await expect(page.getByText('입장 처리를 취소했어요.')).toBeVisible();
+      await expectFullscreenButton();
+    });
   },
 );
 

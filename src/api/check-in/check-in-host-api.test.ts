@@ -134,6 +134,7 @@ describe('PQ-2 호스트 스캔(실패도 200 + result)', () => {
     markTicketCanceled('mock-ticket-g3');
     expect(await scan(OPEN, TICKET_UUID.approved)).toMatchObject({
       result: 'ENTERED',
+      giftCanceled: false,
       ticket: { ticketUuid: TICKET_UUID.approved, entrance: 'DONE' },
     });
     expect(await scan(OPEN, TICKET_UUID.approved)).toMatchObject({ result: 'ALREADY_ENTERED' });
@@ -141,6 +142,7 @@ describe('PQ-2 호스트 스캔(실패도 200 + result)', () => {
       result: 'OTHER_EVENT',
       ticket: null,
       candidates: [],
+      giftCanceled: false,
     });
     expect(await scan(OPEN, 'no-such-ticket')).toMatchObject({
       result: 'OTHER_EVENT',
@@ -150,8 +152,13 @@ describe('PQ-2 호스트 스캔(실패도 200 + result)', () => {
     expect(await scan(OPEN, TICKET_UUID.giftPending)).toMatchObject({
       result: 'ENTERED',
       ticket: { entrance: 'DONE' },
+      // 이번 요청으로 선물을 취소했을 때만(2.5.30, #627)
+      giftCanceled: true,
     });
-    expect(await scan(OPEN, TICKET_UUID.giftPending)).toMatchObject({ result: 'ALREADY_ENTERED' });
+    expect(await scan(OPEN, TICKET_UUID.giftPending)).toMatchObject({
+      result: 'ALREADY_ENTERED',
+      giftCanceled: false,
+    });
   });
 
   it('입장하면 GQ-1이 바뀐다', async () => {

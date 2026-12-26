@@ -64,25 +64,49 @@ test.describe('셀프 체크인', () => {
     expect(selfCalls(mockApi.calls())).toEqual([]);
   });
 
+  // B105 · Q326 — 미리보기(PQ-5b)는 읽기만, 입장 요청은 [입장하기]를 눌러야
+  test('입장 전에 공연과 내 티켓이 보이고, 미리보기가 실패해도 입장할 수 있다', async ({
+    page,
+    mockApi,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+    const confirm = page.getByRole('region', { name: '입장 확인' });
+    await expect(confirm.getByTestId('check-in-poster')).toBeVisible();
+    await expect(confirm.getByTestId('check-in-ticket')).toContainText('티켓 번호');
+    expect(selfCalls(mockApi.calls())).toEqual([]);
+
+    await page.route('**/api/v2/check-ins/self/preview', (route) => route.abort());
+    await page.goto(`/check-in?token=${CHECK_IN_TOKEN.single}`);
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByTestId('check-in-poster')).toHaveCount(0);
+    await confirm.getByRole('button', { name: '입장하기' }).click();
+    await expect(page.getByRole('region', { name: '체크인 결과' })).toHaveAttribute(
+      'data-result',
+      'ENTERED',
+    );
+  });
+
   test('여러 장을 골라 확인 창 없이 한 번에 입장(#608)', async ({ page, mockApi }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(`/check-in?token=${CHECK_IN_TOKEN.multi}`);
-    await page.getByRole('button', { name: '입장하기' }).click();
     const picker = page.getByRole('region', { name: '티켓 고르기' });
     await expect(picker.getByRole('checkbox')).toHaveCount(2);
     await picker.getByRole('checkbox').first().click();
     await picker.getByRole('checkbox').last().click();
-    expect(selfCalls(mockApi.calls())).toHaveLength(1);
+    // 고르기 전에는 미리보기만
+    expect(selfCalls(mockApi.calls())).toEqual([]);
     await picker.getByRole('button', { name: '2장 입장하기' }).click();
     await expect(page.getByRole('region', { name: '체크인 결과' })).toHaveAttribute(
       'data-result',
       'ALL_ENTERED',
     );
-    // 고르기 전 1 + 티켓마다 1
-    expect(selfCalls(mockApi.calls())).toHaveLength(3);
+    // 티켓마다 1
+    expect(selfCalls(mockApi.calls())).toHaveLength(2);
   });
 
-  for (const [query, kind, requests] of [
+  // 미리보기가 먼저 거른다 — 입장 요청은 나가지 않는다
+  for (const [query, kind, previews] of [
     ['?token=invalid-token', 'INVALID_QR', 1],
     ['', 'INVALID_QR', 0],
     [`?token=${CHECK_IN_TOKEN.ended}`, 'EVENT_NOT_OPEN', 1],
@@ -90,12 +114,13 @@ test.describe('셀프 체크인', () => {
     test(`/check-in${query} → ${kind}`, async ({ page, mockApi }) => {
       await setMockSession(page, 'loggedIn');
       await page.goto(`/check-in${query}`);
-      if (requests > 0) await page.getByRole('button', { name: '입장하기' }).click();
       await expect(page.getByRole('region', { name: '체크인 실패' })).toHaveAttribute(
         'data-error',
         kind,
       );
-      expect(selfCalls(mockApi.calls())).toHaveLength(requests);
+      expect(selfCalls(mockApi.calls())).toEqual([]);
+      const read = mockApi.calls().filter((c) => c.path === '/api/v2/check-ins/self/preview');
+      expect(read).toHaveLength(previews);
     });
   }
 });

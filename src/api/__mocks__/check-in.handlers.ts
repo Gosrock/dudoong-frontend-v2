@@ -6,6 +6,7 @@ import {
   checkInTokenOf,
   hostCheckIn,
   selfCheckIn,
+  selfCheckInPreview,
   ticketUuidByNo,
 } from './fixtures/my-ticket';
 import { guestTicketUuidByNo, hostCheckInGuestTicket } from './guest-store';
@@ -41,6 +42,18 @@ const self = http.post('*/api/v2/check-ins/self', async ({ request, cookies }) =
     return errors.badRequest(request);
   }
   const r = selfCheckIn(token, (ticketUuid as string | null) ?? undefined);
+  return 'error' in r ? checkInError(request, r.error) : ok(r.ok);
+});
+
+/** PQ-5b 미리보기(백엔드 #1089) — 읽기만. 본문 검증 · 오류는 PQ-5와 같다 */
+const PREVIEW_PATH = '*/api/v2/check-ins/self/preview';
+const preview = http.post(PREVIEW_PATH, async ({ request, cookies }) => {
+  const denied = requireAuth(request, cookies);
+  if (denied) return denied;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const token = typeof body?.token === 'string' ? body.token.trim() : '';
+  if (!token || token.length > 64) return errors.badRequest(request);
+  const r = selfCheckInPreview(token);
   return 'error' in r ? checkInError(request, r.error) : ok(r.ok);
 });
 
@@ -109,7 +122,9 @@ const byTicketNo = http.post(BY_NO_PATH, async ({ request, cookies, params }) =>
   if (guestUuid) return ok(hostCheckInGuestTicket(eventId, guestUuid));
   const uuid = ticketUuidByNo(no);
   return ok(
-    uuid ? hostCheckIn(eventId, uuid) : { result: 'OTHER_EVENT', ticket: null, candidates: [] },
+    uuid
+      ? hostCheckIn(eventId, uuid)
+      : { result: 'OTHER_EVENT', ticket: null, candidates: [], giftCanceled: false },
   );
 });
 
@@ -152,11 +167,19 @@ export const hostCheckInSets = {
 
 /** 이름 붙인 세트. `fails(code)` — PQ-5가 언제나 이 코드로 실패 */
 export const checkInHandlers = {
-  default: [self, stats, scan, byTicketNo, qr],
+  default: [self, preview, stats, scan, byTicketNo, qr],
   fails: (code: CheckInErrorCode): HttpHandler[] => [
     http.post('*/api/v2/check-ins/self', ({ request }) => checkInError(request, code)),
   ],
   serverError: [
     http.post('*/api/v2/check-ins/self', ({ request }) => errors.serverError(request)),
   ] satisfies HttpHandler[],
+  /** PQ-5b가 없는 옛 서버(404) */
+  previewMissing: [
+    http.post(PREVIEW_PATH, () => HttpResponse.json({}, { status: 404 })),
+  ] satisfies HttpHandler[],
+  previewServerError: [
+    http.post(PREVIEW_PATH, ({ request }) => errors.serverError(request)),
+  ] satisfies HttpHandler[],
+  previewNetworkError: [networkDown(PREVIEW_PATH, 'post')] satisfies HttpHandler[],
 };
