@@ -94,6 +94,9 @@ export const errors = {
       'USER_400_2',
       '유저의 휴대폰 전화번호가 올바르지않습니다. 두둥 관리자에게 문의주세요',
     ),
+  /** 가입 닉네임이 2~7자가 아니거나 공백뿐(Backend #1070 `RegisterNameLengthException`) */
+  registerNameLength: (request: Request) =>
+    fail(request, 400, 'USER_400_10', '닉네임은 2~7자로 입력해 주세요.'),
   /** 가입 id_token에 카카오 이메일이 없음(Backend #991 `KakaoEmailRequiredException`) */
   kakaoEmailRequired: (request: Request) =>
     fail(request, 400, 'USER_400_9', '카카오 계정 이메일 제공에 동의해야 가입할 수 있습니다.'),

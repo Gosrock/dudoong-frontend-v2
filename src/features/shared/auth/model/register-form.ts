@@ -1,5 +1,7 @@
 import type { KakaoProfile, RegisterBody } from '@/api/auth/schema';
+import { NICKNAME_MAX, NICKNAME_MIN } from '@/api/me/schema';
 import { agreementFields } from '@/api/shared/agreement';
+import { nicknameIssue } from '@/features/shared/nickname';
 
 /**
  * 회원가입 폼 규칙(plan P4b — 가입 폼 값·동의 상태). 화면 모양(오버레이)은 V에서 정한다.
@@ -7,11 +9,13 @@ import { agreementFields } from '@/api/shared/agreement';
  * 값은 카카오 프로필(`/oauth/kakao/info`)로 채운다. 카카오 콘솔(B8, 2026-10-31): 이메일·닉네임·프로필 사진·전화번호는 필수 동의,
  * 이름(`name`)은 **사용 안 함**. 서버 `KakaoInformationResponse.getName()`이 `kakao_account.name ?: properties.nickname`이라
  * 프로필의 `name`은 사실상 **카카오 닉네임**이다 — 그대로 이름 칸 초깃값으로 두고 사용자가 고친다(Claude 판단 2026-10-31).
+ * 이름은 닉네임이라 마이페이지와 같은 **2~7자**(`nicknameIssue`, #274 · Backend #1070). 카카오 닉네임이 어긋나도 자르지 않고 그대로 채워
+ * 사용자가 고치게 한다. 서버 검사는 플래그(운영은 v2 전환 때 켠다)라 걸리면 400 `USER_400_10` — 칸 오류 `nameInvalid`다.
  * **이메일은 읽기 전용 — 카카오 이메일 그대로**(Frontend #444 — Backend #991): 서버는 가입 때 카카오 id_token의 이메일만 저장하고 본문
  * `email`은 무시한다. id_token에 이메일이 없으면(카카오 이메일 제공 동의를 안 함) 400 `USER_400_9` — 화면은 안내 + 카카오 동의 화면으로 다시
  * (`kakao-email-consent.ts`). 카카오 프로필 이메일이 비었으면 보내지 않고 같은 안내를 먼저 보인다.
  * 본문 `email`은 그대로 싣는다 — #991 배포 전 서버는 `email`·`name`이 비지 않는 것(`@NotEmpty`, 비면 400 `BAD_REQUEST`)을 본다.
- * 그 밖의 서버 검증은 전화번호(아래)다.
+ * 그 밖의 서버 검증은 이름 길이(위)와 전화번호(아래)다.
  *
  * 전화번호(선택)는 **`010-1234-1234` 모양만 보낸다**(사용자 결정 2026-10-31). 입력은 숫자만 남겨 `010-XXXX-XXXX`로 하이픈을
  * 자동으로 넣고(`formatPhoneInput`), 카카오 값(`+82 10-…`)도 같은 모양으로 바꿔 채운다. 서버도 가입 때 검사한다(백엔드 #896 / 2.5.2 —
@@ -79,11 +83,22 @@ export const NO_CONSENTS: RegisterConsents = {
   marketing: false,
 };
 
-/** `phoneInvalid` — 모양은 맞지만 서버가 무효 번호로 거절(`USER_400_2`). 그 번호를 고칠 때까지 유지된다 */
-export type RegisterFieldError = 'required' | 'phoneFormat' | 'phoneInvalid';
+/**
+ * - `nameLength` — 이름이 2~7자가 아니다. `nameInvalid` — 화면 검사는 지났지만 서버가 거절(`USER_400_10`)
+ * - `phoneInvalid` — 모양은 맞지만 서버가 무효 번호로 거절(`USER_400_2`)
+ *
+ * 서버가 거절한 둘은 그 값을 고칠 때까지 유지된다
+ */
+export type RegisterFieldError =
+  'required' | 'nameLength' | 'nameInvalid' | 'phoneFormat' | 'phoneInvalid';
 
 /** 가입·프로필 전화번호 모양(사용자 결정 2026-10-31) — 한국 휴대폰, 하이픈 포함 */
 export const PHONE_PATTERN = /^010-\d{4}-\d{4}$/;
+
+/** 이름 길이 칸 오류 문구(🤖 Claude 판단 — 디자인 없음. 마이페이지 문구를 이름표 "이름"에 맞춤) */
+export const NAME_LENGTH_MESSAGE = `이름은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 입력해 주세요`;
+/** 가입 때 서버가 닉네임 길이(공백만 포함)로 거절하는 코드(Backend #1070) */
+export const NAME_INVALID_CODE = 'USER_400_10';
 
 /** 칸 오류 문구(잠정 — 디자인 전). `required`는 칸마다 화면이 정한다 */
 export const PHONE_FORMAT_MESSAGE = '휴대폰 번호를 010-1234-5678 형식으로 입력해 주세요';
@@ -124,12 +139,13 @@ export function initialRegisterValues(profile: KakaoProfile): RegisterValues {
 }
 
 /**
- * 칸 오류. 이름·이메일은 공백만 있어도 비었다고 본다(이메일은 카카오 값이라 비면 이메일 동의 안내 — 화면이 칸 오류 대신 보인다).
+ * 칸 오류. 이름은 2~7자(앞뒤 공백 빼고). 이름·이메일은 공백만 있어도 비었다고 본다(이메일은 카카오 값이라 비면 이메일 동의 안내 — 화면이 칸 오류 대신 보인다).
  * 전화번호는 선택 — 적었으면 `010-1234-1234` 모양이어야 한다
  */
 export function validateRegister(values: RegisterValues): RegisterErrors {
   const errors: RegisterErrors = {};
-  if (values.name.trim() === '') errors.name = 'required';
+  const name = nicknameIssue(values.name);
+  if (name) errors.name = name === 'length' ? 'nameLength' : 'required';
   if (values.email.trim() === '') errors.email = 'required';
   const phone = values.phoneNumber.trim();
   if (phone !== '' && !PHONE_PATTERN.test(phone)) errors.phoneNumber = 'phoneFormat';

@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
+import { NICKNAME_MAX, NICKNAME_MIN } from '../me/schema';
 import {
   isRegistered,
   kakaoCode,
@@ -18,7 +19,7 @@ import { errors, MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN, ok } from './respond';
  * 액세스 쿠키를 보지 않는다. 그래서 "낡은 액세스 쿠키 401" 시나리오는 두지 않는다(백엔드에 없는 응답).
  *
  * 카카오 흐름 흉내: 1번 링크가 실제 카카오가 아니라 가짜 인증 화면(`/api/__mock/kakao/authorize`)을 가리킨다. 그 화면에서
- * 사용자(기존·신규·정지·이메일 없음)나 실패(동의 취소·state 불일치)를 고르면 `redirect_uri?code=mock-<who>&state=…`로 돌아온다.
+ * 사용자(기존·신규·정지·이메일 없음·닉네임 길이)나 실패(동의 취소·state 불일치)를 고르면 `redirect_uri?code=mock-<who>&state=…`로 돌아온다.
  * 인가 코드·카카오 토큰과 사용자의 대응은 `fixtures/kakao.ts`.
  */
 
@@ -90,6 +91,8 @@ function kakaoAuthorizePage(request: Request) {
     ['기존 사용자로 로그인', back({ code: kakaoCode('existing'), state })],
     ['신규 사용자(가입)', back({ code: kakaoCode('new'), state })],
     ['신규 사용자 — 이메일 동의 안 함', back({ code: kakaoCode('noEmail'), state })],
+    ['신규 사용자 — 긴 닉네임', back({ code: kakaoCode('longName'), state })],
+    ['신규 사용자 — 한 글자 닉네임', back({ code: kakaoCode('shortName'), state })],
     ['정지 계정', back({ code: kakaoCode('suspended'), state })],
     ['state 불일치', back({ code: kakaoCode('existing'), state: 'tampered-state' })],
     ['동의 취소', back({ error: 'access_denied', error_description: 'User denied access', state })],
@@ -160,6 +163,10 @@ function isAcceptablePhone(raw: unknown): boolean {
 /** 서버 `@NotEmpty`(공백만은 통과) */
 const filled = (v: unknown) => typeof v === 'string' && v.length > 0;
 
+/** 가입 닉네임 검사(Backend #1071 `RegisterUseCase.validateNickname` — 플래그를 켠 서버). 자르지 않은 본문 값의 길이를 본다 */
+const isAcceptableName = (v: unknown) =>
+  typeof v === 'string' && v.trim() !== '' && v.length >= NICKNAME_MIN && v.length <= NICKNAME_MAX;
+
 export const authHandlers = {
   /** 기본: 리프레시 쿠키가 `MOCK_REFRESH_TOKEN`이면 성공, 아니면 403 `AUTH_403_1`. 로그아웃은 언제나 200 */
   byCookie: [
@@ -201,7 +208,8 @@ export const authHandlers = {
     }),
     /**
      * 5b 가입 — Backend #991 뒤(`RegisterUseCase` @214dad9): 본문 `email`은 보지 않고(`@NotEmpty` 제거) id_token의 카카오 이메일만 쓴다.
-     * 순서: `name` 빈 값 400 `BAD_REQUEST` → 전화번호 `USER_400_2` → id_token 이메일 없음 `USER_400_9` → 이미 가입 `USER_400_1`.
+     * 순서: `name` 빈 값 400 `BAD_REQUEST` → 전화번호 `USER_400_2` → 닉네임 2~7자 `USER_400_10`(#1071 — 플래그 켠 서버) →
+     * id_token 이메일 없음 `USER_400_9` → 이미 가입 `USER_400_1`.
      * #991 전 서버(본문 `email` 필수)는 `registerBeforeKakaoEmail`
      */
     http.post('*/api/v1/auth/oauth/kakao/register', async ({ request }) => {
@@ -210,6 +218,7 @@ export const authHandlers = {
       if (!who) return errors.kakaoIdTokenInvalid(request);
       if (!filled(body.name)) return errors.badRequest(request, { name: '비어 있을 수 없습니다' });
       if (!isAcceptablePhone(body.phoneNumber)) return errors.userPhoneInvalid(request);
+      if (!isAcceptableName(body.name)) return errors.registerNameLength(request);
       if (!kakaoProfiles[who].email?.trim()) return errors.kakaoEmailRequired(request);
       if (isRegistered(who)) return errors.alreadyRegistered(request);
       return loggedIn();
@@ -255,6 +264,14 @@ export const authHandlers = {
       if (isRegistered(who)) return errors.alreadyRegistered(request);
       return loggedIn();
     }),
+  ],
+  /** 5b 가입 — 첫 요청만 닉네임 길이로 거절(400 `USER_400_10`). 화면 검사를 지난 이름을 서버가 거절하는 경우. `once`라 부를 때마다 새로 만든다 */
+  registerNameRejectedOnce: () => [
+    http.post(
+      '*/api/v1/auth/oauth/kakao/register',
+      ({ request }) => errors.registerNameLength(request),
+      { once: true },
+    ),
   ],
   /** 5b 가입이 5xx */
   kakaoRegisterServerError: [
