@@ -22,7 +22,7 @@
 ## 할 것
 1. `gui-implement` 스킬 ⓪~⑦. 구현 덩어리마다 "단계마다" 절(실제 화면 ↔ Figma 눈 비교, 근거 없이 정한 것 기록).
 2. <Phase 특유의 할 일 — 실기기, 상태 분기, 특이 화면>
-3. Phase 끝에 스토리(새 `src/ui` 컴포넌트)·QA 시나리오(`qa-scenario` 스킬)를 **한꺼번에** 쓰고 `pnpm qa <feature>` 한 번. GUI 부분은 Figma 스크린샷과 같은 폭으로 나란히 비교.
+3. Phase 끝에 스토리(새 `src/ui` 컴포넌트)·QA 시나리오(`qa-scenario` 스킬)를 **한꺼번에** 쓰고 `pnpm qa <feature>` 한 번. GUI 부분은 Figma 스크린샷과 같은 폭으로 나란히 비교하고, **프레임마다 값으로 잰다**(`gui-implement` ⑥ `parity.py` · `parity_dump.mjs`).
 4. 문서: `gui-screens.md` §0 그 화면 줄(상태·근거), `implementation-log.md` <Px>-V 절(결정·근거 없이 정한 것), `plan.md` 완료 기준 V 체크, `progress.md`의 **자기 줄만**(Phase 판·"다음 순서" → `끝`(PR 번호), "지금 진행 중"에서 자기 줄 빼기).
 
 ## 검사(사용자 결정 2026-11-01 — design-workflow §9)

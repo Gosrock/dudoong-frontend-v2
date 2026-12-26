@@ -540,8 +540,9 @@ stagingScenario(
         const d = await member('D');
         await open(d.page, data.giftPath as string);
         await d.page.getByRole('button', { name: '선물받기' }).click();
+        // 응답을 잃으면 화면이 GG-3로 반영됐는지 확인한다(`confirmLost` — 요청 10초 + 확인 최대 40초쯤). 그보다 길게 기다린다
         const moved = await expect(d.page)
-          .toHaveURL(/\/tickets$/)
+          .toHaveURL(/\/tickets(\?|$)/, { timeout: 70_000 })
           .then(
             () => null,
             (e: unknown) => e,
@@ -552,7 +553,7 @@ stagingScenario(
         if (moved) {
           // 초대 수락과 같은 모양 — 받기(GA-2)가 10초를 넘겨 화면은 실패, 서버에는 반영
           throw new Error(
-            '선물받기 요청이 프론트 타임아웃(10초)에 끊겨 화면은 실패 — 서버에는 반영됨(RECEIVED). 백엔드 받기 응답 시간 확인 거리',
+            '선물받기 요청이 끊기고 확인 조회도 답이 없어 화면은 실패 — 서버에는 반영됨(RECEIVED). 백엔드 받기 응답 시간 확인 거리',
           );
         }
       },
