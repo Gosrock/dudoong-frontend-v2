@@ -74,7 +74,7 @@ export function OptionRow({
       <div className={s.optionRow}>
         <span className={s.optionRowBody}>{body}</span>
         <span className={s.optionTrail} aria-hidden>
-          <Icon name="chevron-right" size={12} />
+          <Icon name="chevron-right" size={16} />
         </span>
       </div>
     );
@@ -85,7 +85,7 @@ export function OptionRow({
         <span className={s.optionRowBody}>{body}</span>
         {detailSuffix}
         <span className={s.optionTrail} aria-hidden>
-          <Icon name="chevron-right" size={12} />
+          <Icon name="chevron-right" size={16} />
         </span>
       </button>
     );
@@ -103,7 +103,7 @@ export function OptionRow({
         disabled={detachDisabled}
         onClick={onDetach}
       >
-        <Icon name="close" size={12} />
+        <Icon name="close" className={s.detachIcon} />
       </button>
     </div>
   );

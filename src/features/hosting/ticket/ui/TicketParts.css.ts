@@ -65,7 +65,7 @@ export const optionRowBody = style({
 
 export const optionName = style({ overflowWrap: 'anywhere' });
 
-/** 오른쪽 24 자리(› · ✕) */
+/** 오른쪽 24 자리(› · ✕), 아이콘은 가운데 16 — 줄 오른쪽 끝에서 13(GUI `956:6587` · `913:949`, #634) */
 export const optionTrail = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -85,6 +85,13 @@ export const optionTrail = style({
     '&:disabled': { cursor: 'not-allowed', color: vars.color.interaction.disabledText },
   },
 });
+
+/**
+ * ✕ — DS `close` 24를 16으로 줄이되 선 굵기는 2 그대로(GUI `913:947`: 선 6.6×6.6 · 굵기 2, #634).
+ * viewBox가 24라 굵기 3이 화면에서 2가 된다
+ */
+export const detachIcon = style({ width: 16, height: 16 });
+globalStyle(`${detachIcon} > path`, { strokeWidth: 3 });
 
 export const chips = style({ display: 'flex', flexWrap: 'wrap', gap: vars.space[1] });
 
