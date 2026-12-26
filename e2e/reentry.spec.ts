@@ -57,9 +57,6 @@ test.describe('체크아웃(3-1)', () => {
       await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
       await page.getByRole('button', { name: '결제하기' }).click();
       const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
-      await dialog
-        .getByRole('checkbox', { name: '(필수) 위 내용을 확인했으며 이에 동의합니다' })
-        .click();
       await dialog.getByRole('button', { name: '입금완료' }).click();
       await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     };

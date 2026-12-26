@@ -30,11 +30,10 @@ export type CheckoutFormValues = {
   options: { mode: OptionMode; same: AnswerValue[]; tickets: AnswerValue[][] };
   /** 두둥은 처음에 아무것도 고르지 않는다(`null` — GUI `564:4156`, Ready 전수조사 2026-12-06). 제출 전 검증이 고르게 한다 */
   paymentChannel: PaymentChannel | null;
+  /** [필수] 환불/취소 규정 동의. 두둥티켓은 같은 묶음의 고지 세 가지(`DUDOONG_NOTICE_ITEMS`)까지 — `dudoongTicketNoticeConfirmed`로 기록 */
   agreeRefundPolicy: boolean;
   /** [필수] 호스트에게 개인정보 제공 동의(모든 주문 — 약관 제36조②, v1-additions B-2). 칸은 `HOST_PROVISION_FIELD` */
   hostProvisionAgreed: boolean;
-  /** 두둥티켓 입금 전 확인(두둥만 — 약관 제29조②, B-4). 칸은 `DUDOONG_NOTICE_FIELD` */
-  dudoongTicketNoticeConfirmed: boolean;
 };
 
 export const OPTION_ERROR = {
@@ -46,34 +45,22 @@ export const OPTION_ERROR = {
   paymentChannel: '결제방식을 선택해 주세요',
   // 잠정 문구(디자인 전)
   hostProvision: '개인정보 제공에 동의해 주세요',
-  dudoongNotice: '입금 전 안내를 확인해 주세요',
 } as const;
 
 /**
- * 주문 동의 칸이 화면에 있는지(design-requests Q42 ②·③). 2026-11-01 DS Checkbox로 붙여 켰다(백엔드 #905 1-1 — 출시 전 필수,
- * 위치는 Q42 답 전 잠정): ② 체크아웃 하단 바 환불 규정 동의 위, ③ 두둥 "입금하셨나요?" 확인 다이얼로그 안. 체크 전 주문을 막는다.
+ * 호스트 제공 동의 칸이 화면에 있는지(design-requests Q42 ②). 2026-11-01 DS Checkbox로 붙여 켰다(백엔드 #905 1-1 — 출시 전 필수,
+ * 자리는 판매정보). 체크 전 주문을 막는다. 두둥티켓 고지(③)는 따로 칸이 없다 — 환불/취소 규정 동의가 받는다(#584 3번, 2026-12-27).
  * 체크값은 사용자가 체크했을 때만 본문에 싣는다.
  * 백엔드 동의 강제(`AGREEMENT_ENFORCE=true`, v1 Front #384 — v1 어드민 가입 수정 배포 직후 켠다)가 켜지면 `V2CreateOrderUseCase`가
  * 주문을 만들기 전에 `hostProvisionAgreed`(항상)·`dudoongTicketNoticeConfirmed`(두둥만)를 보고 400 `Agreement_400_1`(@cb53bfaa).
  */
 export const HOST_PROVISION_FIELD = true;
-export const DUDOONG_NOTICE_FIELD = true;
 
 /** 주문 동의 칸 플래그(테스트에서 바꿔 본다) */
-export type CheckoutAgreementFields = { hostProvision: boolean; dudoongNotice: boolean };
-const AGREEMENT_FIELDS: CheckoutAgreementFields = {
+export type CheckoutAgreementFields = { hostProvision: boolean };
+export const CHECKOUT_AGREEMENT_FIELDS: CheckoutAgreementFields = {
   hostProvision: HOST_PROVISION_FIELD,
-  dudoongNotice: DUDOONG_NOTICE_FIELD,
 };
-
-/** 이 티켓 주문에서 그릴 동의 칸 — 두둥 입금 전 확인은 두둥티켓에만 */
-export const checkoutAgreementFields = (
-  ticket: Pick<PublicTicketItem, 'payType'>,
-  fields: CheckoutAgreementFields = AGREEMENT_FIELDS,
-): CheckoutAgreementFields => ({
-  hostProvision: fields.hostProvision,
-  dudoongNotice: fields.dudoongNotice && ticket.payType === 'DUDOONG',
-});
 
 /** v2 주문에서 답할 수 있는 옵션인지 */
 const answerable = (o: PublicTicketOption) => o.type === 'YES_NO' || o.type === 'SUBJECTIVE';
@@ -101,7 +88,6 @@ export function initialCheckoutValues(ticket: PublicTicketItem): CheckoutFormVal
     paymentChannel: defaultPaymentChannel(ticket),
     agreeRefundPolicy: false,
     hostProvisionAgreed: false,
-    dudoongTicketNoticeConfirmed: false,
   };
 }
 
@@ -168,11 +154,10 @@ function answerSetSchema(ticket: PublicTicketItem) {
 export function checkoutFormSchema(
   ticket: PublicTicketItem,
   quantity: number,
-  fields: CheckoutAgreementFields = AGREEMENT_FIELDS,
+  fields: CheckoutAgreementFields = CHECKOUT_AGREEMENT_FIELDS,
 ) {
   const set = answerSetSchema(ticket);
   const transfer = ticket.payType !== 'FREE';
-  const shown = checkoutAgreementFields(ticket, fields);
   /** 칸이 있으면 체크해야 한다. 칸이 없으면 값만 받는다(보내는지는 `toOrderBody`) */
   const agreement = (on: boolean, message: string) =>
     on ? z.literal(true, { error: message }) : z.boolean();
@@ -212,8 +197,7 @@ export function checkoutFormSchema(
       ? z.enum(['BANK_TRANSFER', 'TOSS_TRANSFER'], { error: OPTION_ERROR.paymentChannel })
       : z.literal('FREE'),
     agreeRefundPolicy: z.literal(true, { error: OPTION_ERROR.agree }),
-    hostProvisionAgreed: agreement(shown.hostProvision, OPTION_ERROR.hostProvision),
-    dudoongTicketNoticeConfirmed: agreement(shown.dudoongNotice, OPTION_ERROR.dudoongNotice),
+    hostProvisionAgreed: agreement(fields.hostProvision, OPTION_ERROR.hostProvision),
   });
 }
 
@@ -239,7 +223,7 @@ const toAnswers = (answers: readonly AnswerValue[]) =>
  * - individual: `options{applyToAll: false, answers: []}` + `perTicketOptions`(길이 = 수량).
  *   `options`를 빼면 서버가 일괄로 본다(`V2CreateOrderRequest.applyToAll()`) — 반드시 함께 보낸다
  * - 입금자명은 계좌이체일 때만(무료는 서버가 무시하므로 보내지 않는다)
- * - 동의 기록(#840): 사용자가 체크한 것만 — `hostProvisionAgreed`, 두둥티켓이면 `dudoongTicketNoticeConfirmed`, 하나라도 있으면
+ * - 동의 기록(#840): 사용자가 체크한 것만 — `hostProvisionAgreed`, 두둥티켓이면 환불/취소 규정 동의로 `dudoongTicketNoticeConfirmed`, 하나라도 있으면
  *   `agreementVersion`(`agreementFields`). 무료 주문에는 두둥 확인을 싣지 않는다(서버도 두둥만 검사·기록).
  *   백엔드가 동의 강제를 켜면 빠진 본문은 400 `Agreement_400_1`(mock `orderHandlers.agreementEnforced`)
  */
@@ -281,8 +265,8 @@ export function toOrderBody(
     agreeRefundPolicy: true,
     ...agreementFields({
       hostProvisionAgreed: values.hostProvisionAgreed,
-      dudoongTicketNoticeConfirmed:
-        ticket.payType === 'DUDOONG' && values.dudoongTicketNoticeConfirmed,
+      // 고지 세 가지가 환불/취소 규정 동의와 같은 묶음에 있다 — 그 체크가 곧 고지 확인이다
+      dudoongTicketNoticeConfirmed: ticket.payType === 'DUDOONG' && values.agreeRefundPolicy,
     }),
     expectedTotalAmount: ctx.amount,
   };

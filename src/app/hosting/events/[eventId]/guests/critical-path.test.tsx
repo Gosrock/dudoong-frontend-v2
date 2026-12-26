@@ -87,7 +87,6 @@ describe('크리티컬 패스: 상세 → 선택 → 체크아웃 → 주문 →
       co.result.current.form.setValue('paymentChannel', 'BANK_TRANSFER');
       co.result.current.form.setValue('agreeRefundPolicy', true);
       co.result.current.form.setValue('hostProvisionAgreed', true);
-      co.result.current.form.setValue('dudoongTicketNoticeConfirmed', true);
     });
     await act(() => co.result.current.submission.submit());
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
@@ -151,7 +150,6 @@ describe('크리티컬 패스: 상세 → 선택 → 체크아웃 → 주문 →
       co.result.current.form.setValue('paymentChannel', 'BANK_TRANSFER');
       co.result.current.form.setValue('agreeRefundPolicy', true);
       co.result.current.form.setValue('hostProvisionAgreed', true);
-      co.result.current.form.setValue('dudoongTicketNoticeConfirmed', true);
     });
     await act(() => co.result.current.submission.submit());
     await waitFor(() => expect(router.replace).toHaveBeenCalled());

@@ -47,8 +47,8 @@ export const toggle = style({
 /** 체크하지 않고 낼 때의 오류 — 줄과 같은 좌우 */
 export const errorRow = style({ padding: `${vars.space[2]} ${rowInline}` });
 
-/** 펼친 규정 상자 — 아래 상자(중개자 문장)와 한 판으로 보이게 아래 안쪽 없음 */
+/** 펼친 규정 상자 — 아래 상자(두둥티켓 고지 · 중개자 문장)와 한 판으로 보이게 아래 안쪽 없음 */
 export const boxHead = style({ paddingBottom: 0 });
 
-/** 늘 보이는 중개자 문장 상자 — 규정을 펴면 목록 아래 16(GUI 빈 줄)으로 이어진다 */
+/** 늘 보이는 상자(두둥티켓 고지 · 중개자 문장) — 규정을 펴면 목록 아래 16(GUI 빈 줄)으로 이어진다 */
 export const boxTail = style({ paddingTop: vars.space[4] });

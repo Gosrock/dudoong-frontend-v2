@@ -34,7 +34,7 @@ import {
 } from './checkout-errors';
 import type { CheckoutParams } from './checkout-params';
 import {
-  checkoutAgreementFields,
+  CHECKOUT_AGREEMENT_FIELDS,
   checkoutFormSchema,
   type CheckoutFormValues,
   effectiveMode,
@@ -109,14 +109,6 @@ export function useCheckoutData(
 }
 
 // ─── 2단계: 폼 · 금액 · 제출 ───────────────────────────────────
-
-/** 주문 확인 모달을 열기 전에 보는 칸 — 모달 안의 입금 전 확인(`dudoongTicketNoticeConfirmed`)은 빼고 */
-const PRE_CONFIRM_FIELDS = [
-  'options',
-  'paymentChannel',
-  'agreeRefundPolicy',
-  'hostProvisionAgreed',
-] as const satisfies readonly (keyof CheckoutFormValues)[];
 
 export type UseCheckoutInput = {
   eventId: number;
@@ -260,15 +252,13 @@ export function useCheckout({
         formState: { values: true },
         callback: ({ name, type }) => {
           if (type !== 'change' || !validateFailed.current) return;
-          if (name && name !== 'dudoongTicketNoticeConfirmed') {
-            void form.trigger(name as FieldPath<CheckoutFormValues>);
-          }
+          if (name) void form.trigger(name as FieldPath<CheckoutFormValues>);
         },
       }),
     [form],
   );
   const validate = async () => {
-    const valid = await form.trigger(PRE_CONFIRM_FIELDS);
+    const valid = await form.trigger();
     if (!valid) validateFailed.current = true;
     return valid;
   };
@@ -293,9 +283,10 @@ export function useCheckout({
     (outcome: CheckoutErrorOutcome, code: string) => {
       if (outcome.refetchTickets) void refetchTickets();
       if (outcome.kind === 'AGREEMENT') {
-        // 서버가 동의를 거절 — 체크해 둔 주문 동의를 풀고 지금 보이는 문구로 다시 체크받는다
-        form.setValue('hostProvisionAgreed', false);
-        form.setValue('dudoongTicketNoticeConfirmed', false);
+        // 서버가 동의를 거절 — 체크해 둔 주문 동의를 풀고 지금 보이는 문구로 다시 체크받는다(칸에도 오류를 띄운다).
+        // 두둥티켓 고지 확인은 환불/취소 규정 동의에서 오므로 그 체크도 푼다
+        form.setValue('hostProvisionAgreed', false, { shouldValidate: true });
+        form.setValue('agreeRefundPolicy', false, { shouldValidate: true });
       }
       if (outcome.navigate) {
         // 이동하면 폼 상단 문구가 보이지 않으므로 토스트로 남긴다
@@ -417,16 +408,14 @@ export function useCheckout({
     account: kind === 'TRANSFER' ? account : null,
     kind,
     ctaLabel: ctaLabel(kind),
-    /** CTA 뒤 주문 확인 모달(요약 + 두둥 입금 전 확인 → [주문 완료하기])을 거치는지 */
+    /** CTA 뒤 주문 확인 모달(요약 → [입금완료])을 거치는지 — 두둥만 */
     needsOrderConfirm: needsOrderConfirm(kind),
     /** RHF 폼(옵션 답·결제 방식·환불 규정 동의·주문 동의). 칸 연결은 V */
     form,
     /**
-     * 주문 동의 칸(#840 — 2026-11-01 붙임, 위치는 Q42 답 전 잠정). `hostProvision`: 호스트 제공 동의(`hostProvisionAgreed`) 칸,
-     * `dudoongNotice`: 두둥 입금 전 확인(`dudoongTicketNoticeConfirmed`) 칸 — 두둥티켓만, 주문 확인 모달에 둔다(입금은 주문 뒤라 "입금 전" 확인이 맞다 — B23).
-     * 칸이 있으면 체크 전 제출이 막힌다
+     * 주문 동의 칸(#840 — 2026-11-01 붙임). `hostProvision`: 호스트 제공 동의(`hostProvisionAgreed`) 칸 — 있으면 체크 전 제출이 막힌다
      */
-    agreementFields: checkoutAgreementFields(ticket),
+    agreementFields: CHECKOUT_AGREEMENT_FIELDS,
     /** 옵션 응답 — `has`: 옵션 칸이 있는지, `mode`: 옵션 모드(수량 1이면 언제나 same — 모드 선택을 그리지 않는다) */
     options: {
       has: hasOptions(ticket),
@@ -451,10 +440,7 @@ export function useCheckout({
     locked: attempt !== null,
     /** 검증 · 제출 */
     submission: {
-      /**
-       * 확인 모달을 열기 전 검증(칸 오류 표시). 통과하면 true. 두둥 입금 전 확인(③)은 그 모달 안에서 받으므로 여기서는 보지 않는다
-       * (모달의 [주문 완료하기]가 체크 전 비활성이고, `submit`이 전체를 다시 검사한다)
-       */
+      /** 확인 모달을 열기 전 검증(칸 오류 표시). 통과하면 true. `submit`이 한 번 더 검사한다 */
       validate,
       submit,
       /** 요청 중이거나 성공해 이동 중 */

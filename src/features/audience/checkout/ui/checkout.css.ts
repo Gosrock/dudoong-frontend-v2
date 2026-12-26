@@ -14,18 +14,6 @@ export const collapseTopLine = style({ marginTop: -1 });
 /** 본문 속 링크(이용약관 · 공연 상세 · 마이페이지) — 공연 상세 `textLink`와 같은 밑줄 */
 export const textLink = style({ color: 'inherit', textDecoration: 'underline' });
 
-/** 동의 항목 번호 목록(①②…은 원문 글머리표 — legal-copy 읽는 법) */
-export const agreementList = style([
-  typography.labelSm,
-  {
-    margin: 0,
-    color: vars.color.text.secondaryLabel,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: vars.space[1],
-  },
-]);
-
 /**
  * 판매정보 회색 상자(GUI `1952:49360` · `1952:50156` — 채움 `surface/container` 변수 · 안쪽 24 · 줄 사이 16). 직접 그린 상자
  * FIGMA-CUSTOM: 판매정보 회색 상자(gui 1952:49360 · 1952:50156 직접 그린 상자) → Figma대로 커스텀. DS 후보 없음(옵션 응답 상자 `optionBox`와 같은 판)

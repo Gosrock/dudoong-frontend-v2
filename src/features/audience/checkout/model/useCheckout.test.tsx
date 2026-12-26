@@ -89,7 +89,6 @@ function fill(
     same?: AnswerValue[];
     agree?: boolean;
     hostProvision?: boolean;
-    dudoongNotice?: boolean;
   } = {},
 ) {
   act(() => {
@@ -100,7 +99,6 @@ function fill(
     form.setValue('agreeRefundPolicy', patch.agree ?? true);
     // 동의 칸이 붙어(2026-11-01) 기본은 필수 동의를 모두 체크한 사용자 — 빼 보는 테스트만 false로
     form.setValue('hostProvisionAgreed', patch.hostProvision ?? true);
-    form.setValue('dudoongTicketNoticeConfirmed', patch.dudoongNotice ?? true);
   });
 }
 
@@ -224,7 +222,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
       agreeRefundPolicy: true,
       hostProvisionAgreed: true,
       dudoongTicketNoticeConfirmed: true,
-      agreementVersion: '2026-11',
+      agreementVersion: '2026-12',
     });
     expect(CreateOrderRequestSchema.safeParse(post?.body).success).toBe(true);
 
@@ -264,7 +262,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
       paymentChannel: 'FREE',
       agreeRefundPolicy: true,
       hostProvisionAgreed: true,
-      agreementVersion: '2026-11',
+      agreementVersion: '2026-12',
     });
     const order = r.queryClient.getQueryData<MyOrderDetail>(myOrderQuery(created()!).queryKey)!;
     expect(order).toMatchObject({ status: 'PENDING_APPROVE', payment: null, issuedTickets: [] });
@@ -324,7 +322,6 @@ describe('계약 — 클라이언트 총액 == 주문 응답 totalAmount(mock은
         form.setValue('paymentChannel', 'BANK_TRANSFER');
       form.setValue('agreeRefundPolicy', true);
       form.setValue('hostProvisionAgreed', true);
-      form.setValue('dudoongTicketNoticeConfirmed', true);
     });
     const shown = r.result.current.amount;
     await submitAndWait(r.result);
@@ -491,84 +488,46 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
 });
 
 describe('동의 칸(#840 — 2026-11-01 붙임) — 체크 전 제출 불가, 체크한 것만 보낸다', () => {
-  it('칸 플래그: 호스트 제공 동의는 모든 주문, 입금 전 확인은 두둥만', async () => {
-    const dudoong = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
-    expect(dudoong.result.current.agreementFields).toEqual({
-      hostProvision: true,
-      dudoongNotice: true,
-    });
-    const free = await openCheckout(CHECKOUT_TICKET.freeApproval, 1);
-    expect(free.result.current.agreementFields).toEqual({
-      hostProvision: true,
-      dudoongNotice: false,
-    });
-  });
-
   it.each([
     ['호스트 제공 동의 미체크', { hostProvision: false }, 'hostProvisionAgreed'],
-    ['두둥 입금 전 확인 미체크', { dudoongNotice: false }, 'dudoongTicketNoticeConfirmed'],
-  ] as const)('두둥: %s → 요청하지 않고 그 칸 오류', async (_, patch, field) => {
+    ['환불/취소 규정(+ 두둥티켓 고지) 동의 미체크', { agree: false }, 'agreeRefundPolicy'],
+  ] as const)('두둥: %s → 확인 창 전 검증에서 막히고 요청하지 않는다', async (_, patch, field) => {
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result, patch);
     const sent = recordRequests();
-    await submitAndWait(r.result);
-    expect(await posted(sent)).toEqual([]);
     let valid = true;
     await act(async () => {
-      valid = await r.result.current.form.trigger(field);
-    });
-    expect(valid).toBe(false);
-  });
-
-  it('두둥: 모달을 열기 전 검증(validate)은 입금 전 확인을 보지 않는다 — 그 칸은 모달 안에 있다', async () => {
-    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
-    fill(r.result, { dudoongNotice: false });
-    let valid = false;
-    await act(async () => {
-      valid = await r.result.current.submission.validate();
-    });
-    expect(valid).toBe(true);
-    fill(r.result, { hostProvision: false, dudoongNotice: false });
-    await act(async () => {
       valid = await r.result.current.submission.validate();
     });
     expect(valid).toBe(false);
-  });
-
-  it('무료: 입금 전 확인 없이 호스트 제공 동의만으로 주문된다', async () => {
-    const r = await openCheckout(CHECKOUT_TICKET.freeApproval, 1);
-    fill(r.result, { same: [{ optionId: 702, answer: '드럼' }], dudoongNotice: false });
+    expect(r.result.current.form.getFieldState(field).error).toBeDefined();
     await submitAndWait(r.result);
-    expect(created()).not.toBeNull();
+    expect(await posted(sent)).toEqual([]);
   });
 
-  it('두둥: 둘 다 체크하면 둘 다 실려 동의 강제 백엔드도 통과한다(#384)', async () => {
+  it('두둥: 두 동의를 체크하면 고지 확인까지 실려 동의 강제 백엔드도 통과한다(#384)', async () => {
     server.use(...orderHandlers.agreementEnforced);
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
-    fill(r.result, { hostProvision: true, dudoongNotice: true });
+    fill(r.result);
     const sent = recordRequests();
     await submitAndWait(r.result);
     const [post] = await posted(sent);
     expect(post?.body).toMatchObject({
       hostProvisionAgreed: true,
       dudoongTicketNoticeConfirmed: true,
-      agreementVersion: '2026-11',
+      agreementVersion: '2026-12',
     });
     expect(created()).not.toBeNull();
   });
 
-  it('무료: 호스트 제공 동의만 싣는다(두둥 확인은 체크돼 있어도 없다) — 동의 강제 백엔드 통과', async () => {
+  it('무료: 호스트 제공 동의만 싣는다(환불/취소 규정에 동의해도 두둥 고지 확인은 없다) — 동의 강제 백엔드 통과', async () => {
     server.use(...orderHandlers.agreementEnforced);
     const r = await openCheckout(CHECKOUT_TICKET.freeApproval, 1);
-    fill(r.result, {
-      same: [{ optionId: 702, answer: '드럼' }],
-      hostProvision: true,
-      dudoongNotice: true,
-    });
+    fill(r.result, { same: [{ optionId: 702, answer: '드럼' }] });
     const sent = recordRequests();
     await submitAndWait(r.result);
     const [post] = await posted(sent);
-    expect(post?.body).toMatchObject({ hostProvisionAgreed: true, agreementVersion: '2026-11' });
+    expect(post?.body).toMatchObject({ hostProvisionAgreed: true, agreementVersion: '2026-12' });
     expect(post?.body).not.toHaveProperty('dudoongTicketNoticeConfirmed');
     expect(created()).not.toBeNull();
   });
@@ -582,7 +541,7 @@ describe('동의 칸(#840 — 2026-11-01 붙임) — 체크 전 제출 불가, �
     expect(r.result.current.submission.error?.kind).toBe('AGREEMENT');
     expect(r.result.current.form.getValues()).toMatchObject({
       hostProvisionAgreed: false,
-      dudoongTicketNoticeConfirmed: false,
+      agreeRefundPolicy: false,
     });
     expect(errorToast).not.toHaveBeenCalled();
     server.resetHandlers();

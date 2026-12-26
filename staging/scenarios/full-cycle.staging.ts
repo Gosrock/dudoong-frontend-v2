@@ -483,9 +483,6 @@ stagingScenario(
         await agree(d.page);
         await d.page.getByRole('button', { name: '결제하기' }).click();
         const dialog = d.page.getByRole('alertdialog', { name: '주문 완료하기' });
-        await dialog
-          .getByRole('checkbox', { name: '(필수) 위 내용을 확인했으며 이에 동의합니다' })
-          .click();
         const ordered = d.page.waitForResponse(isApi(/^\/api\/v2\/me\/orders$/));
         await dialog.getByRole('button', { name: '입금완료' }).click();
         data.dOrderUuid = (await dataOf<{ orderUuid: string }>(await ordered)).orderUuid;

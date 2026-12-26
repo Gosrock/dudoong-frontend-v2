@@ -69,7 +69,7 @@ export function TicketSelector({
 
       {showPicked && selected && (
         <div className={framed ? undefined : s.pickedPlain}>
-          {/* PC 예매 패널에는 A-4 안내를 그리지 않는다 — 사용자 지시 2026-11-22(입금 전 고지는 체크아웃 A-6) */}
+          {/* PC 예매 패널에는 A-4 안내를 그리지 않는다 — 사용자 지시 2026-11-22(입금 전 고지는 체크아웃 판매정보 동의) */}
           <PickedTicket selection={selection} showNotice={false} />
         </div>
       )}
@@ -81,7 +81,7 @@ export function TicketSelector({
  * 고른 티켓 줄(GUI `759:22112` "공연상세 - 티켓 선택"): 왼쪽 이름(`Heading/sm - emphasized`) 아래 수량(DS `numbering` − 1 +),
  * 오른쪽 ✕(선택 취소 — 회색 24) 아래 금액(`Label/lg-emphasized`). 모바일은 하단 바 위, PC는 오른쪽 카드 목록 아래.
  * 두둥 티켓이면 아래에 legal-copy A-4 안내(디자인 없음 — 와이어 P6-V 자리 그대로) — 모바일 하단 고른 티켓 줄만.
- * PC 예매 패널은 `showNotice={false}`(사용자 지시 2026-11-22 — 입금 전 고지는 체크아웃 입금 확인 창 A-6).
+ * PC 예매 패널은 `showNotice={false}`(사용자 지시 2026-11-22 — 입금 전 고지는 체크아웃 판매정보 동의).
  */
 export function PickedTicket({
   selection,

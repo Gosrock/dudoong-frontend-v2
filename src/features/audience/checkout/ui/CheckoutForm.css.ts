@@ -1,7 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
-import { media } from '@/ui/theme/breakpoints';
 import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -101,26 +100,21 @@ export const bottomBarSpace = style({
   height: `calc(${vars.space[4]} * 2 + 56px + env(safe-area-inset-bottom))`,
 });
 
-/** 주문 완료하기 확인 창 본문(카드 둘 + 두둥 확인 체크) — 아래 판 덮기의 표식 */
+/** 주문 완료하기 확인 창 본문(카드 둘) — 아래 판 덮기의 표식 */
 export const depositBody = style({});
 
 /** 입금 확인 창 설명 — 바깥 설명 Txt(`Label/md`)의 줄 높이를 따르지 않게 블록으로 */
 export const depositDescription = style({ display: 'block' });
 
-// FIGMA-CUSTOM: 입금 확인 창 판(gui 567:9468 `Modal` 2251:13526 — 흰 판 · 안쪽 24 · 묶음 사이 24, 카드 294)
+// FIGMA-CUSTOM: 입금 확인 창 판(gui 567:9468 `Modal` 2251:13526 · PC 1989:32426 `Modal` 2569:23133 — 흰 판 · 안쪽 24 · 묶음 사이 24, 카드 294)
 // 공용 Popup `summary` 판(회색 surface/container · 안쪽 16 · 간격 8 — 옛 567:9756)을 덮어씀 → 이 창만 화면대로.
-// PC(gui 1989:32682)는 카드가 판 끝에서 16(310)이라 판 좌우를 16으로 두고 머리 · 버튼 줄만 8 더 들인다. 공용 `Modal` summary 판은 이 창만 쓰므로
+// PC도 모바일과 같은 판이다(카드 310이던 옛 1989:32682가 2569:23133으로 바뀜 — 2026-12-27 #682). 공용 `Modal` summary 판은 이 창만 쓰므로
 // 2단계에서 판 자체를 옮긴다(Ready 전수조사 2026-12-06 #12 — 이 세션은 src/ui를 고치지 않음)
 const depositDialog = `[role="alertdialog"]:has(${depositBody})`;
 globalStyle(depositDialog, {
   gap: vars.space[5],
   padding: vars.space[5],
   background: vars.color.background.normal,
-  '@media': { [media.desktop]: { paddingInline: vars.space[4] } },
-});
-// PC 머리(제목 · 설명)와 버튼 줄은 판 끝에서 24
-globalStyle(`${depositDialog} > :first-child, ${depositDialog} > :last-child`, {
-  '@media': { [media.desktop]: { paddingInline: vars.space[2] } },
 });
 // 버튼 줄(마지막 칸)은 summary 판이 간격 8에 8을 더 띄운다 — 여기서는 묶음 사이 24 하나로
 globalStyle(`${depositDialog} > :last-child`, { marginTop: 0 });

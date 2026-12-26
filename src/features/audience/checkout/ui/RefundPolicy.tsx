@@ -1,10 +1,11 @@
 'use client';
 
 import { formatKstDotDateTimeWeekday } from '@/api/shared/date';
+import type { TicketPayType } from '@/api/ticket-item/schema';
 import { eventHref } from '@/features/shared/routes';
 import { Flex } from '@/ui/primitives/Flex';
 
-import { REFUND_DEADLINE } from '../model/refund-policy';
+import { DUDOONG_NOTICE_ITEMS, REFUND_DEADLINE } from '../model/refund-policy';
 import { bodyList, bodyText, textLink } from './checkout.css';
 import * as s from './RefundPolicy.css';
 
@@ -49,6 +50,21 @@ export function RefundPolicyBody({
         ))}
       </ol>
     </>
+  );
+}
+
+/**
+ * 두둥티켓 고지 세 가지(판매정보 동의 문구 · 2026-12) — 두둥티켓만. 모바일은 처음에 모두 접혀 있어 접히는 영역 안에 두면 동의하기 전에 안 보일 수 있다.
+ * 그래서 중개자 문장 위, 늘 보이는 자리에 둔다(🤖 관제탑 판단 2026-12-27 — 디자인 없음, 모양은 같은 상자의 규정 목록과 같게)
+ */
+export function DudoongNotice({ payType }: { payType: TicketPayType | null }) {
+  if (payType !== 'DUDOONG') return null;
+  return (
+    <ol className={bodyList}>
+      {DUDOONG_NOTICE_ITEMS.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ol>
   );
 }
 

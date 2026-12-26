@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/test/render';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import { CheckoutView } from '../CheckoutView';
+import { DUDOONG_NOTICE_ITEMS } from '../model/refund-policy';
 
 const router = { replace: vi.fn(), push: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
 vi.mock('next/navigation', () => ({
@@ -247,8 +248,7 @@ async function fillAll(user: Awaited<ReturnType<typeof openFilled>>['user']) {
 }
 async function order(user: Awaited<ReturnType<typeof openFilled>>['user']) {
   await user.click(screen.getByRole('button', { name: '결제하기' }));
-  await user.click(await screen.findByRole('checkbox', { name: /위 내용을 확인했으며/ }));
-  await user.click(screen.getByRole('button', { name: '입금완료' }));
+  await user.click(await screen.findByRole('button', { name: '입금완료' }));
 }
 const soldOut = () => orderHandlers.checkoutWith({ remaining: 0, isSoldOut: true });
 
@@ -343,5 +343,64 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
     expect(toast).toHaveBeenCalledWith('지금은 이 티켓을 구매할 수 없어요.', {
       id: 'checkout:unavailable',
     });
+  });
+});
+
+describe('체크아웃 폼 — 두둥티켓 고지는 판매정보 동의에서(#682 · #584 3번)', () => {
+  const open = (ticketItemId: number) =>
+    renderWithProviders(<CheckoutView eventId={101} params={{ ticketItemId, quantity: 1 }} />);
+  const refund = () => screen.getByRole('checkbox', { name: /환불\/취소 규정/ });
+  const host = () => screen.getByRole('checkbox', { name: /호스트에게 개인정보 제공 동의/ });
+
+  it('두둥티켓은 모두 접힌 채로도 세 가지가 보인다', async () => {
+    open(CHECKOUT_TICKET.paidNoOptions);
+    await screen.findByRole('button', { name: '결제하기' });
+    expect(
+      screen.getByRole('button', { name: 'DUDOONG 구매 및 환불/취소 규정 내용' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    for (const item of DUDOONG_NOTICE_ITEMS) expect(screen.getByText(item)).toBeVisible();
+  });
+
+  it('무료 티켓에는 없다', async () => {
+    open(CHECKOUT_TICKET.freeFcfs);
+    await screen.findByRole('button', { name: '신청하기' });
+    for (const item of DUDOONG_NOTICE_ITEMS)
+      expect(screen.queryByText(item)).not.toBeInTheDocument();
+  });
+
+  it('동의하지 않으면 확인 창이 열리지 않고, 동의하면 창에 체크 없이 바로 주문한다', async () => {
+    const { user } = open(CHECKOUT_TICKET.paidNoOptions);
+    await user.click(await screen.findByRole('radio', { name: '계좌이체' }));
+    await user.click(host());
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+    expect(await screen.findByText('환불 규정에 동의해 주세요')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    await user.click(refund());
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '주문 완료하기' });
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: '입금완료' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
+    );
+  });
+
+  it('서버가 동의를 거절하면 창이 닫히고 풀린 판매정보 체크로 돌아간다', async () => {
+    server.use(...orderHandlers.createFails('Agreement_400_1'));
+    const { user } = open(CHECKOUT_TICKET.paidNoOptions);
+    await user.click(await screen.findByRole('radio', { name: '계좌이체' }));
+    await user.click(host());
+    await user.click(refund());
+    await order(user);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(host()).toHaveFocus());
+    expect(host()).not.toBeChecked();
+    expect(refund()).not.toBeChecked();
+    // 다시 체크하면 칸 오류가 사라진다
+    await user.click(host());
+    await user.click(refund());
+    await waitFor(() => expect(refund()).not.toHaveAttribute('aria-invalid'));
+    expect(host()).not.toHaveAttribute('aria-invalid');
   });
 });

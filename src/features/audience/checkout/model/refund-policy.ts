@@ -18,6 +18,17 @@ export const REFUND_POLICY_ITEMS = [
   '무료 티켓은 취소하면 바로 반영됩니다. 환불 문의는 호스트 연락처 또는 두둥 카카오톡 채널로 해 주세요.',
 ] as const;
 
+/**
+ * 두둥티켓 고지 세 가지 — 판매정보 동의 문구(legal-copy "판매정보 동의 문구 · 2026-12", 백엔드 답 #584 3번 원문 · 약관 제29조②).
+ * 빼거나 바꾸지 않는다(바꾸면 `AGREEMENT_VERSION`을 올린다). 환불/취소 규정 동의를 체크하면 `dudoongTicketNoticeConfirmed: true`로 기록하므로
+ * 접히는 영역 안에 두지 않는다. 무료 티켓에는 없다
+ */
+export const DUDOONG_NOTICE_ITEMS = [
+  '티켓 대금은 호스트에게 직접 지급되고, 두둥은 대금을 보관하거나 수수료를 받지 않아요.',
+  '주문을 취소해도 자동으로 환불되지 않아요.',
+  '환불은 호스트가 직접 해요.',
+] as const;
+
 /** 고른 티켓의 환불 규정 목록. 두둥·무료 밖(v2에 없는 PG 유료 등)은 null — 그리지 않는다 */
 export function refundPolicyItems(
   payType: TicketPayType | null | undefined,

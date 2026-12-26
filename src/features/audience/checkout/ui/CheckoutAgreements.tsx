@@ -9,7 +9,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import type { CheckoutState } from '../model/useCheckout';
-import { agreementList, bodyList } from './checkout.css';
+import { bodyList } from './checkout.css';
 import * as s from './CheckoutAgreements.css';
 
 // ─── 주문 동의(#840 — 백엔드 #905 1-1 출시 전 필수. 위치는 2026-11-22 GUI 판매정보 — Design Sync #349) ─────────
@@ -29,16 +29,6 @@ export function hostProvisionItems(eventName: string, dudoong: boolean) {
   ];
 }
 
-/**
- * ③ 두둥티켓 입금 전 확인 — legal-copy A-6 ①~③ 원문(약관 제29조②·제19조③). v1의 ④ "'입금했어요'를 누르면 위 내용에 동의한 것으로
- * 봅니다"는 v2가 체크 칸으로 받으므로 체크 글자로 바꿨다(🤖 Claude 판단 2026-11-01 — 문구 변경 아님: v2 첫 노출)
- */
-const DUDOONG_NOTICE_ITEMS = [
-  '두둥티켓 대금은 호스트에게 직접 지급되며, 두둥은 대금을 받지 않습니다.',
-  '예매를 취소해도 자동으로 환불되지 않으며, 환불은 호스트가 직접 합니다.',
-  '호스트가 공연 상세에 별도 환불 기준(예: 공연 당일 환불 불가)을 안내했다면, 직접 취소할 때의 환불은 그 기준이 우선합니다.',
-] as const;
-const DUDOONG_NOTICE_LABEL = '(필수) 위 내용을 확인했으며 이에 동의합니다';
 /** 동의 문구 — "(필수)"는 Backend #939 승인 문구라 B76-2(Backend #969) 답 전에는 그대로(GUI 글자에는 없음) */
 export const HOST_PROVISION_LABEL = '(필수) 호스트에게 개인정보 제공 동의';
 
@@ -95,45 +85,5 @@ export function HostProvisionCheck({ c, eventName }: { c: CheckoutState; eventNa
         ))}
       </ol>
     </Flex>
-  );
-}
-
-/**
- * ③ 두둥 입금 전 확인 — 주문 확인 다이얼로그의 결제 요약 아래. 카드와의 사이는 부르는 쪽 묶음 간격 16 하나(예전 + 16 겹침을 없앰 —
- * 390×844에서 안내가 버튼 뒤로 잘려 보이던 것, Ready 전수조사 2026-12-06 `567:9468`)
- */
-export function DudoongNoticeField({ c }: { c: CheckoutState }) {
-  return (
-    <>
-      <Flex direction="column" gap={3}>
-        <ol className={`${agreementList} ${s.noticeList}`}>
-          {DUDOONG_NOTICE_ITEMS.map((item) => (
-            <li key={item}>
-              <Txt typography="labelSm" color={colors.textSecondaryLabel}>
-                {item}
-              </Txt>
-            </li>
-          ))}
-        </ol>
-        <Controller
-          control={c.form.control}
-          name="dudoongTicketNoticeConfirmed"
-          render={({ field }) => (
-            <Checkbox
-              ref={field.ref}
-              checked={field.value}
-              onCheckedChange={field.onChange}
-              onBlur={field.onBlur}
-              disabled={c.locked}
-              label={
-                <Txt typography="labelMd" color={colors.textPrimaryLabel}>
-                  {DUDOONG_NOTICE_LABEL}
-                </Txt>
-              }
-            />
-          )}
-        />
-      </Flex>
-    </>
   );
 }

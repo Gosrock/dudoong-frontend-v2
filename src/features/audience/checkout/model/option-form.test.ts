@@ -12,10 +12,9 @@ import type { PublicTicketItem } from '@/api/ticket-item/schema';
 
 import {
   type AnswerValue,
-  checkoutAgreementFields,
+  CHECKOUT_AGREEMENT_FIELDS,
   checkoutFormSchema,
   type CheckoutFormValues,
-  DUDOONG_NOTICE_FIELD,
   effectiveMode,
   firstInvalidTicket,
   HOST_PROVISION_FIELD,
@@ -52,13 +51,12 @@ const values = (
     options: { ...init.options, ...patch },
     agreeRefundPolicy: true,
     hostProvisionAgreed: true,
-    dudoongTicketNoticeConfirmed: true,
   };
 };
 const unagreed = (v: CheckoutFormValues): CheckoutFormValues => ({
   ...v,
+  agreeRefundPolicy: false,
   hostProvisionAgreed: false,
-  dudoongTicketNoticeConfirmed: false,
 });
 
 const ctx = (t: PublicTicketItem, quantity: number) => ({
@@ -76,7 +74,6 @@ describe('초기값 · 모드', () => {
       paymentChannel: null,
       agreeRefundPolicy: false,
       hostProvisionAgreed: false,
-      dudoongTicketNoticeConfirmed: false,
     });
     expect(initialCheckoutValues(free).paymentChannel).toBe('FREE');
   });
@@ -183,52 +180,32 @@ describe('검증 — 옵션 전부 필수', () => {
   });
 });
 
-describe('주문 동의 칸(#840 — 2026-11-01 붙임, 위치는 Q42 답 전 잠정)', () => {
-  const ON = { hostProvision: true, dudoongNotice: true };
-  const issues = (v: CheckoutFormValues, t: PublicTicketItem, fields = ON) =>
+describe('주문 동의 칸(#840) — 호스트 제공 동의 · 환불/취소 규정 동의(두둥티켓은 고지 확인까지 #584 3번)', () => {
+  const issues = (v: CheckoutFormValues, t: PublicTicketItem, fields = CHECKOUT_AGREEMENT_FIELDS) =>
     checkoutFormSchema(t, 1, fields)
       .safeParse(v)
       .error?.issues.map((i) => [i.path.join('.'), i.message]) ?? [];
 
-  it('칸이 붙어 있다 — 기본 스키마도 미체크면 막는다', () => {
-    expect([HOST_PROVISION_FIELD, DUDOONG_NOTICE_FIELD]).toEqual([true, true]);
-    expect(checkoutAgreementFields(noOptions)).toEqual(ON);
-    expect(
-      checkoutFormSchema(noOptions, 1).safeParse(unagreed(values({}, noOptions))).success,
-    ).toBe(false);
-    expect(checkoutFormSchema(noOptions, 1).safeParse(values({}, noOptions)).success).toBe(true);
+  it('칸이 붙어 있다 — 두둥 · 무료 모두 미체크면 막는다', () => {
+    expect(HOST_PROVISION_FIELD).toBe(true);
+    for (const t of [noOptions, free]) {
+      expect(issues(unagreed(values({}, t)), t)).toEqual([
+        ['agreeRefundPolicy', OPTION_ERROR.agree],
+        ['hostProvisionAgreed', OPTION_ERROR.hostProvision],
+      ]);
+      expect(issues(values({}, t), t)).toEqual([]);
+    }
   });
 
-  it('칸을 끈 스키마(플래그 off)는 미체크여도 통과', () => {
-    const OFF = { hostProvision: false, dudoongNotice: false };
-    expect(issues(unagreed(values({}, noOptions)), noOptions, OFF)).toEqual([]);
-  });
-
-  it('칸을 켜면 두둥은 둘 다, 무료는 호스트 제공 동의만 필수', () => {
-    expect(checkoutAgreementFields(noOptions, ON)).toEqual(ON);
-    expect(checkoutAgreementFields(free, ON)).toEqual({
-      hostProvision: true,
-      dudoongNotice: false,
-    });
-    expect(issues(unagreed(values({}, noOptions)), noOptions)).toEqual([
-      ['hostProvisionAgreed', OPTION_ERROR.hostProvision],
-      ['dudoongTicketNoticeConfirmed', OPTION_ERROR.dudoongNotice],
-    ]);
-    const freeV = { ...initialCheckoutValues(free), agreeRefundPolicy: true };
-    expect(issues(freeV, free)).toEqual([['hostProvisionAgreed', OPTION_ERROR.hostProvision]]);
-    expect(issues({ ...freeV, hostProvisionAgreed: true }, free)).toEqual([]);
-    expect(
-      issues(
-        { ...values({}, noOptions), hostProvisionAgreed: true, dudoongTicketNoticeConfirmed: true },
-        noOptions,
-      ),
-    ).toEqual([]);
+  it('호스트 제공 동의 칸을 끈 스키마(플래그 off)는 그 칸을 보지 않는다', () => {
+    const v = { ...values({}, noOptions), hostProvisionAgreed: false };
+    expect(issues(v, noOptions, { hostProvision: false })).toEqual([]);
   });
 
   it.each<[string, PublicTicketItem, boolean, boolean, Record<string, unknown>]>([
     ['미체크 → 동의 키가 하나도 없다', noOptions, false, false, {}],
     [
-      '두둥 + 둘 다 체크 → 둘 다 + agreementVersion',
+      '두둥 + 둘 다 체크 → 호스트 제공 · 고지 확인 + agreementVersion',
       noOptions,
       true,
       true,
@@ -239,25 +216,21 @@ describe('주문 동의 칸(#840 — 2026-11-01 붙임, 위치는 Q42 답 전 �
       },
     ],
     [
-      '두둥 + 호스트 제공만 → hostProvisionAgreed + agreementVersion',
+      '두둥 + 환불/취소 규정 미체크 → 고지 확인을 만들어 보내지 않는다',
       noOptions,
       true,
       false,
       { hostProvisionAgreed: true, agreementVersion: AGREEMENT_VERSION },
     ],
     [
-      '무료 + 둘 다 체크 → 두둥 확인은 싣지 않는다',
+      '무료 + 둘 다 체크 → 고지 확인은 싣지 않는다',
       free,
       true,
       true,
       { hostProvisionAgreed: true, agreementVersion: AGREEMENT_VERSION },
     ],
-  ])('본문: %s', (_, t, host, notice, expected) => {
-    const v = {
-      ...(t === free ? { ...initialCheckoutValues(free), agreeRefundPolicy: true } : values({}, t)),
-      hostProvisionAgreed: host,
-      dudoongTicketNoticeConfirmed: notice,
-    };
+  ])('본문: %s', (_, t, host, refund, expected) => {
+    const v = { ...values({}, t), hostProvisionAgreed: host, agreeRefundPolicy: refund };
     const body = toOrderBody(v, ctx(t, 1));
     const keys = [
       'hostProvisionAgreed',

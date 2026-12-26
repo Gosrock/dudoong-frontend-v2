@@ -129,12 +129,6 @@ test('상세 → 티켓 선택 → 체크아웃 → 주문 완료를 키보드�
   const confirm = page.getByRole('alertdialog', { name: '주문 완료하기' });
   await expect(confirm).toBeVisible();
   await expect.poll(() => focusIsInside(confirm)).toBe(true);
-  const notice = confirm.getByRole('checkbox', {
-    name: '(필수) 위 내용을 확인했으며 이에 동의합니다',
-  });
-  await tabTo(page, notice);
-  await page.keyboard.press('Space');
-  await expect(notice).toBeChecked();
   await tabTo(page, confirm.getByRole('button', { name: '입금완료' }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
