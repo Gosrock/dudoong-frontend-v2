@@ -36,7 +36,11 @@ globalStyle(
   `${root} h3, ${root} h4, ${root} h5, ${root} h6`,
   heading(typographySpecs.headingSmEmphasized),
 );
-globalStyle(`${root} p`, { margin: `0 0 ${vars.space[3]}`, minHeight: '1em' });
+// 줄바꿈(에디터의 Enter)마다 문단이 하나라 문단 사이를 띄우지 않는다 — 빈 줄은 빈 문단이 한 줄 높이로 만든다(GUI `759:13067` · `1989:28117`)
+globalStyle(`${root} p`, {
+  margin: 0,
+  minHeight: `calc(1em * ${parseFloat(body.lineHeight) / 100})`,
+});
 globalStyle(`${root} ul, ${root} ol`, {
   margin: `0 0 ${vars.space[3]}`,
   paddingLeft: vars.space[5],

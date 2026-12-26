@@ -1,11 +1,12 @@
 import { style } from '@vanilla-extract/css';
 
+import { MOBILE_SCREEN_CENTER_OFFSET } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
  * 로그인·세션 만료(GUI `2386:24635`, 390×844 — 2026-12-19 #544) — 셸 본문 높이를 채우고 묶음(일러스트 · 안내 · 버튼)을 세운다.
- * GUI는 묶음이 가운데보다 위다(헤더 아래 167 · 묶음 288 · 아래 278 ≈ 3:5) — 남는 높이를 위 3 : 아래 5로 나눠 같은 비율을 지킨다.
+ * GUI는 묶음이 화면 전체(상태 바 · 헤더 포함)의 세로 가운데라 아래를 헤더 몫만큼 더 비운다(`MOBILE_SCREEN_CENTER_OFFSET`).
  * PC(GUI `2402:37557` "[WEB] 로그인 화면", 1440×844 — Design Sync #558 2026-12-20)는 상단 바 아래 본문(`2402:37559`)의
  * 한가운데(위아래 같은 여백, 최소 80 — PC `space[9]`)라 위 1 : 아래 1.
  */
@@ -16,16 +17,15 @@ export const main = style({
   alignItems: 'center',
   padding: `${vars.space[5]} ${vars.space[5]}`,
   selectors: {
-    '&::before': { content: '""', flex: 3 },
-    '&::after': { content: '""', flex: 5 },
+    '&::before': { content: '""', flex: '1 1 0px' },
+    '&::after': { content: '""', flex: `1 1 ${MOBILE_SCREEN_CENTER_OFFSET}px` },
   },
   '@media': {
     [media.desktop]: {
       paddingTop: vars.space[9],
       paddingBottom: vars.space[9],
       selectors: {
-        '&::before': { flex: 1 },
-        '&::after': { flex: 1 },
+        '&::after': { flex: '1 1 0px' },
       },
     },
   },

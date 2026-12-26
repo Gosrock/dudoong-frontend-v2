@@ -186,12 +186,13 @@ export const introHead = style({
  * 빈 파란 카드(GUI `759:22571` 342×258 · 모서리 12 · #5B85FF 직접 값 + 노이즈 효과). 모바일은 모든 폭에서 258.
  * PC는 Ready `1974:64004` "두둥 소개 이미지 자리" 1280×720(16:9 — 1024 판은 본문 864 폭) 크기만 따른다. Figma 판은 회색 자리표시라
  * 색은 모바일과 같은 파랑, 그 아래 "두둥 소개글"(자리표시 글자)은 그리지 않는다(🤖 Q271 기본안 — 내용이 오면 바꾼다).
- * 노이즈 효과는 CSS로 옮기지 않았다(🤖 — 내용이 들어올 때 디자인을 다시 받는다).
+ * 노이즈 질감(`assets/intro-noise.svg` — Figma가 내보낸 SVG 필터 그대로, 바탕색만 뺌)은 342×258 한 장을 이어 붙인다.
  */
 export const introCard = style({
   height: 258,
   borderRadius: vars.radius[4],
   '@media': { [media.desktop]: { height: 'auto', aspectRatio: '16 / 9' } },
   // FIGMA-CUSTOM: 두둥 소개 카드(gui 759:22571, 변수 없는 직접 값) → 히어로 뒤 사각형과 같은 #5B85FF. 2단계 후보(figma-deviations §5)
-  background: HERO_BG,
+  backgroundColor: HERO_BG,
+  backgroundSize: '342px 258px',
 });

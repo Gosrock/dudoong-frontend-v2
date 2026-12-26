@@ -112,23 +112,19 @@ export const poster = style({
 });
 
 /**
- * 포스터 위 공유 버튼 — 모바일은 오른쪽 위(와이어 `121:1216` 자리 — GUI에 없음).
- * PC는 왼쪽 위 8 · 40×40 · 모서리 12(GUI `2301:45274` DS Button primary 2 Large 아이콘형 — Design Sync #461 · #462)
+ * 포스터 위 공유 버튼 40×40 · 모서리 12 — 모바일은 오른쪽 위에서 24(GUI `2251:13693`),
+ * PC는 왼쪽 위에서 8(GUI `2301:45274` DS Button primary 2 Large 아이콘형 — Design Sync #461 · #462)
  */
 export const posterShare = style({
   position: 'absolute',
-  top: vars.space[3],
-  right: vars.space[3],
+  top: vars.space[5],
+  right: vars.space[5],
+  // FIGMA-CUSTOM: 공유(gui 2251:13693 · 2301:45274 "Button" primary 2 Large 아이콘형을 40×40으로 줄임) — DS 아이콘형 크기(32 · 46 · 56)에 없는 40
+  width: 40,
+  height: 40,
+  borderRadius: vars.radius[4],
   '@media': {
-    [media.desktop]: {
-      top: vars.space[2],
-      right: 'auto',
-      left: vars.space[2],
-      // FIGMA-CUSTOM: 공유(gui 2301:45274 "Button" primary 2 Large 아이콘형을 40×40으로 줄임) — DS 아이콘형 크기(32 · 46 · 56)에 없는 40
-      width: 40,
-      height: 40,
-      borderRadius: vars.radius[4],
-    },
+    [media.desktop]: { top: vars.space[2], right: 'auto', left: vars.space[2] },
   },
 });
 
@@ -183,21 +179,29 @@ export const sheetTop = style({
   },
 });
 
-/** 제목 — 모바일 가운데(GUI `759:13005`) */
+/**
+ * 제목 — 모바일 가운데(GUI `759:13005`), PC 왼쪽 · `text/primary-label`(GUI `1989:28262`)
+ * FIGMA-CUSTOM: 모바일 제목 색(gui 759:13005 · 759:22619 — 변수 없는 직접 값 #181818) → Figma대로
+ */
 export const title = style({
   margin: 0,
+  color: '#181818',
   textAlign: 'center',
-  '@media': { [media.desktop]: { textAlign: 'left' } },
+  '@media': { [media.desktop]: { color: vars.color.text.primaryLabel, textAlign: 'left' } },
 });
 
-/** 정보 — 모바일 덩어리 사이 20(제목 · 칩 · 아이콘 행), PC 제목 ↔ 표 16(GUI `1989:28261`) */
+/** 정보 — 모바일 덩어리 사이 20(제목 · 칩 · 아이콘 행), PC 제목 ↔ 표 16(GUI `1989:28261`).
+ * PC는 요약(제목 · 표) + 고지 묶음이 포스터 세로 가운데다(GUI `1989:28259`). 포스터가 걸친 두 줄에 남는 높이가 똑같이 나뉘므로
+ * 요약은 첫 줄 아래에, 고지(`noticePart`)는 둘째 줄 위에 붙이면 묶음 위아래가 같아지고 둘 사이도 벌어지지 않는다 */
 export const info = style({
   display: 'flex',
   flexDirection: 'column',
   gap: 20,
   flex: 1,
   minWidth: 0,
-  '@media': { [media.desktop]: { gridColumn: 2, gridRow: 1, gap: vars.space[4] } },
+  '@media': {
+    [media.desktop]: { gridColumn: 2, gridRow: 1, alignSelf: 'end', gap: vars.space[4] },
+  },
 });
 
 /** PC 탭 · 판매정보는 왼쪽 열 폭 가득 */
@@ -297,6 +301,7 @@ export const noticePart = style({
     [media.desktop]: {
       gridColumn: '2 !important',
       gridRow: 2,
+      alignSelf: 'start',
       marginTop: `calc(${vars.space[3]} - ${GUTTER})`,
       paddingTop: vars.space[3],
       borderTop: `1px solid ${vars.color.surface.container}`,
@@ -320,8 +325,11 @@ export const subLink = style({
   selectors: { '&:hover': { color: vars.color.text.secondary } },
 });
 
-/** 달력 머리 "년" · "월"만 400(GUI `2301:34444` `Title_number` 24 · 글자별 400) */
-export const weekUnit = style({ fontWeight: 400 });
+/**
+ * 달력 머리 "년" · "월" — Kartrider ExtraBold(GUI `2301:34444` 글자별 글꼴). 적재한 Kartrider는 800 한 벌이다(`theme/fonts.ts`).
+ * 숫자는 Figma가 Saira Condensed지만 쓰지 않기로 한 글꼴이라(Q14 디자이너 답 2026-10-25) Pretendard 그대로
+ */
+export const weekUnit = style({ fontFamily: vars.font.display, fontWeight: 800 });
 
 /** 모바일 티켓 카드 · PC 오른쪽 카드 — 테두리 상자(와이어). 그림자는 짓지 않는다 */
 export const card = style({
@@ -434,7 +442,8 @@ export const weekBox = style({
   flexDirection: 'column',
   gap: vars.space[4],
   paddingBottom: vars.space[4],
-  borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  // 선이 높이를 차지하지 않는다(GUI `1989:28146` 높이 0 — 묶음 121)
+  boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
 });
 
 /** 요일 7칸(GUI `1989:28123` — 위아래 9, 칸 36 고르게) */
@@ -458,19 +467,25 @@ export const weekdayLabel = style({
   selectors: { [`${weekCell}[data-event-day] &`]: { color: vars.color.brand.primary } },
 });
 
-/** 날짜 — 공연일은 보라 원 24 안 흰 글자(GUI `1989:28143`) */
+/** 날짜 — 공연일은 보라 원 24 안 흰 글자. 원은 글자 뒤에 겹쳐 줄 높이에 들어가지 않는다(GUI `1989:28143` · 칸 `1989:28142` 높이 42) */
 export const weekDay = style({
+  position: 'relative',
+  isolation: 'isolate',
   display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 24,
-  height: 24,
-  borderRadius: vars.radius.full,
   color: vars.color.text.primaryLabel,
   selectors: {
-    [`${weekCell}[data-event-day] &`]: {
+    [`${weekCell}[data-event-day] &`]: { color: vars.color.text.onBrand },
+    [`${weekCell}[data-event-day] &::before`]: {
+      content: '""',
+      position: 'absolute',
+      zIndex: -1,
+      top: '50%',
+      left: '50%',
+      width: 24,
+      height: 24,
+      transform: 'translate(-50%, -50%)',
+      borderRadius: vars.radius.full,
       background: vars.color.brand.primary,
-      color: vars.color.text.onBrand,
     },
   },
 });

@@ -6,6 +6,8 @@ import { CHECKOUT_TICKET } from '../../src/api/__mocks__/fixtures/order';
 import { orderHandlers } from '../../src/api/__mocks__/order.handlers';
 import { formatKstDotDateWeekday } from '../../src/api/shared/date';
 import { checkoutHref } from '../../src/features/audience/checkout/model/checkout-params';
+import { eventSchedule } from '../../src/features/audience/event/model/event-schedule';
+import { MOBILE_SCREEN_CENTER_OFFSET, TOP_BAR_HEIGHT } from '../../src/ui/theme/bars';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
@@ -114,10 +116,15 @@ scenario(
         await expect(page.getByRole('heading', { level: 1, name: '주문/결제' })).toBeAttached();
         const summary = page.getByRole('region', { name: '공연 정보' });
         await expect(summary.getByText('고스락 제37회 정기공연')).toBeVisible();
+        // 일자 — 모바일 "토요일"(GUI `2301:45951`) · PC "(토)"(GUI `1999:2832`)
+        const event = events.find((e) => e.eventId === 101)!;
         await expect(
-          summary.getByText(
-            formatKstDotDateWeekday(events.find((e) => e.eventId === 101)!.startAt!),
-          ),
+          summary
+            .getByText(
+              desktop ? eventSchedule(event)!.date : formatKstDotDateWeekday(event.startAt!),
+              { exact: true },
+            )
+            .locator('visible=true'),
         ).toBeVisible();
         await expect(summary.getByText('19:00 ~ 21:00 (120분)')).toBeVisible();
         await expect(summary.getByText('홍대 롤링홀')).toBeVisible();
@@ -968,17 +975,21 @@ scenario(
     if (desktop) await page.setViewportSize({ width: 1440, height: 1024 });
     await setMockSession(page, 'loggedIn');
     await page.goto('/orders/mock-order-tickets-a?created=1');
-    await step('묶음이 본문 세로 가운데에 있다', async () => {
-      const main = page.getByRole('main');
-      const list = page.getByRole('link', { name: '주문내역' });
-      await expect(list).toBeVisible();
-      const m = (await main.boundingBox())!;
-      const img = (await main.locator('img').first().boundingBox())!;
-      const btn = (await list.boundingBox())!;
-      const groupCenter = (img.y + btn.y + btn.height) / 2;
-      expect(Math.abs(groupCenter - (m.y + m.height / 2))).toBeLessThanOrEqual(2);
-      if (desktop) expect(Math.round(img.width)).toBe(200);
-    });
+    await step(
+      '묶음이 화면 전체의 세로 가운데에 있다(머리 몫만큼 본문 가운데보다 위)',
+      async () => {
+        const main = page.getByRole('main');
+        const list = page.getByRole('link', { name: '주문내역' });
+        await expect(list).toBeVisible();
+        const m = (await main.boundingBox())!;
+        const img = (await main.locator('img').first().boundingBox())!;
+        const btn = (await list.boundingBox())!;
+        const groupCenter = (img.y + btn.y + btn.height) / 2;
+        const offset = desktop ? TOP_BAR_HEIGHT : MOBILE_SCREEN_CENTER_OFFSET;
+        expect(Math.abs(groupCenter - (m.y + (m.height - offset) / 2))).toBeLessThanOrEqual(2);
+        if (desktop) expect(Math.round(img.width)).toBe(200);
+      },
+    );
     await step('두 버튼 사이 간격', async () => {
       const a = (await page.getByRole('link', { name: '주문내역' }).boundingBox())!;
       const b = (await page.getByRole('link', { name: '티켓 페이지로' }).boundingBox())!;

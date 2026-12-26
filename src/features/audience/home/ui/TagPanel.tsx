@@ -69,7 +69,7 @@ export function TagPanel({
       )}
       {tags.groups.map((g, i) => (
         <Fragment key={`${g.category}-${g.index}`}>
-          {i > 0 && <Divider />}
+          {i > 0 && <Divider className={s.rule} />}
           <div className={s.group} role="group" aria-label={g.label}>
             <Txt typography="labelSm" color={colors.textPrimary}>
               {g.label}

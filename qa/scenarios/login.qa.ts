@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { readSessionFlag, setMockSession } from '../../e2e/support/auth';
 import { authHandlers } from '../../src/api/__mocks__/auth.handlers';
+import { MOBILE_SCREEN_CENTER_OFFSET } from '../../src/ui/theme/bars';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
@@ -59,6 +60,21 @@ scenario(
       // 버튼 폭 294(GUI 2386:24813, #544 — 전에는 254)
       expect((await page.getByRole('button', KAKAO_BUTTON).boundingBox())?.width).toBe(294);
     });
+    if (testInfo.project.name !== 'desktop') {
+      await step(
+        '모바일은 묶음이 화면 전체의 세로 가운데다 — 시안의 상태 바 47까지 셈한다(GUI 2386:24635)',
+        async () => {
+          await page.setViewportSize({ width: 390, height: 797 });
+          const main = (await page.getByRole('main').boundingBox())!;
+          const img = (await page.getByRole('main').locator('img').first().boundingBox())!;
+          const btn = (await page.getByRole('button', KAKAO_BUTTON).boundingBox())!;
+          const above = img.y - main.y;
+          const below = main.y + main.height - (btn.y + btn.height);
+          // 버튼 자리 아래 16 · 반올림 여유
+          expect(Math.abs(below - 16 - above - MOBILE_SCREEN_CENTER_OFFSET)).toBeLessThanOrEqual(4);
+        },
+      );
+    }
     if (testInfo.project.name === 'desktop') {
       await step(
         'PC 1440은 일러스트 ↔ 안내 24 · 안내 ↔ 버튼 40이고 묶음이 본문 가운데다(GUI 2402:37557, #558)',

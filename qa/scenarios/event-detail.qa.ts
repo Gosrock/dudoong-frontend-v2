@@ -91,10 +91,13 @@ scenario(
           const tabs = page.getByRole('navigation', { name: '공연 안내' });
           expect((await notice.boundingBox())!.y).toBeLessThan((await tabs.boundingBox())!.y);
           // 달력 아래 구분선은 연회색 #dddcda(GUI `1989:28146` — Ready 전수조사 2026-12-06)
-          const weekLine = await aside.evaluate(
-            (el) => getComputedStyle(el.firstElementChild!).borderBottomColor,
-          );
-          expect(weekLine).toBe('rgb(221, 220, 218)');
+          // 선은 높이를 차지하지 않는다 — 달력 묶음 121(GUI `1989:28119`)
+          const weekBox = await aside.evaluate((el) => ({
+            line: getComputedStyle(el.firstElementChild!).boxShadow,
+            height: el.firstElementChild!.getBoundingClientRect().height,
+          }));
+          expect(weekBox.line).toBe('rgb(221, 220, 218) 0px -1px 0px 0px inset');
+          expect(Math.abs(weekBox.height - 121)).toBeLessThanOrEqual(1);
           // 고르기 전에도 활성(GUI `1989:28064` 보라) — 누르면 안내 토스트. 고르기·구매는 QA ticket-select TKS-3
           await expect(aside.getByRole('button', { name: '티켓 구매하기' })).toBeEnabled();
           // 하단 바 버튼은 DOM에 있고 CSS로 숨는다(접근성 트리에서도 빠진다)

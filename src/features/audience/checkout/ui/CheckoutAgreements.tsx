@@ -72,10 +72,10 @@ export function HostProvisionCheck({ c, eventName }: { c: CheckoutState; eventNa
               aria-describedby={fieldState.error ? errorId : undefined}
               label={
                 <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                  {HOST_PROVISION_LABEL}
                   <span aria-hidden className={s.requiredMark}>
                     *
                   </span>
-                  {HOST_PROVISION_LABEL}
                 </Txt>
               }
             />
