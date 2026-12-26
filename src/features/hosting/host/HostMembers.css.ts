@@ -195,7 +195,8 @@ export const pendingRow = style({
   },
 });
 
-export const note = style({ margin: 0 });
+/** 글자(`Txt`)만 담은 문단 — 바탕 줄 높이(16 글자의 19.2)가 작은 글자의 줄 높이를 이기지 않게 0으로 둔다(글자는 자기 줄 높이를 쓴다) */
+export const note = style({ margin: 0, lineHeight: 0 });
 
 /** [+] FAB — 모바일 오른쪽 21 · 아래 `fabBottom`. PC는 머리 줄 버튼(`inviteButton`)이라 숨긴다 */
 export const fab = style({
@@ -258,6 +259,8 @@ globalStyle(`${inviteRole} button[data-disabled] > span[aria-hidden]`, { display
 export const dangerBox = style({
   alignSelf: 'stretch',
   margin: 0,
+  // 글자 줄 높이만 쓴다(위 `note`) — 두 줄 28 + 32 = 60(`1476:7673`)
+  lineHeight: 0,
   padding: vars.space[4],
   borderRadius: vars.radius[4],
   background: vars.color.status.warningSubtle,
@@ -269,21 +272,22 @@ export const guideTable = style({
   width: '100%',
   borderCollapse: 'collapse',
   tableLayout: 'fixed',
+  // 글자 줄 높이만 쓴다(위 `note`)
+  lineHeight: 0,
 });
 
-/** 머리 줄 — 아래 1px `text/primary-label`, 위아래 10 */
+/** 머리 줄 — 아래 1px `text/primary-label`, 위아래 12 · 줄 44(`1452:54702` · PC `1496:10001`) */
 export const guideHead = style({
-  // FIGMA-CUSTOM: 줄 위아래 10(`1452:54461` 표 행 p10/0) — 토큰 스케일(8 · 12)에 없는 Figma 값 그대로
-  padding: '10px 0',
+  height: 44,
+  padding: `${vars.space[3]} 0`,
   borderBottom: `1px solid ${vars.color.text.primaryLabel}`,
   textAlign: 'left',
   fontWeight: 'inherit',
 });
 
-/** 몸 줄 — 아래 1px `surface/default-border`, 위아래 10 */
+/** 몸 줄 — 아래 1px `surface/default-border`, 위아래 12(`1452:54711` 등 — 한 줄 45 · 두 줄 59, 모바일 · PC 같음) */
 export const guideCell = style({
-  // FIGMA-CUSTOM: 줄 위아래 10(`1452:54461` 표 행 p10/0) — 토큰 스케일에 없는 Figma 값 그대로
-  padding: '10px 0',
+  padding: `${vars.space[3]} 0`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
   verticalAlign: 'middle',
 });

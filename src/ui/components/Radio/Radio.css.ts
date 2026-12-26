@@ -42,12 +42,11 @@ export const dot = style({
   selectors: { '[data-disabled] > &': { background: vars.color.interaction.disabled } },
 });
 
-/** GUI 라디오 글자: `text/primary-label`, 크기는 `labelSize` */
+/** GUI 라디오 글자: `text/primary-label`, 크기는 `labelSize`, 동그라미와의 사이는 `labelGap` */
 export const label = style([
   {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: vars.space[2],
     color: vars.color.text.primaryLabel,
     cursor: 'pointer',
     selectors: {
@@ -60,4 +59,10 @@ export const label = style([
 ]);
 
 /** md — 16 Regular(Body/lg) · sm — 14 Regular(Body/md, GUI `1029:7095` 사유 목록, I-h4) */
+/**
+ * 동그라미 ↔ 글자 — `md` 10(Ready 100곳 — 티켓 만들기 `767:46683` · 기본 정보 `1588:53014`) · `sm` 8(예매자 사유 목록 `1029:6920` 등 35곳).
+ * FIGMA-CUSTOM: 10은 토큰(8 · 12)에 없는 Figma 값 그대로
+ */
+export const labelGap = styleVariants({ md: { gap: 10 }, sm: { gap: vars.space[2] } });
+
 export const labelSize = styleVariants({ md: [typography.bodyLg], sm: [typography.bodyMd] });

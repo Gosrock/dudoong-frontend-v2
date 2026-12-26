@@ -64,7 +64,7 @@ export const Keyboard: Story = {
 };
 
 /**
- * 읽기 전용 — 주문상세 옵션 답(GUI `1175:19046`: 고른 것 Default `1175:19192` · 나머지 disabled `1175:19193`, #348 B67).
+ * 읽기 전용 — 주문상세 옵션 답(GUI `1175:19046`: 고른 것 selected `2360:8369` · 나머지 Default `2360:8370`, #348 B67).
  * 눌러도 값이 바뀌지 않고 `onValueChange`를 부르지 않는다
  */
 export const ReadOnly: Story = {
@@ -79,7 +79,9 @@ export const ReadOnly: Story = {
     await expect(no).toBeDisabled();
     await userEvent.click(yes);
     await expect(args.onValueChange).not.toHaveBeenCalled();
-    // 고른 버튼도 Default 모양(보라 테두리가 아니다)
-    await expect(getComputedStyle(yes).borderColor).not.toBe('rgb(99, 62, 231)');
+    // 고른 버튼은 selected(보라), 나머지는 Default(흰 바탕 · 검정 글자) — GUI `2360:8369` · `2360:8370`
+    await expect(getComputedStyle(yes).borderColor).toBe('rgb(99, 62, 231)');
+    await expect(getComputedStyle(no).backgroundColor).toBe('rgb(255, 255, 255)');
+    await expect(getComputedStyle(no).color).toBe('rgb(20, 20, 19)');
   },
 };

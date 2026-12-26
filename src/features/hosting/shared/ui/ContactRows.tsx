@@ -30,6 +30,7 @@ export function ContactRows({
   onRemove,
   readOnly = false,
   emptyPlaceholder,
+  typePlaceholderTone,
   classes,
 }: {
   /** 라벨 이름 — "연락처"(호스트) · "문의처"(공연) */
@@ -48,6 +49,8 @@ export function ContactRows({
   readOnly?: boolean;
   /** 유형을 고르기 전 값 칸 placeholder(새 호스트 만들기 `467:3325` "example@dudoong.com"). 없으면 비움 */
   emptyPlaceholder?: string;
+  /** "유형 선택" 글자 색 — 새 호스트 만들기는 검정(`61:3484`), 호스트 설정 · 기본 정보는 회색(`1586:15515`) */
+  typePlaceholderTone?: 'tertiary' | 'primary';
   classes: { row: string; type: string; value: string; remove: string };
 }) {
   return rows.map((row, i) => {
@@ -58,6 +61,7 @@ export function ContactRows({
           className={classes.type}
           aria-label={`${noun} 유형 ${i + 1}`}
           placeholder="유형 선택"
+          placeholderTone={typePlaceholderTone}
           options={OPTIONS}
           disabled={readOnly}
           value={type ?? ''}

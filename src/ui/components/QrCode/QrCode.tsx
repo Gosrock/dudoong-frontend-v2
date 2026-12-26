@@ -18,7 +18,8 @@ export type QrCodeProps = {
 
 /**
  * QR 그림(`qr-code-styling`, plan §3 "QR 생성"). 라이브러리가 DOM을 써서 effect 안에서 불러온다(patterns §17).
- * 검정 모듈 · 흰 바탕 · 바깥 여백 없음 — 둘레 여백(quiet zone)은 놓는 쪽이 흰 바탕으로 둔다.
+ * 검정 모듈 · 바탕 없음 · 바깥 여백 없음 — 밝은 바탕과 둘레 여백(quiet zone)은 놓는 쪽이 둔다(티켓 QR은 카드 #F7F7F6 위,
+ * gui `2313:1689`).
  * 디자인 시스템에 QR 컴포넌트는 없다(와이어 `108:4693`은 회색 자리만).
  */
 export function QrCode({
@@ -43,8 +44,9 @@ export function QrCode({
         margin: 0,
         data: value,
         qrOptions: { errorCorrectionLevel: 'M' },
-        dotsOptions: { color: palette.common.black, type: 'square' },
-        backgroundOptions: { color: palette.common.white },
+        // roundSize를 끄면 칸이 자리에 꼭 맞는다 — 켜면 칸을 정수로 내림해 둘레에 여백이 남는다
+        dotsOptions: { color: palette.common.black, type: 'square', roundSize: false },
+        backgroundOptions: { color: 'transparent' },
       }).append(el);
     });
     return () => {

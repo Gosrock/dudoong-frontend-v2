@@ -124,6 +124,7 @@ export function PaymentChannelField({ c }: { c: CheckoutState }) {
                 onBlur={field.onBlur}
                 // 잠가도 고른 답은 보이게
                 readOnly={c.locked}
+                gap="md"
                 options={channels.map((ch) => ({ value: ch, label: CHANNEL_LABEL[ch] }))}
               />
               {fieldState.error && (

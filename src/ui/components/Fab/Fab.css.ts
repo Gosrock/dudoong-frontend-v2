@@ -41,12 +41,12 @@ export const fab = style({
  * 색 변형. `brand`는 위 기본(DS round Primary — 보라).
  * FIGMA-CUSTOM: `dark` — 호스트 홈 · 호스트 공연 리스트 · 멤버 [+](gui `1452:40792` · `1423:2693` · `1418:39654` · `1418:39658`)가
  * DS round Primary 채움을 검정(#0a0a09 변수)으로 덮어쓴 것을 Figma대로(R1, 2026-12-06 DS가 보라로 바뀐 뒤에도 검정 그대로).
- * 값은 DS 12-06 전 round Primary(`text/primary` #141413 · Hover `surface/inverse-hover` · Pressed `surface/inverse-pressed`).
+ * Normal은 화면 채움 #0a0a09 = `Background/dark`(전수조사 h10), 누름 색은 DS 12-06 전 round Primary(Hover `surface/inverse-hover` · Pressed `surface/inverse-pressed`).
  */
 export const tone = styleVariants({
   brand: {},
   dark: {
-    background: vars.color.text.primary,
+    background: vars.color.background.dark,
     color: vars.color.text.inverse,
     selectors: {
       '&:hover:not(:disabled)': { background: vars.color.surface.inverseHover },

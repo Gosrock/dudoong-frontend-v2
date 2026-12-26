@@ -18,7 +18,12 @@ export const trigger = style([
     cursor: 'pointer',
     outline: 'none',
     selectors: {
-      '&:focus-visible, &[data-state="open"]': { borderColor: vars.color.brand.primary },
+      // Figma는 고르는 칸을 열거나 골라도 테두리가 그대로다(`1029:6056` · `1422:1160` · `2314:47440`) — 입력 칸(`box`)의 포커스 보라를
+      // 되돌린다(에러 빨강은 그대로). 키보드 포커스는 테두리 대신 바깥 선으로 보인다
+      '&:focus-within:not([data-invalid="true"])': {
+        borderColor: vars.color.surface.defaultBorder,
+      },
+      '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
       '&:disabled': {
         cursor: 'not-allowed',
         background: vars.color.interaction.disabledBg,
@@ -37,7 +42,9 @@ export const value = style({
   whiteSpace: 'nowrap',
   selectors: {
     // Radix가 placeholder를 보일 때 트리거에 data-placeholder를 단다
-    [`[data-placeholder] > &`]: { color: vars.color.text.tertiary },
+    [`[data-placeholder] > &[data-placeholder-tone="tertiary"]`]: {
+      color: vars.color.text.tertiary,
+    },
     [`[data-placeholder]:disabled > &`]: { color: vars.color.interaction.disabledText },
   },
 });
@@ -87,6 +94,8 @@ export const item = style([
     selectors: {
       '&[data-state="checked"]': { background: vars.color.surface.container },
       '&[data-highlighted]': { background: vars.color.background.grey },
+      // 열면 Radix가 고른 줄을 바로 가리킨다 — 고른 줄은 가리켜도 Figma 선택 색 그대로(`284:1777` · `318:5793`)
+      '&[data-state="checked"][data-highlighted]': { background: vars.color.surface.container },
       '&[data-disabled]': {
         color: vars.color.interaction.disabledText,
         cursor: 'not-allowed',
