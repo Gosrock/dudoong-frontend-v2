@@ -53,11 +53,15 @@ export const infoLabel = style({
   '@media': { [media.desktop]: desktopText(typographySpecs.headingSmEmphasized) },
 });
 
-/** 표 값 — 모바일 `Label/sm` 회색, PC `Heading/sm` 16 · 500 진한 글자(`2390:5614` — `text/primary`) */
+/** 표 값 — 모바일 `Label/sm` 회색, PC `Heading/sm` 16 · 500 `text/primary`(`2390:5614`). FIGMA-CUSTOM: PC는 불투명도 80% */
 export const infoValue = style({
   color: vars.color.text.secondaryLabel,
   '@media': {
-    [media.desktop]: { ...desktopText(typographySpecs.headingSm), color: vars.color.text.primary },
+    [media.desktop]: {
+      ...desktopText(typographySpecs.headingSm),
+      color: vars.color.text.primary,
+      opacity: 0.8,
+    },
   },
 });
 
@@ -74,14 +78,17 @@ export const desktopOnly = style({
  */
 export const listTitle = style({ fontFamily: vars.font.display, fontWeight: 800 });
 
-/** 이름 · 값 표(GUI `Frame 1707480320` — 이름 열 ↔ 값 열 12, 줄 사이 4) */
+/**
+ * 이름 · 값 표(GUI `Frame 1707480320` — 이름 열 ↔ 값 열 12, 줄 사이 4).
+ * FIGMA-CUSTOM: PC 이름 열은 가장 긴 "결제금액" 폭 58(`2390:5506`) 고정 — 카드마다 줄이 달라도 값 줄이 맞는다
+ */
 export const infoTable = style({
   display: 'grid',
   gridTemplateColumns: 'auto minmax(0, 1fr)',
   columnGap: vars.space[3],
   rowGap: vars.space[1],
   margin: 0,
-  '@media': { [media.desktop]: { alignSelf: 'flex-start' } },
+  '@media': { [media.desktop]: { gridTemplateColumns: '58px minmax(0, 1fr)' } },
 });
 
 /** 한 줄 — 표의 두 칸에 그대로 놓인다(`display: contents`) */

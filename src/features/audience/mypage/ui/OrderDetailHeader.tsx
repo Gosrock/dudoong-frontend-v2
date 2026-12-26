@@ -110,7 +110,7 @@ export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; de
                   typography={desktop ? 'headingSm' : 'labelSm'}
                   className={shownLink && p.valueWithLink}
                 >
-                  <span>{value}</span>
+                  <span className={p.summaryValue}>{value}</span>
                   {shownLink && <FactLink link={shownLink} />}
                 </Txt>
               </div>

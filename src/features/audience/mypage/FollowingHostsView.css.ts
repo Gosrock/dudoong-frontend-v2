@@ -1,13 +1,17 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
 import { vars } from '@/ui/theme/tokens.css';
 
-/** 정렬 라벨 줄(gui `1175:20349` — 위아래 10 · 좌우 24, 아래 구분선). 10은 토큰이 없어 12 */
+/**
+ * 정렬 라벨 줄(gui `1175:20349` — 위아래 10 · 좌우 24) + 구분선 묶음(`1175:21185`)의 위 4(선 1 포함).
+ * FIGMA-CUSTOM: 10은 토큰에 없는 Figma 값 그대로
+ */
 export const sortBar = style({
   display: 'flex',
   justifyContent: 'flex-end',
-  padding: `${vars.space[3]} ${vars.space[5]}`,
+  padding: `10px ${vars.space[5]} calc(10px + ${insideBorder(vars.space[1])})`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
   // PC(`2407:2359` "정렬" — 선 · 안쪽 여백 없이 오른쪽 끝)
   '@media': { [media.desktop]: { padding: 0, borderBottom: 'none' } },

@@ -2,7 +2,6 @@
 
 import { Button } from '@/ui/components/Button/Button';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
-import { Icon } from '@/ui/icons/Icon';
 import { Divider } from '@/ui/primitives/Divider';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -11,11 +10,11 @@ import { REFUSE_REASON_DESCRIPTION } from '../model/order-card';
 import type { OrderDetailState } from '../model/useOrderDetail';
 import * as s from './mypage.css';
 import * as p from './OrderDetail.css';
-import { openHostInquiry, openRefundAccountSheet } from './OrderOverlays';
+import { openRefundAccountSheet } from './OrderOverlays';
 
 /**
- * 승인거절 사유(gui `1175:19650` DS `list` First · text — 오른쪽 사유는 브랜드 색 · `1175:19927` 설명 + [말풍선] = 호스트 문의).
- * 말풍선은 DS `Button` primary 2(tonal) · Large · 아이콘만(56).
+ * 승인거절 사유(gui `1175:19650` DS `list` First · text — 오른쪽 사유는 브랜드 색 · `2360:20991` 설명).
+ * 호스트 문의는 하단 바(PC는 최종 결제정보 패널)의 [호스트 문의]가 맡는다 — 2026-12-17 판에서 이 칸의 말풍선 버튼이 빠졌다.
  */
 export function RefuseReason({ detail }: { detail: OrderDetailState }) {
   const type = detail.order.refuseReasonType ?? '';
@@ -23,7 +22,6 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
   // 고정 사유(3종)는 오른쪽에 사유 이름 + 아래 고정 설명. ETC · 모르는 값은 호스트가 쓴 글이 길 수 있어(100자) 오른쪽은 "기타",
   // 글은 아래 설명 자리에(🤖 — GUI는 입금미확인 한 장뿐, 디자인 Q178)
   const hostText = fixed ? null : (detail.order.refuseReason ?? null);
-  const { contactsEventId } = detail;
   return (
     <>
       <Divider variant="section" />
@@ -41,25 +39,16 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
             )
           }
         />
-        {(fixed || hostText || contactsEventId !== null) && (
+        {(fixed || hostText) && (
           <div className={p.refuseBody}>
             <Txt
               as="p"
               typography="labelMd"
               color={colors.textSecondaryLabel}
-              className={`${s.grow} ${s.preLine}`}
+              className={s.preLine}
             >
               {hostText ? <span data-testid="refuse-reason">{hostText}</span> : fixed}
             </Txt>
-            {contactsEventId !== null && (
-              <Button
-                variant="tonal"
-                size="lg"
-                icon={<Icon name="chat" />}
-                aria-label="호스트에게 문의"
-                onClick={() => openHostInquiry(contactsEventId)}
-              />
-            )}
           </div>
         )}
       </section>

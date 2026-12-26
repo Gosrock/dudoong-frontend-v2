@@ -129,8 +129,8 @@ function OptionAmountChip({ answers }: { answers: readonly Answer[] }) {
 }
 
 /**
- * 옵션 답 — 회색 판(gui `1175:19385` `list` 채움 `surface/container` · 안쪽 12/24 · 간격 16). 질문(Label/md-emphasized
- * `text/secondary-label`) + 추가금(브랜드 색) · 설명(Label/md `text/tertiary-label`) · 답.
+ * 옵션 답 — 회색 판(gui `1175:19385` `list` 채움 `surface/container` · 안쪽 12/24 · 간격 16). 질문(Label/md
+ * `text/secondary-label` — `2360:8364`) + 추가금(브랜드 색) · 설명(Label/md `text/tertiary-label`) · 답.
  * 답은 GUI대로 객관식(`YES_NO` · `MULTIPLE_CHOICE`)이면 선택지 버튼(로컬 `Check Button` — 고른 것 selected `2360:8369` · 나머지 Default
  * `2360:8370`, `SelectButton readOnly`), 주관식이면 채워진 `input Field`. 종류 · 선택지는 O-3 `optionType` · `choices`(Api 2.5.16 — #348 B67,
  * 지금 옵션 기준). 옵션이 지워졌거나(null) 답이 지금 선택지에 없으면 입력칸으로(`optionAnswerView`). 답 사이는 가는 선(gui `Line 49`).
@@ -144,10 +144,10 @@ function OptionAnswers({ answers }: { answers: readonly Answer[] }) {
           {i > 0 && <Divider />}
           <Flex direction="column" gap={4}>
             <Flex direction="column" gap={2}>
-              <Txt typography="labelMdEmphasized" color={colors.textSecondaryLabel}>
+              <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                 {a.optionName ?? '옵션'}
                 {a.additionalPrice > 0 && (
-                  <Txt as="span" typography="labelMdEmphasized" color={colors.textBrandLabel}>
+                  <Txt as="span" typography="labelMd" color={colors.textBrandLabel}>
                     {' '}
                     ({formatOptionAmount(a.additionalPrice).replace(/\s/g, '')})
                   </Txt>

@@ -167,14 +167,6 @@ export const notice = style({
 /** 시트 · 모달 안 안내 상자(좌우 여백은 시트가 준다) */
 export const warningNotice = style([notice, { background: vars.color.status.warningSubtle }]);
 
-export const noticeList = style({
-  margin: 0,
-  paddingLeft: vars.space[4],
-  display: 'flex',
-  flexDirection: 'column',
-  gap: vars.space[1],
-});
-
 export const posterImage = style({
   position: 'absolute',
   inset: 0,
