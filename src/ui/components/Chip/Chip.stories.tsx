@@ -94,6 +94,17 @@ export const Colors: Story = {
   },
 };
 
+/** `size="responsive"` — 모바일 sm(22) · PC(1024~) lg(25). 주문내역 · 주문상세 · 관심호스트 상태 칩(Design Sync #722~#724) */
+export const Responsive: Story = {
+  args: { size: 'responsive', shape: 'round', color: 'green', children: '승인완료' },
+  play: async ({ canvas }) => {
+    const style = getComputedStyle(canvas.getByText('승인완료'));
+    const desktop = window.matchMedia('(min-width: 1024px)').matches;
+    await expect(style.height).toBe(desktop ? '25px' : '22px');
+    await expect(style.fontSize).toBe(desktop ? '14px' : '12px');
+  },
+};
+
 type Preset = Pick<ChipProps, 'size' | 'shape' | 'color' | 'theme'>;
 
 /**

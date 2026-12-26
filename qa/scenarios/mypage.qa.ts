@@ -652,15 +652,15 @@ scenario(
 
 scenario(
   'MY-25',
-  '주문 요약 — 상태 칩은 모바일 · PC 모두, "티켓" 줄은 PC만, 긴 공연 이름은 자르지 않는다',
+  '주문 요약 — 상태 칩은 모바일 small · PC large, "티켓" 줄은 없음, 긴 공연 이름은 자르지 않는다',
   {
     kind: '반응형',
     summary:
-      '모바일은 공연 이름 위에 주문 상태 칩, 표는 호스트 · 일자 · 시간 · 장소. PC도 칩 유지(PC 시안에 칩을 넣을지 디자이너에게 확인 중 — Q321), 표는 "티켓" 줄까지. 공연 이름은 두 줄이 넘어도 전부 보이고 좌우로 넘치지 않는다.',
+      '모바일은 공연 이름 위에 주문 상태 칩, 표는 호스트 · 일자 · 시간 · 장소. PC도 같고 칩만 large(#722), [목록]은 모바일에만. 공연 이름은 두 줄이 넘어도 전부 보이고 좌우로 넘치지 않는다.',
     basis: [
       'GUI 2360:8336 · 2360:20804 · 2360:20625 · 2420:5508(#713 · #715~#717)',
       'GUI 2615:3193 제목 2줄(#714)',
-      'GUI 2390:33002(PC)',
+      'GUI 2390:33002 · 2404:2427(PC — #722 · #727)',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -671,9 +671,26 @@ scenario(
     await step('승인거절 주문 — 칩과 표 줄', async () => {
       await page.goto(detail(P9_ORDER.refusedDeposit));
       await expect(summary.getByText('호스트', { exact: true })).toBeVisible();
-      await expect(summary.getByTestId('order-status')).toBeVisible();
-      await expect(summary.getByText('티켓', { exact: true })).toBeVisible({ visible: !mobile });
+      const chip = summary.getByTestId('order-status').locator('> span').first();
+      await expect(chip).toHaveCSS('height', mobile ? '22px' : '25px');
+      await expect(summary.getByText('티켓', { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('main').getByRole('link', { name: '목록' })).toHaveCount(
+        mobile ? 1 : 0,
+      );
     });
+    await step(
+      '삭제된 공연 — PC는 빈 표를 그리지 않고, 티켓 이름 · 매수는 예매정보에',
+      async () => {
+        await page.goto(detail(P9_ORDER.deletedEvent));
+        await expect(summary.getByTestId('event-removed')).toBeVisible();
+        if (!mobile) await expect(summary.locator('dl')).toHaveCount(0);
+        await expect(
+          page
+            .getByRole('region', { name: '예매정보' })
+            .getByRole('button', { name: /스탠딩.*1\/1/ }),
+        ).toBeVisible();
+      },
+    );
     for (const name of [
       '제 29회 고스락 정기공연 제목이 긴 25자의 예시를 보여주마',
       '가나다라마바사아자차카타파하가나다라마바사아자차카',
@@ -811,7 +828,7 @@ scenario(
       });
     }
     await step(
-      '예정 공연은 D-n, 당일은 "D-DAY"(Ready 1175:21309), 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264)',
+      '예정 공연은 D-n, 당일은 "D-DAY"(Ready 1175:21309), 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264), PC는 large 61(2405:2452 #724)',
       async () => {
         const rows = page.getByTestId('following-host');
         await expect(rows.filter({ hasText: /D-\d+/ }).first()).toBeVisible();
@@ -825,7 +842,8 @@ scenario(
             return badge ? Math.round(badge.getBoundingClientRect().width) : null;
           }),
         );
-        expect(widths.filter((w) => w !== null).every((w) => w === 62)).toBe(true);
+        const badgeWidth = page.viewportSize()!.width < 1024 ? 62 : 61;
+        expect(widths.filter((w) => w !== null).every((w) => w === badgeWidth)).toBe(true);
       },
     );
     await step('sort=LATEST_EVENT로 읽고, 가장 가까운 공연부터(D-DAY · D-7)', async () => {
@@ -1073,11 +1091,11 @@ for (const width of [1440, 1024]) {
     {
       kind: '반응형',
       summary:
-        '[WEB] 주문내역 - 상세내역(#553 1440 · #554 1024): 첫 줄 "주문일시", 요약 포스터 193 · 공연 이름 28 · 호스트(호스트홈으로) · 일자 · 시간(끝 · 진행 시간) · 장소(지도보기) · 티켓 표(#575). 오른쪽 최종 결제정보 패널 안에 [문의] [주문취소 요청하기], 아래 회색 예매취소 안내 패널. 모바일 하단 고정 바는 없다.',
+        '[WEB] 주문내역 - 상세내역(#553 1440 · #554 1024): 첫 줄 "주문일시", 요약 포스터 193 · 공연 이름 28 · 호스트(호스트홈으로) · 일자 · 시간(끝 · 진행 시간) · 장소(지도보기) 표(#575, "티켓" 줄은 #722에서 빠짐). 오른쪽 최종 결제정보 패널 안에 [문의] [주문취소 요청하기], 아래 회색 예매취소 안내 패널(제목 20 · 두 줄 31.5씩 — #722). 모바일 하단 고정 바는 없다.',
       basis: [
         width === 1440
-          ? 'GUI 2390:33002 [WEB] 주문내역 - 상세내역(#553)'
-          : 'GUI 2404:2427 [WEB] 주문내역 - 상세내역 (1024)(#554)',
+          ? 'GUI 2390:33002 [WEB] 주문내역 - 상세내역(#553 · #722)'
+          : 'GUI 2404:2427 [WEB] 주문내역 - 상세내역 (1024)(#554 · #727)',
       ],
       viewports: ['desktop'],
     },
@@ -1098,10 +1116,15 @@ for (const width of [1440, 1024]) {
         const p = await panel.boundingBox();
         const n = await notice.boundingBox();
         expect(n!.y).toBeGreaterThan(p!.y + p!.height);
+        await expect(notice.getByRole('heading', { name: '예매취소 안내' })).toHaveCSS(
+          'font-size',
+          '20px',
+        );
+        await expect(notice.locator('dl').first()).toHaveCSS('height', '31.5px');
         const summary = await page.getByRole('region', { name: '공연' }).boundingBox();
         expect(summary!.x + summary!.width).toBeLessThan(p!.x);
         const info = page.getByRole('region', { name: '공연' });
-        await expect(info.locator('dt')).toHaveText(['호스트', '일자', '시간', '장소', '티켓']);
+        await expect(info.locator('dt')).toHaveText(['호스트', '일자', '시간', '장소']); // "티켓" 줄은 #722에서 빠짐
         // 일자는 모바일 · PC 모두 "토요일" 꼴(디자이너 답 2026-12-26)
         await expect(info.locator('dd').nth(1)).toHaveText(
           /^\d{4}\.\d\d\.\d\d [일월화수목금토]요일$/,

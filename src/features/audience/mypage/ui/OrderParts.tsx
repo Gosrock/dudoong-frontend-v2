@@ -18,17 +18,17 @@ import * as s from './mypage.css';
 import * as p from './OrderParts.css';
 
 /**
- * 상태 칩(GUI `1047:32381` — `tag_v2` small · round · weak: 승인대기 cyan · 승인완료 green · 승인거절 red) + (거절·호스트 취소된 유료
+ * 상태 칩(GUI `1047:32381` — `tag_v2` small(PC large — `2390:5495` · `2626:2983`, #722 · #723) · round · weak: 승인대기 cyan · 승인완료 green · 승인거절 red) + (거절·호스트 취소된 유료
  * 주문의) 환불 진행 보조 칩. 보조 칩은 주문 상세(O-3)만 — 주문 카드는 `orderCardChip`이 `refund: null`을 준다(#381)
  */
 export function OrderStatusChips({ view }: { view: OrderStatusView }) {
   return (
     <span data-testid="order-status" data-tone={view.tone} className={p.chipRow}>
-      <Chip size="sm" shape="round" color={STATE_TONE_COLOR[view.tone]} theme="weak">
+      <Chip size="responsive" shape="round" color={STATE_TONE_COLOR[view.tone]} theme="weak">
         {view.label}
       </Chip>
       {view.refund && (
-        <Chip size="sm" shape="round" color="grey" theme="weak">
+        <Chip size="responsive" shape="round" color="grey" theme="weak">
           <VisuallyHidden> · </VisuallyHidden>
           {view.refund}
         </Chip>
