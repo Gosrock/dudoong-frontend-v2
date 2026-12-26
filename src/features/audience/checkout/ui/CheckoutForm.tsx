@@ -148,19 +148,23 @@ export function CheckoutForm({
   const { form } = c;
   const hostShown = c.agreementFields.hostProvision;
   const hasPopup = c.needsOrderConfirm;
-  const agreementRejected = !confirming && c.submission.error?.kind === 'AGREEMENT';
+  const agreementError =
+    !confirming && c.submission.error?.kind === 'AGREEMENT' ? c.submission.error : null;
+  // 거절 한 번에 한 번만 — 오류는 다음 제출까지 남아, 확인 창을 열었다 그냥 닫을 때 이미 체크한 칸으로 또 끌고 가지 않게
+  const handledRejection = useRef<typeof agreementError>(null);
   useEffect(() => {
-    if (!agreementRejected) return;
+    if (!agreementError || handledRejection.current === agreementError) return;
     // 확인 창은 닫힘 애니메이션 뒤에 [결제하기]로 포커스를 돌려놓는다 — 그다음에(무료는 창이 없어 바로). PC 패널을 접어 두었으면 먼저 편다
     const timer = window.setTimeout(
       () => {
+        handledRejection.current = agreementError;
         flushSync(() => setSaleOpen(true));
         form.setFocus(hostShown ? 'hostProvisionAgreed' : 'agreeRefundPolicy');
       },
       hasPopup ? OVERLAY_EXIT_MS : 0,
     );
     return () => window.clearTimeout(timer);
-  }, [agreementRejected, form, hostShown, hasPopup]);
+  }, [agreementError, form, hostShown, hasPopup]);
 
   const isTransfer = c.kind === 'TRANSFER';
 

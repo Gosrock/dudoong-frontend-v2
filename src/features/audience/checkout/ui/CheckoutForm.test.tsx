@@ -7,6 +7,7 @@ import { server } from '@/api/__mocks__/server';
 import { checkoutQuery } from '@/api/order/queries';
 import { renderWithProviders } from '@/test/render';
 import { toast } from '@/ui/components/Toast/Toast';
+import { OVERLAY_EXIT_MS } from '@/ui/hooks/useOnExited';
 
 import { CheckoutView } from '../CheckoutView';
 import { DUDOONG_NOTICE_ITEMS } from '../model/refund-policy';
@@ -402,5 +403,25 @@ describe('체크아웃 폼 — 두둥티켓 고지는 판매정보 동의에서(
     await user.click(refund());
     await waitFor(() => expect(refund()).not.toHaveAttribute('aria-invalid'));
     expect(host()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('거절 뒤 다시 체크하고 확인 창을 그냥 닫으면 동의 칸으로 다시 끌고 가지 않는다', async () => {
+    server.use(...orderHandlers.createFails('Agreement_400_1'));
+    const { user } = open(CHECKOUT_TICKET.paidNoOptions);
+    await user.click(await screen.findByRole('radio', { name: '계좌이체' }));
+    await user.click(host());
+    await user.click(refund());
+    await order(user);
+    await waitFor(() => expect(host()).toHaveFocus());
+
+    await user.click(host());
+    await user.click(refund());
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+    await screen.findByRole('alertdialog', { name: '주문 완료하기' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    // 포커스를 옮기는 타이머(`OVERLAY_EXIT_MS`)가 돌고도 남을 만큼 기다린다
+    await new Promise((resolve) => setTimeout(resolve, OVERLAY_EXIT_MS + 150));
+    expect(host()).not.toHaveFocus();
   });
 });
