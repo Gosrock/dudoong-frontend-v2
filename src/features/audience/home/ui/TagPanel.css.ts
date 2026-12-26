@@ -58,6 +58,9 @@ export const tags = style({
   rowGap: vars.space[2],
 });
 
+/** 분류 이름 — 12 Bold(GUI `2170:3599` · `2168:5660` — `Label/sm`에 굵기만 700을 건 글자) */
+export const groupLabel = style({ selectors: { '&&': { fontWeight: 700 } } });
+
 /** 분류 사이 구분선 — `surface/container` · 높이를 차지하지 않는다(GUI `2170:3609` 높이 0 · #f7f7f6) */
 export const rule = style({
   selectors: {
@@ -98,7 +101,7 @@ export const tag = style({
   },
 });
 
-/** [초기화](GUI `2168:5717` · `2168:5612` — 12 Medium tertiary, 밑줄, 좌우 8). 높이는 칩과 같은 22(Figma 21) */
+/** [초기화](GUI `2168:5717` · `2168:5612` — 11 Regular tertiary, 밑줄, 좌우 8). 높이는 칩과 같은 22(Figma 21) */
 export const reset = style({
   display: 'inline-flex',
   alignItems: 'center',
