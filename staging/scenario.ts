@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type Browser, type Page, test, type TestInfo } from '@playwright/test';
+import { type Browser, type Page, type Request, test, type TestInfo } from '@playwright/test';
 
 import { QA, type StepLog } from '../qa/scenario';
 import { adminContext, asMember, type MemberSession } from './as-member';
@@ -161,8 +161,11 @@ export function stagingScenario(
 
     // 회원 화면의 API 실패 · 페이지 오류 — 단계가 실패하면 그 단계 동안 생긴 것을 붙인다(프론트 · 백엔드 · 일시 오류 가르기)
     const trouble: string[] = [];
-    /** 5초를 넘긴 API 응답 — 끝에 메모로 남긴다(스테이징 지연과 화면 실패를 잇는 근거) */
+    /** 5초를 넘긴 API 응답 · 끊긴 요청 — 보낸 시각과 함께 끝에 메모로 남긴다(백엔드가 그 시각의 서버 기록과 맞춰 본다) */
     const slow: string[] = [];
+    const sentAt = new WeakMap<Request, number>();
+    const clock = (ms: number) =>
+      new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Seoul', hour12: false });
     /** 화면이 부른 API 수(경로별) — 스테이징 부하 확인용 */
     const counts = new Map<string, number>();
     const short = (url: string) =>
@@ -175,6 +178,7 @@ export function stagingScenario(
       });
       page.on('request', (r) => {
         if (!r.url().includes('/api/')) return;
+        sentAt.set(r, Date.now());
         const key = `${r.method()} ${short(r.url()).replace(/\/\d+/g, '/n')}`;
         counts.set(key, (counts.get(key) ?? 0) + 1);
       });
@@ -182,15 +186,18 @@ export function stagingScenario(
         const t = r.timing();
         if (r.url().includes('/api/') && t.responseEnd > 5_000) {
           slow.push(
-            `[${role}] ${r.method()} ${short(r.url())} ${(t.responseEnd / 1000).toFixed(1)}초`,
+            `${clock(t.startTime)} [${role}] ${r.method()} ${short(r.url())} ${(t.responseEnd / 1000).toFixed(1)}초`,
           );
         }
       });
       page.on('requestfailed', (r) => {
-        if (r.url().includes('/api/')) {
-          trouble.push(
-            `[${role}] ${r.method()} ${short(r.url())} 실패(${r.failure()?.errorText ?? ''})`,
-          );
+        if (!r.url().includes('/api/')) return;
+        const line = `[${role}] ${r.method()} ${short(r.url())} 실패(${r.failure()?.errorText ?? ''})`;
+        trouble.push(line);
+        // 화면을 옮기면 바로 끊기는 요청도 있다 — 5초 넘게 기다린 것만 지연으로 센다
+        const from = sentAt.get(r);
+        if (from && Date.now() - from > 5_000) {
+          slow.push(`${clock(from)} ${line} ${((Date.now() - from) / 1000).toFixed(1)}초`);
         }
       });
       page.on('pageerror', (e) =>
@@ -290,7 +297,10 @@ export function stagingScenario(
       await note(
         `화면이 부른 API ${[...counts.values()].reduce((x, y) => x + y, 0)}건(많은 순)\n- ${top.map(([k, v]) => `${k} ${v}`).join('\n- ')}`,
       );
-      if (slow.length) await note(`5초 넘은 API 응답 ${slow.length}건\n- ${slow.join('\n- ')}`);
+      if (slow.length)
+        await note(
+          `5초 넘은 API 응답 · 끊긴 요청 ${slow.length}건(보낸 시각 KST)\n- ${slow.join('\n- ')}`,
+        );
       // ego-browser 단계가 쓸 값(id · 회원 번호만 — 토큰 · 링크 값은 쓰지 않는다)
       const dir = process.env.QA_REPORT_DIR;
       if (dir) {
