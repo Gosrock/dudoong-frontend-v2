@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -42,34 +43,47 @@ export const bottomBar = style({
   },
 });
 
+/** 두 버튼 사이 10(`767:39585` · `767:39645` · `748:34006`) — 토큰에 없는 값 그대로 */
 export const bottomInner = style({
   display: 'flex',
-  gap: vars.space[2],
+  gap: 10,
   '@media': { [media.desktop]: { justifyContent: 'flex-end' } },
 });
 
-/** 모바일 Large 56 · PC medium 46 — 같은 DOM, 높이·모서리만 CSS로(DS Button lg ↔ md) */
-export const previewButton = style({
-  flexShrink: 0,
-  height: 56,
-  borderRadius: vars.radius[4],
-  '@media': { [media.desktop]: { height: 46, borderRadius: vars.radius[3] } },
+/** 모바일 글자는 Large 16/700(`767:39585` · `748:33451`), PC는 medium 14/700 그대로 */
+const barLabel = style({
+  selectors: { '&&': textOf('labelLgEmphasized') },
+  '@media': { [media.desktop]: { selectors: { '&&': textOf('labelMdEmphasized') } } },
 });
 
-export const saveButton = style({
-  flex: '1 1 auto',
-  height: 56,
-  borderRadius: vars.radius[4],
-  '@media': {
-    [media.desktop]: { flex: '0 0 auto', width: 229, height: 46, borderRadius: vars.radius[3] },
+/** 모바일 Large 56 · PC medium 46 — 같은 DOM, 높이·모서리·글자만 CSS로(DS Button lg ↔ md) */
+export const previewButton = style([
+  barLabel,
+  {
+    flexShrink: 0,
+    height: 56,
+    borderRadius: vars.radius[4],
+    '@media': { [media.desktop]: { height: 46, borderRadius: vars.radius[3] } },
   },
-  selectors: {
-    // PC도 Large 342×56(호스트 홈 설정 `1584:19831`, Design Sync #311) — `large`
-    '&[data-large]': {
-      '@media': { [media.desktop]: { width: 342, height: 56, borderRadius: vars.radius[4] } },
+]);
+
+export const saveButton = style([
+  barLabel,
+  {
+    flex: '1 1 auto',
+    height: 56,
+    borderRadius: vars.radius[4],
+    '@media': {
+      [media.desktop]: { flex: '0 0 auto', width: 229, height: 46, borderRadius: vars.radius[3] },
+    },
+    selectors: {
+      // PC도 Large 342×56(호스트 홈 설정 `1584:19831`, Design Sync #311) — `large`
+      '&[data-large]': {
+        '@media': { [media.desktop]: { width: 342, height: 56, borderRadius: vars.radius[4] } },
+      },
     },
   },
-});
+]);
 
 /** 모바일에서만 · PC에서만 보이는 글자(같은 DOM — 저장 버튼 문구가 폭마다 다를 때) */
 export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
