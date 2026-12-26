@@ -653,6 +653,20 @@ export const orderHandlers = {
       return orderError(request, 'Order_400_24');
     }),
   ] as HttpHandler[],
+  /** O-3 선물한 티켓에 메모가 없다(`giftMemo: null` — 메모는 선택 입력) */
+  giftMemoMissing: [
+    http.get('*/api/v2/me/orders/:orderUuid', ({ request, params, cookies }) => {
+      const order = orders.get(String(params.orderUuid));
+      if (!order) return undefined;
+      return (
+        requireAuth(request, cookies) ??
+        ok({
+          ...order,
+          issuedTickets: order.issuedTickets.map((t) => ({ ...t, giftMemo: null })),
+        })
+      );
+    }),
+  ] as HttpHandler[],
   /** O-5가 언제나 이 코드로 실패한다 */
   refundAccountFails: (code: OrderErrorCode): HttpHandler[] => [
     http.put('*/api/v2/me/orders/:orderUuid/refund-account', ({ request }) =>
