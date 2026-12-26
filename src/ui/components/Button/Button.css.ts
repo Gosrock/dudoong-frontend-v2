@@ -1,4 +1,4 @@
-import { globalStyle, styleVariants } from '@vanilla-extract/css';
+import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { insideBorder } from '../../theme/inset';
@@ -25,6 +25,13 @@ for (const [size, px] of [
     flexShrink: 0,
   });
 }
+
+/** 카카오 심볼은 `size`와 상관없이 18(`1516:55992`) — 위 크기 규칙보다 앞서게 특이도를 올린다 */
+const kakaoIcon = style({});
+globalStyle(`${kakaoIcon}${kakaoIcon} > svg, ${kakaoIcon}${kakaoIcon} ${hiddenLabel} > svg`, {
+  width: 18,
+  height: 18,
+});
 
 /**
  * Figma Button(`36:24`, design-system §3). 크기 small 32 · medium 46 · Large 56, 모서리 8 · 10 · 12.
@@ -230,18 +237,21 @@ export const button = recipe({
      */
     {
       variants: { variant: 'kakao' },
-      style: {
-        height: 45,
-        minWidth: 0,
-        padding: `0 ${insideBorder('38px')}`,
-        gap: vars.space[2],
-        borderRadius: vars.radius[3],
-        fontFamily: vars.font[KAKAO_LABEL.font],
-        fontSize: KAKAO_LABEL.size,
-        fontWeight: KAKAO_LABEL.weight,
-        lineHeight: KAKAO_LABEL.lineHeight,
-        letterSpacing: KAKAO_LABEL.letterSpacing,
-      },
+      style: [
+        kakaoIcon,
+        {
+          height: 45,
+          minWidth: 0,
+          padding: `0 ${insideBorder('38px')}`,
+          gap: vars.space[2],
+          borderRadius: vars.radius[3],
+          fontFamily: vars.font[KAKAO_LABEL.font],
+          fontSize: KAKAO_LABEL.size,
+          fontWeight: KAKAO_LABEL.weight,
+          lineHeight: KAKAO_LABEL.lineHeight,
+          letterSpacing: KAKAO_LABEL.letterSpacing,
+        },
+      ],
     },
   ],
   defaultVariants: { variant: 'primary', size: 'md' },
