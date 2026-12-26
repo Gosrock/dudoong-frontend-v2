@@ -80,6 +80,39 @@ describe('체크아웃 폼 — 빈 제출 포커스', () => {
   });
 });
 
+describe('체크아웃 폼 — 예매정보(Design Sync #694 · #695 · #696)', () => {
+  const ticketButtons = () => screen.queryAllByRole('button', { name: /\(\d\/2\)/ });
+
+  it('무옵션이면 예매자명 · 승인방식은 한 번만, 티켓 줄은 펼침 없이 이름과 번호만', async () => {
+    renderWithProviders(
+      <CheckoutView
+        eventId={101}
+        params={{ ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 2 }}
+      />,
+    );
+    await screen.findByRole('button', { name: '결제하기' });
+    expect(screen.getAllByText('예매자명')).toHaveLength(1);
+    expect(screen.getAllByText('승인방식')).toHaveLength(1);
+    expect(screen.getByText('(1/2)')).toBeInTheDocument();
+    expect(screen.getByText('(2/2)')).toBeInTheDocument();
+    expect(ticketButtons()).toHaveLength(0);
+  });
+
+  it('동일 옵션이면 1번 티켓만, 끄면 모든 티켓이 펼침 줄이다', async () => {
+    const { user } = renderWithProviders(
+      <CheckoutView
+        eventId={101}
+        params={{ ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 2 }}
+      />,
+    );
+    const same = await screen.findByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' });
+    expect(ticketButtons()).toHaveLength(1);
+    await user.click(same);
+    await waitFor(() => expect(ticketButtons()).toHaveLength(2));
+    expect(screen.getAllByText('예매자명')).toHaveLength(1);
+  });
+});
+
 /** 유료 · 옵션 두 개짜리 체크아웃을 열고 모두 채운다 */
 async function openFilled() {
   const view = renderWithProviders(

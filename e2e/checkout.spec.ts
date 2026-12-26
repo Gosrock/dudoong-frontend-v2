@@ -27,7 +27,9 @@ test.describe('체크아웃 → 주문 완료', () => {
     await page.goto(href);
 
     await expect(page.getByRole('button', { name: /일반 예매.*\(1\/2\)/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /일반 예매.*\(2\/2\)/ })).toBeVisible();
+    // 동일 옵션이면 2번째 티켓부터는 펼칠 것이 없어 버튼이 아니다(Design Sync #695)
+    await expect(page.getByText('(2/2)', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /\(2\/2\)/ })).toHaveCount(0);
     await page
       .getByRole('radiogroup', { name: /뒤풀이 참석/ })
       .getByRole('radio', { name: '예' })
