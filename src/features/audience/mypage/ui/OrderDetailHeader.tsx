@@ -58,7 +58,8 @@ function FactLink({ link }: { link: NonNullable<OrderFact['link']> }): ReactNode
  * - PC(GUI `2390:33008` · 1024 `2404:2434` — #553 · #554): 포스터 193×273 · 이름 28 · 표 16(이름 700 · 값 500), 호스트 옆 [호스트홈으로] ·
  *   장소 옆 [지도보기](`2390:33024` · `2390:33029`)
  *
- * 공연 이름은 길어도 자르지 않는다(#714). 상태 칩은 모바일에만 — PC 그림에는 없어 CSS로 숨긴다.
+ * 공연 이름은 길어도 자르지 않는다(#714). 상태 칩은 PC 그림에 없지만 PC도 둔다 — 환불요청 · 환불완료를
+ * 구분할 곳이 여기뿐이다(발급된 티켓은 둘 다 "취소됨"). PC 시안에 칩을 넣을지 디자이너에게 확인 중(design-requests Q321).
  */
 export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; desktop: boolean }) {
   const { order } = detail;
@@ -83,9 +84,9 @@ export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; de
         sizes={desktop ? '193px' : '107px'}
       />
       <Flex direction="column" gap={desktop ? 4 : 2} className={p.summaryText}>
-        <div className={p.summaryChip}>
+        <span>
           <OrderStatusChips view={detail.statusView} />
-        </div>
+        </span>
         {event ? (
           <Link href={eventHref(event.eventId)} className={s.plainLink}>
             {title}

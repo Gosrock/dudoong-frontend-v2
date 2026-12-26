@@ -652,11 +652,11 @@ scenario(
 
 scenario(
   'MY-25',
-  '주문 요약 — 상태 칩은 모바일만, "티켓" 줄은 PC만, 긴 공연 이름은 자르지 않는다',
+  '주문 요약 — 상태 칩은 모바일 · PC 모두, "티켓" 줄은 PC만, 긴 공연 이름은 자르지 않는다',
   {
     kind: '반응형',
     summary:
-      '모바일은 공연 이름 위에 주문 상태 칩, 표는 호스트 · 일자 · 시간 · 장소. PC는 칩 없이 "티켓" 줄까지. 공연 이름은 두 줄이 넘어도 전부 보이고 좌우로 넘치지 않는다.',
+      '모바일은 공연 이름 위에 주문 상태 칩, 표는 호스트 · 일자 · 시간 · 장소. PC도 칩 유지(PC 시안에 칩을 넣을지 디자이너에게 확인 중 — Q321), 표는 "티켓" 줄까지. 공연 이름은 두 줄이 넘어도 전부 보이고 좌우로 넘치지 않는다.',
     basis: [
       'GUI 2360:8336 · 2360:20804 · 2360:20625 · 2420:5508(#713 · #715~#717)',
       'GUI 2615:3193 제목 2줄(#714)',
@@ -671,7 +671,7 @@ scenario(
     await step('승인거절 주문 — 칩과 표 줄', async () => {
       await page.goto(detail(P9_ORDER.refusedDeposit));
       await expect(summary.getByText('호스트', { exact: true })).toBeVisible();
-      await expect(summary.getByTestId('order-status')).toBeVisible({ visible: mobile });
+      await expect(summary.getByTestId('order-status')).toBeVisible();
       await expect(summary.getByText('티켓', { exact: true })).toBeVisible({ visible: !mobile });
     });
     for (const name of [

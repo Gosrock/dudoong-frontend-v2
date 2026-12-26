@@ -30,12 +30,6 @@ export const summaryTitle = style({
   minHeight: `calc(21.6px + ${vars.space[2]})`,
 });
 
-/** 상태 칩 줄 — 모바일에만(gui `2615:3423`. PC `2390:33008`에는 없다) */
-export const summaryChip = style({
-  display: 'flex',
-  '@media': { [media.desktop]: { display: 'none' } },
-});
-
 /** 펼친 티켓 바깥 여백 — 위 4 · 아래 24 · 좌우는 줄과 같게(모바일 24 · PC 0. gui `2602:2952` · PC `2597:2688`) */
 export const ticketInset = style({
   padding: `${vars.space[1]} ${rowInline} ${vars.space[5]}`,
