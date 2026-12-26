@@ -50,6 +50,8 @@ describe('옵션 만들기를 그만둘지 묻는 창(전수 리뷰 7-5)', () =>
     await user.type(screen.getByLabelText('옵션 이름'), '좋은 자리');
     await user.keyboard('{Escape}');
     const confirm = await screen.findByRole('alertdialog', { name: '옵션 만들기를 그만둘까요?' });
+    // 뜬 직후 잠깐은 Radix가 이 창을 맨 위 레이어로 올리기 전이라(`pointer-events: none`) Esc가 뒤 시트로 가서 묻는 창이 겹친다
+    await waitFor(() => expect(confirm).toHaveStyle({ pointerEvents: 'auto' }));
     return { user, confirm };
   }
   const kept = async () => {
