@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Activity } from 'react';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Icon } from '../../icons/Icon';
@@ -128,6 +129,24 @@ export const BottomArea: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
     await screen.findByText('멤버의 권한을 변경하였습니다.');
     if (window.innerWidth < 1024) await waitFor(() => expect(toasterBottom()).toBe('106px'));
+  },
+};
+
+/** 숨은 화면(Activity) 안에서 만들어진 자리 표시는 지금 화면의 토스트를 옮기지 않는다 */
+export const HiddenBottomArea: Story = {
+  render: () => (
+    <>
+      <Activity mode="hidden">
+        <ToastBottomArea bottom={97} />
+      </Activity>
+      <FabDemo hidden message="저장했어요" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    await screen.findByText('저장했어요');
+    await expect(document.querySelector('[data-toast-bottom]')).toBeNull();
+    if (window.innerWidth <= 600) await waitFor(() => expect(toasterBottom()).toBe('16px'));
   },
 };
 
