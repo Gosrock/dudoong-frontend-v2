@@ -481,12 +481,11 @@ scenario(
       },
     );
     await step(
-      '거절된 주문은 [주문취소 요청하기]를 두지 않고 [💬 호스트 문의]를 글자와 함께 바 전체 폭(🤖 — #565는 진행 중 주문만)',
+      '거절된 주문도 아래 고정 바는 [💬] + 비활성 [주문취소 요청하기](디자이너 답 2053855567), 예매취소 안내는 없음',
       async () => {
-        await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toHaveCount(0);
-        await expect(page.getByRole('button', { name: '호스트 문의', exact: true })).toHaveText(
-          '호스트 문의',
-        );
+        await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: '호스트 문의', exact: true })).toHaveText('');
+        await expect(page.getByRole('heading', { name: '예매취소 안내' })).toHaveCount(0);
       },
     );
     await step('[계좌 입력] 시트에서 저장하면 마스킹 계좌가 보이고 유도가 사라진다', async () => {

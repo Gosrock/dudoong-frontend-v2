@@ -55,17 +55,13 @@ export function cancelEntry(order: Order): CancelEntry {
 }
 
 /**
- * [주문취소 요청하기]를 비활성으로 보여 줄지 — GUI `2420:5508` "주문내역 - 상세내역(주문취소 불가)"(Design Sync #565, 2026-12-20).
- * 서버 `canCancel=false`인데 주문이 아직 진행 중(승인 대기 · 승인)이고 공연이 남아 있을 때. 취소 · 거절 · 환불된 주문과
- * 삭제된 공연(`event: null`)은 버튼 자리를 두지 않는다(지금 그대로).
- * 🤖 Claude 판단(2026-12-20): Ready는 승인완료 주문 한 장뿐이라 "진행 중 주문"으로 넓혔다 — 되돌리려면 이 조건만 바꾼다.
- * 노출만 정하고 권한은 여전히 서버 `canCancel`이다(누를 수 없다).
+ * 예매취소 안내를 보일지 — 취소할 수 있거나 진행 중(승인 대기 · 승인)인 주문만(GUI `2420:5508`, Design Sync #565).
+ * 이미 취소 · 거절 · 환불된 주문은 [주문취소 요청하기]가 비활성으로 남아도 취소 기한 안내는 두지 않는다.
  */
-export function cancelUnavailable(order: Order): boolean {
+export function showsCancelNotice(order: Order): boolean {
+  if (cancelEntry(order).kind !== 'none') return true;
   return (
-    !order.canCancel &&
-    order.event !== null &&
-    (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED')
+    order.event !== null && (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED')
   );
 }
 

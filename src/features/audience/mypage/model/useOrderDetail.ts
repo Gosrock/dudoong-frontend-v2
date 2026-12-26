@@ -15,12 +15,12 @@ import {
   cancelEntry,
   cancelNotice,
   cancelResult,
-  cancelUnavailable,
   isPaidOrder,
   optionMode,
   orderAmounts,
   refundAccountEntry,
   refuseReasonText,
+  showsCancelNotice,
 } from './order-detail';
 import {
   CANCEL_ERROR_TABLE,
@@ -51,9 +51,7 @@ export function useOrderDetail(orderUuid: string) {
       /** 호스트 문의(GP-3 viewer)를 읽을 공연 id. 삭제된 공연은 null — 문의 입구 없음 */
       contactsEventId: order.event?.eventId ?? null,
       cancel: cancelEntry(order),
-      /** 취소할 수 없는 진행 중 주문 — [주문취소 요청하기]를 비활성으로(#565) */
-      cancelDisabled: cancelUnavailable(order),
-      cancelNotice: cancelNotice(order),
+      cancelNotice: showsCancelNotice(order) ? cancelNotice(order) : null,
       refundAccount: refundAccountEntry(order),
       refuseReason: refuseReasonText(order),
       /** 입금 미확인 거절 — 환불 계좌는 입금한 경우에만(이슈 #106 §5) */
