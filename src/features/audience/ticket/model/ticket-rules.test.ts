@@ -19,6 +19,7 @@ import {
   clampIndex,
   headState,
   noticeBar,
+  noticeWithoutHidden,
   pagerLabel,
   toTicketGroupView,
   visibleTicketGroups,
@@ -334,5 +335,24 @@ describe('공지 바(T-3 · Q55)', () => {
     ],
   ] as const)('%s', (_, notice, list, expected) => {
     expect(noticeBar(notice, list as unknown as Parameters<typeof noticeBar>[1])).toEqual(expected);
+  });
+
+  it('숨긴 묶음의 주문은 승인 공지에서 빠지고, 보이는 주문 · 아직 목록에 없는 주문 · 거절은 남는다', () => {
+    const past = { groupKey: 'g-p', orderUuid: 'o-p' };
+    const next = { groupKey: 'g-n', orderUuid: 'o-n' };
+    const all = [past, next];
+    const notice = (orderUuids: string[]) => ({
+      hasNew: true,
+      orderUuids,
+      refusedOrderUuids: ['o-r'],
+    });
+    expect(noticeWithoutHidden(notice(['o-p', 'o-n']), all, [next])).toEqual(notice(['o-n']));
+    expect(noticeWithoutHidden(notice(['o-new']), all, [next])).toEqual(notice(['o-new']));
+    expect(noticeWithoutHidden(notice(['o-p']), all, [next])).toEqual({
+      hasNew: false,
+      orderUuids: [],
+      refusedOrderUuids: ['o-r'],
+    });
+    expect(noticeWithoutHidden(undefined, all, [next])).toBeUndefined();
   });
 });

@@ -125,6 +125,22 @@ type NoticeInput = {
   refusedOrderUuids?: readonly string[];
 };
 
+/**
+ * 숨긴 묶음(지난 · 삭제된 공연)의 주문을 승인 공지에서 뺀다. 서버 T-3은 지난 공연의 안 읽은 승인 알림도 계속 주는데, 카드가 없으면
+ * T-2를 열어 풀 수 없어 공지가 계속 남는다. 아직 목록에 없는 주문은 숨긴 것이 아니므로 둔다. 거절은 주문 상세에서 풀려 그대로 둔다.
+ */
+export function noticeWithoutHidden(
+  notice: NoticeInput | undefined,
+  groups: readonly Pick<MyTicketGroup, 'groupKey' | 'orderUuid'>[],
+  visible: readonly Pick<MyTicketGroup, 'groupKey'>[],
+): NoticeInput | undefined {
+  if (!notice?.hasNew) return notice;
+  const shown = new Set(visible.map((g) => g.groupKey));
+  const hidden = new Set(groups.filter((g) => !shown.has(g.groupKey)).map((g) => g.orderUuid));
+  const orderUuids = notice.orderUuids.filter((uuid) => !hidden.has(uuid));
+  return { ...notice, hasNew: orderUuids.length > 0, orderUuids };
+}
+
 export function noticeBar(
   notice: NoticeInput | undefined,
   groups: readonly (Pick<MyTicketGroup, 'groupKey' | 'orderUuid' | 'event' | 'tickets'> &

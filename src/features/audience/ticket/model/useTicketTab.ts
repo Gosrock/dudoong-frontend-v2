@@ -10,6 +10,7 @@ import { cardTarget, type TicketTarget } from './my-ticket-state';
 import {
   clampIndex,
   noticeBar,
+  noticeWithoutHidden,
   pagerLabel,
   toTicketGroupView,
   visibleTicketGroups,
@@ -93,7 +94,7 @@ export function useTicketTab() {
     /** 정렬 라벨(서버 정렬이 하나) */
     sortLabel: '공연임박순' as const,
     /** T-3 공지 바. 진입만으로는 풀리지 않는다 */
-    notice: noticeBar(notice.data, visible),
+    notice: noticeBar(noticeWithoutHidden(notice.data, data.groups, visible), visible),
     selectedIndex,
     select,
     selectedTicket,
