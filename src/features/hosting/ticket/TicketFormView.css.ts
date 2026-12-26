@@ -4,11 +4,13 @@ import { fixedBar } from '@/features/shared/shell/shell.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
+import { textOf } from './ui/text-style';
+
 /**
  * 새 티켓 만들기 · 티켓 수정 — 모바일(GUI `767:46560`·`767:46664`·`821:23712`): 좌우 24 · 위 12, 칸 묶음 위아래 16 · 묶음 사이 16
  * (`767:46571` 간격 16 — 왼쪽 칸 · 토글 · 환불 동의 모두, RF2-B1 2026-12-13).
- * PC(`821:25116`·`821:25649`): 위 28(→ 24) · 좌우 24, "< 티켓 관리" + 제목 `Heading/lg-emphasized`, 1280~ 두 열 — 왼쪽 칸(사이 0) | 48 |
- * 오른쪽 회색 판 557(토글 넷 + 판매 기간, 패딩 16 20 · 토글 사이 8 · 모서리 20 · 채움 `surface/container`, 토글 사이 선).
+ * PC(`821:25116`·`821:25649`): 위 28(토큰에 없는 값 그대로) · 좌우 24, "< 티켓 관리" + 제목 `Heading/lg-emphasized`, 1280~ 두 열 — 왼쪽 칸(사이 0) | 48 |
+ * 오른쪽 회색 판 557(토글 넷 + 판매 기간, 패딩 12 20 · 토글 사이 8 · 모서리 20 · 채움 `surface/container`, 토글 사이 선).
  * 1024~1279는 한 열(최대 600 — 기본 정보와 같음, 묶음 사이는 모바일과 같은 16)
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
@@ -21,7 +23,7 @@ export const mobileHeaderBar = style([fixedBar, mobileOnly]);
 export const body = style({
   flex: '1 0 auto',
   padding: `${vars.space[3]} ${vars.space[5]} ${vars.space[6]}`,
-  '@media': { [media.desktop]: { padding: `${vars.space[5]} ${vars.space[5]} ${vars.space[7]}` } },
+  '@media': { [media.desktop]: { padding: `28px ${vars.space[5]} ${vars.space[7]}` } },
 });
 
 /**
@@ -68,11 +70,14 @@ export const title = style({
   },
 });
 
+/** 안내 줄 — 모바일은 첫 칸 묶음(위 16)까지 32(`2448:9708`), PC는 바로 아래 판과 0(`2448:10424`). 안내가 없으면 자리도 없다 */
 export const notices = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],
-  paddingBottom: vars.space[2],
+  paddingBottom: vars.space[4],
+  '@media': { [media.desktop]: { paddingBottom: 0 } },
+  selectors: { '&:empty': { paddingBottom: 0 } },
 });
 
 export const columns = style({
@@ -103,7 +108,7 @@ export const left = style({
 });
 
 /**
- * 오른쪽 판 — 모바일은 배경 없이 칸 묶음(사이 16), 1280~ 회색 판(`821:25148` 패딩 16 20 · 토글 사이 8 · 모서리 20).
+ * 오른쪽 판 — 모바일은 배경 없이 칸 묶음(사이 16), 1280~ 회색 판(`821:25148` 패딩 12 20 · 토글 사이 8 · 모서리 20).
  * 좌우 20은 간격 토큰에 없는 값 그대로(Figma 값)
  */
 export const right = style({
@@ -117,29 +122,35 @@ export const right = style({
       gridRow: '1 / span 2',
       alignSelf: 'start',
       gap: vars.space[2],
-      padding: `${vars.space[4]} 20px`,
+      padding: `${vars.space[3]} 20px`,
       borderRadius: vars.radius[6],
       background: vars.color.surface.container,
     },
   },
 });
 
-/** PC 판 안 토글 사이 선(`821:25747` 테두리 `surface/default-border`) */
+/** 토글 칸 아래 16 — 켜서 나온 칸(매수 · 판매 기간) 아래에는 없다(`767:46664`) */
+globalStyle(`${right} > * > :only-child`, { paddingBottom: vars.space[4] });
+
+/** PC 판 안 토글 사이 선(`821:25747` 테두리 `surface/default-border`). 켜서 나온 칸(매수) 아래도 선까지 16(`821:25649`) */
 globalStyle(`${right} > *:not(:last-child)`, {
   '@media': {
     [media.desktopS]: { borderBottom: `1px solid ${vars.color.surface.defaultBorder}` },
   },
 });
+globalStyle(`${right} > *:not(:last-child) > :last-child`, {
+  '@media': { [media.desktopS]: { paddingBottom: vars.space[4] } },
+});
 
-/** 하단 바 — 모바일 위아래 36(→ 32) · 좌우 24 Large 꽉, PC 위 선 + 오른쪽 Primary medium 342(`821:25779`) */
+/** 하단 바 — 모바일 위아래 36(`767:46664` — 토큰에 없는 값 그대로) · 좌우 24 Large 꽉, PC 위 선 + 오른쪽 Primary medium 342 · 글자 14/500(`821:25779`) */
 export const bottomBar = style({
   position: 'sticky',
   bottom: 0,
   zIndex: 1,
   marginTop: 'auto',
   background: vars.color.background.normal,
-  padding: `${vars.space[6]} ${vars.space[5]}`,
-  paddingBottom: `calc(${vars.space[6]} + env(safe-area-inset-bottom))`,
+  padding: `36px ${vars.space[5]}`,
+  paddingBottom: 'calc(36px + env(safe-area-inset-bottom))',
   '@media': {
     [media.desktop]: {
       display: 'flex',
@@ -153,7 +164,14 @@ export const bottomBar = style({
 export const saveButton = style({
   '@media': {
     [media.desktop]: {
-      selectors: { '&&': { width: 342, height: 46, borderRadius: vars.radius[3] } },
+      selectors: {
+        '&&': {
+          width: 342,
+          height: 46,
+          borderRadius: vars.radius[3],
+          ...textOf('labelMd'),
+        },
+      },
     },
   },
 });

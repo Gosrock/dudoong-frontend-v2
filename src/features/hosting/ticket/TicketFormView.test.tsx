@@ -45,3 +45,13 @@ it('판매 기간을 켜면 시작 · 종료 칸의 자리 글자가 "날짜 선
   expect(screen.getAllByText('날짜 선택')).toHaveLength(2);
   expect(screen.getAllByText('시간 선택')).toHaveLength(2);
 });
+
+it('무제한이어도 수량 칸은 열려 있고, 숫자를 쓰면 "수량 지정"으로 바뀐다(전수 비교 h117)', async () => {
+  const { user } = renderWithProviders(<TicketFormView eventId="140" />);
+  const count = await screen.findByRole('textbox', { name: '판매 수량' });
+  expect(screen.getByRole('radio', { name: '무제한' })).toBeChecked();
+  expect(count).toBeEnabled();
+  await user.type(count, '30');
+  expect(screen.getByRole('radio', { name: '수량 지정' })).toBeChecked();
+  expect(count).toHaveValue('30');
+});

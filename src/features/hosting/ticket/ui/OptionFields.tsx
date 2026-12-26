@@ -8,12 +8,13 @@ import { FieldError, FormSection } from '@/features/hosting/shared/ui/EditorPart
 import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
 import { Txt } from '@/ui/primitives/Txt';
+import { colors } from '@/ui/theme/colors';
 
 import type { OptionFormErrors, OptionFormValues } from '../model/option-form';
 import { MoneyInput } from './MoneyInput';
 import * as s from './OptionSheets.css';
 import { ToggleSection } from './TicketParts';
-import { dimmed as partsDimmed } from './TicketParts.css';
+import { dimmed } from './TicketParts.css';
 
 /**
  * 옵션 칸(새 옵션 `932:1544` · 수정 `933:1822` · 상세 `943:2200`) — 이름 20 · 설명 50 · 응답 형식 · '네' 가격 토글 + 금액.
@@ -44,17 +45,19 @@ export function OptionFields({
   /** 수정 중 잠긴 칸(형식·가격)을 흐리게(GUI `933:2015`) */
   dimLocked?: boolean;
 }) {
-  const dimmedPrice = dimLocked;
   const type = typeOverride ?? values.type;
   const [priceOn, setPriceOn] = useState(
     () => values.yesAdditionalPrice.trim() !== '' && values.yesAdditionalPrice !== '0',
   );
   const showPriceInput =
     priceOn || (readOnly && values.yesAdditionalPrice !== '' && values.yesAdditionalPrice !== '0');
+  // 잠긴 형식은 글자만 40%, 동그라미는 비활성 색 그대로(GUI `933:2067` · `933:2070`)
+  const radioLabel = (text: string) => (dimLocked ? <span className={dimmed}>{text}</span> : text);
   const priceLocked = readOnly || priceDisabled || !setPrice;
   return (
     <div className={s.fields}>
       <FormSection
+        className={s.field}
         title="옵션 이름"
         required={!readOnly}
         description={readOnly ? undefined : '관객에게 보여줄 질문이나 항목 이름을 써 주세요.'}
@@ -71,6 +74,7 @@ export function OptionFields({
         />
       </FormSection>
       <FormSection
+        className={s.field}
         title="옵션 설명"
         required={!readOnly}
         description={readOnly ? undefined : '옵션에 대한 추가 정보를 써 주세요.'}
@@ -86,39 +90,42 @@ export function OptionFields({
           error={errors.description}
         />
       </FormSection>
-      <div className={dimLocked ? partsDimmed : undefined}>
-        <FormSection title="옵션 응답 형식">
-          {type === 'MULTIPLE_CHOICE' ? (
-            <Txt as="p" typography="bodyLg">
-              객관식(이전 버전 옵션)
-            </Txt>
-          ) : (
-            <RadioGroup
-              aria-label="옵션 응답 형식"
-              className={s.radios}
-              value={type ?? 'SUBJECTIVE'}
-              disabled={readOnly || !setType}
-              onValueChange={(v) => setType?.(v as OptionFormValues['type'])}
-            >
-              <Radio value="SUBJECTIVE" label="주관식" />
-              <Radio value="YES_NO" label="네/아니오" />
-            </RadioGroup>
-          )}
-        </FormSection>
-      </div>
+      <FormSection className={s.field} title="옵션 응답 형식" dimmed={dimLocked}>
+        {type === 'MULTIPLE_CHOICE' ? (
+          <Txt
+            as="p"
+            typography="bodyLg"
+            color={dimLocked ? colors.interactionDisabledText : undefined}
+          >
+            객관식(이전 버전 옵션)
+          </Txt>
+        ) : (
+          <RadioGroup
+            aria-label="옵션 응답 형식"
+            className={s.radios}
+            value={type ?? 'SUBJECTIVE'}
+            disabled={readOnly || !setType}
+            onValueChange={(v) => setType?.(v as OptionFormValues['type'])}
+          >
+            <Radio value="SUBJECTIVE" label={radioLabel('주관식')} />
+            <Radio value="YES_NO" label={radioLabel('네/아니오')} />
+          </RadioGroup>
+        )}
+      </FormSection>
       {type === 'YES_NO' && (
         <ToggleSection
           title="'네' 선택 시 가격 추가하기"
           description="'네'를 고른 관객에게 금액이 더해져요."
           checked={showPriceInput}
           disabled={priceLocked}
-          dimmed={dimmedPrice}
+          dimmed={dimLocked}
+          contentGap="wide"
           onCheckedChange={(on) => {
             setPriceOn(on);
             if (!on) setPrice?.('');
           }}
         >
-          {showPriceInput && (
+          {showPriceInput ? (
             <MoneyInput
               aria-label="'네' 추가 금액"
               className={s.price}
@@ -129,8 +136,9 @@ export function OptionFields({
               onValueChange={setPrice}
               error={errors.yesAdditionalPrice}
             />
+          ) : (
+            errors.yesAdditionalPrice && <FieldError>{errors.yesAdditionalPrice}</FieldError>
           )}
-          {!showPriceInput && <FieldError>{errors.yesAdditionalPrice}</FieldError>}
         </ToggleSection>
       )}
     </div>

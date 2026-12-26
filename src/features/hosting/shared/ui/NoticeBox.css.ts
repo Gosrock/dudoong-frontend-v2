@@ -21,8 +21,8 @@ export const notice = style({
   textAlign: 'left',
 });
 
-/** 여러 줄 안내(환불 의무 — #840 ④)에서도 아이콘이 줄지 않게 */
-globalStyle(`${notice} > svg`, { flexShrink: 0 });
+/** 여러 줄 안내에서도 아이콘이 줄지 않고 첫 줄에 맞춘다(GUI `2448:9981` 두 줄 — 위에서 8). 한 줄이면 글자는 가운데 그대로 */
+globalStyle(`${notice} > svg`, { flexShrink: 0, alignSelf: 'flex-start' });
 
 export const noticeButton = style([
   notice,
@@ -56,4 +56,9 @@ export const dismiss = style({
   borderRadius: vars.radius[1],
 });
 
+/**
+ * FIGMA-CUSTOM: 닫기 ×(gui 1269:27545 "ic") DS close 24를 16으로 덮어쓰되 선 굵기는 2 그대로 — viewBox 24라 굵기 3이 화면에서 2.
+ * 티켓 옵션 줄 ✕(`TicketParts.css.ts` detachIcon)와 같은 값. 2단계 후보
+ */
 globalStyle(`${dismiss} > svg`, { width: 16, height: 16 });
+globalStyle(`${dismiss} > svg > path`, { strokeWidth: 3 });

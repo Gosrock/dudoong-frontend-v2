@@ -123,6 +123,8 @@ export function ToggleSection({
   onInfo,
   infoLabel,
   dimmed,
+  dimmedToggle,
+  contentGap = 'default',
   children,
   testId,
 }: {
@@ -134,8 +136,12 @@ export function ToggleSection({
   /** 제목 옆 ⓘ(`information` 16)를 누르면 */
   onInfo?: () => void;
   infoLabel?: string;
-  /** 제목까지 흐리게(잠긴 칸) */
+  /** 제목 · 안내 글을 흐리게(잠긴 칸) */
   dimmed?: boolean;
+  /** 토글도 한 번 더 흐리게(판매된 티켓의 승인 여부) */
+  dimmedToggle?: boolean;
+  /** 머리 → `children` 간격(`TicketParts.css.ts` toggleContent) */
+  contentGap?: keyof typeof s.toggleContent;
   children?: ReactNode;
   testId?: string;
 }) {
@@ -143,7 +149,7 @@ export function ToggleSection({
   const descriptionId = useId();
   return (
     <div
-      className={[s.toggleSection, dimmed && s.dimmed].filter(Boolean).join(' ')}
+      className={s.toggleSection}
       // a11y e2e가 잠긴 칸의 안내 글만 대비에서 빼는 표시
       data-locked={dimmed && disabled ? '' : undefined}
       data-testid={testId}
@@ -151,7 +157,11 @@ export function ToggleSection({
       <div className={s.toggleHead}>
         <div className={s.toggleText}>
           <h2 className={s.toggleTitle}>
-            <Txt id={titleId} typography="headingMd2Emphasized">
+            <Txt
+              id={titleId}
+              typography="headingMd2Emphasized"
+              className={dimmed ? s.dimmed : undefined}
+            >
               {title}
             </Txt>
             {onInfo && (
@@ -166,12 +176,18 @@ export function ToggleSection({
             )}
           </h2>
           {description && (
-            <Txt as="p" id={descriptionId} typography="bodyMd" className={s.preLine}>
+            <Txt
+              as="p"
+              id={descriptionId}
+              typography="bodyMd"
+              className={dimmed ? `${s.preLine} ${s.dimmed}` : s.preLine}
+            >
               {description}
             </Txt>
           )}
         </div>
         <Toggle
+          className={dimmedToggle ? s.dimmedToggle : undefined}
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
           checked={checked}
@@ -179,7 +195,7 @@ export function ToggleSection({
           onCheckedChange={onCheckedChange}
         />
       </div>
-      {children}
+      {children && <div className={s.toggleContent[contentGap]}>{children}</div>}
     </div>
   );
 }

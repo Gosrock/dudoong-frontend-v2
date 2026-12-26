@@ -11,9 +11,10 @@ import { vars } from '@/ui/theme/tokens.css';
  * 페이지의 `<link>` 순서가 import 순서를 따르지 않아, 같은 세기면 DS 기본값이 이긴다(320 리플로가 그래서 깨졌었다).
  */
 
-/** 라디오 줄(간격 34 → 32) */
+/** 라디오 줄 간격 34(`767:46664` · `821:25649`) — 토큰에 없는 값 그대로 */
+const RADIO_GAP = 34;
 export const radios = style({
-  selectors: { '&&': { display: 'flex', alignItems: 'center', gap: vars.space[6] } },
+  selectors: { '&&': { display: 'flex', alignItems: 'center', gap: RADIO_GAP } },
 });
 
 /** 판매 수량: [무제한] [수량 지정 | 0 장] — 모바일 한 줄 */
@@ -23,7 +24,7 @@ export const supplyRow = style({
       display: 'flex',
       alignItems: 'center',
       flexWrap: 'wrap',
-      gap: vars.space[6],
+      gap: RADIO_GAP,
       '@media': { [media.desktopS]: { gap: vars.space[4] } },
     },
   },
@@ -31,46 +32,63 @@ export const supplyRow = style({
 
 globalStyle(`${supplyRow} label`, { whiteSpace: 'nowrap' });
 
+/** [수량 지정 | 칸] 사이 12. 줄에서 남는 폭을 받아 칸이 오른쪽 끝까지 간다(모바일 135 · PC 101) */
 export const supplyCount = style({
   display: 'flex',
   alignItems: 'center',
+  flex: '1 1 0',
+  minWidth: 'min-content',
   gap: vars.space[3],
-  '@media': { [media.desktopS]: { gap: vars.space[2] } },
 });
 
-/** 금액·수량 칸 195(GUI `767:46709`) · 수량 지정 칸 136(`767:46723` 근사) */
+/** 금액 칸 195(GUI `767:46709`) · 수량 칸은 남는 폭(모바일 `767:46664` 135 · PC `821:25649` 101) — 88보다 좁아지면 줄을 바꾼다 */
 export const narrow = style({ selectors: { '&&': { width: 195, maxWidth: '100%' } } });
 export const count = style({
   selectors: {
     '&&': {
-      width: 136,
-      '@media': { [media.desktopS]: { width: 88 } },
+      flex: '1 1 88px',
+      width: 88,
+      minWidth: 88,
+      maxWidth: 135,
     },
   },
 });
 
-/** 모바일 가격 · 판매 수량 사이 16(`767:46571`), 1280~ 가격 | 판매 수량 두 칸 한 줄(`821:25116`) */
+/** 모바일 가격 · 판매 수량 사이 16(`767:46571`), 넓은 PC는 가격 | 판매 수량 두 칸 한 줄(`821:25116`) */
 export const priceSupply = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
   '@media': {
     [media.desktopS]: {
-      display: 'grid',
-      gridTemplateColumns: 'auto minmax(0, 1fr)',
-      columnGap: vars.space[6],
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: `0 ${vars.space[6]}`,
     },
   },
 });
+/** 판매 수량은 남는 폭(1440 기준 290) — [무제한 | 수량 지정 | 칸]이 들어가지 않으면 가격 아래로 내려간다(1280은 오른쪽 판을 침범했다) */
+globalStyle(`${priceSupply} > *:last-child`, {
+  '@media': { [media.desktopS]: { flex: '1 1 282px', minWidth: 0 } },
+});
 
-/** 계좌: [은행 | 예금주] + 계좌번호(간격 10 → 8 — 묶음은 `Flex gap={2}`) */
+/** 나란한 칸 사이 10(계좌 · 날짜/시각 — `767:46664` · `821:25649`) — 토큰에 없는 값 그대로 */
+const FIELD_GAP = 10;
+
+/** 계좌: [은행 | 예금주] + 계좌번호 */
+export const account = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: FIELD_GAP,
+  width: '100%',
+});
 export const accountRow = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: vars.space[2],
+  gap: FIELD_GAP,
 });
 
-/** 판매 기간 상자 — 모바일 회색(`767:46768` 모서리 16 · 패딩 12 16 24 · 간격 16), PC는 판 안이라 배경 없음 */
+/** 판매 기간 상자 — 모바일 회색(`767:46768` 모서리 16 · 패딩 12 16 24 · 간격 16), PC는 판 안이라 배경 없음 · 아래 12 · 간격 0(`821:25649`) */
 export const period = style({
   display: 'flex',
   flexDirection: 'column',
@@ -78,20 +96,46 @@ export const period = style({
   padding: `${vars.space[3]} ${vars.space[4]} ${vars.space[5]}`,
   borderRadius: vars.radius[5],
   background: vars.color.surface.container,
-  '@media': { [media.desktopS]: { padding: 0, background: 'transparent' } },
+  '@media': {
+    [media.desktopS]: { gap: 0, padding: `0 0 ${vars.space[3]}`, background: 'transparent' },
+  },
+});
+
+/** 판매 시작 · 종료 묶음 — 위 8 · 제목 ↔ 칸 8 */
+export const periodGroup = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[2],
+  width: '100%',
+  paddingTop: vars.space[2],
 });
 
 export const periodHead = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[2],
-  minHeight: 38,
 });
+
+/** 즉시 판매 체크 — 상자 16 · 글자 사이 4. 줄 높이(17)보다 넓게 위아래로 눌리는 자리 25 */
+export const startNow = style({
+  position: 'relative',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: vars.space[1],
+  color: vars.color.text.primaryLabel,
+  cursor: 'pointer',
+  '::before': { content: '""', position: 'absolute', inset: '-4px 0' },
+  selectors: {
+    '&[data-disabled]': { color: vars.color.interaction.disabledText, cursor: 'not-allowed' },
+  },
+});
+export const startNowBox = style({ selectors: { '&&': { width: 16, height: 16 } } });
+globalStyle(`${startNowBox} svg`, { width: 16, height: 16 });
 
 export const dateTime = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: vars.space[2],
+  gap: FIELD_GAP,
 });
 
 /** 환불 의무 동의(GUI `1413:10164` · PC `1414:10209`). 1280~ 두 열이면 왼쪽 열 계좌 아래(`TicketFormView.css.ts` 격자 2행) */

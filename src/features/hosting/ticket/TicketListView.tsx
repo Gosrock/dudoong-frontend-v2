@@ -96,7 +96,8 @@ function TicketList({ eventId }: { eventId: string }) {
                 href={list.newHref}
                 className={`${button({ variant: 'primary', size: 'lg' })} ${s.emptyAction}`}
               >
-                <Icon name="add" />새 티켓 만들기
+                <Icon name="add" className={s.emptyActionIcon} />
+                <span className={s.emptyActionText}>새 티켓 만들기</span>
               </Link>
             ) : undefined
           }
