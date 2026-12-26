@@ -1,11 +1,30 @@
+import { globalStyle, styleVariants } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
 import { typography, typographySpecs } from '../../theme/typography.css';
+import { hiddenLabel } from '../Loader/Loader.css';
 
 /** 카카오 로그인 버튼 레이블 — GUI `1516:55992` Pretendard Bold 14 / 120% / -1%(= `labelMdEmphasized`) */
 const KAKAO_LABEL = typographySpecs.labelMdEmphasized;
+
+/**
+ * 글자 옆 아이콘 크기 — small 16 · medium 18 · Large 20(DS `36:24` `Icon=True, Text=true`, Ready 전 프레임이 같다). 아이콘 그림은 24 틀이라
+ * 줄여 그린다. 진행 중에는 라벨이 `hiddenLabel` 안으로 들어가므로 그 안도 같이 잡는다(폭이 바뀌지 않게). 아이콘만 있는 버튼은 24 그대로
+ */
+const labelIcon = styleVariants({ sm: {}, md: {}, lg: {} });
+for (const [size, px] of [
+  ['sm', 16],
+  ['md', 18],
+  ['lg', 20],
+] as const) {
+  globalStyle(`${labelIcon[size]} > svg, ${labelIcon[size]} ${hiddenLabel} > svg`, {
+    width: px,
+    height: px,
+    flexShrink: 0,
+  });
+}
 
 /**
  * Figma Button(`36:24`, design-system §3). 크기 small 32 · medium 46 · Large 56, 모서리 8 · 10 · 12.
@@ -194,9 +213,12 @@ export const button = recipe({
     { variants: { size: 'md', iconOnly: true }, style: { width: 46, height: 46 } },
     { variants: { size: 'lg', iconOnly: true }, style: { width: 56 } },
     // 아이콘 + 글자(`Icon=True, Text=true`) — min width small 75 · medium 92(높이 46) · Large 108(#186)
-    { variants: { size: 'sm', iconText: true }, style: { minWidth: 75 } },
-    { variants: { size: 'md', iconText: true }, style: { minWidth: 92, height: 46 } },
-    { variants: { size: 'lg', iconText: true }, style: { minWidth: 108 } },
+    { variants: { size: 'sm', iconText: true }, style: [labelIcon.sm, { minWidth: 75 }] },
+    {
+      variants: { size: 'md', iconText: true },
+      style: [labelIcon.md, { minWidth: 92, height: 46 }],
+    },
+    { variants: { size: 'lg', iconText: true }, style: [labelIcon.lg, { minWidth: 108 }] },
     // primary 2 아이콘만(Figma Large `Text=false`)은 2026-10-31부터 Violet 50 · 100 · 200 — 2026-11-29 판에 글자 있는 판도
     // 같은 색이 되어 따로 덮지 않는다(위 tonal).
     /**

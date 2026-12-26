@@ -104,13 +104,15 @@ export function HostImageField({
         <Button
           variant="secondary"
           size="md"
-          icon={<Icon name="image-add" className={image.uploading ? s.hiddenLabel : undefined} />}
+          icon={
+            <Icon name="image-add" className={image.uploading ? s.uploadingLabel : s.uploadIcon} />
+          }
           className={s.upload}
           disabled={disabled}
           aria-label={`${label} 업로드`}
           onClick={() => input.current?.click()}
         >
-          <span className={image.uploading ? s.hiddenLabel : undefined}>이미지 업로드</span>
+          <span className={image.uploading ? s.uploadingLabel : undefined}>이미지 업로드</span>
         </Button>
         {image.uploading && (
           <span className={s.spinner}>

@@ -50,8 +50,13 @@ export const uploadingCover = style({
 /** 사진 위에 떠 있는 [이미지 업로드] */
 export const upload = style({ position: 'relative' });
 
-/** 올리는 중 — 버튼 크기는 그대로 두고 글자 · 아이콘을 감춘다(`1524:13308` 글자 · 아이콘 투명) */
-export const hiddenLabel = style({ visibility: 'hidden' });
+/** 아이콘은 글자(#5F5E5A)와 달리 `text/primary-label`(`1496:12782`). 꺼지면 버튼의 비활성 색을 따른다 */
+export const uploadIcon = style({
+  selectors: { ':enabled > &': { color: vars.color.text.primaryLabel } },
+});
+
+/** 올리는 중 — 글자 · 아이콘 없이 최소 폭 92만 남는다(`1556:15393` · `1524:13308` 92×46). 이름은 버튼의 `aria-label`이 전한다 */
+export const uploadingLabel = style({ display: 'none' });
 
 /** 버튼 자리 가운데 스피너 20 — `brand/primary`(`1524:13364` track · arc #633ee7) */
 export const spinner = style({
