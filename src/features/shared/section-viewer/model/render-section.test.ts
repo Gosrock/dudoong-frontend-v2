@@ -41,6 +41,14 @@ describe('섹션 본문 렌더 — 형식별 렌더러', () => {
     expect(html?.replace(/\n/g, '')).toBe('<p>첫 문단</p><p></p><p>둘째 문단</p>');
   });
 
+  it('MARKDOWN: 제목 · 목록 · 구분선 둘레의 빈 줄은 빈 문단을 만들지 않는다 — 자기 여백이 있다', () => {
+    const html = renderSectionHtml({
+      content: '# 제목\n\n문단\n\n- 항목\n\n문단\n\n---\n\n문단',
+      contentFormat: 'MARKDOWN',
+    });
+    expect(html).not.toContain('<p></p>');
+  });
+
   it('HTML: 마크다운 문법을 해석하지 않는다', () => {
     expect(renderSectionHtml({ content: '<p>**굵게** 아님</p>', contentFormat: 'HTML' })).toBe(
       '<p>**굵게** 아님</p>',
