@@ -20,11 +20,9 @@ function Demo() {
       </Button>
       <Button
         variant="secondary"
-        onClick={() =>
-          toast('링크가 클립보드에 복사되었습니다!', { tone: 'success', position: 'top' })
-        }
+        onClick={() => toast('링크가 클립보드에 복사되었습니다!', { position: 'top' })}
       >
-        성공 토스트
+        위 자리 토스트
       </Button>
       <Button
         variant="secondary"

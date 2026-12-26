@@ -55,7 +55,7 @@ export type DataTableProps<T extends RowData> = {
   isRowSelected?: (row: T) => boolean;
   /** 페이지가 하나여도 페이지 줄을 보인다(GUI 예매자 관리 `< 1 >`) */
   alwaysShowPagination?: boolean;
-  /** 페이지 줄 오른쪽 끝(GUI 예매자 관리 [엑셀로 다운로드]) — 페이지 줄은 가운데에 그대로 */
+  /** 페이지 줄 오른쪽 끝(GUI 예매자 관리 [엑셀로 다운로드]) — 페이지 번호는 남은 폭의 가운데 */
   footerEnd?: ReactNode;
 };
 

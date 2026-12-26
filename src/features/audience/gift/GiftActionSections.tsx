@@ -53,6 +53,7 @@ export function SendGiftSheet({
   return (
     <ResponsiveOverlay
       sheetVariant="raised"
+      modalBottomSpace={32}
       open={open}
       onOpenChange={(next) => !send.pending && onOpenChange(next)}
       dismissible={!send.pending}
@@ -140,8 +141,8 @@ export function GiftLinkView({
     if (await gift.saveMemo(draft)) toast('메모를 저장했어요');
   };
   const copy = async () => {
-    // 복사 성공은 연두 토스트 · 머리 아래(GUI `908:21601` — R1d)
-    if (await copyText(gift.share.url)) toast(COPIED, { tone: 'success', position: 'top' });
+    // 복사 성공 토스트는 머리 아래 자리(GUI `908:21508`)
+    if (await copyText(gift.share.url)) toast(COPIED, { position: 'top' });
     else toast('링크를 복사하지 못했어요');
   };
   const shareKakao = () => shareKakaoOrCopy(gift.share.kakao, copy);

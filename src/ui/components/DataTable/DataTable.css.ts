@@ -103,24 +103,26 @@ export const row = style({
 /** 빈 상태·로딩·실패 슬롯 칸 — GUI 빈 표 320h(`1029:4849` 결과 없음 · `1029:5135` 불러오기 실패) */
 export const slotCell = style({ height: 320, padding: vars.space[6], textAlign: 'center' });
 
-/** 표 아래 줄 — 페이지 번호는 가운데, `footerEnd`(엑셀 등)는 오른쪽 끝(GUI `< 1 >` · [엑셀로 다운로드]) */
+/**
+ * 표 아래 줄 — `footerEnd`(엑셀 등)는 오른쪽 끝, 페이지 번호는 그 버튼을 뺀 나머지 폭의 가운데(GUI `980:24267` · `980:24474`).
+ * 표와의 사이 모바일 16 · PC 20(토큰에 없는 GUI 값)
+ */
 export const footer = style({
-  position: 'relative',
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center',
   minHeight: 32,
   marginTop: vars.space[4],
+  '@media': { [media.desktop]: { marginTop: 20 } },
 });
 
-export const footerPages = style({ display: 'flex', justifyContent: 'center' });
-
-export const footerEnd = style({
-  position: 'absolute',
-  right: 0,
-  top: '50%',
-  transform: 'translateY(-50%)',
+export const footerPages = style({
+  display: 'flex',
+  justifyContent: 'center',
+  flex: '1 1 0',
+  minWidth: 0,
 });
+
+export const footerEnd = style({ flexShrink: 0 });
 
 export const pagination = style([
   sprinkles({ listStyle: 'none' }),
@@ -135,7 +137,7 @@ export const pagination = style([
 ]);
 
 export const pageButton = style([
-  typography.labelMd,
+  typography.bodyMd,
   {
     display: 'inline-flex',
     alignItems: 'center',
@@ -160,7 +162,7 @@ export const pageButton = style([
 ]);
 
 export const ellipsis = style([
-  typography.labelMd,
+  typography.bodyMd,
   {
     display: 'inline-flex',
     justifyContent: 'center',
