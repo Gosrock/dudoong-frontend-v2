@@ -62,6 +62,8 @@ export const ORDER_ERROR_REASONS = {
   // 같은 티켓 락을 10초 안에 못 잡음(#923 — 주문은 생기지 않는다, 같은 키로 다시)
   Redisson_500_1: [500, 'can not get redisson lock'],
   Order_404_1: [404, '주문을 찾을 수 없습니다.'],
+  // 화면 총액(`expectedTotalAmount`)이 서버 계산과 다름(Api 2.5.30, 백엔드 #1073)
+  Order_400_31: [400, '티켓 금액이 바뀌었습니다. 금액을 다시 확인한 뒤 주문해 주세요.'],
   // 동의 강제(#840 — `agreementEnforced`). 문구는 respond.ts `agreementRequired`와 같다
   Agreement_400_1: [400, '필수 동의 또는 확인이 필요합니다.'],
   // P9 취소·환불 계좌(error-codes.md)
@@ -163,6 +165,9 @@ async function createOrder(request: Request) {
     return errors.badRequest(request);
   }
 
+  const expected = body.expectedTotalAmount ?? null;
+  if (expected !== null && !(isInt(expected) && expected >= 0)) return errors.badRequest(request);
+
   // Idempotency-Key(#923) — 형식이 틀리면 400, 같은 티켓·키의 앞 주문이 있으면 판매 조건 검증보다 먼저 그 주문(거절·취소 포함)
   const idemKey = request.headers.get('Idempotency-Key');
   if (idemKey !== null && !IDEMPOTENCY_KEY_PATTERN.test(idemKey)) {
@@ -247,6 +252,10 @@ async function createOrder(request: Request) {
     paymentChannel,
     depositorName,
   });
+  // 저장 직전 — 재고 · 1인 제한이 먼저, 중복 요청은 대조하지 않는다(#1073). 주문 · 요청 키를 남기지 않는다
+  if (expected !== null && expected !== (order.payment?.totalAmount ?? 0)) {
+    return orderError(request, 'Order_400_31');
+  }
   orders.set(order.orderUuid, order);
   recent.push({ key, at: now, orderUuid: order.orderUuid });
   if (idemSlot !== null) idempotency.set(idemSlot, order.orderUuid);

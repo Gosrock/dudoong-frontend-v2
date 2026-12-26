@@ -38,7 +38,7 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 |---|---|---|---|---|---|---|---|
 | L1 | 주문이 생겼을 수 있는 실패 뒤에 `Idempotency-Key`를 버린다 | `checkout/model/useCheckout.ts:266` · `:355` | 키를 남기는 조건이 상태 0 · 5xx · 일부 코드뿐이다. 200인데 응답을 해석하지 못한 경우와, 끊긴 뒤 재시도가 429 · 408인 경우 키가 사라진다. 다음 제출이 새 키로 나가 주문이 중복되고 이중 입금 · 환불로 이어질 수 있다 | 프론트 | "주문이 없다고 확실한 4xx만 버린다"로 뒤집고, 2xx 해석 실패는 `ORDER_UNCERTAIN`으로 | S | 코드 → 고침(#598) |
 | L2 | 결과를 모르는 실패 뒤 내용을 바꿔도 같은 키로 보낸다 | `useCheckout.ts:260` · `checkout/ui/CheckoutForm.tsx` | 서버는 같은 키면 본문과 상관없이 앞 주문을 돌려준다. 유료 옵션을 바꿔 다시 내면 옛 옵션 · 금액의 주문이 되는데 완료 화면에 금액이 없어 모른다 | 프론트 | 결과를 모르는 동안 폼을 잠그고 [다시 시도] · 주문내역 확인만 남긴다 | S~M | 코드 → 고침(#598) |
-| L3 | 화면 금액과 서버가 정한 금액을 대조하지 않는다 | `CheckoutForm.tsx` `OrderConfirmPopup` · `OrderCompleteView.tsx` | 체크아웃을 연 뒤 가격이 바뀌면 옛 금액을 보고 입금할 수 있다. 판매된 티켓은 서버가 가격을 잠가 범위는 좁다(문서) | 프론트 · 백엔드 | 프론트: 응답 `totalAmount`가 다르면 알린다. 백엔드: 예상 금액을 받아 다르면 거절 | S / M | 코드 → 프론트 고침(#598), 서버 검증은 Backend #1069 2번 |
+| L3 | 화면 금액과 서버가 정한 금액을 대조하지 않는다 | `CheckoutForm.tsx` `OrderConfirmPopup` · `OrderCompleteView.tsx` | 체크아웃을 연 뒤 가격이 바뀌면 옛 금액을 보고 입금할 수 있다. 판매된 티켓은 서버가 가격을 잠가 범위는 좁다(문서) | 프론트 · 백엔드 | 프론트: 응답 `totalAmount`가 다르면 알린다. 백엔드: 예상 금액을 받아 다르면 거절 | S / M | 코드 → 프론트 고침(#598) · 서버 대조 고침(Api 2.5.30 — Backend #1073, 프론트 `order-2530`이 `expectedTotalAmount`를 보냄) |
 | L4 | 쿠키의 계정만 바뀌면 앞 계정 캐시가 남는다 | `src/api/session-flag.ts:72` · `src/api/me/queries.ts:33` · `session-sync.ts` | 계정 전환을 `dd:session` 값으로만 안다. GM-1의 `userId`가 달라져도 비교하지 않고 쿼리 키에도 사용자 구분이 없다. 주로 어드민 "이 회원으로 로그인"을 쓰는 운영자가 해당한다 | 프론트 | GM-1의 `userId`가 직전과 다르면 캐시를 비우고 표시를 새로 세운 뒤 새로고침 | M | 코드. 화면 재현은 시도했으나 GM-1 재조회를 일으키지 못했다 → 고침(#596) |
 | L5 | 로그아웃한 탭에서 뒤로 가면 bfcache 복원 뒤 새로고침하지 않는다 | `session-flag.ts:82` · `session-sync.ts:50` | 로그아웃이 저장소와 메모리 값을 같이 비워 둘이 같다고 본다. `/mypage`는 게이트가 로그인 화면으로 보내지만 **PC 상단 바에 앞사람 이름이 남았다**. 공개 화면(`/events/[id]`)은 bfcache에 들어가지 않아 정상이다. `auth-bfcache.spec.ts`는 새로고침 여부를 검사하지 않아 통과한다 | 프론트 | 로그아웃 · 탈퇴 · 세션 상실이 시작된 문서는 복원되면 무조건 새로고침. e2e에 상단 바 검사 추가 | S | 재현(Chromium). Safari 미확인 → 고침(#596) |
 | L6 | 카카오 콜백이 `state` 없는 주소를 그대로 처리한다 | `auth/model/auth-outcome.ts:43` · `useKakaoCallback.ts` | 백엔드가 `state`를 필수로 하기 전까지 로그인 CSRF가 프론트에서도 걸리지 않는다. #1068 1번과 겹치지만 프론트에도 막을 자리가 있다 | 프론트 · 백엔드 | `state`가 없으면 `invalid`로 보고 로그인 화면으로 | S | 코드 → 고침(#596) |
@@ -68,7 +68,7 @@ main `65c69c5` 전체를 보안만 봤다(코드 품질 · 버그는 `audit-code
 | I9 | 임시 화면 `/gate-check`가 운영 라우트에 남아 있다. 유출은 없다 | `(protected)/gate-check` | 프론트 S → 고침(#595) |
 | I10 | 예매자 검색어(이름 · 전화번호)가 API GET 쿼리에 실린다. 페이지 주소에는 없다. ALB · 백엔드 로그에 남는지 미확인 | `src/api/order/queries.ts` · `issued-ticket/queries.ts` | 백엔드 · 인프라 |
 | I11 | 오프라인에서 누른 변경이 연결된 뒤 늦게 나갈 수 있다(라이브러리 기본 동작, 미확인) | `src/api/query-client.ts` | 프론트 S → 고침(#597) |
-| I12 | 티켓 입금 계좌번호를 서버가 형식 검사하지 않는다(문서) | api-contract 192줄 | 백엔드 |
+| I12 | 티켓 입금 계좌번호를 서버가 형식 검사하지 않는다(문서) | api-contract 192줄 | 백엔드 → 고침(Api 2.5.30, Backend #1074 · 프론트 `order-2530`) |
 | I13 | QR 주입 코드가 운영 번들에 **남아 있다**. 듣지는 않지만 `scan-injection.ts` 주석의 "인라인돼 빠진다"는 사실과 다르다 — 플래그가 없으면 치환되지 않고 실행 때 비교한다 | `scan-injection.ts:19` | 프론트 S(주석을 고치거나 기본값 `0`을 준다) → 고침(#595) |
 | I14 | `pnpm audit --prod` 5건(모두 중간 등급): `css-what` 3 · `semver` 2. 빌드 도구 경로이고 사용자 입력이 닿는 곳은 찾지 못했다 | `pnpm-lock.yaml` | 프론트 S → 고침(#595) |
 | I15 | 개발 의존성까지 16건. M1 말고 critical 1 · high 2(`cross-spawn`)는 Windows만 해당, high 2(`ws` · `parse5`)는 로컬 테스트 도구의 서비스 거부 | `pnpm-lock.yaml` | 프론트 S → 고침(#595) |

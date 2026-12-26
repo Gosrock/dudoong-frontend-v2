@@ -6,6 +6,7 @@ import { isKstDateTime } from '../shared/date';
 import {
   TICKET_ACCOUNT_HOLDER_MAX,
   TICKET_ACCOUNT_NUMBER_MAX,
+  TICKET_ACCOUNT_NUMBER_PATTERN,
   TICKET_BANK_NAME_MAX,
   TICKET_CLEARABLE_FIELDS,
   TICKET_COUNT_MAX,
@@ -72,6 +73,7 @@ export const TICKET_ERROR_REASONS = {
   Ticket_Item_400_15: '티켓 입력값이 올바르지 않습니다.',
   Ticket_Item_400_16:
     '공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요.',
+  Ticket_Item_400_17: '계좌번호는 숫자와 하이픈만 입력해 주세요.',
   Option_Group_400_2: '옵션그룹 삭제가 불가능한 상태입니다.',
   Option_Group_400_3: '설정할 수 없는 추가 가격입니다.',
   Option_Group_400_4: 'v2 에서는 주관식·네/아니오 옵션만 만들 수 있습니다.',
@@ -270,7 +272,7 @@ const normalize = (f: TicketForm): TicketForm => ({
   approvalRequired: f.payType === 'DUDOONG' || f.approvalRequired,
 });
 
-/** 검사 순서: 결제 방식별 가격·계좌 → 이름 → 설명 → 수량 → 매수 제한 → 무제한 + 재고 공개 → 판매 기간 */
+/** 검사 순서: 결제 방식별 가격·계좌(있음 → 번호 형식) → 이름 → 설명 → 수량 → 매수 제한 → 무제한 + 재고 공개 → 판매 기간 */
 function validateForm(
   f: TicketForm,
   event: StoredEvent,
@@ -281,6 +283,13 @@ function validateForm(
     if (f.price <= 0 || f.price > MAX_PRICE) return 'Ticket_Item_400_3';
     const a = f.account;
     if (!a || !a.bankName || !a.accountNumber || !a.accountHolder) return 'Ticket_Item_400_8';
+    // 새로 만들거나 값이 바뀔 때만(#1074)
+    if (
+      current?.account?.accountNumber.trim() !== a.accountNumber &&
+      !TICKET_ACCOUNT_NUMBER_PATTERN.test(a.accountNumber)
+    ) {
+      return 'Ticket_Item_400_17';
+    }
   } else if (f.payType === 'FREE') {
     if (f.price !== 0) return 'Ticket_Item_400_3';
   } else return 'Ticket_Item_400_11';

@@ -21,6 +21,7 @@ import {
   needsRefundObligation,
   normalizeTicketForm,
   REFUND_OBLIGATION_FIELD,
+  TICKET_FORM_MESSAGE,
   ticketFieldLocksOf,
   type TicketFormValues,
   ticketFormValuesOf,
@@ -337,6 +338,10 @@ describe('티켓 폼 — 칸 검사', () => {
     ['은행 없음', { bankCode: '' }, 'bankCode'],
     ['예금주 없음', { accountHolder: ' ' }, 'accountHolder'],
     ['계좌번호 51자', { accountNumber: '1'.repeat(51) }, 'accountNumber'],
+    ['계좌번호 가운데 공백', { accountNumber: '110 123' }, 'accountNumber'],
+    ['계좌번호 글자', { accountNumber: '신한 110-123' }, 'accountNumber'],
+    ['계좌번호가 하이픈으로 끝남', { accountNumber: '110-123-' }, 'accountNumber'],
+    ['계좌번호 한 자리', { accountNumber: '1' }, 'accountNumber'],
     ['수량 0', { unlimited: false, supplyCount: '0' }, 'supplyCount'],
     ['수량 1,000,000', { unlimited: false, supplyCount: '1000000' }, 'supplyCount'],
     ['매수 제한 빈 칸', { limitPurchase: true, purchaseLimit: '' }, 'purchaseLimit'],
@@ -370,6 +375,20 @@ describe('티켓 폼 — 칸 검사', () => {
     ],
   ] as const)('%s → %s 오류', (_, over, field) => {
     expect(validateTicketForm(filled(over), ctx)).toHaveProperty(field);
+  });
+
+  it('계좌번호 앞뒤 공백은 빼고 본다', () => {
+    expect(validateTicketForm(filled({ accountNumber: ' 110-123 ' }), ctx)).toEqual({});
+  });
+
+  it('형식이 틀린 채 저장된 계좌번호는 그대로 두면 예금주만 고칠 수 있고, 바꾸면 형식을 본다(#1074)', () => {
+    const base = filled({ accountNumber: '110 123 (신한)' });
+    const edit = { ...ctx, base };
+    expect(validateTicketForm({ ...base, accountHolder: '두둥' }, edit)).toEqual({});
+    expect(validateTicketForm({ ...base, accountNumber: '110 124' }, edit)).toEqual({
+      accountNumber: TICKET_FORM_MESSAGE.accountNumberFormat,
+    });
+    expect(validateTicketForm({ ...base, accountNumber: '110-124' }, edit)).toEqual({});
   });
 
   it('무료 티켓은 가격·계좌를 보지 않는다', () => {

@@ -150,6 +150,12 @@ export const EDITABLE_TICKET_PAY_TYPES = ['DUDOONG', 'FREE'] as const;
 export type EditableTicketPayType = (typeof EDITABLE_TICKET_PAY_TYPES)[number];
 
 /**
+ * 계좌번호 형식(Api 2.5.30, 백엔드 #1074 — 앞뒤 공백을 뺀 값). 어기면 `Ticket_Item_400_17`. 환불 계좌(`REFUND_ACCOUNT_NUMBER_PATTERN`)와 달리
+ * 가운데 공백도 안 된다. 저장된 값과 같으면 서버가 검사하지 않으므로 요청 스키마가 아니라 폼에서 본다
+ */
+export const TICKET_ACCOUNT_NUMBER_PATTERN = /^[0-9][0-9-]*[0-9]$/;
+
+/**
  * 요청 계좌. **은행은 목록 `GET /api/v2/banks`의 `code`만 보낸다** — `bankName`은 보내지 않는다(서버가 표시 이름으로 채운다,
  * 모르는 코드는 400 `BAD_REQUEST`, #804). 예금주·계좌번호는 공백만이면 400(`@NotBlank`)
  */

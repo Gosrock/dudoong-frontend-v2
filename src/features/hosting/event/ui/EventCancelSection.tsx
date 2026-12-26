@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import type { Dashboard } from '@/api/dashboard/schema';
 import { EVENT_CANCEL_REASON_MAX } from '@/api/event/schema';
 import { formatKstDotDate, formatKstTime } from '@/api/shared/date';
 import { SUPPORT_CHANNEL_URL } from '@/features/shared/routes';
@@ -26,6 +27,7 @@ import {
   cancelContactMessage,
   cancelLeftoverMessage,
 } from '../model/event-cancel';
+import { useCancelOrderCounts } from '../model/useCancelOrderCounts';
 import { useEventCancel } from '../model/useEventCancel';
 import * as s from './EventCancelSection.css';
 
@@ -124,16 +126,19 @@ export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
 
 /**
  * 대시보드 맨 아래 `공연 취소`(마스터 · 시작 전 등록 공연만). [공연 취소하기]를 누르면 확인 창(PC 모달 · 모바일 시트 — 뒤로가기로 닫힘).
- * `orders` = 대시보드 통계의 주문 수(확인 창 안내의 "남은 주문 n건 · 결제한 주문 m건"). 없으면 수 없이 안내한다
+ * `dashboard` = 대시보드 통계(확인 창 안내의 "남은 주문 n건 · 결제한 주문 m건" — `useCancelOrderCounts`). 없으면 수 없이 안내한다
  */
 export function EventCancelSection({
+  eventId,
   cancel,
-  orders,
+  dashboard,
 }: {
+  eventId: string;
   cancel: EventCancel;
-  orders: { pendingApprove: number; approved: number } | null;
+  dashboard: Dashboard | null;
 }) {
   const [open, setOpen] = useState(false);
+  const orders = useCancelOrderCounts(eventId, dashboard, open);
   const [checked, setChecked] = useState(false);
   // 확인하지 못해 열어 둔 사이 취소가 뒤늦게 보였다 — 닫고 위의 "취소된 공연" 안내가 결과를 보인다
   if (open && cancel.canceled && !cancel.pending) {

@@ -443,7 +443,7 @@ describe('GD-1 대시보드', () => {
     expect(d.tickets.items.map((i) => [i.ticketItemId, i.soldCount, i.supplyCount])).toEqual([
       [501, 58, 100],
       [502, 50, 50],
-      [503, 0, null],
+      [503, 1, null],
     ]);
     expect(d.tickets.totalSupplyCount).toBeNull();
     expect(d.openedAt).toBeNull();

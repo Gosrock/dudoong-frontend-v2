@@ -204,6 +204,7 @@ describe('요청 스키마(P11/O-1) — 엄격', () => {
     paymentChannel: 'BANK_TRANSFER',
     depositorName: '128구구',
     agreeRefundPolicy: true,
+    expectedTotalAmount: 30_000,
   } as const;
 
   it('test_45의 일괄·티켓별·무료 본문이 통과', () => {

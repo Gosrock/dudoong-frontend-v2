@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, type Response } from '@playwright/test
 
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
 
+import { centerCard, toLayerTicket } from '../../e2e/support/carousel';
 import type { MemberSession } from '../as-member';
 import { egoChecklist, stagingScenario } from '../scenario';
 
@@ -828,7 +829,7 @@ async function openTicket(
   const position = layer.getByText(`(${index + 1}/${group.tickets.length})`);
   await expect(layer.getByText(/^\(\d+\/\d+\)$/)).toBeVisible();
   if (!(await position.isVisible())) {
-    await layer.getByRole('button', { name: `${index + 1}번째 티켓으로` }).click();
+    await toLayerTicket(layer, index + 1);
     await expect(position).toBeVisible();
   }
   return layer;
@@ -860,9 +861,7 @@ async function sendGift(m: MemberSession, eventId: number, orderUuid: string, ti
 /** 티켓탭 묶음(주문 uuid)을 가운데로 넘기고 입장 QR 층을 연다(qa/scenarios/tickets.qa.ts `openQr`와 같다) */
 async function openQr(page: Page, groupKey: string) {
   const group = page.locator(`[id="group-${groupKey}"]`);
-  if ((await group.getAttribute('data-active')) !== 'true')
-    await group.getByRole('button').first().click();
-  await expect(group).toHaveAttribute('data-active', 'true');
+  await centerCard(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   const layer = page.getByRole('dialog', { name: '입장 QR' });
   await expect(layer).toBeVisible();
