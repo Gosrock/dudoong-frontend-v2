@@ -19,7 +19,13 @@ import { sanitizeSectionHtml } from './sanitize-section-html';
  */
 
 // 전역 `marked` 설정을 바꾸지 않게 인스턴스를 따로 둔다
-const markdown = new Marked({ gfm: true, breaks: true, async: false });
+// 화면은 문단 사이를 띄우지 않으므로(줄바꿈 = 문단인 에디터 HTML 기준, GUI `759:13067`) 마크다운의 빈 줄은 빈 문단으로 남긴다
+const markdown = new Marked({
+  gfm: true,
+  breaks: true,
+  async: false,
+  renderer: { space: () => '<p></p>' },
+});
 
 const MARKDOWN_MAX_LENGTH = 10_000;
 const MARKDOWN_MAX_MARKS = 1_000;
@@ -31,7 +37,7 @@ function markdownToHtml(content: string): string {
     (content.match(/[*_~]/g)?.length ?? 0) > MARKDOWN_MAX_MARKS;
   if (!tooHeavy) {
     try {
-      return markdown.parse(content, { async: false });
+      return markdown.parse(content.trim(), { async: false });
     } catch {
       // 아래 — 변환 없이
     }

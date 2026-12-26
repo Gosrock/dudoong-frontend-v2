@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -64,6 +65,19 @@ export const row = style({
       },
     },
   },
+});
+
+/**
+ * 고른 티켓 줄의 오른쪽 칸(✕ 위 · 금액 아래) — 금액이 왼쪽 수량과 같은 높이로 아래 끝을 맞춘다. 모바일은 ✕ ↔ 금액 4로 붙고
+ * (GUI `759:22120`), PC는 ✕가 이름 줄에 있어 위아래로 벌린다(GUI `1989:28564` · `1989:28567`)
+ */
+export const pickedSide = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-end',
+  justifyContent: 'flex-end',
+  gap: vars.space[1],
+  '@media': { [media.desktop]: { justifyContent: 'space-between' } },
 });
 
 export const pickedMain = style({ flex: 1, minWidth: 0 });

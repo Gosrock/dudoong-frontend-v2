@@ -33,6 +33,14 @@ describe('섹션 본문 렌더 — 형식별 렌더러', () => {
     expect(html).toMatch(/<strong>많이 와 주세요!<\/strong><br \/>\s*둘째 줄/);
   });
 
+  it('MARKDOWN: 빈 줄은 빈 문단으로 남는다 — 화면이 문단 사이를 띄우지 않아서', () => {
+    const html = renderSectionHtml({
+      content: '첫 문단\n\n둘째 문단\n\n',
+      contentFormat: 'MARKDOWN',
+    });
+    expect(html?.replace(/\n/g, '')).toBe('<p>첫 문단</p><p></p><p>둘째 문단</p>');
+  });
+
   it('HTML: 마크다운 문법을 해석하지 않는다', () => {
     expect(renderSectionHtml({ content: '<p>**굵게** 아님</p>', contentFormat: 'HTML' })).toBe(
       '<p>**굵게** 아님</p>',
