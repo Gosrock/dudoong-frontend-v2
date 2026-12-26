@@ -419,7 +419,7 @@ scenario(
       ).toBeVisible();
       await expect(page.getByTestId('order-status').first()).toHaveText('환불요청');
       await expect(page.getByTestId('refund-account')).toContainText('7890');
-      await expect(page.getByRole('button', { name: '주문취소' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
     });
   },
 );
@@ -485,7 +485,7 @@ scenario(
       async () => {
         await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
         await expect(page.getByRole('button', { name: '호스트 문의', exact: true })).toHaveText('');
-        await expect(page.getByRole('heading', { name: '예매취소 안내' })).toHaveCount(0);
+        await expect(page.getByRole('region', { name: '예매취소 안내' })).toHaveCount(0);
       },
     );
     await step('[계좌 입력] 시트에서 저장하면 마스킹 계좌가 보이고 유도가 사라진다', async () => {
