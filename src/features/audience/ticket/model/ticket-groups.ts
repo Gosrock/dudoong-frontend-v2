@@ -8,7 +8,12 @@ import { MY_TICKET_STATES } from '@/api/my-ticket/schema';
 import { kstDayDiff } from '@/api/shared/date';
 import { orderHref } from '@/features/shared/routes';
 
-import { TICKET_STATE_ORDER, ticketStateView, type TicketTone } from './my-ticket-state';
+import {
+  isCanceledTicketState,
+  TICKET_STATE_ORDER,
+  ticketStateView,
+  type TicketTone,
+} from './my-ticket-state';
 
 const KNOWN = new Set<string>(MY_TICKET_STATES);
 
@@ -75,17 +80,24 @@ export function isVisibleTicketGroup({ event }: Pick<MyTicketGroup, 'event'>, no
   return kstDayDiff(event.startAt, now) >= 0;
 }
 
+/** 티켓이 모두 취소된 묶음. 정상 티켓이 하나라도 있거나 티켓 없는 주문(승인 대기 · 거절)이면 아니다 */
+const isCanceledGroup = ({ tickets }: Pick<MyTicketGroup, 'tickets'>): boolean =>
+  tickets.length > 0 && tickets.every((t) => isCanceledTicketState(t.state));
+
 /**
- * 티켓 페이지의 묶음 목록 — 보일 것만 남기고(`isVisibleTicketGroup`), 오늘 끝난 공연은 다가오는 · 진행 중 공연 뒤로 보낸다.
- * 같은 무리 안에서는 서버 순서(공연 임박순) 그대로다.
+ * 티켓 페이지의 묶음 목록 — 보일 것만 남기고(`isVisibleTicketGroup`), 다가오는 · 진행 중 → 오늘 끝난 공연 → 모두 취소된 묶음
+ * 순서로 둔다(취소는 후순위 — Design Sync #697). 같은 무리 안에서는 서버 순서(공연 임박순) 그대로다.
  */
-export function visibleTicketGroups<T extends Pick<MyTicketGroup, 'event'>>(
+export function visibleTicketGroups<T extends Pick<MyTicketGroup, 'event' | 'tickets'>>(
   groups: readonly T[],
   now: Date,
 ): T[] {
   const visible = groups.filter((g) => isVisibleTicketGroup(g, now));
-  const ended = (g: T) => g.event?.displayStatus === 'PAST';
-  return [...visible.filter((g) => !ended(g)), ...visible.filter(ended)];
+  const rank = (g: T) => {
+    if (isCanceledGroup(g)) return 2;
+    return g.event?.displayStatus === 'PAST' ? 1 : 0;
+  };
+  return visible.sort((a, b) => rank(a) - rank(b));
 }
 
 /** 캐러셀 텍스트 페이저 `N/M`(1부터). 티켓이 없으면 null */

@@ -4,6 +4,7 @@ import {
   MY_TICKET_STATES,
   type MyTicketDetail,
   type MyTicketGroup,
+  type MyTicketState,
   MyTicketStateSchema,
 } from '@/api/my-ticket/schema';
 
@@ -35,7 +36,7 @@ describe('티켓 state 11값 → 표시', () => {
     ['GIFT_SENT', '선물완료', 'muted'],
     ['RECEIVED', '선물티켓', 'gift'],
     ['ENTERED', '입장 완료', 'muted'],
-    ['CANCELED', '취소됨', 'negative'],
+    ['CANCELED', '취소티켓', 'negative'],
     ['REFUND_REQUESTED', '환불 요청', 'waiting'],
     ['REFUNDED', '환불 완료', 'muted'],
     ['UNKNOWN', '상태 확인 필요', 'muted'],
@@ -208,7 +209,12 @@ describe('티켓 페이지에 보이는 묶음 — 공연 당일 자정까지(Q6
     key: string,
     displayStatus: 'UPCOMING' | 'ONGOING' | 'PAST' | 'UNKNOWN',
     startAt: string | null,
-  ) => ({ key, event: { displayStatus, startAt } as MyTicketGroup['event'] });
+    states: readonly MyTicketState[] = [],
+  ) => ({
+    key,
+    event: { displayStatus, startAt } as MyTicketGroup['event'],
+    tickets: states.map((state) => ({ state })) as MyTicketGroup['tickets'],
+  });
   const keys = (groups: Parameters<typeof visibleTicketGroups>[0], now: string) =>
     visibleTicketGroups(groups as ReturnType<typeof group>[], new Date(now)).map((g) => g.key);
 
@@ -226,7 +232,7 @@ describe('티켓 페이지에 보이는 묶음 — 공연 당일 자정까지(Q6
 
   it('삭제된 공연은 빼고, 오늘 끝난 공연은 다가오는 공연 뒤로 — 같은 무리 안은 서버 순서', () => {
     const groups = [
-      { key: 'del', event: null },
+      { key: 'del', event: null, tickets: [] },
       group('ended-today', 'PAST', '2026.12.26 10:00'),
       group('old', 'PAST', '2026.12.25 10:00'),
       group('on', 'ONGOING', '2026.12.26 18:00'),
@@ -235,6 +241,30 @@ describe('티켓 페이지에 보이는 묶음 — 공연 당일 자정까지(Q6
     expect(keys(groups, '2026-12-26T20:00:00+09:00')).toEqual(['on', 'up', 'ended-today']);
     // 원본 배열은 바꾸지 않는다
     expect(groups[0]!.key).toBe('del');
+  });
+
+  it('티켓이 모두 취소된 묶음은 맨 뒤 — 정상 티켓이 섞이거나 티켓 없는 주문은 그대로(#697)', () => {
+    const soon = '2026.12.27 18:00';
+    const today = '2026.12.26 10:00';
+    const groups = [
+      group('canceled', 'UPCOMING', soon, ['CANCELED', 'CANCELED']),
+      group('refund-requested', 'UPCOMING', soon, ['REFUND_REQUESTED']),
+      group('mixed', 'UPCOMING', soon, ['CANCELED', 'APPROVED']),
+      group('ended-canceled', 'PAST', today, ['REFUNDED']),
+      group('ended', 'PAST', today, ['ENTERED']),
+      group('pending', 'UPCOMING', soon),
+      group('ok', 'UPCOMING', soon, ['APPROVED']),
+      group('old-canceled', 'PAST', '2026.12.25 10:00', ['CANCELED']),
+    ];
+    expect(keys(groups, '2026-12-26T20:00:00+09:00')).toEqual([
+      'mixed',
+      'pending',
+      'ok',
+      'ended',
+      'canceled',
+      'refund-requested',
+      'ended-canceled',
+    ]);
   });
 });
 

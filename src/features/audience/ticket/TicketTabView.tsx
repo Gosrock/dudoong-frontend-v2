@@ -17,6 +17,7 @@ import { Spacing } from '@/ui/primitives/Spacing';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
+import { isCanceledTicketState } from './model/my-ticket-state';
 import { cardChip, type TicketNoticeBar } from './model/ticket-groups';
 import { dropFailedTicketDetails } from './model/useTicketDetail';
 import { useTicketTab } from './model/useTicketTab';
@@ -53,10 +54,10 @@ const NOTICE_TEXT: Record<Exclude<TicketNoticeBar['kind'], 'DEFAULT' | 'PENDING'
   ONGOING: '공연이 시작되었습니다!',
 };
 
-/** 포스터 카드 접근 이름 — 옆 카드면 그 카드로 이동, 가운데 카드면 QR을 열 수 있을 때만 "입장 QR 보기" */
-function posterLabel(eventName: string, isActive: boolean, canOpen: boolean): string {
+/** 포스터 카드 접근 이름 — 옆 카드면 그 카드로 이동, 가운데 카드면 입장할 수 있을 때만 "입장 QR 보기" */
+function posterLabel(eventName: string, isActive: boolean, canEnter: boolean): string {
   if (!isActive) return `${eventName} 카드로`;
-  if (canOpen) return '입장 QR 보기';
+  if (canEnter) return '입장 QR 보기';
   return `${eventName} 티켓`;
 }
 
@@ -197,6 +198,13 @@ function TicketTabContent() {
     const t = tab.selectedTicket(g.key);
     return t !== null && tab.targetOf(t) !== null;
   };
+  const isCanceled = (i: number) => {
+    const g = tab.groups[i];
+    const t = g ? tab.selectedTicket(g.key) : null;
+    return t !== null && isCanceledTicketState(t.state);
+  };
+  /** "탭하여 입장 QR 보기"를 보일지 — 취소된 티켓은 눌러서 볼 수는 있지만 QR이 없다(`2569:28882` — 글자만 없고 자리는 그대로) */
+  const canEnter = (i: number) => canOpen(i) && !isCanceled(i);
 
   const showTarget = () => {
     if (tab.notice.kind !== 'APPROVED') return;
@@ -232,9 +240,9 @@ function TicketTabContent() {
           </div>
         ) : (
           <>
-            <div className={s.hint} aria-hidden={!canOpen(activeIndex)}>
+            <div className={s.hint} aria-hidden={!canEnter(activeIndex)}>
               {/* 입장 QR 층이 열리면 층의 "바깥을 탭하여 QR 끄기"가 이 자리에 온다 */}
-              {canOpen(activeIndex) && !openGroup && (
+              {canEnter(activeIndex) && !openGroup && (
                 <Txt typography="labelMd" color={colors.textSecondary}>
                   탭하여 입장 QR 보기
                 </Txt>
@@ -256,10 +264,11 @@ function TicketTabContent() {
                       group={g}
                       chip={isActive ? cardChip(g.group, tab.selectedTicket(g.key)) : null}
                       stacked={!openGroup}
+                      canceled={isCanceled(i)}
                       label={posterLabel(
                         g.group.event?.name ?? DELETED_EVENT,
                         isActive,
-                        canOpen(i),
+                        canEnter(i),
                       )}
                       onPress={(el) => {
                         if (!isActive) return scrollTo(i);
