@@ -4,8 +4,8 @@ import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 
 /**
- * 맨 위로(GUI `759:12102` · 공연홈 `1383:7765` — DS Button round Primary를 40으로, 화면 오른쪽 아래 24 · PC는 본문 오른쪽 끝).
- * 두 인스턴스 모두 이펙트 스타일 `drop shadow`(y 4 · blur 4 · 검정 10%)를 덧씌웠다 — Figma대로(Design Sync #205).
+ * 맨 위로 — Figma 컴포넌트 "맨 위로가기"(모바일 `2571:3936` · PC `2571:3996`, 2026-12-26): 40 원 · 바탕 `text/primary` #141413 ·
+ * 아이콘 #f7f7f6 · 그림자 없음. 자리는 화면 오른쪽 아래 24 · PC는 본문 오른쪽 끝. 옛 모양(보라 Primary + `drop shadow`, #205 · #423)을 바꿨다.
  * 스크롤 전에는 숨긴다(`data-visible`이 없을 때 — 이슈 #92-8). `visibility`라 포커스·스크린리더에서도 빠진다.
  */
 export const root = style({
@@ -15,8 +15,7 @@ export const root = style({
   zIndex: 10,
   width: 40,
   height: 40,
-  // FIGMA-CUSTOM: DS round Primary에 없는 그림자(gui 1383:7765 · 759:12102 effects override) → 화면대로. 2단계 후보
-  boxShadow: vars.shadow.drop,
+  background: vars.color.text.primary,
   opacity: 0,
   visibility: 'hidden',
   transition: 'opacity 0.2s, visibility 0.2s',

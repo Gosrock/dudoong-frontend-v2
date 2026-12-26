@@ -16,6 +16,7 @@ import { typographySpecs } from '@/ui/theme/typography.css';
  * (PC 두 열 배치와 DOM을 같이 쓰려고). 포스터의 sticky 범위가 글 전체(`mainCol`)가 되게 모바일에서는 `summary`를 `contents`로 푼다.
  */
 
+const mobileOnlyMedia = `screen and (max-width: ${breakpoints.desktop - 1}px)`;
 const MOBILE_GUTTER = 24; // Container 모바일 좌우 여백(Figma Mobile 그리드) — 화면 폭 요소가 이만큼 밖으로 나간다
 
 export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
@@ -123,7 +124,20 @@ export const posterShare = style({
   width: 40,
   height: 40,
   borderRadius: vars.radius[4],
+  boxShadow: vars.shadow.drop,
   '@media': {
+    // FIGMA-CUSTOM: 모바일 공유 바탕(gui 2251:13693) — primary 2의 연보라를 #f7f7f6으로 덮어씀(#673). PC `2301:45274`는 연보라 그대로.
+    // Hover · Pressed는 그려지지 않아 DS round Secondary(`Fab` secondary) 색을 쓴다 🤖
+    [mobileOnlyMedia]: {
+      background: vars.color.surface.container,
+      selectors: {
+        '&:hover:not(:disabled)': { background: vars.color.background.grey },
+        '&:active:not(:disabled)': {
+          background: vars.color.interaction.disabled,
+          color: vars.color.brand.primary,
+        },
+      },
+    },
     [media.desktop]: { top: vars.space[2], right: 'auto', left: vars.space[2] },
   },
 });
@@ -230,7 +244,7 @@ export const iconRow = style({
 
 export const iconRowText = style({ flex: 1, minWidth: 0 });
 
-/** 장소 줄 — 이름 링크([지도보기])의 누르는 칸이 줄 전체(`placeMapLink::after`), [길찾기]만 그 위에 */
+/** 장소 줄 — 이름 링크([지도보기])의 누르는 칸이 줄 전체(`placeMapLink::after`) */
 export const placeRow = style({ position: 'relative' });
 
 export const placeMapLink = style({
@@ -245,15 +259,6 @@ export const placeMapLink = style({
       outlineOffset: 2,
     },
   },
-});
-
-/** 글자보다 넓게 눌리게 위아래 4 · 좌우 4 */
-export const placeDirections = style({
-  position: 'relative',
-  zIndex: 1,
-  flexShrink: 0,
-  padding: vars.space[1],
-  margin: `calc(-1 * ${vars.space[1]}) 0`,
 });
 
 export const placeChevron = style({ display: 'inline-flex', marginLeft: 'auto' });
@@ -293,12 +298,14 @@ globalStyle(`${desktopTable} > dd`, {
 });
 
 /**
- * 중개자 고지 묶음 — PC는 요약 표 아래 구분선(1 `#f7f7f6` = `surface/container`) + 12 뒤 문구(GUI `1989:28332` · `1989:28333`).
+ * 중개자 고지 묶음(PC만 — 모바일은 판매정보 상자 안) — 요약 표 아래 구분선(1 `#f7f7f6` = `surface/container`) + 12 뒤 문구(GUI `1989:28332` · `1989:28333`).
  * 격자 줄 사이 24에서 표 ↔ 구분선 12로 당긴다
  */
 export const noticePart = style({
+  display: 'none',
   '@media': {
     [media.desktop]: {
+      display: 'block',
       gridColumn: '2 !important',
       gridRow: 2,
       alignSelf: 'start',
@@ -365,23 +372,33 @@ export const aside = style([
   },
 ]);
 
+/** 탭 줄이 붙었을 때 머리와 탭 사이(GUI `1948:25135` 안쪽 위 12) — 모바일만. PC는 스크롤된 프레임이 없어 0 */
+const TAB_TOP = 12;
+const TAB_HEIGHT = 44;
+
 /** 섹션 묶음(사용자 요청 2026-12-20) — 탭 줄이 이 묶음 끝까지 붙어 있다 */
-export const sections = style({ display: 'flex', flexDirection: 'column' });
+export const sections = style({
+  display: 'flex',
+  flexDirection: 'column',
+  // 탭 줄이 안쪽 위 12를 갖는다(`tabList`) — 티켓 카드와 탭은 그대로 20
+  '@media': { [mobileOnlyMedia]: { paddingTop: 20 - TAB_TOP } },
+});
 
 /**
- * 섹션 하나 — 탭 줄과 20, 머리 · 본문 16(GUI `759:13065` 탭 본문 그대로). 섹션 사이 20 + 24(🤖 — 이어 그리는 디자인 없음).
- * 탭을 누르면 섹션 머리가 탭 줄 바로 아래에 오게 `scroll-margin-top` = 탭 줄 높이(44 — 모바일 · PC 같음) — 셸 머리 높이는
- * 문서의 `scroll-padding-top`(global.css)이 더한다. 포커스(탭으로 옮긴 뒤)는 테두리를 그리지 않는다(섹션 전체라 시끄럽다)
+ * 섹션 하나 — 탭 줄 ↔ 머리 20, 머리 ↔ 본문 16, 앞 본문 끝 ↔ 다음 머리 32(GUI `1948:25129`, #674 — PC도 같은 값 🤖).
+ * 32 = 앞 섹션 아래 12 + 다음 섹션 위 20. 틈(margin)이 아니라 안쪽 여백이라 섹션끼리 맞닿아, 머리가 탭 줄 아래 20(GUI `2543:3784`)에
+ * 오는 순간 탭이 넘어간다(`useScrollSpy`). 탭을 눌러 옮긴 자리도 같다 — `scroll-margin-top` = 탭 줄 높이(셸 머리 높이는
+ * 문서의 `scroll-padding-top`(global.css)이 더한다). 포커스(탭으로 옮긴 뒤)는 테두리를 그리지 않는다(섹션 전체라 시끄럽다)
  */
 export const section = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
   paddingTop: 20,
-  scrollMarginTop: 44,
+  scrollMarginTop: TAB_HEIGHT,
   outline: 'none',
-  selectors: { '& + &': { marginTop: vars.space[5] } },
-  '@media': { [media.desktop]: { paddingTop: vars.space[5] } },
+  selectors: { '&:not(:last-child)': { paddingBottom: vars.space[3] } },
+  '@media': { [mobileOnlyMedia]: { scrollMarginTop: TAB_HEIGHT + TAB_TOP } },
 });
 
 /**
@@ -397,9 +414,7 @@ export const dock = style({
   '@media': { [media.desktop]: { display: 'contents' } },
 });
 
-const mobileOnlyMedia = `screen and (max-width: ${breakpoints.desktop - 1}px)`;
-
-/** 맨 위로(↑) — 묶음 바로 위 오른쪽 24(GUI `759:12838` · `1461:10613`). 공연홈 버튼의 화면 고정 자리를 이 묶음 기준으로 바꾼다 */
+/** 맨 위로(↑) — 묶음 위 29 · 오른쪽 24(GUI `2571:3936` · `2571:3944` · `2571:3952`). 공연홈 버튼의 화면 고정 자리를 이 묶음 기준으로 바꾼다 */
 export const scrollTop = style({
   '@media': {
     [mobileOnlyMedia]: {
@@ -407,7 +422,7 @@ export const scrollTop = style({
         [`${dock} &`]: {
           position: 'absolute',
           right: MOBILE_GUTTER,
-          bottom: `calc(100% + ${vars.space[5]})`,
+          bottom: 'calc(100% + 29px)',
         },
       },
     },
@@ -500,7 +515,10 @@ export const tabList = style({
   background: vars.color.background.normal,
   // 모바일 탭 줄 아래 회색 선(GUI `759:13060` 342 — 아래 1 안쪽 #dddcda). 고른 탭 밑줄 2가 그 위에 겹친다. PC(`1989:28064`)는 선 없음
   boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
-  '@media': { [media.desktop]: { top: belowBars(TOP_BAR_HEIGHT), boxShadow: 'none' } },
+  '@media': {
+    [mobileOnlyMedia]: { paddingTop: TAB_TOP },
+    [media.desktop]: { top: belowBars(TOP_BAR_HEIGHT), boxShadow: 'none' },
+  },
 });
 
 /**

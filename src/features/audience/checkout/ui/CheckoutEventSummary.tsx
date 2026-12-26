@@ -9,7 +9,7 @@ import { eventSchedule, scheduleTimeRange } from '@/features/audience/event/mode
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { hostHref } from '@/features/shared/routes';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
-import { kakaoMapLinks } from '@/utils/kakao-map';
+import { kakaoMapLink } from '@/utils/kakao-map';
 
 import * as s from './CheckoutEventSummary.css';
 
@@ -65,7 +65,7 @@ function FactValue({ fact }: { fact: Fact }) {
 }
 
 export function CheckoutEventSummary({ event }: { event: EventDetail }) {
-  const mapHref = event.place?.name ? kakaoMapLinks(event.place).map : null;
+  const mapHref = event.place?.name ? kakaoMapLink(event.place) : null;
   const schedule = eventSchedule(event);
   const rows: (Omit<Fact, 'value'> & { value: string | null })[] = [
     {

@@ -11,7 +11,7 @@ import {
   useLeaveGuard,
 } from '@/features/hosting/shared/ui/EditorParts';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
-import { SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
+import { SaleInfoCard, SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
 import { sanitizeSectionHtml } from '@/features/shared/section-viewer/model/sanitize-section-html';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
@@ -367,7 +367,7 @@ function openSectionsPreview(sections: Form['sections']) {
             </TabPanel>
           ))}
           <TabPanel value={SALE_INFO_TAB} className={s.panel}>
-            <SaleInfoContent />
+            <SaleInfoCard />
           </TabPanel>
         </Tabs>
       </div>
