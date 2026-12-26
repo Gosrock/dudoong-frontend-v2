@@ -79,7 +79,7 @@ export const TICKET_SALE_CHIP_LABEL: Record<TicketSaleChip, string> = {
 
 /**
  * 목록 카드 순서 — 판매 중 → 판매 예정 → 판매 중단 → 판매 종료, 같은 칩끼리는 서버 순서(GUI `767:50048` · `958:20841` ·
- * `975:9190` · `975:9788` — 판매 중단한 카드가 판매 예정 아래로 옮겨 그려짐. Q281 ③ 🤖 Ready 그대로, 2026-12-07).
+ * `975:9190` · `975:9788` — 판매 중단한 카드가 판매 예정 아래로 옮겨 그려짐. Q281 ③, 디자이너 확인 2026-12-26).
  * 되돌리려면 `useTicketList`에서 `sortTicketCards`를 빼면 서버 순서.
  */
 export const TICKET_CHIP_ORDER: Record<TicketSaleChip, number> = {
