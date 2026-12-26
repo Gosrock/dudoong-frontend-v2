@@ -307,6 +307,10 @@ export const P9_ORDER = {
   canceledFree: 'mock-order-p9-canceled-free',
   /** 삭제된 공연의 주문(#789 — 200 + `event: null`, 취소 불가) */
   deletedEvent: 'mock-order-p9-deleted-event',
+  /** 두둥 · 승인 완료 · 옵션 있는 3장 — 선물중 · 선물완료 · 그대로 */
+  approvedWithOptions: 'mock-order-p9-approved-options',
+  /** 거절(입금 미확인) · 옵션 있음 · 발급 티켓 없음 */
+  refusedWithOptions: 'mock-order-p9-refused-options',
 } as const;
 
 /** P9 시나리오의 내 환불 계좌(마스킹 — 뒤 4자리만) */
@@ -321,6 +325,10 @@ function p9Orders(): MyOrderDetail[] {
   const event101 = findPublicEvent(CHECKOUT_EVENT_ID)!;
   const event90 = findPublicEvent(90)!;
   const paid = findCheckoutTicket(CHECKOUT_EVENT_ID, CHECKOUT_TICKET.paidNoOptions).ticket!;
+  const paidOptions = findCheckoutTicket(
+    CHECKOUT_EVENT_ID,
+    CHECKOUT_TICKET.paidWithOptions,
+  ).ticket!;
   const freeApproval = findCheckoutTicket(CHECKOUT_EVENT_ID, CHECKOUT_TICKET.freeApproval).ticket!;
   const freeFcfs = findCheckoutTicket(CHECKOUT_EVENT_ID, CHECKOUT_TICKET.freeFcfs).ticket!;
 
@@ -344,7 +352,12 @@ function p9Orders(): MyOrderDetail[] {
       ticket,
       quantity,
       applyToAll: true,
-      answerSets: [ticket.options.map((o) => ({ optionId: o.optionId, answer: '보컬' }))],
+      answerSets: [
+        ticket.options.map((o) => ({
+          optionId: o.optionId,
+          answer: o.type === 'YES_NO' ? 'YES' : '보컬',
+        })),
+      ],
       paymentChannel: free ? 'FREE' : 'BANK_TRANSFER',
       depositorName: free ? null : '두둥이',
     });
@@ -517,6 +530,35 @@ function p9Orders(): MyOrderDetail[] {
       'R9000015',
       { approved: true, tickets: [{}] },
       { event: null, canCancel: false },
+    ),
+    make(
+      P9_ORDER.approvedWithOptions,
+      'R9000016',
+      {
+        ticket: paidOptions,
+        approved: true,
+        tickets: [
+          { giftState: 'PENDING', giftId: 9105 },
+          { giftState: 'SENT', giftId: 9106, ticketUuid: null },
+          {},
+        ],
+      },
+      { canCancel: false },
+    ),
+    make(
+      P9_ORDER.refusedWithOptions,
+      'R9000017',
+      { ticket: paidOptions },
+      {
+        status: 'REFUSED',
+        refundStatus: 'REQUESTED',
+        withdrawnAt: '2026.10.18 11:00',
+        refundStatusChangedAt: '2026.10.18 11:00',
+        refuseReasonType: 'DEPOSIT_UNCONFIRMED',
+        canEditRefundAccount: true,
+        refundAccountRequired: false,
+        canCancel: false,
+      },
     ),
   ];
 }
