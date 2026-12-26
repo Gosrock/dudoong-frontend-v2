@@ -38,12 +38,12 @@ test.describe('공연준비 홈', () => {
     );
     const calls = mockApi.calls();
     expect(calls.filter((c) => c.from === 'server')).toEqual([]);
-    // 셸 상단 바 벨(GN-2 unread-count, P4s-V)은 빼고 본다
+    // 셸 상단 바 벨(GN-2 안 읽은 수 + 붉은 점을 가리는 GN-1 최신 5건, #729)은 빼고 본다
     expect(
       calls
         .filter((c) => c.path.startsWith('/api/v2/me/'))
         .map((c) => c.path)
-        .filter((path) => !path.startsWith('/api/v2/me/notifications/unread-count')),
+        .filter((path) => !path.startsWith('/api/v2/me/notifications')),
     ).toEqual(['/api/v2/me/events?sort=SCHEDULE&page=0']);
   });
 
