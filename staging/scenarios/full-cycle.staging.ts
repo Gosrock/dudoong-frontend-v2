@@ -447,10 +447,10 @@ stagingScenario(
         const result = await dataOf<{ result: string }>(await checked);
         await note(`체크인 결과 ${result.result}`);
         expect(result.result).toBe('ENTERED');
-        // 화면 통계(GQ-1)도 다시 읽혀 입장 완료 1 · 미입장 1이 된다
+        // 화면 통계(GQ-1)도 다시 읽혀 입장 완료 1 · 미입장 1이 된다. 스테이징이 멈추면 첫 조회가 10초에 끊기고 다시 읽는다
         await expect
           .poll(async () => (await a.page.getByRole('main').innerText()).replace(/\s+/g, ' '), {
-            timeout: 15_000,
+            timeout: 45_000,
           })
           .toMatch(/입장 완료 1 미입장 1/);
         data.cEnteredId = eventId();
@@ -841,8 +841,17 @@ async function sendGift(m: MemberSession, eventId: number, orderUuid: string, ti
   await layer.getByRole('button', { name: '선물하기' }).click();
   const sheet = m.page.getByRole('dialog', { name: '티켓을 선물할까요?' });
   await sheet.getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항 확인' }).check();
-  await sheet.getByRole('button', { name: '티켓 선물하기' }).click();
-  await expect(m.page.getByRole('heading', { name: '선물 링크 생성 완료!' })).toBeVisible();
+  const submit = sheet.getByRole('button', { name: '티켓 선물하기' });
+  const made = m.page.getByRole('heading', { name: '선물 링크 생성 완료!' });
+  await submit.click();
+  // 스테이징이 멈춰 응답을 잃으면(10초) 안내만 뜨고 버튼이 다시 열린다 — 사용자처럼 한 번 더 누른다.
+  // 앞 요청이 서버에서 끝났으면 `Gift_400_2`로 이미 만든 링크를 보여 준다(`useSendGift`)
+  const first = await made.waitFor({ timeout: 20_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!first) await submit.click();
+  await expect(made).toBeVisible({ timeout: 30_000 });
   const link = await m.page.getByTestId('gift-link').getAttribute('data-value');
   if (!link) throw new Error('선물 링크가 없다');
   return new URL(link, 'https://staging.dudoong.com').pathname;
