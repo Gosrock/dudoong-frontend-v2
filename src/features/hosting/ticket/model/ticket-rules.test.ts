@@ -7,7 +7,7 @@ import type { TicketItemManage } from '@/api/ticket-item/schema';
 import { editInRhf } from '@/features/hosting/shared/model/rhf-test';
 
 import { filterBanks } from './bank-select';
-import { EXAMPLE_OPTIONS, remainingExamplesOf } from './example-options';
+import { EXAMPLE_OPTIONS, optionPickRowsOf, remainingExamplesOf } from './example-options';
 import {
   initialOptionFormValues,
   type OptionFormValues,
@@ -165,8 +165,9 @@ describe('추가 · 옵션 붙이기', () => {
     expect(canChangeTicketOptions(ticket(), false)).toBe(false);
   });
 
-  it('예시 질문은 GUI의 두 개, 순서 · 형식 그대로(931:1291 · 956:3281, #633)', () => {
+  it('예시 질문은 GUI의 세 개, 순서 · 형식 그대로(931:1291 · 956:3281, #649)', () => {
     expect(EXAMPLE_OPTIONS.map((e) => [e.name, e.type])).toEqual([
+      ['학번을 입력해 주세요.', 'SUBJECTIVE'],
       ['어느 팀을 보러 오셨나요?', 'SUBJECTIVE'],
       ['뒤풀이에 참여하시겠어요?', 'YES_NO'],
     ]);
@@ -179,9 +180,39 @@ describe('추가 · 옵션 붙이기', () => {
       remainingExamplesOf([
         { name: names[0]!, type: 'SUBJECTIVE' },
         // 이름만 같고 형식이 다르면 다른 질문이다
-        { name: names[1]!, type: 'SUBJECTIVE' },
+        { name: names[1]!, type: 'YES_NO' },
       ]).map((e) => e.name),
     ).toEqual(names.slice(1));
+  });
+
+  it('추가 시트 순서: 예시에 없는 붙은 옵션이 위, 예시와 같은 질문은 예시 순서 제자리(940:13011 · 956:3525, #649)', () => {
+    const [studentNo, team, afterParty] = EXAMPLE_OPTIONS;
+    const option = (optionId: number, name: string, type: 'SUBJECTIVE' | 'YES_NO') => ({
+      optionId,
+      name,
+      type,
+      description: null,
+      yesAdditionalPrice: null,
+    });
+    const rows = (attached: ReturnType<typeof option>[]) =>
+      optionPickRowsOf(attached).map((r) =>
+        r.kind === 'attached' ? r.option.optionId : r.example.name,
+      );
+    expect(rows([])).toEqual([studentNo!.name, team!.name, afterParty!.name]);
+    expect(
+      rows([option(1, team!.name, 'SUBJECTIVE'), option(2, '응원 문구', 'SUBJECTIVE')]),
+    ).toEqual([2, studentNo!.name, 1, afterParty!.name]);
+    // 이름만 같고 형식이 다르면 예시에 없는 옵션이다
+    expect(rows([option(3, team!.name, 'YES_NO')])).toEqual([
+      3,
+      studentNo!.name,
+      team!.name,
+      afterParty!.name,
+    ]);
+    // 같은 질문이 둘 붙어 있어도 하나도 빠지지 않는다
+    expect(
+      rows([option(4, team!.name, 'SUBJECTIVE'), option(5, team!.name, 'SUBJECTIVE')]),
+    ).toEqual([studentNo!.name, 4, 5, afterParty!.name]);
   });
 
   it('예시 질문은 서버 규칙(이름 20자 · 설명 50자)에 맞고, 추가금이 없고, 이름이 겹치지 않는다', () => {

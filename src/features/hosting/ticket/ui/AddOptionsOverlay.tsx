@@ -21,7 +21,7 @@ import * as s from './OptionSheets.css';
 /**
  * 티켓 옵션 추가 시트 — GUI `931:1291` 기본 · `931:1356` 선택됨("n개 추가하기") · `940:13011` 이미 추가된 경우, PC `956:3281`·`956:3403`·`956:3525`(#50).
  * [새 옵션 직접 만들기]는 같은 시트 안에서 만들기 화면으로(`932:1544` 주관식 · `932:1621` 네/아니오 + 가격, #51) — 고르기 · 만들기 모두 O-6 한 번.
- * 목록 = 이 티켓에 붙은 옵션(고를 수 없음) + 예시 질문(`example-options` — #579, 서버에 공용 목록이 없다).
+ * 목록 = 이 티켓에 붙은 옵션(고를 수 없음) + 예시 질문(`example-options` — #579, 서버에 공용 목록이 없다). 순서는 `optionPickRowsOf`.
  */
 export function AddOptionsOverlay({
   eventId,
@@ -149,17 +149,21 @@ export function AddOptionsOverlay({
       {view === 'pick' ? (
         <div className={s.pickBody} data-testid="option-pick">
           <ul className={s.pickList} aria-label="옵션 목록">
-            {options.attached.map((a) => (
-              <OptionPickItem
-                key={a.optionId}
-                name={a.name ?? '이름 없는 옵션'}
-                type={a.type}
-                yesAdditionalPrice={a.yesAdditionalPrice}
-                checked
-                attached
-              />
-            ))}
-            {options.examples.map((e) => {
+            {options.pickRows.map((row) => {
+              if (row.kind === 'attached') {
+                const a = row.option;
+                return (
+                  <OptionPickItem
+                    key={a.optionId}
+                    name={a.name ?? '이름 없는 옵션'}
+                    type={a.type}
+                    yesAdditionalPrice={a.yesAdditionalPrice}
+                    checked
+                    attached
+                  />
+                );
+              }
+              const e = row.example;
               const checked = picked.includes(e.name);
               return (
                 <OptionPickItem
