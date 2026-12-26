@@ -6,7 +6,7 @@ import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 상세 정보 — 모바일(GUI `767:39585`, #190): 위 16 · 좌우 24 · 아래 28, 안내 2줄(`Body/md`) → 16 → 탭(44h) → 16 → 에디터 카드.
- * PC(`767:39645`): 위 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 4 + 안내 한 줄(`Body/lg`) → 24 → 탭(48h, 아래 선 #F7F7F6) → 16 → 카드.
+ * PC(`767:39645`): 위 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 4 + 안내 한 줄(`Body/lg`) → 24 → 탭(45h · 메뉴가 열린 탭 48h, 아래 선 #F7F7F6) → 16 → 카드.
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
@@ -87,7 +87,10 @@ export const tab = style({
         '&&': {
           fontSize: typographySpecs.headingMd2.size,
           lineHeight: typographySpecs.headingMd2.lineHeight,
+          // FIGMA-CUSTOM: PC 탭 45(`767:39645`) · 메뉴가 열린 탭 48(`1316:383`) — DS `tab item`과 다른 높이
+          height: 45,
         },
+        '&&[data-menu-open="true"]': { height: 48 },
       },
     },
   },
