@@ -13,7 +13,6 @@ P0~P4a 끝. **로직(L)은 19개 Phase 전부 끝**(2026-10-31, P4s-L이 마지�
 | 작업 | 브랜치 · PR | 시작 | 상태 | 메모 |
 |---|---|---|---|---|
 | 디자이너 Q&A 스킬 `design-context` | `9yujin/design-context` · #168 | 2026-11-07 | 진행 중 | 디스코드 · Figma · 코드 맥락을 디자이너가 물어보는 읽기 전용 스킬 |
-| 재비교 고칠 것 ① 관객 8건 | `9yujin/parity-aud-1227` | 2026-12-27 | 진행 중 | 태그 패널 줄 간격 · 입장 QR 옆 포스터 · 달력 요일 칸 · 알림 카드 높이 · 프로필 메뉴 등. `src/ui` Tag · AccountMenu · 아이콘 소유 |
 | 재비교 고칠 것 ② 호스팅 18건 | `9yujin/parity-host-1227` | 2026-12-27 | 진행 중 | `src/ui` Checkbox · Radio · DatePicker · Dropdown · Chip · Toast와 `features/hosting` 소유 |
 
 ## 사용자 대기

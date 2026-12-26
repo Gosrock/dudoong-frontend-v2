@@ -143,7 +143,8 @@ export const trigger = style({
   color: vars.color.text.primaryLabel,
   cursor: 'pointer',
   selectors: {
-    '&:hover, &[data-state="open"]': { background: vars.color.surface.container },
+    // 메뉴를 연 동안에는 바탕이 없다(GUI `1960:2475` · `1989:33304`) — 마우스가 올라가 있어도
+    '&:hover:not([data-state="open"])': { background: vars.color.surface.container },
     '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: -2 },
   },
 });
