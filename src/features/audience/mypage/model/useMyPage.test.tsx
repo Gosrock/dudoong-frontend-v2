@@ -282,6 +282,7 @@ describe('관심 호스트 — useFollowingHosts(GM-4 · PH-13 DELETE)', () => {
     expect(result.current.hasNextPage).toBe(true);
     const byId = (id: number) => result.current.hosts.find((h) => h.hostId === id)!;
     expect(byId(12)).toMatchObject({ badge: 'D-7', href: '/hosts/12', eventHref: '/events/102' });
+    expect(byId(42).badge).toBe('D-DAY');
     expect(byId(31).badge).toBe('공연 종료');
     expect(byId(32)).toMatchObject({ badge: null, eventHref: null });
   });

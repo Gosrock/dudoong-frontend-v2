@@ -732,7 +732,7 @@ scenario(
 
 scenario(
   'MY-14',
-  '관심 호스트 — 정렬 메뉴(공연임박순 · 최근저장순 · 이름순) · 배지(D-n · 공연종료), 호스트 영역은 호스트 홈, ♥를 누르면 목록에서 빠진다',
+  '관심 호스트 — 정렬 메뉴(공연임박순 · 최근저장순 · 이름순) · 배지(D-n · D-DAY · 공연종료), 호스트 영역은 호스트 홈, ♥를 누르면 목록에서 빠진다',
   {
     kind: '정상',
     summary:
@@ -762,15 +762,16 @@ scenario(
       });
     }
     await step(
-      '예정 공연은 D-n, 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264)',
+      '예정 공연은 D-n, 당일은 "D-DAY"(Ready 1175:21309), 지난 공연은 "공연종료" 배지 — 배지는 모두 같은 폭 62(Ready 1175:21264)',
       async () => {
         const rows = page.getByTestId('following-host');
         await expect(rows.filter({ hasText: /D-\d+/ }).first()).toBeVisible();
+        await expect(rows.getByText('D-DAY', { exact: true })).toBeVisible();
         await expect(rows.filter({ hasText: '공연종료' }).first()).toBeVisible();
         const widths = await rows.evaluateAll((els) =>
           els.map((el) => {
             const badge = [...el.querySelectorAll('a span')].find((s) =>
-              /^(D-\d+|D-day|공연종료|공연 중)$/.test(s.textContent ?? ''),
+              /^(D-\d+|D-DAY|공연종료|공연 중)$/.test(s.textContent ?? ''),
             );
             return badge ? Math.round(badge.getBoundingClientRect().width) : null;
           }),
@@ -778,10 +779,11 @@ scenario(
         expect(widths.filter((w) => w !== null).every((w) => w === 62)).toBe(true);
       },
     );
-    await step('sort=LATEST_EVENT로 읽고, 첫 줄은 가장 가까운 공연(D-7)', async () => {
+    await step('sort=LATEST_EVENT로 읽고, 가장 가까운 공연부터(D-DAY · D-7)', async () => {
       const call = mockApi.calls().find((c) => c.path.startsWith('/api/v2/me/following-hosts?'));
       expect(new URL(call!.path, 'http://x').searchParams.get('sort')).toBe('LATEST_EVENT');
-      await expect(page.getByTestId('following-host').first()).toContainText('D-7');
+      await expect(page.getByTestId('following-host').first()).toContainText('D-DAY');
+      await expect(page.getByTestId('following-host').nth(1)).toContainText('D-7');
     });
     await step('호스트 행은 링크 하나 — 호스트 홈으로 간다(#371)', async () => {
       const first = page.getByTestId('following-host').first();

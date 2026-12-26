@@ -49,6 +49,7 @@ export const followingHosts: FollowingHost[] = [
   },
   // 공개 공연이 없음(ALL에만)
   { hostId: 32, name: '새벽세시', profileImageUrl: null, representativeEvent: null },
+  // 42(i = 2)의 대표 공연은 당일(배지 "D-DAY") — fixture 기준 시각 2026.10.17 20:00(event.ts)
   ...Array.from({ length: 22 }, (_, i): FollowingHost => ({
     hostId: 40 + i,
     name: `팔로우 호스트 ${i + 1}`,
@@ -59,10 +60,10 @@ export const followingHosts: FollowingHost[] = [
             eventId: 400 + i,
             name: `예정 공연 ${i + 1}`,
             posterImageUrl: null,
-            startAt: '2026.12.20 19:00',
-            endAt: '2026.12.20 21:00',
+            startAt: i === 2 ? '2026.10.17 21:00' : '2026.12.20 19:00',
+            endAt: i === 2 ? '2026.10.17 23:00' : '2026.12.20 21:00',
             displayStatus: 'UPCOMING',
-            dDay: 56,
+            dDay: i === 2 ? 0 : 56,
           }
         : pastEvent(400 + i, `지난 공연 ${i + 1}`, '2026.03.01 19:00'),
   })),
