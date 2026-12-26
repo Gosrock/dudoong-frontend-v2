@@ -220,6 +220,9 @@ test.describe('공연 상세 — 브라우저', () => {
   });
 });
 
+/** 탭 하나가 다 보인다 — 탭 폭은 소수라(글꼴마다 다름) 스크롤 자리 반올림 1px까지는 다 보인 것으로 친다(55px 탭의 1px = 0.018) */
+const WHOLE = 0.98;
+
 /** 탭 다섯 개가 화면보다 넓을 때(GUI `2543:3922`, #676) — 탭 줄만 가로로 움직이고 페이지는 그대로 */
 test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -232,17 +235,17 @@ test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
     // 맨 위에서는 탭 줄이 화면 아래에 있다 — 탭 줄이 보이는 자리까지 내려서 잰다
     const showTabRow = () => page.evaluate(() => window.scrollTo(0, 400));
     await showTabRow();
-    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: 0.99 });
-    await expect(last).not.toBeInViewport({ ratio: 0.99 });
+    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: WHOLE });
+    await expect(last).not.toBeInViewport({ ratio: WHOLE });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const bottom = await page.evaluate(() => window.scrollY);
     await expect(last).toHaveAttribute('aria-current', 'true');
-    await expect(last).toBeInViewport({ ratio: 0.99 });
+    await expect(last).toBeInViewport({ ratio: WHOLE });
     expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, bottom]);
     // 위로 돌아가면 첫 탭이 다시 보인다
     await showTabRow();
     await expect(sectionTab(page, '공연소개')).toHaveAttribute('aria-current', 'true');
-    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: 0.99 });
+    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: WHOLE });
   });
 });
 

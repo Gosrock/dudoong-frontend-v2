@@ -40,8 +40,11 @@ export function TabNav({
     const list = listRef.current;
     const link = list?.querySelector<HTMLElement>('[aria-current="true"]');
     if (!list || !link || list.scrollWidth <= list.clientWidth) return;
-    const left = link.offsetLeft - list.offsetLeft;
-    const right = left + link.offsetWidth;
+    // offsetLeft · offsetWidth는 정수로 반올림해 끝이 1px 가까이 잘릴 수 있다 — 소수 그대로 재고 바깥쪽으로 올림한다
+    const box = list.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    const left = Math.floor(linkBox.left - box.left + list.scrollLeft);
+    const right = Math.ceil(linkBox.right - box.left + list.scrollLeft);
     if (left < list.scrollLeft) list.scrollTo({ left });
     else if (right > list.scrollLeft + list.clientWidth)
       list.scrollTo({ left: right - list.clientWidth });
