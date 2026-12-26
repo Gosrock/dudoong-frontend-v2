@@ -8,6 +8,12 @@ export const depositorHint = style({
   padding: `${vars.space[2]} ${rowInline} ${vars.space[3]}`,
 });
 
+/**
+ * 입금 확인 창 카드 안 안내 — 12 / 600
+ * FIGMA-CUSTOM: 굵기(gui I2251:13535;217:1279 · I1989:32688;217:1279 — `Label/sm`에 없는 600) → Figma대로
+ */
+export const cardHint = style({ fontWeight: 600 });
+
 /** 결제방식 버튼 줄 — 위아래 16 · 좌우는 줄과 같게(모바일 24 · PC 왼쪽 열 0 — GUI `1999:3009`) */
 export const channelRow = style({
   padding: `${vars.space[4]} ${rowInline}`,

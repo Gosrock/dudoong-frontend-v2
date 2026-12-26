@@ -56,7 +56,7 @@ export const search = style({
   },
 });
 
-/** 태그 칩 · 지난공연보기 · 정렬(GUI `759:8024` — 왼쪽 묶음 간격 16, 오른쪽 끝 정렬) */
+/** 태그 칩 · 지난공연보기 · 정렬(GUI `759:8024` — 왼쪽 묶음 간격 16 · PC 24(`1970:2061` · `1979:2257`), 오른쪽 끝 정렬) */
 export const filters = style({
   display: 'flex',
   alignItems: 'center',
@@ -64,7 +64,12 @@ export const filters = style({
   gap: vars.space[4],
 });
 
-export const filtersStart = style({ display: 'flex', alignItems: 'center', gap: vars.space[4] });
+export const filtersStart = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space[4],
+  '@media': { [media.desktop]: { gap: vars.space[5] } },
+});
 
 /**
  * "지난공연보기" + Toggle(GUI `759:8027` 간격 8 — 모바일은 글자 12 → Toggle Size=18, 2026-11-28 #390 · #391).

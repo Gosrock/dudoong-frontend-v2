@@ -123,7 +123,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           <section className={s.summary} aria-label="공연 정보">
             <div className={s.posterWrap}>
               <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
-              {/* 공유 — 모바일은 GUI `759:12772`에 자리가 없어 와이어(`121:1216`) 자리(포스터 오른쪽 위) 그대로(디자인 없음 코멘트 2026-11-22).
+              {/* 공유 — 모바일은 포스터 오른쪽 위(GUI `2251:13693`),
                   PC는 포스터 왼쪽 위(GUI `2301:45274`, Design Sync #461 · #462) */}
               <Button
                 className={s.posterShare}
@@ -136,7 +136,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
             </div>
 
             <div className={`${s.info} ${s.sheetTop}`}>
-              <Txt as="h1" typography="title" color={colors.textPrimaryLabel} className={s.title}>
+              <Txt as="h1" typography="title" className={s.title}>
                 {title}
               </Txt>
 
@@ -455,8 +455,8 @@ function WeekCalendar({ startAt }: { startAt: string | null }) {
   return (
     <div className={s.weekBox}>
       {/* 달력 머리(GUI `2301:34444` "2026년 1월") — DS 글자 스타일 `Title_number` 24(Design Sync #461 "달력 날짜 표기 디자인 시스템 적용").
-          "년" · "월"만 글자별 400 */}
-      <Txt typography="titleNumber24" color={colors.textPrimaryLabel}>
+          "년" · "월"은 Kartrider. FIGMA-CUSTOM: 글자 색(gui 2301:34444 — 변수 없는 직접 값 #000000) → Figma대로 */}
+      <Txt typography="titleNumber24" color={colors.black}>
         {week.year}
         <span className={s.weekUnit}>년</span> {week.month}
         <span className={s.weekUnit}>월</span>

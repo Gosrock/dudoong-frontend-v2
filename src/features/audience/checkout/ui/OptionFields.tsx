@@ -11,6 +11,7 @@ import { colors } from '@/ui/theme/colors';
 import { formatWon } from '@/utils/money';
 
 import type { CheckoutState } from '../model/useCheckout';
+import { requiredMark } from './CheckoutForm.css';
 
 // ─── 옵션 응답 ────────────────────────────────────────────────
 
@@ -37,9 +38,9 @@ export function OptionFields({
         const titleId = `${idPrefix}-option-${option.optionId}`;
         const optionName = option.name ?? '옵션';
         return (
-          <Flex key={option.optionId} direction="column" gap={3} fullWidth>
+          <Flex key={option.optionId} direction="column" gap={4} fullWidth>
             {i > 0 && <Divider />}
-            <Flex direction="column" gap={1}>
+            <Flex direction="column" gap={2}>
               {/* 옵션 이름 · 추가 금액은 `Label/md`(GUI `2301:45924` · `2301:45925` · 모바일 `567:9741`, Design Sync #463 — 굵기 700 → 500) */}
               <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                 <span id={titleId}>{optionName}</span>
@@ -48,6 +49,10 @@ export function OptionFields({
                     {` (+${formatWon(option.yesAdditionalPrice)})`}
                   </Txt>
                 ) : null}
+                {/* 옵션은 모두 필수다(서버 — `model/option-form.ts`) */}
+                <span aria-hidden className={requiredMark}>
+                  *
+                </span>
               </Txt>
               {option.description && (
                 <Txt typography="labelMd" color={colors.textTertiaryLabel}>

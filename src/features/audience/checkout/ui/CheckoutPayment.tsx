@@ -159,8 +159,7 @@ export function DepositSummary({ c }: { c: CheckoutState }) {
           hierarchy="first"
           label="결제정보"
           value={
-            // 카드 안 안내는 12(`567:9756` value 12/600 — 600 프리셋이 없어 `Label/sm` 500)
-            <Txt typography="labelSm" color={colors.textBrandLabel}>
+            <Txt typography="labelSm" color={colors.textBrandLabel} className={s.cardHint}>
               {DEPOSITOR_NOTICE}
             </Txt>
           }

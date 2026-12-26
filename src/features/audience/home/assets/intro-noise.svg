@@ -1,0 +1,12 @@
+<svg width="342" height="258" viewBox="0 0 342 258" fill="none" xmlns="http://www.w3.org/2000/svg">
+<filter id="noise" x="0" y="0" width="342" height="258" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="1.6666666269302368 1.6666666269302368" stitchTiles="stitch" numOctaves="3" result="noise" seed="323"/>
+<feColorMatrix in="noise" type="luminanceToAlpha" result="alphaNoise"/>
+<feComponentTransfer in="alphaNoise" result="coloredNoise">
+<feFuncA type="discrete" tableValues="0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+</feComponentTransfer>
+<feFlood flood-color="rgba(0, 0, 0, 0.15)" result="color"/>
+<feComposite operator="in" in="color" in2="coloredNoise"/>
+</filter>
+<rect width="342" height="258" filter="url(#noise)"/>
+</svg>

@@ -38,12 +38,13 @@ export const grayBox = style({
   background: vars.color.surface.container,
 });
 
-/** 회색 상자 안 번호 목록 — `Body/sm` 13 · `text/secondary-label`(GUI `1952:49362` · `1952:50161`, 항목 사이 간격 없음) */
+/** 회색 상자 안 번호 목록 — `Body/sm` 13 · `text/secondary-label`(GUI `1952:49362` · `1952:50161`, 항목 사이 간격 없음).
+ * 글자 시작은 Figma 번호 목록 들여쓰기 1.5em(13 → 19.5) — GUI `1952:51392` · `1999:3045` */
 export const bodyList = style([
   typography.bodySm,
   {
     margin: 0,
-    paddingInlineStart: vars.space[5],
+    paddingInlineStart: '1.5em',
     color: vars.color.text.secondaryLabel,
   },
 ]);

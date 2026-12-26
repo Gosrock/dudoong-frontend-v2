@@ -208,6 +208,22 @@ scenario(
       { fullPage: false },
     );
     await step(
+      '태그 패널을 열면 목록 위 줄은 숨고(같은 칩이 패널 안에 있다), 닫으면 다시 보인다(GUI 2168:5298)',
+      async () => {
+        const trigger = page.getByRole('button', { name: /^태그(\s*,|$)/ });
+        await trigger.click();
+        await expect(tagPanel(page).getByRole('list', { name: '고른 태그' })).toBeVisible();
+        await expect(
+          page.getByRole('list', { name: '고른 태그', includeHidden: true }),
+        ).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(tagPanel(page)).toHaveCount(0);
+        await expect(bar()).toHaveCount(1);
+        await expect(trigger).toBeFocused();
+      },
+      { fullPage: false },
+    );
+    await step(
       '칩 ✕는 그 태그만 뺀다',
       async () => {
         const first = bar().getByRole('button').first();

@@ -1,7 +1,7 @@
 'use client';
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import type { EventListItem } from '@/api/event/schema';
 import { BROWSE_NAV_ATTR, NO_SEARCH_ATTR } from '@/features/audience/shell/AudienceShell.css';
@@ -43,6 +43,7 @@ export function EventListView() {
   const list = useEventList();
   const pastLabelId = useId();
   const recommendedTitleId = useId();
+  const [tagPanelOpen, setTagPanelOpen] = useState(false);
   const { events } = list;
   // 검색어 · 태그로 찾은 결과가 없을 때만 추천을 부른다(GUI `1184:33829`)
   const noResult = events.status === 'empty' && list.hasConditions;
@@ -87,6 +88,8 @@ export function EventListView() {
             trigger={<FilterChip label="태그" count={list.tags.selectedCount} />}
             label="태그 고르기"
             align="start"
+            open={tagPanelOpen}
+            onOpenChange={setTagPanelOpen}
           >
             <TagPanel tags={list.tags} onToggle={list.toggleTag} onReset={list.resetTags} />
           </Popover>
@@ -113,13 +116,16 @@ export function EventListView() {
         </span>
       </div>
 
-      {/* 고른 태그 줄(GUI `2168:5503` "태그선택된 상태", #396) — 칩 ✕로 하나씩, [초기화]로 모두 뺀다 */}
-      <SelectedTagBar
-        tags={list.tags.selected}
-        onRemove={list.removeTag}
-        onReset={list.resetTags}
-        hasHiddenTags={list.tags.status === 'error' && list.filter.tagIds.length > 0}
-      />
+      {/* 고른 태그 줄(GUI `2168:5503` "태그선택된 상태", #396) — 칩 ✕로 하나씩, [초기화]로 모두 뺀다.
+          패널이 열려 있으면 같은 칩 · [초기화]가 패널 안에 있어 그리지 않는다(GUI `2168:5298`). 태그를 못 읽었으면 패널에 없으니 남긴다 */}
+      {(!tagPanelOpen || list.tags.status === 'error') && (
+        <SelectedTagBar
+          tags={list.tags.selected}
+          onRemove={list.removeTag}
+          onReset={list.resetTags}
+          hasHiddenTags={list.tags.status === 'error' && list.filter.tagIds.length > 0}
+        />
+      )}
 
       <section aria-label="공연 목록" aria-busy={events.status === 'pending'}>
         {events.status === 'pending' && (

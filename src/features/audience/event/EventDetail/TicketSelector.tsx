@@ -96,7 +96,7 @@ export function PickedTicket({
   const name = selected.ticket.name ?? '티켓';
   return (
     <Flex direction="column" gap={3} fullWidth>
-      <Flex justify="space-between" align="flex-start" gap={3} fullWidth>
+      <Flex justify="space-between" align="stretch" gap={3} fullWidth>
         <Flex direction="column" gap={3} className={s.pickedMain}>
           <Txt typography="headingSmEmphasized" color={colors.textPrimaryLabel} lines={1}>
             {name}
@@ -109,7 +109,7 @@ export function PickedTicket({
             label={`${name} 수량`}
           />
         </Flex>
-        <Flex direction="column" align="flex-end" gap={1}>
+        <div className={s.pickedSide}>
           <button
             type="button"
             className={s.iconButton}
@@ -121,7 +121,7 @@ export function PickedTicket({
           <Txt typography="labelLgEmphasized" color={colors.textPrimaryLabel}>
             {formatTicketPrice(selection.amount)}
           </Txt>
-        </Flex>
+        </div>
       </Flex>
       {showNotice && selected.ticket.payType === 'DUDOONG' && <DudoongTicketNotice />}
     </Flex>

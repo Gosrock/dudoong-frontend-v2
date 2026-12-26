@@ -7,6 +7,12 @@ export const TOP_BAR_HEIGHT = 58;
 export const HEADER_HEIGHT = 64;
 
 /**
+ * 모바일 "화면 전체의 세로 가운데"(주문 완료 GUI `939:27829` · 로그인 `2386:24635` — 묶음 가운데 422 = 화면 844의 절반)에 두려면
+ * 헤더 아래 본문에서 아래를 위보다 이만큼 더 비운다 — 헤더 64 + 시안의 상태 바 47(웹 화면에는 없다)
+ */
+export const MOBILE_SCREEN_CENTER_OFFSET = HEADER_HEIGHT + 47;
+
+/**
  * 셸이 맨 위에 잡은 고정 바 자리 높이(이슈 #95). 셸 루트가 이 CSS 변수에 64/58을 넣는다 — "화면 높이를 채우는" 대기 화면
  * (`LoginGate` · `ScreenLoader fullScreen`)이 `100dvh - 이 값`만 채워 셸 안에서 바 높이만큼 넘치지 않게. 셸 밖(호스팅 게이트)은 0.
  */

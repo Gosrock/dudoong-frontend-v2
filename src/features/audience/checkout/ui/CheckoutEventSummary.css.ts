@@ -94,6 +94,8 @@ export const factLabel = style([
   { margin: 0, color: vars.color.text.primary, whiteSpace: 'nowrap', ...desktopFact(700) },
 ]);
 
+export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
+
 /** 태그 줄 — PC에만 있다(GUI `1989:31681` · 모바일 `1952:50093`에는 없음) */
 export const desktopOnly = style({
   display: 'none',
