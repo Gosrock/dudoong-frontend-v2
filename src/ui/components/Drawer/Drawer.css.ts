@@ -38,12 +38,11 @@ const headerBase = style({
 
 /**
  * 머리 줄. `default` — Header(Top app bar)와 같은 높이·패딩(64, 아이콘 쪽 8).
- * `menu` — GUI 햄버거(Top app bar 패딩 16 → 아이콘이 가장자리에서 24). 높이 56은 GUI에서 본문(프로필 줄)이 Top app bar 아래 끝보다
- * 9px 위에서 시작해(`1047:31932` y102 · 바 아래 끝 111) 아바타가 머리 줄 위에서 67에 오게 맞춘 값
+ * `menu` — GUI 햄버거 `1047:19428` · `2386:24102`(Top app bar 64, 패딩 16 → 아이콘이 가장자리에서 24). 프로필 사진이 위에서 76에 온다
  */
 export const header = styleVariants({
   default: [headerBase, { minHeight: 64, padding: `${vars.space[2]} ${vars.space[2]}` }],
-  menu: [headerBase, { minHeight: 56, padding: `${vars.space[2]} ${vars.space[4]}` }],
+  menu: [headerBase, { minHeight: 64, padding: `${vars.space[2]} ${vars.space[4]}` }],
 });
 
 export const trailing = style({ display: 'flex', alignItems: 'center', gap: vars.space[2] });

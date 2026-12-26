@@ -10,7 +10,7 @@ import { barSpace } from '@/features/shared/shell/shell.css';
 import { ShellMenuButton } from '@/features/shared/shell/ShellMenuButton';
 import { ShellAccountMenu, ShellBell, ShellRetry } from '@/features/shared/shell/ShellParts';
 import { button } from '@/ui/components/Button/Button.css';
-import { Header } from '@/ui/components/Header/Header';
+import { Header, HeaderIconLink } from '@/ui/components/Header/Header';
 import { TopBar, TopBarIconLink } from '@/ui/components/TopBar/TopBar';
 import { Icon } from '@/ui/icons/Icon';
 
@@ -55,13 +55,13 @@ export function AudienceShell({ children }: { children: ReactNode }) {
           leading={<ShellMenuButton noticesHref="/notices" />}
           trailing={
             <>
-              <TopBarIconLink
+              <HeaderIconLink
                 linkAs={Link}
                 href="/events"
                 aria-label="공연 검색"
                 icon={<Icon name="search" />}
               />
-              <TopBarIconLink
+              <HeaderIconLink
                 linkAs={Link}
                 href="/tickets"
                 aria-label="티켓"

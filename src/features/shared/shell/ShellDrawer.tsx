@@ -196,7 +196,7 @@ export function ShellDrawerContent({ noticesHref }: { noticesHref?: string }) {
   );
 }
 
-/** GUI 구분선 묶음(`1047:32317` — 높이 8, 위아래 4 안에 1px 선) */
+/** GUI 구분선 묶음(`1047:32317` — 높이 8 안에 1px 선) */
 function DrawerDivider() {
   return (
     <div className={s.dividerBox}>

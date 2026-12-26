@@ -5,12 +5,15 @@ import type { MouseEventHandler, ReactNode } from 'react';
 
 import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
 import { AccountMenu, AccountMenuTrigger } from '@/ui/components/AccountMenu/AccountMenu';
+import { Badge } from '@/ui/components/Badge/Badge';
 import { Button } from '@/ui/components/Button/Button';
+import { HeaderIconLink } from '@/ui/components/Header/Header';
 import { TopBarIconLink } from '@/ui/components/TopBar/TopBar';
 import { Icon } from '@/ui/icons/Icon';
 
 import type { ShellLink, ShellLinkKey, ShellMenu } from './model/shell-menu';
 import type { ShellMenuState } from './model/useShellMenu';
+import * as s from './ShellParts.css';
 
 /** 메뉴 항목 아이콘 — 디자인 시스템 `My`(`585:752`)와 같은 `ic`. 와이어 햄버거(`128:2875`)도 같은 모양이다 */
 export const SHELL_LINK_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
@@ -23,26 +26,36 @@ export const SHELL_LINK_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
 };
 
 /**
- * 알림 벨(관객 햄버거 · 호스팅 드로어 · 호스팅 PC 상단 바). 안 읽은 알림이 있으면 `notification-on`(빨간 점 — 디자인 시스템 아이콘).
+ * 알림 벨(관객 햄버거 · 호스팅 드로어 · 호스팅 PC 상단 바). 안 읽은 알림이 있으면 종 오른쪽 위 바깥에 빨간 점
+ * 8(GUI `1047:19428` — 아이콘 `notification-on`의 점은 종 어깨에 겹쳐 있어 쓰지 않는다).
  * 익명은 `/login?redirect=/mypage/notifications`(Q16). 메뉴가 준비되기 전에는 그리지 않는다.
  */
 export function ShellBell({
   state,
+  inHeader,
   ...link
 }: {
   state: ShellMenuState;
+  /** 모바일 `Header` 슬롯 안 — 아이콘 오른쪽 끝이 화면에서 24(GUI `669:2787`) */
+  inHeader?: boolean;
   /** 드로어 안의 벨 — 오버레이 안 이동이라 `replace`(patterns §6) */
   replace?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   if (state.status !== 'ready') return null;
   const { bell } = state.menu;
+  const IconLink = inHeader ? HeaderIconLink : TopBarIconLink;
   return (
-    <TopBarIconLink
+    <IconLink
       linkAs={Link}
       href={bell.href}
       aria-label={state.hasUnread ? '알림(새 알림 있음)' : '알림'}
-      icon={<Icon name={state.hasUnread ? 'notification-on' : 'notification'} />}
+      icon={
+        <span className={s.bell}>
+          <Icon name="notification" />
+          {state.hasUnread && <Badge size="small" className={s.bellDot} />}
+        </span>
+      }
       {...link}
     />
   );
