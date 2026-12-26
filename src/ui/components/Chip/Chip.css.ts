@@ -1,14 +1,16 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../theme/breakpoints';
 import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
-import { typography } from '../../theme/typography.css';
+import { typography, typographySpecs } from '../../theme/typography.css';
 
 /**
  * Figma `tag_v2`(`693:668`, 페이지 ┗ Chip, 2026-10-31) — 범용 칩 하나. 옛 Tag 5종(Ticket state chip·tag·role chip·
  * Concert state chip·money option chip)은 2026-10-31 사용자 결정으로 이걸로 바꿨다(design-system §3 대응표).
  * - size: sm 22h `Label/sm`(12) · lg 25h `Label/md`(14). 좌우 패딩 sm 8(`Space/2` — 2026-11-07 판에서 Figma도 10 → 8) · lg 12(`Space/3`).
+ *   responsive는 모바일 sm · PC(1024~) lg — GUI가 "데스크탑의 상태칩은 size 옵션 large"(Design Sync #722~#724)인 화면에.
  * - shape(Figma `variant`): square 모서리 8(`Radius/2`) · round 알약.
  * - theme: weak 옅은 배경 + 진한 글자 · fill 진한 배경 + 옅은 글자 · border 배경 없음 + 진한 테두리·글자.
  *   DS 메인(`693:761` 등)은 테두리 stroke opacity 0.4지만 Ready 화면 인스턴스(`767:50048` · `975:10756` · `1182:10899` ·
@@ -36,6 +38,8 @@ const themeStyle = (c: (typeof palette)[ChipColor], t: ChipTheme) =>
       ? { background: c.strong, color: c.subtle }
       : { background: 'transparent', borderColor: c.strong, color: c.strong };
 
+const lgText = typographySpecs.labelMd;
+
 export const chip = recipe({
   base: {
     display: 'inline-flex',
@@ -50,6 +54,23 @@ export const chip = recipe({
     size: {
       sm: [typography.labelSm, { height: 22, padding: `0 ${insideBorder(vars.space[2])}` }],
       lg: [typography.labelMd, { height: 25, padding: `0 ${insideBorder(vars.space[3])}` }],
+      responsive: [
+        typography.labelSm,
+        {
+          height: 22,
+          padding: `0 ${insideBorder(vars.space[2])}`,
+          '@media': {
+            [media.desktop]: {
+              fontSize: lgText.size,
+              fontWeight: lgText.weight,
+              lineHeight: lgText.lineHeight,
+              letterSpacing: lgText.letterSpacing,
+              height: 25,
+              padding: `0 ${insideBorder(vars.space[3])}`,
+            },
+          },
+        },
+      ],
     },
     shape: {
       square: { borderRadius: vars.radius[2] },

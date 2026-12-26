@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { rowInline } from '@/ui/theme/row-inset.css';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
@@ -153,12 +154,12 @@ export const row = style({
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 });
 
-/** 안내 상자(거절 사유 · 환불 계좌 유도 · 취소 안내) */
+/** 안내 상자(거절 사유 · 환불 계좌 유도 · 취소 안내). 좌우는 정보 줄과 같게(기본 24, 주문상세 PC 열 안은 0) */
 export const notice = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],
-  margin: `${vars.space[4]} ${vars.space[5]}`,
+  margin: `${vars.space[4]} ${rowInline}`,
   padding: `${vars.space[3]} ${vars.space[4]}`,
   borderRadius: vars.radius[2],
   background: vars.color.surface.container,

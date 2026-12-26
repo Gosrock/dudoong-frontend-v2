@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { eventHref } from '@/features/shared/routes';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Divider } from '@/ui/primitives/Divider';
+import { Txt } from '@/ui/primitives/Txt';
 
 import type { OrderDetailState } from '../model/useOrderDetail';
 import * as p from './OrderDetail.css';
@@ -13,11 +14,19 @@ import * as p from './OrderDetail.css';
  * 예매취소 안내 — legal-copy A-8 원문(두둥 / 무료). 두둥 ⑤-b(승인 대기)는 v1 문구를 쓰지 않고 백엔드 #897 확정 문구를
  * 쓴다 — 개정 약관 시행(2026-11-07 KST) 뒤에만(`cancelNotice`). ④ 앞 문장은 운영 확정본(B28 · 백엔드 #928, 2026-11-04)으로 바꿨다.
  * 모양은 번호 목록(GUI PC `2390:33249` `Body/sm` · 항목 사이 0) — GUI 글자는 legal-copy와 달라 옮기지 않았다.
+ * PC는 회색 패널 안(#722 · #727): 제목 20(선 없음) → 16 → 줄 31.5씩 → 16 → 글
  */
-export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
+export function OrderCancelNotice({
+  detail,
+  desktop = false,
+}: {
+  detail: OrderDetailState;
+  desktop?: boolean;
+}) {
   const notice = detail.cancelNotice;
   if (!notice) return null;
   const eventId = detail.contactsEventId;
+  const rowClass = desktop ? p.cancelPanelRow : undefined;
   const items =
     notice.kind === 'DUDOONG'
       ? [
@@ -49,13 +58,19 @@ export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
         ];
   return (
     <>
-      <Divider variant="section" />
+      {!desktop && <Divider variant="section" />}
       <section aria-label="예매취소 안내">
-        <InfoRow hierarchy="first" label="예매취소 안내" />
+        {desktop ? (
+          <Txt as="h2" typography="headingMdEmphasized" className={p.cancelPanelTitle}>
+            예매취소 안내
+          </Txt>
+        ) : (
+          <InfoRow hierarchy="first" label="예매취소 안내" />
+        )}
         {/* legal-copy A-7 공통 행 "취소 기한 / 공연 시작 전 까지" + 그 날짜(이슈 #105 — '취소기한'이 언제인지) */}
-        <InfoRow label="취소 기한" value="공연 시작 전 까지" />
+        <InfoRow label="취소 기한" value="공연 시작 전 까지" className={rowClass} />
         {detail.order.event?.startAt && (
-          <InfoRow label="공연 시작" value={detail.order.event.startAt} />
+          <InfoRow label="공연 시작" value={detail.order.event.startAt} className={rowClass} />
         )}
         <div className={p.cancelNoticeBody}>
           <ol className={p.cancelNoticeList}>
