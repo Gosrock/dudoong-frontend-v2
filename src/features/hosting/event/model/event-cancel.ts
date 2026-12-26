@@ -1,9 +1,11 @@
+import type { Dashboard } from '@/api/dashboard/schema';
 import {
   EVENT_CANCEL_REASON_MAX,
   type EventCancelResult,
   type EventManage,
   isEventCanceled,
 } from '@/api/event/schema';
+import { type HostOrderList, OPERATION_PAGE_SIZE_MAX } from '@/api/order/schema';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
 /*
@@ -68,24 +70,52 @@ export const cancelLeftoverMessage = (count: number | null) =>
 export const CANCEL_SECTION_NOTICE =
   '시작 전 공연만 취소할 수 있어요. 취소하면 남은 주문이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요.';
 
+/** 확인 창 안내의 주문 수. `paid` = 승인 완료 중 유료 주문, 모르면 null */
+export type CancelOrderCounts = { pendingApprove: number; approved: number; paid: number | null };
+
+/** 유료 주문을 셀 때 읽는 GR-1 한 쪽 — 승인 완료가 이보다 많으면 세지 않는다(쪽을 이어 읽는 사이 주문이 바뀌면 틀린 수가 된다) */
+export const PAID_COUNT_PAGE_SIZE = OPERATION_PAGE_SIZE_MAX;
+
 /**
- * 취소 확인 창 안내 — GUI `대시보드_공연 취소 확인_체크 전`(`1912:3581` · `1912:4413`) "남은 주문 12건이 모두 거절·취소되고, 결제한 주문
- * 8건은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요." 수는 대시보드 통계(GD-1)로 — 남은 주문 = 승인 대기 + 승인 완료, 결제한 주문 =
- * 승인 완료(🤖 Claude 판단 2026-11-22 — 무료 승인 주문도 "결제한 주문"에 센다. 서버가 환불 요청을 만드는 정확한 수는 취소 결과로만 안다).
- * 통계가 없으면 수 없이 이슈 #136 §7 문구
+ * 승인 완료 중 유료 주문 수를 GD-1만으로 — 확실할 때만, 아니면 null(GR-1로 센다).
+ * - 판매금액(승인 완료 주문의 결제금액 합)이 0이면 유료 0
+ * - 팔린 티켓이 두둥뿐이면 모두 유료. 카드 결제(`PRICE`, v1) 티켓은 쿠폰으로 0원일 수 있어 단정하지 않는다
  */
-export function cancelConfirmNotice(
-  orders: { pendingApprove: number; approved: number } | null,
-): string {
+export function paidOrdersFromStats(d: Pick<Dashboard, 'orders' | 'tickets' | 'salesAmount'>) {
+  if (d.orders.approved === 0 || d.salesAmount === 0) return 0;
+  const sold = d.tickets.items.filter((i) => i.soldCount > 0);
+  return sold.length > 0 && sold.every((i) => i.payType === 'DUDOONG') ? d.orders.approved : null;
+}
+
+/** GR-1(승인 완료, `PAID_COUNT_PAGE_SIZE`건)로 센 주문 수. 남은 수도 같은 응답으로 맞춘다. 한 쪽에 다 없으면 null */
+export function cancelCountsFromOrders({
+  counts,
+  orders,
+}: HostOrderList): CancelOrderCounts | null {
+  if (orders.hasNext || orders.content.length !== counts.approved) return null;
+  return {
+    pendingApprove: counts.pendingApprove,
+    approved: counts.approved,
+    paid: orders.content.filter((o) => o.totalAmount > 0).length,
+  };
+}
+
+/**
+ * 취소 확인 창 안내 — GUI `대시보드_공연 취소 확인_체크 전`(`1912:3581` · `1912:4413`). "결제한 주문"은 승인 완료 중 유료 주문만
+ * (디자이너 답 2026-12-26 `2018256084`, Q247 — 0건일 때 문구도 그 답 그대로). 서버도 결제 금액이 0보다 큰 주문에만 환불 요청을 만든다.
+ * 유료 수를 모르면(`paid` null) 그 수만 빼고, 통계가 없으면 수 없이 안내한다
+ */
+export function cancelConfirmNotice(orders: CancelOrderCounts | null): string {
   const tail = '취소하면 다시 되돌릴 수 없어요.';
   if (!orders) {
     return `남은 주문이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요. ${tail}`;
   }
   const left = orders.pendingApprove + orders.approved;
   if (left === 0) return `처리할 주문은 없어요. ${tail}`;
-  // 승인 완료 주문이 없으면 승인 대기 주문을 거절할 뿐이다
   if (orders.approved === 0) return `남은 주문 ${left}건이 모두 거절돼요. ${tail}`;
-  return `남은 주문 ${left}건이 모두 거절·취소되고, 결제한 주문 ${orders.approved}건은 환불 요청이 생겨요. ${tail}`;
+  if (orders.paid === 0) return `남은 주문 ${left}건이 모두 거절·취소돼요. ${tail}`;
+  const paid = orders.paid === null ? '결제한 주문은' : `결제한 주문 ${orders.paid}건은`;
+  return `남은 주문 ${left}건이 모두 거절·취소되고, ${paid} 환불 요청이 생겨요. ${tail}`;
 }
 
 /** 확인 체크(GUI `확인 체크`) — 체크해야 [취소하기]를 누를 수 있다 */

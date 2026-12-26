@@ -246,6 +246,7 @@ describe('새 티켓(P10/T-2)', () => {
     ['Ticket_Item_400_13', 'saleEnd'],
     ['Ticket_Item_400_3', 'price'],
     ['Ticket_Item_400_8', 'bankCode'],
+    ['Ticket_Item_400_17', 'accountNumber'],
   ] as const)('%s → %s 칸 오류(고치면 지운다)', async (code, field) => {
     server.use(...hostingTicketSets.createFails(140, code));
     const { result } = setup('140');

@@ -416,6 +416,8 @@ test.describe('공연 취소 E-11(Api 2.5.8) — 대시보드 맨 아래', () =>
     await section.getByRole('button', { name: '공연 취소하기' }).click();
     const dialog = page.getByRole('dialog', { name: '공연을 취소할까요?' });
     await expect(dialog).toContainText('되돌릴 수 없어요');
+    // 승인 완료 2건 중 유료만 센다(무료 초대권 1건 빼고 — Q247)
+    await expect(dialog).toContainText('결제한 주문 1건은 환불 요청이 생겨요.');
     // 사유 · 확인 체크가 없으면 [취소하기]가 꺼져 있다(GUI 1912:3581 체크 전)
     const submit = dialog.getByRole('button', { name: '취소하기', exact: true });
     await expect(submit).toBeDisabled();

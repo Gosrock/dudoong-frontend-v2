@@ -250,6 +250,8 @@ export function toOrderBody(
     ticket: PublicTicketItem;
     quantity: number;
     depositorName: string | null;
+    /** 화면에 보이는 총액 — 여기서 다시 계산하지 않는다(보이는 값과 보내는 값이 갈리지 않게) */
+    amount: number;
   },
 ): CreateOrderRequest {
   const { ticket, quantity } = ctx;
@@ -282,6 +284,7 @@ export function toOrderBody(
       dudoongTicketNoticeConfirmed:
         ticket.payType === 'DUDOONG' && values.dudoongTicketNoticeConfirmed,
     }),
+    expectedTotalAmount: ctx.amount,
   };
 }
 

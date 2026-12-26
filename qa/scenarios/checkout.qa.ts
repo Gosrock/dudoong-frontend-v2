@@ -2,8 +2,12 @@ import type { Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
 import { events } from '../../src/api/__mocks__/fixtures/event';
-import { CHECKOUT_TICKET } from '../../src/api/__mocks__/fixtures/order';
-import { orderHandlers } from '../../src/api/__mocks__/order.handlers';
+import {
+  CHECKOUT_TICKET,
+  findCheckoutTicket,
+  toCheckout,
+} from '../../src/api/__mocks__/fixtures/order';
+import { orderHandlers, resetOrderStore } from '../../src/api/__mocks__/order.handlers';
 import { formatKstDotDateWeekday } from '../../src/api/shared/date';
 import { checkoutHref } from '../../src/features/audience/checkout/model/checkout-params';
 import { eventSchedule } from '../../src/features/audience/event/model/event-schedule';
@@ -670,6 +674,50 @@ scenario(
         .calls()
         .filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders');
       expect(posts).toHaveLength(2);
+    });
+  },
+);
+
+let stalePrice = true;
+scenario(
+  'CHK-16c',
+  '주문하는 사이 금액이 바뀌면(Order_400_31) 주문하지 않고 새 금액을 보여 준다 — 입력은 그대로',
+  {
+    kind: '에러',
+    summary:
+      '화면이 보여 준 총액(`expectedTotalAmount`)이 서버 계산과 다르면 주문이 만들어지지 않는다. 확인 창을 닫고 O-0을 다시 읽어 맨 위에 안내 + 새 총 결제금액. 자동으로 다시 주문하지 않는다.',
+    basis: ['백엔드 #1069 2번(PR #1073)', '보안 검토 L3', 'patterns §24 P7 Order_400_31'],
+    mocks: [
+      http.get('*/api/v2/events/:eventId/ticket-items/:ticketItemId/checkout', () => {
+        if (!stalePrice) return undefined;
+        const { ticket } = findCheckoutTicket(101, CHECKOUT_TICKET.paidNoOptions);
+        return HttpResponse.json(envelope.ok(toCheckout({ ...ticket!, price: 1000 })));
+      }),
+    ],
+  },
+  async ({ page, step, mockApi }) => {
+    // 10초 안의 같은 주문은 중복으로 보아 금액을 대조하지 않는다
+    resetOrderStore();
+    stalePrice = true;
+    await setMockSession(page, 'loggedIn');
+    await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
+    await agree(page);
+    await step('확인 창에 옛 금액(1,000원)', async () => {
+      await page.getByRole('button', { name: '결제하기' }).click();
+      await expect(confirmDialog(page)).toContainText('총 결제금액1,000 원');
+    });
+    await step('[입금완료] → 창이 닫히고 맨 위 안내와 새 금액, 동의는 그대로', async () => {
+      stalePrice = false;
+      await confirmDeposit(page);
+      await expect(confirmDialog(page)).toBeHidden();
+      const alert = page.getByRole('alert').filter({ hasText: '티켓 금액이 바뀌었어요.' });
+      await expect(alert).toBeInViewport();
+      await expect(alert).toContainText(/총 결제금액 [\d,]+원/);
+      await expect(alert).not.toContainText('총 결제금액 1,000원');
+      await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeChecked();
+      expect(
+        mockApi.calls().filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders'),
+      ).toHaveLength(1);
     });
   },
 );

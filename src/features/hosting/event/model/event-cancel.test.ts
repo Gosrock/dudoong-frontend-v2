@@ -11,6 +11,7 @@ import {
   cancelProcessedMessage,
   cancelReasonError,
   cancelRemainingState,
+  paidOrdersFromStats,
 } from './event-cancel';
 
 const OPEN_UPCOMING = { status: 'OPEN', displayStatus: 'UPCOMING', canceledAt: null } as const;
@@ -132,16 +133,73 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
       '남은 주문이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
     ],
     [
-      { pendingApprove: 4, approved: 8 },
+      { pendingApprove: 4, approved: 8, paid: 8 },
       '남은 주문 12건이 모두 거절·취소되고, 결제한 주문 8건은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
     ],
     [
-      { pendingApprove: 3, approved: 0 },
+      { pendingApprove: 4, approved: 8, paid: 5 },
+      '남은 주문 12건이 모두 거절·취소되고, 결제한 주문 5건은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
+    [
+      { pendingApprove: 4, approved: 8, paid: null },
+      '남은 주문 12건이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
+    [
+      { pendingApprove: 4, approved: 8, paid: 0 },
+      '남은 주문 12건이 모두 거절·취소돼요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
+    [
+      { pendingApprove: 3, approved: 0, paid: 0 },
       '남은 주문 3건이 모두 거절돼요. 취소하면 다시 되돌릴 수 없어요.',
     ],
-    [{ pendingApprove: 0, approved: 0 }, '처리할 주문은 없어요. 취소하면 다시 되돌릴 수 없어요.'],
+    [
+      { pendingApprove: 0, approved: 0, paid: 0 },
+      '처리할 주문은 없어요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
   ])('확인 창 안내 %o', (orders, text) => {
     expect(cancelConfirmNotice(orders)).toBe(text);
+  });
+
+  it.each([
+    ['승인 완료 없음', 0, 0, [], 0],
+    ['판매금액 0 — 모두 무료', 5, 0, [['FREE', 5]], 0],
+    [
+      '팔린 티켓이 두둥뿐',
+      5,
+      50_000,
+      [
+        ['DUDOONG', 7],
+        ['FREE', 0],
+      ],
+      5,
+    ],
+    [
+      '섞임',
+      5,
+      30_000,
+      [
+        ['DUDOONG', 3],
+        ['FREE', 2],
+      ],
+      null,
+    ],
+    ['v1 카드 결제 티켓은 단정하지 않는다', 5, 30_000, [['PRICE', 5]], null],
+  ] as const)('유료 주문 수를 통계로: %s', (_, approved, salesAmount, sold, paid) => {
+    const items = sold.map(([payType, soldCount], i) => ({
+      ticketItemId: i,
+      name: null,
+      payType,
+      soldCount,
+      supplyCount: null,
+      pendingApproveCount: 0,
+    }));
+    expect(
+      paidOrdersFromStats({
+        orders: { pendingApprove: 0, approved, refused: 0, refundRequested: 0 },
+        tickets: { totalSoldCount: 0, totalSupplyCount: null, items },
+        salesAmount,
+      }),
+    ).toBe(paid);
   });
 
   it('남은 주문 · 고객센터 안내', () => {

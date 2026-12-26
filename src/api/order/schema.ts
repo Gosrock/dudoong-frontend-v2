@@ -267,6 +267,8 @@ export type OrderAnswer = z.infer<typeof OrderAnswerSchema>;
  * - 동의 기록(#840, 모두 선택): `hostProvisionAgreed`·`dudoongTicketNoticeConfirmed`(두둥만)·`agreementVersion`.
  *   사용자가 체크했을 때만 `true`로 싣고(`src/api/shared/agreement.ts`), `agreementVersion`은 동의 필드가 하나라도 있을 때만.
  *   칸은 체크아웃 동의 영역 · 주문 확인 다이얼로그(#101, 2026-11-01 — design-requests Q42 답 전 잠정 위치)
+ * - `expectedTotalAmount`(Api 2.5.30, 백엔드 #1073): 화면이 보여 준 총액(원, 무료 0). 서버 계산과 다르면 주문을 만들지 않고 400 `Order_400_31`.
+ *   서버에서는 선택이지만 이 앱은 늘 보낸다
  */
 export const CreateOrderRequestSchema = z
   .strictObject({
@@ -287,6 +289,7 @@ export const CreateOrderRequestSchema = z
     hostProvisionAgreed: z.literal(true).optional(),
     dudoongTicketNoticeConfirmed: z.literal(true).optional(),
     agreementVersion: z.string().min(1).max(AGREEMENT_VERSION_MAX).optional(),
+    expectedTotalAmount: z.number().int().min(0),
   })
   .superRefine((body, ctx) => {
     if (body.options.applyToAll) {
