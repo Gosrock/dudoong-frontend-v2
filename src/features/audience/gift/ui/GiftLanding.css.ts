@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { CARD_WIDTH } from '@/features/audience/ticket/ui/TicketTab.css';
 import { vars } from '@/ui/theme/tokens.css';
 
 /** 선물 받기 화면 — GUI `2301:71853`(390). 포스터 294 + 공연 정보 + 버튼 줄 342. PC는 같은 묶음을 가운데로(디자인 없음) */
@@ -28,7 +29,7 @@ export const content = style({
 /** 포스터 — `2301:71853` "image 182-1" 294×416 · 모서리 16 · 그림자(티켓탭 카드와 같다). 없거나 깨지면 빈 상자(Q26 기본안) */
 export const poster = style({
   position: 'relative',
-  width: 'min(294px, 75vw)',
+  width: CARD_WIDTH,
   aspectRatio: '294 / 416',
   borderRadius: vars.radius[5],
   overflow: 'hidden',

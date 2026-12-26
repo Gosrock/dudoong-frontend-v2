@@ -137,7 +137,7 @@ function QrLayerBody({
             onDone={onGiftDone}
           />
         </span>
-        <Txt typography="labelMd" color={colors.textSecondary}>
+        <Txt typography="labelMd" color={colors.textTertiary}>
           바깥을 탭하여 QR 끄기
         </Txt>
       </div>
