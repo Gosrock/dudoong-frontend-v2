@@ -62,7 +62,7 @@ export const attachedCheck = style({
 });
 
 /**
- * [새 옵션 직접 만들기] — DS Button Secondary medium 꽉 찬 폭(`940:13043`): "+"는 왼쪽 끝(안쪽 16), 글자는 남은 칸 가운데.
+ * [새 옵션 직접 만들기] — DS Button Secondary medium 꽉 찬 폭(`940:13043`): "+"(18 · 검정)는 왼쪽 끝(안쪽 16), 글자는 남은 칸 가운데.
  * FIGMA-CUSTOM: Figma 인스턴스는 글자 칸이 늘어나(287) 아이콘만 왼쪽에 붙는다 — 공용 Button은 아이콘 + 글자를 가운데 묶어
  * 이 버튼만 아이콘을 왼쪽 안쪽에 둔다(Ready 전수조사 2026-12-06 B #5 ①)
  */
@@ -72,7 +72,11 @@ globalStyle(`${createButton} > :first-child`, {
   left: vars.space[4],
   top: '50%',
   transform: 'translateY(-50%)',
+  width: 18,
+  height: 18,
+  color: vars.color.text.primary,
 });
+globalStyle(`${createButton}:disabled > :first-child`, { color: 'inherit' });
 
 export const pickText = style({
   display: 'flex',
@@ -82,14 +86,14 @@ export const pickText = style({
 });
 
 /**
- * 옵션 칸 묶음 — 시트 · 모달 머리(‹ 제목 / [✎ 수정]) 또는 노란 안내 → "옵션 이름"은 본문 간격 24만(GUI `932:1567` 간격 24 · `943:2200`).
- * 공용 칸 묶음(`FormSection`)의 위 16을 첫 묶음에서만 뺀다(Ready 전수조사 2026-12-06 B #5 ③ — 40 → 24)
+ * 옵션 칸 묶음 — 묶음 사이 24 · 앞뒤 여백 없음(GUI `932:1567` 간격 24 · `943:2200`), 제목 ↔ 칸 12. 응답 형식 → 가격 추가는
+ * 토글 칸의 위 16이 더해져 40, 마지막 칸 → 버튼은 시트의 24만(`932:1621` · `956:3908`)
  */
-export const fields = style({});
-globalStyle(`${fields} > :first-child`, { paddingTop: 0 });
+export const fields = style({ display: 'flex', flexDirection: 'column', gap: vars.space[5] });
+export const field = style({ selectors: { '&&': { gap: vars.space[3], padding: 0 } } });
 
-/** 시트 머리 ← + 제목(`932:1570`) */
-export const titleRow = style({ display: 'inline-flex', alignItems: 'center', gap: vars.space[2] });
+/** 시트 머리 ← + 제목(`932:1570`) — 줄 높이 24(인라인이면 제목 글자 줄이 30으로 커진다) */
+export const titleRow = style({ display: 'flex', alignItems: 'center', gap: vars.space[2] });
 
 export const backButton = style({
   display: 'inline-flex',
@@ -105,7 +109,11 @@ export const backButton = style({
 });
 
 /** DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 — CSS 청크 순서와 상관없이 DS 기본값을 덮게(`ContactRows` · 옵션 칸) */
-export const radios = style({ selectors: { '&&': { display: 'flex', gap: vars.space[7] } } });
+export const radios = style({ selectors: { '&&': { display: 'flex', gap: 34 } } });
+
+/** [✎ 수정] 75×32 — 연필 16(DS 24를 줄여 씀 — `943:2390`)은 왼쪽 안쪽 12, 글자는 남은 칸 가운데 */
+export const editIcon = style({ width: 16, height: 16, flexShrink: 0 });
+export const editLabel = style({ flex: '1 1 auto', textAlign: 'center' });
 
 /** 금액 칸 195(GUI `943:2265`) */
 export const price = style({ selectors: { '&&': { maxWidth: 195 } } });

@@ -95,10 +95,10 @@ export function OptionDetailOverlay({
           <Button
             variant="secondary"
             size="sm"
-            icon={<Icon name="edit" />}
+            icon={<Icon name="edit" className={s.editIcon} />}
             onClick={() => setMode('edit')}
           >
-            수정
+            <span className={s.editLabel}>수정</span>
           </Button>
         ) : undefined
       }
