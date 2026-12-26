@@ -130,7 +130,7 @@ export function HostingHomeView() {
       )}
 
       <Tabs value={home.tab} onValueChange={(v) => home.setTab(v as HostingHomeTab)}>
-        <div className={s.tabRow}>
+        <Flex align="center">
           <div className={s.tabLine}>
             <TabList aria-label="공연준비 홈 탭" className={s.tabList}>
               {home.tabs.map((t) => (
@@ -160,7 +160,7 @@ export function HostingHomeView() {
               {create.label}
             </Link>
           )}
-        </div>
+        </Flex>
         {list.status !== 'empty' && <CreateFab href={create.href} label={create.label} />}
 
         <TabPanel value="events" className={s.panel}>

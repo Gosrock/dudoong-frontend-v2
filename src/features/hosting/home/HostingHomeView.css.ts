@@ -52,13 +52,8 @@ export const page = style({
 });
 
 /**
- * 탭 줄 — DS `tab` 342 + 아래 1px 선(GUI `2257:51621` · `298:2540` — 프레임마다 선 색을 덮어써 #EEEEED · #DDDCDA가 섞여 있다,
- * `surface/default-border` #DDDCDA로). PC [+ 새 … 만들기]는 선 밖 오른쪽이다
- */
-export const tabRow = style({ display: 'flex', alignItems: 'center' });
-
-/**
- * 탭 + 🔍 — 높이 44 안쪽 아래에 선(탭의 선택 밑줄이 그 위에 겹친다). PC는 오른쪽 24를 비우고(만들기 버튼과의 사이, 빈 화면도 936 —
+ * 탭 + 🔍(DS `tab` 342) — 선 색은 GUI 프레임마다 #EEEEED · #DDDCDA가 섞여 있어(`2257:51621` · `298:2540`) `surface/default-border`로.
+ * PC [+ 새 … 만들기]는 선 밖 오른쪽이다. 높이 44 안쪽 아래에 선(탭의 선택 밑줄이 그 위에 겹친다). PC는 오른쪽 24를 비우고(만들기 버튼과의 사이, 빈 화면도 936 —
  * `2332:3216`) 아래 8(`2332:2733` 틀 52)
  */
 export const tabLine = style({
