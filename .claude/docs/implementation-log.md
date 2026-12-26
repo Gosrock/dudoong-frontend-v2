@@ -5537,7 +5537,7 @@ Design Sync #634(PC `956:6587`)가 근거다. 모바일 프레임(`913:949` · `
 - 상단 바 · 사이드바 · 드로어: 머리 오른쪽 아이콘 자리(`HeaderIconLink`), 로고 폭 75, 안 읽은 알림 점을 종 바깥 위로, 드로어 구분선 묶음 8 · 긴 호스트 이름은 글자 단위 줄바꿈.
 - `Tabs`: PC 44, 포커스 테두리 안쪽 · 누르면 숨김(`useQuietPointerFocus`).
 - `BottomSheet` · `Modal`: `bottomSpace` · `headGap`. 시트 설명 칸을 grid로 바꿔 설명 위 여백 4가 안쪽 여백과 겹치지 않는다 — 공연 취소 안내 상자는 위 여백 16 → 12로 같은 자리(16)를 지킨다.
-- `Toast`: 높이 54 · PC 아래 48 · `ToastBottomArea` · `success` 변형 삭제. `DataTable` 아래 줄, `DropdownMenu` 테두리 포함 안쪽 12 · 8.
+- `Toast`: 높이 54 · PC 아래 48 · `ToastBottomArea` · `success` 변형 삭제. `ToastBottomArea`의 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의 숨김 표시가 붙지 않아, 공연을 만든 뒤 대시보드 토스트가 [공연 등록하기]를 가렸다(REG-1). `DataTable` 아래 줄, `DropdownMenu` 테두리 포함 안쪽 12 · 8.
 
 **결정**
 - 🤖 Claude 판단 — 시트 아래 여백은 시안 값과 안전 영역 가운데 큰 값(더하면 홈 표시줄 있는 폰에서 시안보다 34 커진다) / 되돌리려면 `BottomSheet.css.ts`.
