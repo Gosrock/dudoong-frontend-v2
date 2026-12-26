@@ -6,7 +6,7 @@ import { vars } from '@/ui/theme/tokens.css';
 
 /**
  * 일괄 처리 바 — 모바일(`989:910`): 화면 아래 고정, 흰 바탕 + 위 선, 좌우 24 · 위 12 · 아래 34(홈 표시줄 — safe-area로).
- * PC(`1029:5714`): 본문 가운데 아래 떠 있는 640×62 상자, `surface/container` 바탕 · 모서리 8 · 좌우 16, 화면 아래 48
+ * PC(`1029:5714`): 본문 가운데 아래 떠 있는 640×62 상자, `surface/container` 바탕 · 모서리 8 · 왼쪽 16 · 오른쪽 12 · 아래로 지는 그림자, 화면 아래 48
  * (`1029:5714` · `1268:11406` 아래 간격 48 = PC `space[7]`).
  */
 export const bar = style({
@@ -29,11 +29,11 @@ export const bar = style({
       width: 640,
       // 사이드바(268)를 뺀 본문 가운데 — GUI `1029:5714`(x 534~1174 = 본문 268~1440의 가운데)
       transform: `translateX(calc(-50% + 134px))`,
-      padding: `${vars.space[2]} ${vars.space[2]} ${vars.space[2]} ${vars.space[4]}`,
+      padding: `${vars.space[2]} ${vars.space[3]} ${vars.space[2]} ${vars.space[4]}`,
       border: 'none',
       borderRadius: vars.radius[2],
       background: vars.color.surface.container,
-      boxShadow: vars.shadow.drop2,
+      boxShadow: vars.shadow.drop,
     },
   },
 });

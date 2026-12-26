@@ -121,7 +121,7 @@ export function RefuseOverlay({
         </Flex>
       }
     >
-      <Flex direction="column" gap={2} data-testid="refuse-overlay">
+      <Flex direction="column" gap={5} data-testid="refuse-overlay">
         <ReasonFields
           label="거절 사유"
           options={REFUSE_REASON_OPTIONS}

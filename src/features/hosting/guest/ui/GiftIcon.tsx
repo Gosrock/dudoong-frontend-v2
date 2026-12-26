@@ -2,7 +2,6 @@
 
 import type { HostGiftState } from '@/api/issued-ticket/schema';
 import { Icon } from '@/ui/icons/Icon';
-import { Flex } from '@/ui/primitives/Flex';
 
 import * as s from './GiftIcon.css';
 import { GIFT_STATE_LABEL } from './guest-labels';
@@ -30,12 +29,12 @@ export function GiftIcon({ giftState }: { giftState: HostGiftState }) {
   );
 }
 
-/** 이름 + 선물 아이콘(표 티켓 칸, 간격 4 — GUI `1182:9777` 티켓 행_선물 대기) */
+/** 이름 + 선물 아이콘(표 티켓 칸, 간격 모바일 4 · PC 8 — GUI `1182:9777` 티켓 행_선물 대기) */
 export function NameWithGift({ name, giftState }: { name: string; giftState: HostGiftState }) {
   return (
-    <Flex gap={1} align="center">
+    <div className={s.nameWithGift}>
       <span>{name}</span>
       <GiftIcon giftState={giftState} />
-    </Flex>
+    </div>
   );
 }

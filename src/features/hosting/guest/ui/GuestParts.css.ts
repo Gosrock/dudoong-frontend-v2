@@ -65,12 +65,18 @@ export const noticeClose = style({
   borderRadius: vars.radius[1],
 });
 
-/** 행 끝 › (GUI `1026:4562` ic chevron-right 16) */
-export const chevronCell = style({ display: 'inline-flex', color: vars.color.text.primaryLabel });
+/** 행 끝 › (GUI `1026:4562` ic chevron-right 16) — 칸(PC 24 · 모바일 20 `984:370`)의 오른쪽 끝, 행 세로 가운데 */
+export const chevronCell = style({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  color: vars.color.text.primaryLabel,
+});
 
 /** 행 안 버튼 묶음([거절][승인] — 간격 4) */
 export const rowActions = style({
   display: 'inline-flex',
+  // 글자 줄 기준선에 걸리면 체크박스가 행 가운데보다 위로 뜬다
+  verticalAlign: 'top',
   alignItems: 'center',
   gap: vars.space[1],
 });

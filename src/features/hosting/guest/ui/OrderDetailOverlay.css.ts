@@ -7,7 +7,7 @@ export const sectionTitle = style({ margin: 0 });
 
 /** 제목 행 — 이름 + 칩(간격 8). 사유 단계는 ‹ + 문구 */
 export const titleRow = style({
-  display: 'inline-flex',
+  display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
   gap: vars.space[2],
@@ -99,12 +99,11 @@ export const alert = style({ margin: 0 });
 export const centerNote = style({ margin: 0, textAlign: 'center' });
 
 /**
- * 입금 미확인 거절 안내 — 왼쪽 두 줄(줄바꿈은 문구에) · 사유 목록 아래 24(묶음 간격 8 + 16). 라디오와 같이 16 들여쓴다
+ * 입금 미확인 거절 안내 — 왼쪽 두 줄(줄바꿈은 문구에) · 사유 목록 아래 24(묶음 간격). 라디오와 같이 16 들여쓴다
  * (GUI `1029:7305` · 모바일 `2506:18963`, #616 · Q286 ③)
  */
 export const depositNote = style({
   margin: 0,
-  marginTop: vars.space[4],
   whiteSpace: 'pre-line',
   wordBreak: 'keep-all',
   paddingInline: vars.space[4],
