@@ -8,8 +8,8 @@ import { chip, type ChipColor, type ChipTheme, removable, removeIcon } from './C
 export type { ChipColor, ChipTheme };
 
 export type ChipProps = {
-  /** sm 22h(기본) · lg 25h */
-  size?: 'sm' | 'lg';
+  /** sm 22h(기본) · lg 25h · responsive 모바일 sm, PC(1024~) lg */
+  size?: 'sm' | 'lg' | 'responsive';
   /** Figma `variant` — square 모서리 8(기본) · round 알약 */
   shape?: 'square' | 'round';
   /** 기본 grey */

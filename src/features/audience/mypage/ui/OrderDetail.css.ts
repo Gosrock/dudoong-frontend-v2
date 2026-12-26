@@ -74,15 +74,15 @@ export const answerText = style({
   selectors: { 'input&': { color: vars.color.text.tertiaryLabel } },
 });
 
-/** 승인거절 사유 설명 줄(gui `2360:20991` — 위아래 12 · 좌우 24) */
+/** 승인거절 사유 설명 줄(gui `2360:20991` — 위아래 12 · 좌우는 줄과 같게: 모바일 24 · PC 0) */
 export const refuseBody = style({
-  padding: `${vars.space[3]} ${vars.space[5]}`,
+  padding: `${vars.space[3]} ${rowInline}`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 });
 
 /** 주문상세 결제정보 아래 [토스 앱에서 송금하기](B23) — 행 좌우 여백에 맞춘다 */
 export const tossTransfer = style({
-  padding: `${vars.space[2]} ${vars.space[5]} ${vars.space[3]}`,
+  padding: `${vars.space[2]} ${rowInline} ${vars.space[3]}`,
 });
 
 /**
@@ -134,7 +134,8 @@ export const scrollTop = style({
  */
 export const detailDesktop = style({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 845fr) minmax(0, 411fr)',
+  // 12칸 그리드(사이 24)의 8칸 = (100% − 11×24) × 8/12 + 7×24. 비율(845:411)로 나누면 1024에서 2px 어긋난다(#727)
+  gridTemplateColumns: 'calc(200% / 3 - 8px) minmax(0, 1fr)',
   alignItems: 'start',
   gap: vars.space[5],
 });
@@ -182,7 +183,16 @@ export const cancelPanel = style({
   vars: { [rowInlinePadding]: '0' },
 });
 
-globalStyle(`${cancelPanel} [data-variant="section"]`, { display: 'none' });
+/** 패널 제목 "예매취소 안내"(`2569:29488` Heading/md-emphasized, 아래 선 없음) → 줄 16 */
+export const cancelPanelTitle = style({ margin: 0, marginBottom: vars.space[4] });
+
+/**
+ * 패널 안 "취소 기한" · "공연 시작" 줄. FIGMA-CUSTOM: DS `list` third(48h · 위아래 12)를 줄여 두 줄이 63(`2390:33250` · 1024 `2404:2505`) →
+ * 한 줄 31.5. 공용 줄 높이를 이기도록 `dl&`
+ */
+export const cancelPanelRow = style({
+  selectors: { 'dl&': { minHeight: 31.5, paddingBlock: 0 } },
+});
 
 /**
  * 예매취소 안내 글 묶음 — 줄 좌우 여백(모바일 24 · PC 패널 0)을 따른다. 모바일은 글 부분만 회색 판(`2360:20618` 그림 — `surface/container`),
@@ -227,13 +237,10 @@ export const summaryTable = style({
   margin: 0,
 });
 
-export const summaryRow = style({ display: 'contents' });
+/** PC 표 — 공연 이름과 16(`2390:33011`). 글자 칸 간격 8에 8을 더한다 */
+export const summaryTableWide = style([summaryTable, { marginTop: vars.space[2] }]);
 
-/** PC에만 보이는 줄(티켓 — 모바일 그림에서 빠짐) */
-export const summaryRowDesktop = style({
-  display: 'none',
-  '@media': { [media.desktop]: { display: 'contents' } },
-});
+export const summaryRow = style({ display: 'contents' });
 globalStyle(`${summaryTable} dd`, { margin: 0 });
 
 /** FIGMA-CUSTOM: 값 글자만 불투명도 80%(`2360:8352` · PC `2390:33023`~) — 흰 바탕에서 #434342, 맞는 색 토큰이 없다. 옆 링크는 이미 흐린 회색이라 그대로 */

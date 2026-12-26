@@ -36,7 +36,7 @@ import { openCancelOrder, openHostInquiry } from './ui/OrderOverlays';
  * 마운트 뒤 `useMediaQueries`로 고른다. 데이터는 게이트 뒤 브라우저에서만 읽으므로 서버 DOM과 어긋나지 않는다).
  * 순서(GUI): 주문상세 + 주문 일시 / 주문 요약 / 승인거절사유 / 옵션 적용 / 예매정보(첫 아코디언만 펼침) / 결제정보 / 결제금액 / ↑.
  * GUI에 없는 지금 동작은 그대로 둔다(디자인 Q176): 선물 안내 · 취소 사유 · 환불 계좌 · 예매취소 안내(약관 A-8 — legal-copy 원문) ·
- * [목록]. [주문취소 요청하기] · [호스트 문의]는 하단 고정 바(#529, 2026-12-17 Ready `2360:8336` · `2360:20625` · `2360:20804`).
+ * 모바일 [목록](PC는 시안대로 없음 — #722). [주문취소 요청하기] · [호스트 문의]는 하단 고정 바(#529, 2026-12-17 Ready `2360:8336` · `2360:20625` · `2360:20804`).
  * - 발급 티켓이 없는 주문은 티켓번호 "미발급" · 티켓상태 = 주문 상태(#713, `2360:20804`)
  * - 금액은 티켓금액 · 옵션금액 · 총액(v2에 할인 없음 — Q12). 결제방식은 `paymentChannel` 하나
  * 남의 주문·없는 주문(404)은 공용 404 안내.
@@ -81,15 +81,6 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       <OrderTickets detail={detail} />
     </>
   );
-  // [목록]은 GUI에 없는 지금 동작이라 그대로 둔다(Q176 — PC 프레임에도 없어 왼쪽 열 맨 아래 🤖)
-  const listLink = (
-    <Flex direction="column" paddingX={desktop ? 0 : 5}>
-      <Link href="/orders" className={button({ variant: 'dark', size: 'lg', fullWidth: true })}>
-        목록
-      </Link>
-    </Flex>
-  );
-
   // 폭을 알기 전(마운트 직후 한 번)에는 그리지 않는다 — PC에서 모바일 트리가 한 프레임 보였다 바뀌지 않게(tap-review)
   if (viewport === null) return null;
 
@@ -100,7 +91,6 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
         <div className={d.mainColumn}>
           {top}
           {order.payment && <OrderPaymentInfo order={order} />}
-          {listLink}
         </div>
         <div className={d.sideColumn}>
           <section className={d.amountPanel} aria-label="최종 결제정보">
@@ -116,7 +106,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
           </section>
           {detail.cancelNotice && (
             <div className={d.cancelPanel}>
-              <OrderCancelNotice detail={detail} />
+              <OrderCancelNotice detail={detail} desktop />
             </div>
           )}
         </div>
@@ -138,7 +128,12 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
       )}
       <OrderCancelNotice detail={detail} />
       <Spacing size={5} />
-      {listLink}
+      {/* [목록]은 GUI에 없는 지금 동작이라 모바일만 그대로 둔다(Q176). PC는 "목록 버튼 따로 없음"(#722) */}
+      <Flex direction="column" paddingX={5}>
+        <Link href="/orders" className={button({ variant: 'dark', size: 'lg', fullWidth: true })}>
+          목록
+        </Link>
+      </Flex>
       <OrderDetailBar onCancel={onCancel} onInquiry={onInquiry} />
     </>
   );
