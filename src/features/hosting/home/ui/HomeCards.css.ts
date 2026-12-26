@@ -10,7 +10,7 @@ const PC_LINE = typographySpecs.bodyLg;
 
 /**
  * 공연준비 홈 카드 — DS `Card list`(공연, GUI `2257:51624`) · `List`(호스트 행, `300:3065`). 둘 다 바탕 없이 위아래 8 · 모서리 16,
- * 카드 사이 12(`2257:51623` · `300:3173` 간격 12).
+ * 사이 — 호스트 12(`300:3173`) · 공연 모바일 8(`2257:51614` 카드 171~320 → 328).
  * 카드 전체를 누르면 이동한다 — 제목 링크의 `::after`가 카드를 덮는다(⋮ 버튼은 그 위). 누를 때 바탕은 Figma에 없어 두지 않는다.
  */
 export const list = style([
@@ -22,7 +22,14 @@ export const list = style([
     margin: 0,
     padding: 0,
     // PC 공연 카드는 사이 0 + 카드 위아래 24 · 아래 선(GUI `2332:2737` 960×253, 선 #F7F7F6 — 화면에서는 `surface/container`)
-    '@media': { [media.desktop]: { selectors: { '&[data-kind="events"]': { gap: 0 } } } },
+    selectors: { '&[data-kind="events"]': { gap: vars.space[2] } },
+    '@media': {
+      [media.desktop]: {
+        // 호스트 목록은 틀 위 여백 24(`2332:3378`). 공연은 카드 안쪽 24가 대신한다
+        paddingTop: vars.space[5],
+        selectors: { '&[data-kind="events"]': { gap: 0, paddingTop: 0 } },
+      },
+    },
   },
 ]);
 
