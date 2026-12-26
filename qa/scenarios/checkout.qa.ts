@@ -10,6 +10,7 @@ import {
 import { orderHandlers, resetOrderStore } from '../../src/api/__mocks__/order.handlers';
 import { formatKstDotDateWeekday } from '../../src/api/shared/date';
 import { checkoutHref } from '../../src/features/audience/checkout/model/checkout-params';
+import { DUDOONG_NOTICE_ITEMS } from '../../src/features/audience/checkout/model/refund-policy';
 import { eventSchedule } from '../../src/features/audience/event/model/event-schedule';
 import { MOBILE_SCREEN_CENTER_OFFSET, TOP_BAR_HEIGHT } from '../../src/ui/theme/bars';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
@@ -34,12 +35,10 @@ const href = (ticketItemId: number, quantity = 1) => checkoutHref(101, { ticketI
 
 const confirmDialog = (page: Page) => page.getByRole('alertdialog', { name: '주문 완료하기' });
 
-const NOTICE_CHECK = '(필수) 위 내용을 확인했으며 이에 동의합니다';
 const HOST_CHECK = '(필수) 호스트에게 개인정보 제공 동의';
 
-/** 주문 확인 다이얼로그 — 입금 전 확인(두둥, #840 ③) 체크 → [주문 완료하기](B23 — 입금은 주문 뒤) */
+/** 주문 확인 다이얼로그 → [입금완료](B23 — 입금은 주문 뒤). 체크 없음 — 고지는 판매정보 동의에서(#682) */
 async function confirmDeposit(page: Page) {
-  await confirmDialog(page).getByRole('checkbox', { name: NOTICE_CHECK }).click();
   await confirmDialog(page).getByRole('button', { name: '입금완료' }).click();
 }
 
@@ -216,8 +215,9 @@ scenario(
     await step(
       '[입금완료]를 누르면 주문 완료 화면(일러스트 · 주문 접수 완료! · 두 버튼 — 입금 안내 없음, Q252)이다',
       async () => {
-        // 입금 전 확인(③ — 2026-11-01 붙임) 전에는 [입금완료]가 막혀 있다
-        await expect(confirmDialog(page).getByRole('button', { name: '입금완료' })).toBeDisabled();
+        // 고지 · 체크 없이 바로 누를 수 있다(#682)
+        await expect(confirmDialog(page).getByRole('checkbox')).toHaveCount(0);
+        await expect(confirmDialog(page).getByRole('button', { name: '입금완료' })).toBeEnabled();
         await confirmDeposit(page);
         await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
         await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();
@@ -782,7 +782,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '동의 강제 켠 백엔드에서 첫 주문이 400 Agreement_400_1(옛 문구 화면 등) → 다이얼로그가 닫히고 맨 위 안내 + 동의 칸이 풀린다. 다시 체크하면 강제 백엔드를 통과한다. 공용 토스트 없음.',
+      '동의 강제 켠 백엔드에서 첫 주문이 400 Agreement_400_1(옛 문구 화면 등) → 다이얼로그가 닫히고 맨 위 안내 + 동의 두 칸이 풀리고 첫 동의 칸으로 간다. 다시 체크하면 강제 백엔드를 통과한다. 공용 토스트 없음.',
     basis: ['백엔드 #905 1-1', 'design-requests Q42 ②·③', 'patterns §24 Agreement_400_1'],
     mocks: [
       http.post('*/api/v2/me/orders', () => {
@@ -806,14 +806,14 @@ scenario(
         page.getByRole('alert').filter({ hasText: '필수 동의를 다시 확인하고 체크해 주세요.' }),
       ).toBeVisible();
       await expect(page.getByRole('checkbox', { name: HOST_CHECK })).not.toBeChecked();
+      await expect(page.getByRole('checkbox', { name: /환불\/취소 규정/ })).not.toBeChecked();
+      await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeFocused();
       await expect(page).toHaveURL(/\/checkout\?/);
     });
     await step('다시 체크하고 내면 주문 완료', async () => {
       await page.getByRole('checkbox', { name: HOST_CHECK }).click();
+      await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
       await page.getByRole('button', { name: '결제하기' }).click();
-      await expect(
-        confirmDialog(page).getByRole('checkbox', { name: NOTICE_CHECK }),
-      ).not.toBeChecked();
       await confirmDeposit(page);
       await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     });
@@ -822,16 +822,17 @@ scenario(
 
 scenario(
   'CHK-20',
-  '주문 동의 칸 — 호스트 제공 동의는 판매정보 안(체크 전 막힘 · 모바일은 처음 닫힘), 두둥 입금 전 확인은 입금 확인 다이얼로그 안',
+  '주문 동의 칸 — 호스트 제공 동의는 판매정보 안(체크 전 막힘 · 모바일은 처음 닫힘), 두둥티켓 고지 세 가지는 판매정보에 늘 보이고 입금 확인 다이얼로그에는 체크가 없다',
   {
     kind: '정상',
     summary:
-      'GUI 판매정보(`564:4156` — Design Sync #415): ② 호스트 제공 동의(legal-copy B-1 원문, 두둥은 ", 입금자명·환불 계좌") — 모바일은 줄 왼쪽 체크 + ⌄로 펴는 회색 상자(처음 닫힘), PC는 늘 펼침. 미체크로 누르면 줄 아래 오류. 결제방식은 처음에 안 고름. ③ 입금 전 확인(A-6 ①~③) — 체크 전 [입금완료] 비활성. 무료는 ③이 없다(무료 승인형 시나리오 — 다이얼로그 없이 완료).',
+      'GUI 판매정보(`564:4156` — Design Sync #415): ② 호스트 제공 동의(legal-copy B-1 원문, 두둥은 ", 입금자명·환불 계좌") — 모바일은 줄 왼쪽 체크 + ⌄로 펴는 회색 상자(처음 닫힘), PC는 늘 펼침. 미체크로 누르면 줄 아래 오류. 결제방식은 처음에 안 고름. ③ 두둥티켓 고지 세 가지(판매정보 동의 문구 · 2026-12)는 접힌 채로도 보이고 환불/취소 규정 동의로 기록한다(#682 · #584 3번). 무료에는 없다.',
     basis: [
       '백엔드 #905 1-1',
       'design-requests Q42 ②·③',
-      'legal-copy B-1 · A-6',
-      'Design Sync #349 · #415',
+      'legal-copy B-1 · 판매정보 동의 문구 2026-12',
+      'Design Sync #349 · #415 · #682',
+      '이슈 #584 3번',
     ],
   },
   async ({ page, step, testInfo }) => {
@@ -871,22 +872,26 @@ scenario(
         ).toBeVisible();
       },
     );
-    await step(
-      '체크하면 입금 확인 다이얼로그 — 입금 전 확인 전에는 [입금완료]가 막힌다',
-      async () => {
-        await page.getByRole('radio', { name: '계좌이체' }).click();
-        await page.getByRole('checkbox', { name: HOST_CHECK }).click();
-        await page.getByRole('button', { name: '결제하기' }).click();
-        await expect(
-          confirmDialog(page).getByText(
-            '두둥티켓 대금은 호스트에게 직접 지급되며, 두둥은 대금을 받지 않습니다.',
-          ),
-        ).toBeVisible();
-        await expect(confirmDialog(page).getByRole('button', { name: '입금완료' })).toBeDisabled();
-        await confirmDialog(page).getByRole('checkbox', { name: NOTICE_CHECK }).click();
-        await expect(confirmDialog(page).getByRole('button', { name: '입금완료' })).toBeEnabled();
-      },
-    );
+    await step('두둥티켓 고지 세 가지가 판매정보에 늘 보인다', async () => {
+      const saleInfo = page.getByRole('region', { name: '판매정보' });
+      for (const item of DUDOONG_NOTICE_ITEMS) {
+        await expect(saleInfo.getByText(item)).toBeVisible();
+      }
+      await saleInfo.getByText(DUDOONG_NOTICE_ITEMS[0]).scrollIntoViewIfNeeded();
+    });
+    await step('체크하면 입금 확인 다이얼로그 — 고지 · 체크 없이 [입금완료]', async () => {
+      await page.getByRole('radio', { name: '계좌이체' }).click();
+      await page.getByRole('checkbox', { name: HOST_CHECK }).click();
+      await page.getByRole('button', { name: '결제하기' }).click();
+      await expect(confirmDialog(page)).toBeVisible();
+      await expect(confirmDialog(page).getByRole('checkbox')).toHaveCount(0);
+      await expect(confirmDialog(page).getByRole('button', { name: '입금완료' })).toBeEnabled();
+    });
+    await step('무료 티켓에는 고지가 없다', async () => {
+      await page.goto(href(CHECKOUT_TICKET.freeFcfs));
+      await expect(page.getByRole('button', { name: '신청하기' })).toBeVisible();
+      for (const item of DUDOONG_NOTICE_ITEMS) await expect(page.getByText(item)).toHaveCount(0);
+    });
   },
 );
 

@@ -80,7 +80,7 @@ export const Loading: Story = {
   },
 };
 
-/** 확인만 막기(`confirmDisabled`) — 필수 체크 전(체크아웃 두둥 입금 전 확인, 2026-11-01). 취소는 그대로 */
+/** 확인만 막기(`confirmDisabled`) — 필수 선택 전(호스팅 구역 탭 메뉴). 취소는 그대로 */
 export const ConfirmDisabled: Story = {
   args: { confirmDisabled: true },
   play: async ({ canvasElement, args }) => {

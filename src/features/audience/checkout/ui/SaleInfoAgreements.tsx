@@ -13,7 +13,7 @@ import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { bodyList, collapseTopLine, grayBox } from './checkout.css';
 import { HOST_PROVISION_LABEL, hostProvisionItems, REFUND_AGREE_LABEL } from './CheckoutAgreements';
-import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
+import { DudoongNotice, RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 import * as s from './SaleInfoAgreements.css';
 
 // ─── 모바일 판매정보 동의(Design Sync #415 — GUI `564:4156` · `567:9316` · `567:9159` · `567:8532`, 2026-12-06) ─────────
@@ -139,8 +139,9 @@ export function SaleInfoAgreements({
           <RefundPolicyBody startAt={eventStartAt} items={refundItems} />
         </div>
       )}
-      {/* 중개자 문장(A-5) · 링크 — 접어도 보인다. 펼치면 위 상자와 한 판으로 이어진다 */}
+      {/* 두둥티켓 고지 · 중개자 문장(A-5) · 링크 — 접어도 보인다. 펼치면 위 상자와 한 판으로 이어진다 */}
       <div className={`${grayBox} ${open.refund && refundItems ? s.boxTail : ''}`}>
+        <DudoongNotice payType={c.ticket.payType} />
         <RefundPolicyNotice eventId={eventId} />
       </div>
     </>

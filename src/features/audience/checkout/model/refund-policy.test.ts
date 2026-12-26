@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { REFUND_DEADLINE, refundPolicyItems } from './refund-policy';
+import { DUDOONG_NOTICE_ITEMS, REFUND_DEADLINE, refundPolicyItems } from './refund-policy';
 
 /** 백엔드 #274 §2 제안 원문(legal-copy A-7 "BE-274 확정 문구") */
 const BE_274 = [
@@ -17,6 +17,14 @@ describe('체크아웃 환불 규정(legal-copy A-7 — BE-274 확정 문구, �
 
   it.each(['DUDOONG', 'FREE'] as const)('%s — 제안 원문 네 줄 그대로', (payType) => {
     expect(refundPolicyItems(payType)).toEqual(BE_274);
+  });
+
+  it('두둥티켓 고지 세 가지는 #584 3번 원문 그대로(사용자 승인 2026-12-27)', () => {
+    expect(DUDOONG_NOTICE_ITEMS).toEqual([
+      '티켓 대금은 호스트에게 직접 지급되고, 두둥은 대금을 보관하거나 수수료를 받지 않아요.',
+      '주문을 취소해도 자동으로 환불되지 않아요.',
+      '환불은 호스트가 직접 해요.',
+    ]);
   });
 
   it('카드 결제 · 즉시 취소 문구(v2에 없음)와 옛 "승인 전 앱 취소 불가"는 없다', () => {

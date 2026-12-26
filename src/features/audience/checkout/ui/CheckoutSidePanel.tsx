@@ -15,7 +15,7 @@ import type { CheckoutState } from '../model/useCheckout';
 import { HostProvisionCheck } from './CheckoutAgreements';
 import { AmountInfo, FreeAmountInfo } from './CheckoutPayment';
 import * as s from './CheckoutSidePanel.css';
-import { RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
+import { DudoongNotice, RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
 
 /**
  * PC 오른쪽 열(GUI `[WEB] 공연결제` `1999:3012` — Design Sync #363): "최종 결제정보" 패널(금액 + CTA) · "판매정보" 패널.
@@ -47,7 +47,7 @@ export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTra
 /**
  * 판매정보 패널(GUI `1999:3030` — 회색 판 `surface/container` · 모서리 16 · 안쪽 24 · 사이 16, 머리 ⌃로 접힘 — 처음 펼침):
  * 전체 동의(GUI `1999:2832` 패널 첫 줄 — Design Sync #463, 체크만 · `*` 없음) → 선 → 호스트 제공 동의 + 항목 → 선 → 환불/취소 규정 동의 →
- * "환불/취소 규정" + 규정(A-7 · A-5 · 링크). 동의 문구 · `AGREEMENT_VERSION`은 그대로(전체 동의는 화면 편의 칸 — 서버에 보내지 않는다).
+ * "환불/취소 규정" + 규정(A-7) → 두둥티켓 고지 세 가지(두둥만) → A-5 · 링크(전체 동의는 화면 편의 칸 — 서버에 보내지 않는다).
  * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3030) → Figma대로 커스텀 CheckoutSidePanel.css.ts
  */
 export function CheckoutSaleInfoPanel({
@@ -111,7 +111,8 @@ export function CheckoutSaleInfoPanel({
             </div>
           )}
         </Collapsible.Content>
-        {/* 중개자 문장(A-5)은 접어도 보이게 접히는 영역 밖(GUI 순서는 같다) */}
+        {/* 두둥티켓 고지 · 중개자 문장(A-5)은 접어도 보이게 접히는 영역 밖(GUI 순서는 같다) */}
+        <DudoongNotice payType={c.ticket.payType} />
         {items && (
           <div className={s.notice}>
             <RefundPolicyNotice eventId={eventId} />

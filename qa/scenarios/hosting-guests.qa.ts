@@ -1005,10 +1005,6 @@ scenario(
       await page.getByRole('button', { name: '결제하기' }).click();
       await page
         .getByRole('alertdialog', { name: '주문 완료하기' })
-        .getByRole('checkbox', { name: '(필수) 위 내용을 확인했으며 이에 동의합니다' })
-        .click();
-      await page
-        .getByRole('alertdialog', { name: '주문 완료하기' })
         .getByRole('button', { name: '입금완료' })
         .click();
       await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);

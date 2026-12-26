@@ -8,6 +8,7 @@ import { orderHandlers, resetOrderStore } from '@/api/__mocks__/order.handlers';
 import { errors } from '@/api/__mocks__/respond';
 import { AGREEMENT_VERSION } from '@/api/shared/agreement';
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
+import { DUDOONG_NOTICE_ITEMS } from '@/features/audience/checkout/model/refund-policy';
 
 import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
@@ -43,10 +44,6 @@ test.describe('체크아웃 → 주문 완료', () => {
     await expect(page.getByTestId('checkout-amount')).toHaveText('50,000 원');
 
     await page.getByRole('button', { name: '결제하기' }).click();
-    await page
-      .getByRole('alertdialog', { name: '주문 완료하기' })
-      .getByRole('checkbox', { name: '(필수) 위 내용을 확인했으며 이에 동의합니다' })
-      .click();
     const post = page.waitForRequest(
       (r) => r.method() === 'POST' && r.url().endsWith('/api/v2/me/orders'),
     );
@@ -155,7 +152,7 @@ test.describe('체크아웃 → 주문 완료', () => {
     await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   });
 
-  test('동의 강제 백엔드(Agreement_400_1): 거절되면 동의가 풀리고 다시 체크해 주문한다 — 본문에 호스트 제공 동의·입금 전 확인', async ({
+  test('동의 강제 백엔드(Agreement_400_1): 거절되면 동의가 풀리고 다시 체크해 주문한다 — 본문에 호스트 제공 동의·두둥티켓 고지 확인', async ({
     page,
     mockApi,
   }) => {
@@ -174,27 +171,33 @@ test.describe('체크아웃 → 주문 완료', () => {
     );
     const host = page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' });
     const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
-    const notice = dialog.getByRole('checkbox', {
-      name: '(필수) 위 내용을 확인했으며 이에 동의합니다',
-    });
+    const refund = page.getByRole('checkbox', { name: /환불\/취소 규정/ });
     // 결제방식은 처음에 아무것도 고르지 않는다(GUI 564:4156 — 2026-12-06)
     await page.getByRole('radio', { name: '계좌이체' }).click();
-    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    // 두둥티켓 고지 세 가지는 접힌 채로도 보인다(#584 3번) — 동의 전에는 확인 창이 열리지 않는다
+    for (const item of DUDOONG_NOTICE_ITEMS) await expect(page.getByText(item)).toBeVisible();
     await host.click();
     await page.getByRole('button', { name: '결제하기' }).click();
-    await expect(dialog.getByRole('button', { name: '입금완료' })).toBeDisabled();
-    await notice.click();
+    await expect(page.getByText('환불 규정에 동의해 주세요')).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await refund.click();
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: '입금완료' }).click();
 
     await expect(
       page.getByRole('alert').filter({ hasText: '필수 동의를 다시 확인하고 체크해 주세요.' }),
     ).toBeVisible();
+    await expect(dialog).toHaveCount(0);
     await expect(host).not.toBeChecked();
+    await expect(refund).not.toBeChecked();
+    await expect(host).toBeFocused();
+    await expect(host).toBeInViewport();
     await expect(page).toHaveURL(/\/checkout\?/);
 
     await host.click();
+    await refund.click();
     await page.getByRole('button', { name: '결제하기' }).click();
-    await notice.click();
     const post = page.waitForRequest(
       (r) => r.method() === 'POST' && r.url().endsWith('/api/v2/me/orders'),
     );
@@ -222,7 +225,6 @@ async function fillAll(page: Page) {
 async function order(page: Page) {
   await page.getByRole('button', { name: '결제하기' }).click();
   const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
-  await dialog.getByRole('checkbox', { name: /위 내용을 확인했으며/ }).click();
   await dialog.getByRole('button', { name: '입금완료' }).click();
 }
 /** 다른 앱에 갔다 옴 — 창에 돌아오면 조회를 다시 읽는다 */
@@ -405,9 +407,6 @@ test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
     await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
     await page.getByRole('button', { name: '결제하기' }).click();
     const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
-    await dialog
-      .getByRole('checkbox', { name: '(필수) 위 내용을 확인했으며 이에 동의합니다' })
-      .click();
     // 호스트가 공연을 취소한다(E-11 — 상태는 OPEN 그대로, canceledAt만)
     const e = storedEvent(101)!;
     saveStoredEvent({ ...e, canceledAt: '2026.11.07 14:30', cancelReason: '공연장 사정' });

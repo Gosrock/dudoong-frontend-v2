@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
-import { Controller, useWatch } from 'react-hook-form';
+import { flushSync } from 'react-dom';
+import { Controller } from 'react-hook-form';
 
 import type { Checkout } from '@/api/order/schema';
 import { Accordion } from '@/ui/components/Accordion/Accordion';
@@ -15,6 +16,7 @@ import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Popup } from '@/ui/components/Popup/Popup';
 import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
+import { OVERLAY_EXIT_MS } from '@/ui/hooks/useOnExited';
 import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
 import { Spacing } from '@/ui/primitives/Spacing';
@@ -26,7 +28,7 @@ import { CHECKOUT_ERROR_TABLE } from '../model/checkout-errors';
 import { firstInvalidTicket } from '../model/option-form';
 import { type CheckoutHold, type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
-import { DudoongNoticeField, REFUND_AGREE_LABEL } from './CheckoutAgreements';
+import { REFUND_AGREE_LABEL } from './CheckoutAgreements';
 import * as s from './CheckoutForm.css';
 import { AmountInfo, DepositSummary, PaymentChannelField, PaymentInfo } from './CheckoutPayment';
 import { CheckoutAmountPanel, CheckoutSaleInfoPanel } from './CheckoutSidePanel';
@@ -35,7 +37,7 @@ import { SaleInfoAgreements } from './SaleInfoAgreements';
 
 /**
  * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(예매자명 · 승인방식 · 티켓 줄) /
- * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 — 처음 닫힘, #415 2026-12-06) / 하단 CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약 + 입금 전 확인)를 거친다.
+ * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 — 처음 닫힘, #415 2026-12-06) / 하단 CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약)를 거친다.
  */
 export function CheckoutForm({
   eventName,
@@ -141,6 +143,28 @@ export function CheckoutForm({
     );
     return () => window.clearTimeout(timer);
   }, [amountChanged]);
+
+  // 서버가 동의를 거절하면 창이 닫힌 뒤 풀린 판매정보 체크로 보낸다 — 안내는 맨 위라 칸에도 오류가 떠 있다(`onKnownError`)
+  const { form } = c;
+  const hostShown = c.agreementFields.hostProvision;
+  const hasPopup = c.needsOrderConfirm;
+  const agreementError =
+    !confirming && c.submission.error?.kind === 'AGREEMENT' ? c.submission.error : null;
+  // 거절 한 번에 한 번만 — 오류는 다음 제출까지 남아, 확인 창을 열었다 그냥 닫을 때 이미 체크한 칸으로 또 끌고 가지 않게
+  const handledRejection = useRef<typeof agreementError>(null);
+  useEffect(() => {
+    if (!agreementError || handledRejection.current === agreementError) return;
+    // 확인 창은 닫힘 애니메이션 뒤에 [결제하기]로 포커스를 돌려놓는다 — 그다음에(무료는 창이 없어 바로). PC 패널을 접어 두었으면 먼저 편다
+    const timer = window.setTimeout(
+      () => {
+        handledRejection.current = agreementError;
+        flushSync(() => setSaleOpen(true));
+        form.setFocus(hostShown ? 'hostProvisionAgreed' : 'agreeRefundPolicy');
+      },
+      hasPopup ? OVERLAY_EXIT_MS : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [agreementError, form, hostShown, hasPopup]);
 
   const isTransfer = c.kind === 'TRANSFER';
 
@@ -470,7 +494,7 @@ function AgreeRefundPolicyField({ c }: { c: CheckoutState }) {
   );
 }
 
-/** 주문 확인 다이얼로그(두둥) — 결제 요약 + 입금 전 확인(③) → [입금완료](주문 생성) */
+/** 주문 확인 다이얼로그(두둥) — 결제 요약 → [입금완료](주문 생성). 고지 · 동의는 판매정보에서 이미 받았다(#682 · #584 3번) */
 function OrderConfirmPopup({
   c,
   open,
@@ -482,10 +506,6 @@ function OrderConfirmPopup({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const noticeConfirmed = useWatch({
-    control: c.form.control,
-    name: 'dudoongTicketNoticeConfirmed',
-  });
   return (
     <Popup
       open={open}
@@ -509,12 +529,9 @@ function OrderConfirmPopup({
       confirmLabel="입금완료"
       onConfirm={onConfirm}
       loading={c.submission.pending}
-      confirmDisabled={c.agreementFields.dudoongNotice && !noticeConfirmed}
     >
-      {/* 카드 → 두둥 확인 체크 16(카드 사이와 같게 — 체크는 U11 유지, 디자인 없음) */}
       <Flex direction="column" gap={4} className={s.depositBody}>
         <DepositSummary c={c} />
-        {c.agreementFields.dudoongNotice && <DudoongNoticeField c={c} />}
       </Flex>
     </Popup>
   );
