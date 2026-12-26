@@ -174,6 +174,7 @@ src/features/
 └─ shared/                     # 관객·호스팅 양쪽이 쓰는 것
    ├─ routes.ts                # 공개 화면 주소 `eventHref` · `hostHref` · `orderHref`(A36 — 2026-11-03 `audience`에서 옮김: 알림 · 셸 · 호스트 홈 · 호스팅도 쓴다)
    ├─ event-labels.ts          # 공연명 대체 문구 `UNNAMED_EVENT` · `DELETED_EVENT`(A37 — 2026-11-03 `audience`에서 옮김)
+   ├─ nickname.ts              # 닉네임 2~7자 판정 `nicknameIssue` — 가입 · 마이페이지 공용(#274)
    ├─ auth/                    # P4a/P4b  (로직은 모두 `auth/model/` — A40 2026-11-03) LoginGate(pending 스켈레톤 · 익명이면 항상 /login · error면 전체 화면 재시도), useSession, registerAuth(queryClient) — setAuthHandlers 등록(재발급 HTTP 호출 refreshTokens + onSessionLost) + storage·pageshow 감시, handleSessionLost(한 번만, 보호 영역은 /login/expired, 그 밖은 reload), useProtectedArea(보호 영역 판정 = 게이트 마운트 수), LoginRequiredLink·useRequireLogin, useLogout, loginHref·expiredHref. P4b: LoginView, KakaoCallbackView(최소 마크업 — V에서 교체), model/(auth-outcome·login-redirect·register-form·finish-login, useKakaoLogin·useKakaoCallback·useRegisterForm)
    ├─ host-home/               # P5c  HostHome — 공개 필드는 hostDetailQuery, myRole별 뷰와 로그인 사용자의 연락처 원문(#846)은 hostViewerQuery. model/: host-home-rules, useHostFollow(♡ 직렬화), useHostHome
    ├─ section-viewer/          # P5b  model/: render-section(contentFormat → marked → sanitize-html), sanitize-section-html, section-tabs(서버 섹션 없으면 기본 4탭). 뷰는 V

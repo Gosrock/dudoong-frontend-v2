@@ -6,8 +6,16 @@ import type { KakaoProfile } from '../../auth/schema';
  * - `new` — 처음 온 사람(탈퇴한 사람도 같다 — 탈퇴 때 oid가 바뀌어 기존 사용자로 잡히지 않는다)
  * - `suspended` — 정지 계정(로그인 403 `USER_403_1`)
  * - `noEmail` — 처음 온 사람인데 카카오 이메일 동의를 하지 않음(프로필 · id_token에 이메일 없음 → 가입 폼은 이메일 동의 안내, 가입은 `USER_400_9` — Backend #991)
+ * - `longName` · `shortName` — 처음 온 사람인데 카카오 닉네임이 8자 이상 · 1자(가입 폼이 처음부터 2~7자 안내 — #274)
  */
-export const KAKAO_USERS = ['existing', 'new', 'suspended', 'noEmail'] as const;
+export const KAKAO_USERS = [
+  'existing',
+  'new',
+  'suspended',
+  'noEmail',
+  'longName',
+  'shortName',
+] as const;
 export type KakaoUser = (typeof KAKAO_USERS)[number];
 
 export const kakaoCode = (who: KakaoUser) => `mock-${who}`;
@@ -55,4 +63,11 @@ export const kakaoProfiles: Record<KakaoUser, KakaoProfile> = {
     name: '정지된사람',
   },
   noEmail: { email: null, phoneNumber: null, profileImage: null, name: '이메일없음' },
+  longName: {
+    email: 'long@example.com',
+    phoneNumber: null,
+    profileImage: null,
+    name: '기타치는두둥이팬클럽',
+  },
+  shortName: { email: 'short@example.com', phoneNumber: null, profileImage: null, name: '둥' },
 };

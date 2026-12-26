@@ -17,6 +17,7 @@ import { AUTH_FAILURE_MESSAGE } from '../model/auth-outcome';
 import { isLeavingAfterLogin } from '../model/finish-login';
 import {
   KAKAO_EMAIL_REQUIRED_MESSAGE,
+  NAME_LENGTH_MESSAGE,
   PHONE_FORMAT_MESSAGE,
   PHONE_INVALID_MESSAGE,
   type RegisterField,
@@ -41,6 +42,9 @@ function fieldErrorMessage(field: RegisterField, error: RegisterFieldError | und
   switch (error) {
     case undefined:
       return undefined;
+    case 'nameLength':
+    case 'nameInvalid':
+      return NAME_LENGTH_MESSAGE;
     case 'phoneFormat':
       return PHONE_FORMAT_MESSAGE;
     case 'phoneInvalid':
@@ -67,7 +71,9 @@ export type RegisterOverlayProps = {
  * 2026-11-01 붙였다(`form.consentFields.ageOver14` — 백엔드 #905 1-1 출시 전 필수. 디자인 Q42 답 전이라 v1 순서대로 이용약관 위에 DS Checkbox로,
  * 디자인이 오면 옮긴다). 서버가 동의를 거절하면(`Agreement_400_1`) 체크가 모두 풀리고 안내가 동의 묶음에 이어진다.
  * 약관 링크는 새 탭 — 이 탭을 떠나면 메모리의 카카오 토큰과 입력이 사라진다.
- * 칸 오류는 그 칸을 떠난 뒤부터 보인다. 서버가 거절한 전화번호(`phoneInvalid`)는 바로 보인다.
+ * 칸 오류는 그 칸을 떠난 뒤부터 보인다. 서버가 거절한 이름 · 전화번호(`nameInvalid` · `phoneInvalid`)는 바로 보인다.
+ * 카카오 닉네임이 2~7자가 아니면 이름 오류는 처음부터 보인다(#274 — 버튼만 막히고 이유를 모르는 일이 없게). 이름 칸에 `maxLength`를 두지
+ * 않는다: 긴 닉네임이 채워진 채로는 글자를 바꿔 넣을 수 없고, 붙여넣은 긴 이름이 말없이 잘린다(🤖 Claude 판단).
  * 이메일은 **읽기 전용**(카카오 이메일 그대로 — 서버가 id_token 이메일만 저장, Frontend #444 · Backend #991). 비었거나 서버가 `USER_400_9`로
  * 거절하면 칸 아래 안내 + [카카오에서 이메일 동의하기](카카오 동의 화면으로 다시). 🤖 Claude 판단(Q311 — 디자인 없음): 칸은 그대로 두고
  * `readOnly` + 도움말, 안내는 칸 오류 자리, 버튼은 DS Button secondary. 되돌리려면 이메일 Input을 지우고 안내만 남긴다.
@@ -79,7 +85,12 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
   const touch = (field: RegisterField) => () => setTouched((t) => ({ ...t, [field]: true }));
   const show = (field: RegisterField) => {
     const error = form.errors[field];
-    return touched[field] || error === 'phoneInvalid' ? fieldErrorMessage(field, error) : undefined;
+    const visible =
+      touched[field] ||
+      error === 'nameInvalid' ||
+      error === 'phoneInvalid' ||
+      (field === 'name' && form.prefilledNameInvalid);
+    return visible ? fieldErrorMessage(field, error) : undefined;
   };
 
   return (

@@ -435,6 +435,29 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
   });
 
+  it('서버가 이름을 거절(400 USER_400_10, #274)하면 칸 오류 nameInvalid — 이름을 고치면 풀린다', async () => {
+    const form = await untilRegister('code=mock-new&state=s1');
+    act(() => form().setAllConsents(true));
+    server.use(...authHandlers.registerNameRejectedOnce());
+    const sent = recordRequests();
+    await act(() => form().submit());
+    expect(form().errors).toEqual({ name: 'nameInvalid' });
+    expect(form().error).toBeNull();
+    expect(form().submitting).toBe(false);
+    expect(form().canSubmit).toBe(false);
+    await act(() => form().submit());
+    expect(await sent.list()).toHaveLength(1);
+    // 다른 칸을 고쳐도 그대로다
+    act(() => form().setValue('phoneNumber', ''));
+    expect(form().errors).toEqual({ name: 'nameInvalid' });
+
+    act(() => form().setValue('name', '새내기둥'));
+    expect(form().errors).toEqual({});
+    expect(form().canSubmit).toBe(true);
+    await act(() => form().submit());
+    expect(replace).toHaveBeenCalledWith('/gate-check');
+  });
+
   it('가입이 5xx면 일반 실패를 보이고 다시 낼 수 있다', async () => {
     const form = await untilRegister('code=mock-new&state=s1');
     act(() => form().setAllConsents(true));
@@ -622,6 +645,55 @@ describe('콜백 화면 마크업(훅 상태를 그대로 보여 준다)', () =>
     // Then: 가입을 그만두고 로그인으로
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?redirect=%2Fgate-check'));
     release();
+  });
+
+  it.each([
+    ['longName', '기타치는두둥이팬클럽'],
+    ['shortName', '둥'],
+  ])(
+    '카카오 닉네임이 2~7자가 아니면(%s) 건드리지 않아도 이유가 보이고, 고치면 가입된다(#274)',
+    async (who, name) => {
+      search.value = new URLSearchParams(`code=mock-${who}&state=s1`);
+      const { user } = renderWithProviders(<KakaoCallbackView />);
+      const input = await screen.findByRole('textbox', { name: '이름' });
+      const submit = screen.getByRole('button', { name: '동의하고 시작하기' });
+      expect(input).toHaveValue(name);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('이름은 2~7자로 입력해 주세요');
+      await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+      expect(submit).toBeDisabled();
+
+      await user.clear(input);
+      expect(input).toHaveAccessibleDescription('이름을 입력해 주세요');
+      await user.type(input, '두둥이');
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(submit).toBeEnabled();
+      await user.click(submit);
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/gate-check'));
+    },
+  );
+
+  it('정상 닉네임이면 이름 오류는 칸을 떠난 뒤부터 보인다', async () => {
+    search.value = new URLSearchParams('code=mock-new&state=s1');
+    const { user } = renderWithProviders(<KakaoCallbackView />);
+    const input = await screen.findByRole('textbox', { name: '이름' });
+    expect(input).not.toHaveAttribute('aria-invalid');
+    await user.clear(input);
+    await user.type(input, '새');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    await user.tab();
+    expect(input).toHaveAccessibleDescription('이름은 2~7자로 입력해 주세요');
+  });
+
+  it('서버가 이름을 거절하면 칸을 떠나지 않아도 이름 칸 오류가 보인다(#274)', async () => {
+    server.use(...authHandlers.registerNameRejectedOnce());
+    search.value = new URLSearchParams('code=mock-new&state=s1');
+    const { user } = renderWithProviders(<KakaoCallbackView />);
+    const input = await screen.findByRole('textbox', { name: '이름' });
+    await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+    await user.click(screen.getByRole('button', { name: '동의하고 시작하기' }));
+    await waitFor(() => expect(input).toHaveAccessibleDescription('이름은 2~7자로 입력해 주세요'));
+    expect(screen.queryByText('입력한 정보를 확인해 주세요.')).toBeNull();
   });
 
   it('이메일 칸은 카카오 값 그대로 읽기 전용(#444)', async () => {

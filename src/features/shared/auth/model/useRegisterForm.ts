@@ -19,6 +19,7 @@ import {
   hasRequiredConsents,
   initialRegisterValues,
   KAKAO_EMAIL_REQUIRED_CODE,
+  NAME_INVALID_CODE,
   NO_CONSENTS,
   PHONE_INVALID_CODE,
   type RegisterConsent,
@@ -37,7 +38,8 @@ export type RegisterInput = { idToken: string; profile: KakaoProfile };
 /**
  * 제출 실패.
  * - `invalid` — 400 `BAD_REQUEST`(이메일·이름이 비었음 — `isValidationError`). 폼에서 고쳐 다시 낸다
- *   (400 `USER_400_2` 무효 전화번호는 제출 실패가 아니라 칸 오류 `errors.phoneNumber = 'phoneInvalid'`다 — 백엔드 #896)
+ *   (400 `USER_400_2` 무효 전화번호 · `USER_400_10` 닉네임 길이는 제출 실패가 아니라 칸 오류 `phoneInvalid` · `nameInvalid`다 —
+ *   백엔드 #896 · #1070)
  * - `suspended` — 이미 가입한 정지 계정(`USER_400_1` → 로그인 → `USER_403_1`)
  * - `agreement` — 서버가 동의를 거절(400 `Agreement_400_1`, 동의 강제). 동의 체크를 모두 풀고 다시 체크받는다
  * - `emailConsent` — 카카오 id_token에 이메일이 없다(400 `USER_400_9` — Backend #991). 같은 토큰으로는 다시 내도 같다 —
@@ -65,6 +67,8 @@ export function useRegisterForm(input: RegisterInput | null) {
   const [error, setError] = useState<RegisterSubmitError | null>(null);
   /** 서버가 `USER_400_2`로 거절한 전화번호 — 칸 값이 이것과 같은 동안 칸 오류 `phoneInvalid` */
   const [rejectedPhone, setRejectedPhone] = useState<string | null>(null);
+  /** 서버가 `USER_400_10`으로 거절한 이름 — 칸 값이 이것과 같은 동안 칸 오류 `nameInvalid` */
+  const [rejectedName, setRejectedName] = useState<string | null>(null);
   const [reconsent, setReconsent] = useState<EmailReconsentState>('idle');
   // 카카오에서 뒤로 와 이 화면이 bfcache로 복원되면 `starting`에 멈춰 있지 않게 `idle`로 돌린다(`useKakaoLogin`과 같다)
   useEffect(() => {
@@ -84,6 +88,7 @@ export function useRegisterForm(input: RegisterInput | null) {
     setConsents(NO_CONSENTS);
     setError(null);
     setRejectedPhone(null);
+    setRejectedName(null);
     setReconsent('idle');
   }
 
@@ -106,28 +111,36 @@ export function useRegisterForm(input: RegisterInput | null) {
   }, []);
 
   const errors = useMemo<RegisterErrors>(() => {
-    const local = validateRegister(values);
-    if (local.phoneNumber || rejectedPhone === null) return local;
-    return values.phoneNumber.trim() === rejectedPhone
-      ? { ...local, phoneNumber: 'phoneInvalid' }
-      : local;
-  }, [values, rejectedPhone]);
-  // 서버가 거절한 번호 그대로는 다시 내지 않는다(같은 400이 난다)
-  const phoneRejected = errors.phoneNumber === 'phoneInvalid';
+    const all = validateRegister(values);
+    if (!all.name && values.name.trim() === rejectedName) all.name = 'nameInvalid';
+    if (!all.phoneNumber && values.phoneNumber.trim() === rejectedPhone) {
+      all.phoneNumber = 'phoneInvalid';
+    }
+    return all;
+  }, [values, rejectedName, rejectedPhone]);
+  // 서버가 거절한 이름 · 번호 그대로는 다시 내지 않는다(같은 400이 난다)
+  const valueRejected = errors.name === 'nameInvalid' || errors.phoneNumber === 'phoneInvalid';
+  /** 미리 채운 카카오 닉네임이 2~7자가 아닌지 — 건드리지 않아도 이유를 처음부터 보인다(#274) */
+  const prefilledNameInvalid = useMemo(
+    () =>
+      input !== null &&
+      validateRegister(initialRegisterValues(input.profile)).name === 'nameLength',
+    [input],
+  );
   /**
    * 카카오 이메일 제공 동의가 필요한지 — 카카오 프로필 이메일이 비었거나(보내기 전에 안다 — #991 전 서버는 빈 이메일을 400 `BAD_REQUEST`로,
    * 뒤 서버는 `USER_400_9`로 거절한다) 서버가 `USER_400_9`로 거절했다. 이메일 칸을 고칠 수 없어 제출이 아니라 재동의가 답이다
    */
   const emailConsentRequired = values.email.trim() === '' || error === 'emailConsent';
   const canSubmit =
-    canSubmitRegister(values, consents) && !phoneRejected && !emailConsentRequired && !submitting;
+    canSubmitRegister(values, consents) && !valueRejected && !emailConsentRequired && !submitting;
 
   const submit = useCallback(async () => {
     if (
       !input ||
       inflight.current ||
       !canSubmitRegister(values, consents) ||
-      phoneRejected ||
+      valueRejected ||
       emailConsentRequired
     )
       return;
@@ -158,6 +171,10 @@ export function useRegisterForm(input: RegisterInput | null) {
         setRejectedPhone(values.phoneNumber.trim());
         return;
       }
+      if (getErrorCode(e) === NAME_INVALID_CODE) {
+        setRejectedName(values.name.trim());
+        return;
+      }
       if (getErrorCode(e) === KAKAO_EMAIL_REQUIRED_CODE) {
         setError('emailConsent');
         return;
@@ -170,7 +187,7 @@ export function useRegisterForm(input: RegisterInput | null) {
       }
       setError(registerError(e));
     }
-  }, [input, values, consents, phoneRejected, emailConsentRequired]);
+  }, [input, values, consents, valueRejected, emailConsentRequired]);
 
   /** 카카오 이메일 동의 화면으로 다시(`USER_400_9` 안내의 버튼). 이동하는 동안 `starting`을 유지한다 */
   const reconsentEmail = useCallback(async () => {
@@ -199,8 +216,9 @@ export function useRegisterForm(input: RegisterInput | null) {
     requiredAgreed: hasRequiredConsents(consents),
     /** 선택까지 모두 동의했는지("전체 동의" 체크 표시) */
     allAgreed: hasAllConsents(consents),
-    /** 지금 값의 칸 오류(서버가 거절한 전화번호 `phoneInvalid` 포함). 언제 보여 줄지는 화면이 정한다 */
+    /** 지금 값의 칸 오류(서버가 거절한 `nameInvalid` · `phoneInvalid` 포함). 언제 보여 줄지는 화면이 정한다 */
     errors,
+    prefilledNameInvalid,
     canSubmit,
     submitting,
     error,
