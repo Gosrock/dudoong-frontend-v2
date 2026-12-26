@@ -157,8 +157,11 @@ scenario(
   {
     kind: '정상',
     summary:
-      '목록은 예시 질문 3개(프론트가 정함 🤖 — #579) + 이미 붙은 옵션(고를 수 없음). 고른 것을 O-6 한 번으로 추가한다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(삭제, #48).',
-    basis: ['GUI 931:1291 · 931:1356 · 940:12677 · 956:3281 · 956:3403', '#48 · #50'],
+      '목록은 예시 질문 2개(GUI 그대로 — #633) + 이미 붙은 옵션(고를 수 없음). 고른 것을 O-6 한 번으로 추가한다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(삭제, #48).',
+    basis: [
+      'GUI 931:1291 · 931:1356 · 940:12677 · 940:13011 · 956:3281 · 956:3403 · 956:3525',
+      '#48 · #50 · #633',
+    ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -167,7 +170,7 @@ scenario(
     await step('[티켓 옵션 추가]를 누르면 시트가 열리고 [추가하기]는 비활성', async () => {
       await card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }).click();
       await expect(sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' })).toBeVisible();
-      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
+      await expect(sheet.getByRole('checkbox')).toHaveCount(2);
       await expect(sheet.getByRole('button', { name: '추가하기' })).toBeDisabled();
     });
     await step('옵션을 고르면 "1개 추가하기"', async () => {
@@ -186,7 +189,7 @@ scenario(
       const added = sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' });
       await expect(added).toBeChecked();
       await expect(added).toBeDisabled();
-      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
+      await expect(sheet.getByRole('checkbox')).toHaveCount(2);
     });
   },
 );
@@ -429,7 +432,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 티켓 수정_판매 발생 모바일 `2448:9708` · PC `2448:10424`(Design Sync #570). 잠긴 칸은 서버 기준(L locks) — 읽기 전용 + 비활성 모양, 제목 · 안내 40%. 안내 문구는 모바일 프레임(PC 프레임 문구는 옵션 문구라 🤖 모바일 하나로 — Figma 코멘트).',
+      'GUI 티켓 수정_판매 발생 모바일 `2448:9708` · PC `2448:10424`(Design Sync #570). 잠긴 칸은 서버 기준(L locks) — 읽기 전용 + 비활성 모양, 제목 · 안내 40%. 안내 문구는 모바일 · PC 프레임이 같다(#632).',
     basis: ['gui-screens §0 티켓 수정', 'Design Sync #570'],
   },
   async ({ page, step, testInfo }) => {

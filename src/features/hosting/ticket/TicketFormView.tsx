@@ -127,7 +127,7 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
           )}
           {form.locks.locked && (
             <span data-testid="ticket-locked">
-              {/* GUI 모바일 `2448:9981` 문구(Design Sync #570). PC `2448:10795`의 "판매가 시작돼서 옵션 이름과 설명만…"은 옵션 문구라 모바일 하나로 🤖 */}
+              {/* GUI 모바일 `2448:9981` · PC `2448:10795` 같은 문구(Design Sync #570 · #632) */}
               <NoticeBox icon="important">
                 판매된 티켓이라 설명·판매 기간·재고 공개·매수 제한·수량 늘리기만 할 수 있어요.
               </NoticeBox>

@@ -315,8 +315,8 @@ test.describe('옵션', () => {
     const free = card(page, '초대권');
     await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
     const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
-    // 예시 질문 3개만 — 다른 티켓의 옵션(뒤풀이 참석)은 보이지 않는다(#579)
-    await expect(sheet.getByRole('checkbox')).toHaveCount(3);
+    // 예시 질문 2개만 — 다른 티켓의 옵션(뒤풀이 참석)은 보이지 않는다(#579 · #633)
+    await expect(sheet.getByRole('checkbox')).toHaveCount(2);
     await expect(sheet.getByRole('checkbox', { name: '뒤풀이 참석' })).toHaveCount(0);
     await sheet.getByRole('button', { name: '새 옵션 직접 만들기' }).click();
     const create = page.getByRole('dialog', { name: '새 옵션 직접 만들기' });
