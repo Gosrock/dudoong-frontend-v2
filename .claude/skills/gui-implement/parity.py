@@ -28,6 +28,22 @@ def col(ps):
     c=p['color']; a=round(c.get('a',1)*p.get('opacity',1),2)
     h='#%02x%02x%02x'%tuple(round(c[k]*255) for k in 'rgb')
     return h if a==1 else f'{h}/{a}'
+def effective(n):
+    """글자에 실제로 걸린 (스타일, 채움, 스타일 id, 글자마다 다른 속성 이름들).
+
+    Figma는 글자 상자의 기본 스타일(`style`)과 글자마다 덮어쓴 스타일(`characterStyleOverrides` → `styleOverrideTable`)을
+    따로 준다. 상자 기본값만 읽으면 화면에 보이는 값과 다르다(2026-12-26 PC 대시보드 공연명 — 상자 28, 글자 24).
+    가장 많은 글자에 걸린 값을 돌려주고, 글자마다 다른 속성은 이름으로 알려 비교에서 뺀다.
+    """
+    base=n['style']; table=n.get('styleOverrideTable') or {}; chars=n.get('characters','')
+    ids=(n.get('characterStyleOverrides') or [])+[0]*len(chars)
+    ids=[i for i,c in zip(ids,chars) if c.strip()]
+    def run(i):
+        o=table.get(str(i),{}) if i else {}
+        return {**base,**o},o.get('fills') or n.get('fills'),o.get('inheritTextStyleId') or (n.get('styles') or {}).get('text')
+    look=lambda r:dict(font=r[0].get('fontFamily'),size=r[0].get('fontSize'),weight=r[0].get('fontWeight'),lh=round(r[0].get('lineHeightPx',0),1),color=col(r[1]))
+    looks=[look(run(i)) for i in set(ids)]
+    return (*run(max(set(ids),key=ids.count)),[k for k in looks[0] if len({l[k] for l in looks})>1])
 def ext(root,styles,comps,sets):
     o=root['absoluteBoundingBox']; R=dict(id=root['id'],name=root['name'],w=o['width'],h=o['height'],texts=[],boxes=[],assets=[])
     def pos(n):
@@ -43,9 +59,10 @@ def ext(root,styles,comps,sets):
         if p is None: return
         base=dict(id=n['id'],name=n['name'],**p)
         if t=='TEXT':
-            s=n['style']; ch=n.get('characters','')
+            ch=n.get('characters','')
             if ch.strip():
-                R['texts'].append(dict(base,text=ch,font=s.get('fontFamily'),size=s['fontSize'],weight=s['fontWeight'],lh=round(s.get('lineHeightPx',0),1),ls=round(s.get('letterSpacing',0),2),color=col(n.get('fills')),align=s.get('textAlignHorizontal'),style=styles.get((n.get('styles') or {}).get('text'),{}).get('name'),mixed=bool(n.get('styleOverrideTable')),path=path[-4:]))
+                s,fills,sid,mixed=effective(n)
+                R['texts'].append(dict(base,text=ch,font=s.get('fontFamily'),size=s['fontSize'],weight=s['fontWeight'],lh=round(s.get('lineHeightPx',0),1),ls=round(s.get('letterSpacing',0),2),color=col(fills),align=s.get('textAlignHorizontal'),style=styles.get(sid,{}).get('name'),mixed=mixed,path=path[-4:]))
             return
         img=any(f.get('type')=='IMAGE' and f.get('visible',True) for f in n.get('fills') or [])
         if n is not root and (img or (allvec(n) and p['w']<=400 and p['h']<=400)):
@@ -111,11 +128,11 @@ def diff(node, D):
     for t,e,how in pairs:
         q=t['text'].strip().replace('\n',' ')[:28]
         if how=='같은 자리, 문구 다름': add('문구',2,q,t['text'],e['text'],t,e)
-        if not t['mixed']:
-            if abs(t['size']-e['size'])>.4: add('타이포',3,q+' 글자 크기',t['size'],e['size'],t,e)
-            if t['weight']!=e['weight']: add('타이포',3,q+' 굵기',t['weight'],e['weight'],t,e)
-            if e['lh'] and t['lh'] and abs(t['lh']-e['lh'])>1 : add('타이포',1 if t['h']<t['lh']*1.6 else 2,q+' 행간',t['lh'],e['lh'],t,e)
-            if t['color']!=e['color']: add('색',2,q+' 글자 색',t['color'],e['color'],t,e)
+        mixed=t['mixed']
+        if 'size' not in mixed and abs(t['size']-e['size'])>.4: add('타이포',3,q+' 글자 크기',t['size'],e['size'],t,e)
+        if 'weight' not in mixed and 'font' not in mixed and t['weight']!=e['weight']: add('타이포',3,q+' 굵기',t['weight'],e['weight'],t,e)
+        if 'lh' not in mixed and e['lh'] and t['lh'] and abs(t['lh']-e['lh'])>1 : add('타이포',1 if t['h']<t['lh']*1.6 else 2,q+' 행간',t['lh'],e['lh'],t,e)
+        if 'color' not in mixed and t['color']!=e['color']: add('색',2,q+' 글자 색',t['color'],e['color'],t,e)
         if t['align']=='LEFT' and abs(t['x']-e['x'])>2: add('위치',1,q+' 왼쪽',t['x'],e['x'],t,e)
         if prev and abs(prev[0]['x']-t['x'])<S['w']*.6:
             a=cy(t)-cy(prev[0]); b=cy(e)-cy(prev[1])

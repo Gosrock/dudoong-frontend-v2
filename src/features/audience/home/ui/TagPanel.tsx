@@ -71,7 +71,7 @@ export function TagPanel({
         <Fragment key={`${g.category}-${g.index}`}>
           {i > 0 && <Divider className={s.rule} />}
           <div className={s.group} role="group" aria-label={g.label}>
-            <Txt typography="labelSm" color={colors.textPrimary}>
+            <Txt typography="labelSm" color={colors.textPrimary} className={s.groupLabel}>
               {g.label}
             </Txt>
             <div className={s.tags}>
@@ -109,11 +109,11 @@ export function SelectedTagChip({ name, onRemove }: { name: string; onRemove: ()
   );
 }
 
-/** [초기화](GUI `2168:5717` · `2168:5612` — 12 Medium tertiary, 밑줄, 좌우 8) */
+/** [초기화](GUI `2168:5717` · `2168:5612` — 11 Regular tertiary, 밑줄, 좌우 8) */
 export function ResetTagsButton({ onReset }: { onReset: () => void }) {
   return (
     <button type="button" className={s.reset} onClick={onReset} aria-label="태그 선택 초기화">
-      <Txt typography="labelSm">초기화</Txt>
+      <Txt typography="labelXs">초기화</Txt>
     </button>
   );
 }
