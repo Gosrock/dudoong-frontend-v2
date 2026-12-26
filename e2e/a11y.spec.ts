@@ -199,6 +199,17 @@ for (const screen of SCREENS) {
   });
 }
 
+test('axe — PC 벨 알림함 팝오버(공연 리스트 위, #721)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'PC 상단 바의 벨만 팝오버를 연다');
+  await setMockSession(page, 'loggedIn');
+  await page.goto('/events');
+  await page.getByRole('link', { name: /^알림/ }).click();
+  await page.getByRole('dialog', { name: '알림함' }).getByTestId('notification').first().waitFor();
+  await settle(page);
+  const violations = await scan(page);
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+});
+
 /**
  * 확대 · 리플로(WCAG 1.4.10): 1280 폭을 400%로 키운 것과 같은 320 CSS px에서 가로 스크롤이 생기지 않는다.
  * 200%(640)는 모바일 배치 안이라 이것으로 같이 덮는다. 모바일 프로젝트에서만 돈다(폭을 바꿔 다시 그린다).

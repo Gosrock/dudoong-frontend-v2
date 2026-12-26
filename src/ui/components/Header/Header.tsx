@@ -1,10 +1,4 @@
-import type {
-  ComponentPropsWithRef,
-  ElementType,
-  MouseEventHandler,
-  ReactElement,
-  ReactNode,
-} from 'react';
+import type { ComponentPropsWithRef, ElementType, ReactElement, ReactNode } from 'react';
 
 import { Logo } from '../../brand/Logo';
 import { Icon } from '../../icons/Icon';
@@ -144,13 +138,12 @@ export function HeaderIconLink({
   linkAs: LinkTag = 'a',
   'aria-label': label,
   ...rest
-}: {
+}: Omit<ComponentPropsWithRef<'a'>, 'children' | 'className' | 'href' | 'aria-label'> & {
   icon: ReactNode;
   href: string;
   linkAs?: ElementType;
   /** 기록을 쌓지 않는 이동(오버레이 안 — patterns §6). `linkAs`가 next/link일 때만 */
   replace?: boolean;
-  onClick?: MouseEventHandler<HTMLAnchorElement>;
   'aria-label': string;
 }) {
   return (

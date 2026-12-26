@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ElementType, MouseEventHandler, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 
 import { Logo } from '../../brand/Logo';
 import * as s from './TopBar.css';
@@ -90,20 +90,19 @@ export function TopBarIconButton({
   );
 }
 
-/** 링크인 아이콘 칸(검색 → 공연 둘러보기 등). 모양은 `TopBarIconButton`과 같다 */
+/** 링크인 아이콘 칸(검색 → 공연 둘러보기 등). 모양은 `TopBarIconButton`과 같다. 팝오버를 여는 벨이 Radix 속성 · ref를 넘긴다 */
 export function TopBarIconLink({
   icon,
   href,
   linkAs: LinkTag = 'a',
   'aria-label': label,
   ...rest
-}: {
+}: Omit<ComponentPropsWithRef<'a'>, 'children' | 'className' | 'href' | 'aria-label'> & {
   icon: ReactNode;
   href: string;
   linkAs?: ElementType;
   /** 기록을 쌓지 않는 이동(오버레이 안 — patterns §6). `linkAs`가 next/link일 때만 */
   replace?: boolean;
-  onClick?: MouseEventHandler<HTMLAnchorElement>;
   'aria-label': string;
 }) {
   return (

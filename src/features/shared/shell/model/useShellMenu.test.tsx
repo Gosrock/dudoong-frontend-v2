@@ -73,7 +73,7 @@ describe('셸 메뉴 — useShellMenu', () => {
     const sent = recordRequests();
     const { menu } = renderMenu();
     expect(menu().status).toBe('pending');
-    await waitFor(() => expect(ready(menu()).hasUnread).toBe(true));
+    await waitFor(() => expect(ready(menu()).hasNew).toBe(true));
     const m = ready(menu());
     expect(m.menu.kind).toBe('session');
     expect(m.logout).not.toBeNull();
@@ -114,7 +114,7 @@ describe('셸 메뉴 — useShellMenu', () => {
     if (m.menu.kind !== 'anonymous') throw new Error('anonymous expected');
     expect(m.menu.login.href).toBe('/login?redirect=%2Fevents%3Ftag%3D1');
     expect(m.menu.bell.href).toBe('/login?redirect=%2Fmypage%2Fnotifications');
-    expect(m.hasUnread).toBe(false);
+    expect(m.hasNew).toBe(false);
     expect(m.logout).toBeNull();
     m.refreshBell();
     await new Promise((r) => setTimeout(r, 20));
