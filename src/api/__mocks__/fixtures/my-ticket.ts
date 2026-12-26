@@ -1,4 +1,9 @@
-import type { CheckInResponse, CheckInStats, CheckInTicket } from '../../check-in/schema';
+import type {
+  CheckInResponse,
+  CheckInStats,
+  CheckInTicket,
+  SelfCheckInPreview,
+} from '../../check-in/schema';
 import type { GiftCancelReason, GiftLandingViewer, GiftStatus } from '../../gift/schema';
 import type {
   MyTicketDetail,
@@ -713,15 +718,53 @@ function enter(t: MockTicket, by: 'self' | 'host' = 'self'): CheckInResponse {
         : g?.status === 'PENDING' && by === 'self'
           ? 'GIFT_PENDING'
           : 'ENTERED';
+  // 이번 요청으로 대기 선물을 취소했을 때만 true(백엔드 #1087)
+  let giftCanceled = false;
   if (result === 'ENTERED') {
     t.status = 'DONE';
     t.enteredAt = CHECK_IN_AT;
     if (g?.status === 'PENDING') {
       g.status = 'CANCELED';
       g.cancelReason = 'ENTERED';
+      giftCanceled = true;
     }
   }
-  return { result, ticket: checkInTicket(t), candidates: [] };
+  return { result, ticket: checkInTicket(t), candidates: [], giftCanceled };
+}
+
+/** PQ-5b 미리보기(`V2CheckInDomainService.previewSelfCheckIn`) — 읽기만. 오류는 PQ-5와 같다 */
+export function selfCheckInPreview(
+  token: string,
+): { ok: SelfCheckInPreview } | { error: 'Event_400_26' | 'Event_400_5' } {
+  const eventId = store.checkInTokens.get(token);
+  if (eventId === undefined) return { error: 'Event_400_26' };
+  const e = eventOf(eventId);
+  if (!e || !isOpen(e)) return { error: 'Event_400_5' };
+  return {
+    ok: {
+      event: {
+        eventId,
+        name: e.name,
+        posterImageUrl: e.posterImageUrl,
+        startAt: e.startAt,
+      },
+      tickets: store.tickets
+        .filter((t) => t.owner === 'me' && orderOf(t).eventId === eventId)
+        .sort((a, b) => a.id - b.id)
+        .map((t) => {
+          const { ticketUuid, issuedTicketNo, ticketName, ownerName, enteredAt } = checkInTicket(t);
+          const state =
+            t.status === 'CANCELED'
+              ? 'CANCELED'
+              : t.status === 'DONE'
+                ? 'ALREADY_ENTERED'
+                : latestGiftOf(t)?.status === 'PENDING'
+                  ? 'GIFT_PENDING'
+                  : 'ENTERABLE';
+          return { ticketUuid, issuedTicketNo, ticketName, ownerName, state, enteredAt };
+        }),
+    },
+  };
 }
 
 /** PQ-5. 400 코드는 `{ error }` */
@@ -733,7 +776,12 @@ export function selfCheckIn(
   if (eventId === undefined) return { error: 'Event_400_26' };
   if (!isOpen(eventOf(eventId))) return { error: 'Event_400_5' };
   const inEvent = (t: MockTicket) => orderOf(t).eventId === eventId;
-  const otherEvent: CheckInResponse = { result: 'OTHER_EVENT', ticket: null, candidates: [] };
+  const otherEvent: CheckInResponse = {
+    result: 'OTHER_EVENT',
+    ticket: null,
+    candidates: [],
+    giftCanceled: false,
+  };
   if (ticketUuid !== undefined) {
     const t = store.tickets.find((x) => x.uuid === ticketUuid);
     if (!t || !inEvent(t)) return { ok: otherEvent };
@@ -747,18 +795,44 @@ export function selfCheckIn(
   const before = notEntered.filter((t) => latestGiftOf(t)?.status !== 'PENDING');
   if (before.length === 1) return { ok: enter(before[0]!) };
   if (before.length > 1) {
-    return { ok: { result: 'SELECT_TICKET', ticket: null, candidates: before.map(checkInTicket) } };
+    return {
+      ok: {
+        result: 'SELECT_TICKET',
+        ticket: null,
+        candidates: before.map(checkInTicket),
+        giftCanceled: false,
+      },
+    };
   }
   if (notEntered.length > 0) {
     return {
-      ok: { result: 'GIFT_PENDING', ticket: checkInTicket(notEntered[0]!), candidates: [] },
+      ok: {
+        result: 'GIFT_PENDING',
+        ticket: checkInTicket(notEntered[0]!),
+        candidates: [],
+        giftCanceled: false,
+      },
     };
   }
   const entered = mine.find((t) => t.status === 'DONE');
   if (entered)
-    return { ok: { result: 'ALREADY_ENTERED', ticket: checkInTicket(entered), candidates: [] } };
+    return {
+      ok: {
+        result: 'ALREADY_ENTERED',
+        ticket: checkInTicket(entered),
+        candidates: [],
+        giftCanceled: false,
+      },
+    };
   if (mine.length > 0) {
-    return { ok: { result: 'CANCELED', ticket: checkInTicket(mine.at(-1)!), candidates: [] } };
+    return {
+      ok: {
+        result: 'CANCELED',
+        ticket: checkInTicket(mine.at(-1)!),
+        candidates: [],
+        giftCanceled: false,
+      },
+    };
   }
   return { ok: otherEvent };
 }
@@ -772,7 +846,7 @@ export function selfCheckIn(
 export function hostCheckIn(eventId: number, ticketUuid: string): CheckInResponse {
   const t = store.tickets.find((x) => x.uuid === ticketUuid);
   if (!t || orderOf(t).eventId !== eventId) {
-    return { result: 'OTHER_EVENT', ticket: null, candidates: [] };
+    return { result: 'OTHER_EVENT', ticket: null, candidates: [], giftCanceled: false };
   }
   return enter(t, 'host');
 }

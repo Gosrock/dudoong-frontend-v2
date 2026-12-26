@@ -309,6 +309,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | PQ-2b | POST `/events/{eventId}/check-ins/by-ticket-no` (#926 — 2.5.6) | G+ |
 | GQ-4 | GET `/events/{eventId}/check-in-qr` | G+ |
 | PQ-5 | POST `/check-ins/self` | U |
+| PQ-5b | POST `/check-ins/self/preview` — 입장 처리 없이 읽기(백엔드 #1089 — 2.5.30) | U |
 
 ### 공연 탐색 (사용자)
 
@@ -466,6 +467,8 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 호스트 스캔은 OPEN·CALCULATING 공연만(그 밖 400 `Event_400_27`). 셀프 체크인은 OPEN만.
 - 셀프 체크인 QR(GQ-4): 공연별 고정 토큰. 응답 `qrPath = /check-in?token=…`(origin은 프론트가 붙인다).
 - 관객 셀프 체크인(PQ-5) `{token, ticketUuid?}`: 입장 전 티켓이 여러 장이면 `SELECT_TICKET` + `candidates` → 하나를 골라 다시 요청.
+- **셀프 체크인 미리보기(PQ-5b, 백엔드 #1088 · #1089 — 2.5.30)** `{token}` → `{event: {eventId, name?, posterImageUrl?, startAt?}, tickets: [{ticketUuid?, issuedTicketNo?, ticketName?, ownerName?, state, enteredAt?}]}`. **읽기지만 POST**다(토큰이 주소 · 접근 로그에 남지 않게). `state` = `ENTERABLE` · `ALREADY_ENTERED` · `CANCELED` · `GIFT_PENDING`, `startAt` = `yyyy.MM.dd HH:mm`. 티켓이 없으면 200 + 빈 목록. 오류는 PQ-5와 같다(401 · `Event_400_26` · `Event_400_5`). 읽은 뒤 상태가 바뀔 수 있어 **최종 결과는 PQ-5의 `result`**. 화면은 `useMutation`으로 불러 토큰이 쿼리 키에 남지 않게 한다.
+- **`giftCanceled`(백엔드 #1087 — 2.5.30)** — PQ-2 · PQ-2b · PQ-5 응답에 늘 온다. 이번 입장 처리가 대기 선물을 취소했을 때만 `true`, 셀프(PQ-5)는 늘 `false`. 옛 서버에는 없어 스키마는 선택 값.
 - 결과의 `buyerName` = 주문자, `ownerName` = 현재 소유자. **현장 확인은 `ownerName`으로.**
 - **P13b-L 소스 확인(2026-10-30, `432cce4` → dev `cb8d24e` — 체크인 변경 없음)**. 근거: `V2IssuedTicketController`(Q-1·Q-2·Q-4·Q-5), `V2CheckInUseCase`, `V2CheckInDomainService`, `V2OperationRequests.kt`, `V2CheckInResponses.kt`, `V2IssuedTicketResponses.kt`·`V2IssuedTicketQuery.stats`, `EventErrorCode`, `EventService.closeExpiredEventsEndAtBefore`·`DuDoong-Batch` `EventExpiration`.
   - GQ-1 `{issuedCount, enteredCount, notEnteredCount, entranceRate}` — 발급 = 입장 전 + 입장 완료(취소 제외, 탈퇴 회원 티켓 포함), 미입장 = 발급 − 입장, 입장률(%) 소수 첫째 자리 반올림, 발급 0이면 `0.0`. 일반 멤버 이상, 없는 공연 404.

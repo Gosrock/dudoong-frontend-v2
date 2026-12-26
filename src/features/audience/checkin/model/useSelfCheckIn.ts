@@ -1,9 +1,9 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { selfCheckInMutation } from '@/api/check-in/mutations';
+import { selfCheckInMutation, selfCheckInPreviewMutation } from '@/api/check-in/mutations';
 import type { CheckInResponse, CheckInTicket, SelfCheckInRequest } from '@/api/check-in/schema';
 import { getErrorCode, isSessionLost, isUncertainChange } from '@/api/errors';
 import { myTicketsQuery } from '@/api/my-ticket/queries';
@@ -13,6 +13,7 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
+import { tryCatch } from '@/utils/try-catch';
 
 import { keepCheckInToken } from './check-in-token';
 import {
@@ -20,6 +21,7 @@ import {
   selfCheckInError,
   type SelfCheckInErrorView,
 } from './self-check-in-errors';
+import { previewStep, type SelfCheckInEvent } from './self-check-in-preview';
 
 type ResultView = Extract<CheckInResultView, { kind: 'result' }>;
 
@@ -27,8 +29,12 @@ type ResultView = Extract<CheckInResultView, { kind: 'result' }>;
 export type BatchRow = { ticket: CheckInTicket; entered: boolean };
 
 export type SelfCheckInState =
-  /** 열린 직후 — [입장하기]를 누르기 전. 1장이면 첫 요청이 곧 입장 처리라(되돌릴 수 없다) 확인 단계를 둔다(이슈 #106 §6) */
-  | { status: 'ready' }
+  /** 열린 직후 — 공연 정보와 내 티켓을 읽는 중(PQ-5b, 입장 처리하지 않는다) */
+  | { status: 'previewing' }
+  /**
+   * [입장하기]를 누르기 전. 되돌릴 수 없어 확인 단계를 둔다(이슈 #106 §6). `ticket`은 입장할 내 티켓 — 미리보기를 못 받았으면 null
+   */
+  | { status: 'ready'; ticket: CheckInTicket | null }
   /** 요청 중. 고른 뒤면 `candidates`로 고르는 화면을 그대로 두고, 첫 요청 · [다시 시도]면 null */
   | { status: 'checking'; candidates: CheckInTicket[] | null }
   /** 여러 장 — 입장할 티켓을 고른다 */
@@ -66,12 +72,17 @@ function noneEntered(outcomes: Outcome[], tickets: CheckInTicket[]): SelfCheckIn
 /**
  * 관객 셀프 체크인(`/check-in?token=…`, plan P8c). 보호 화면이라 게이트가 세션을 확정한 뒤에 돈다.
  *
- * - 열리면 `ready` — 사용자가 `start()`([입장하기])를 눌러야 PQ-5 `{token}`을 보낸다(이슈 #106 §6 확인 단계 — 1장이면 서버가 바로
- *   입장 처리하고 되돌릴 수 없다). 시간 제한은 하지 않는다(서비스 운영자 결정 2026-11-01)
- * - `SELECT_TICKET`이면 후보를 돌려주고, `enter(ticketUuids)`가 고른 티켓을 `{token, ticketUuid}`로 **한 장씩 차례로** 보낸다
+ * - 열리면 미리보기(PQ-5b)로 공연(`event`)과 내 티켓을 읽는다. 1장이면 `ready`, 여러 장이면 바로 `select`, 입장할 티켓이 없으면
+ *   `result`(`previewStep`). 잘못된 QR · 열려 있지 않은 공연은 그 에러 화면
+ * - 그 밖의 미리보기 실패(망 끊김 · 5xx · 옛 서버 404)는 막지 않는다 — 공연 정보 없는 `ready`로 이어 가고, 입장 요청이 실패하면 그때
+ *   [다시 시도]가 나온다(🤖 줄 선 관객을 읽기 실패로 멈추지 않게)
+ * - **입장 요청은 사용자가 `start()`([입장하기])나 `enter()`를 눌러야** 나간다(이슈 #106 §6 — 되돌릴 수 없다). `start()`는 화면에
+ *   보인 티켓을 `ticketUuid`로 보내고, 티켓을 모르면 토큰만 보낸다. 시간 제한은 하지 않는다(서비스 운영자 결정 2026-11-01)
+ * - 토큰만 보내 `SELECT_TICKET`이면 후보를 돌려준다. `enter(ticketUuids)`가 고른 티켓을 `{token, ticketUuid}`로 **한 장씩 차례로** 보낸다
  *   (서버는 한 요청에 한 장만 받는다 — B105). 한 장이면 `result`, 여러 장이면 모아서 `batch`(#608)
  * - 응답이 끊기면 다시 보내지 않고 내 티켓 목록(T-1)으로 입장했는지 본다(`confirmLost`). 끝내 모르면 거기서 멈춘다
  * - 토큰이 없거나 모양이 틀리면(`token === null`) 요청 없이 `INVALID_QR`
+ * - 미리보기는 표시용이다 — 결과는 언제나 PQ-5의 `result`로 판단한다. 토큰은 쿼리 키 · 로그 · 주소에 넣지 않는다
  * - 에러는 모두 화면이 맡는다(공용 토스트 없음). 세션 상실은 이동이 맡으므로 상태를 바꾸지 않는다
  */
 export function useSelfCheckIn(token: string | null) {
@@ -79,8 +90,9 @@ export function useSelfCheckIn(token: string | null) {
   const [state, setState] = useState<SelfCheckInState>(() =>
     token === null
       ? { status: 'error', error: SELF_CHECK_IN_ERRORS.INVALID_QR }
-      : { status: 'ready' },
+      : { status: 'previewing' },
   );
+  const [event, setEvent] = useState<SelfCheckInEvent | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const candidatesRef = useRef<CheckInTicket[]>([]);
   /** 마지막으로 보낸 티켓. 비어 있으면 토큰만 보냈다 — [다시 시도]가 고른 티켓만 다시 보내게 */
@@ -105,6 +117,43 @@ export function useSelfCheckIn(token: string | null) {
       })(body, context);
     },
   });
+
+  const { mutateAsync: readPreview } = useMutation(selfCheckInPreviewMutation());
+  // Strict Mode 이중 effect에서도 한 번만
+  const previewed = useRef(false);
+  useEffect(() => {
+    if (token === null || previewed.current) return;
+    previewed.current = true;
+    void (async () => {
+      const [preview, e] = await tryCatch(readPreview({ token }));
+      if (e) {
+        if (isSessionLost(e)) {
+          // 로그인하고 `/check-in`으로 돌아오면 이어서 한다
+          keepCheckInToken(token);
+          return;
+        }
+        const error = selfCheckInError(getErrorCode(e));
+        setState(
+          error.kind === 'INVALID_QR' || error.kind === 'EVENT_NOT_OPEN'
+            ? { status: 'error', error }
+            : { status: 'ready', ticket: null },
+        );
+        return;
+      }
+      setEvent(preview.event);
+      const step = previewStep(preview);
+      if (step.kind === 'select') {
+        candidatesRef.current = step.candidates;
+        setState({ status: 'select', candidates: step.candidates });
+      } else if (step.kind === 'confirm') {
+        if (step.ticket) candidatesRef.current = [step.ticket];
+        setState({ status: 'ready', ticket: step.ticket });
+      } else {
+        const { view } = step;
+        setState({ status: 'result', view, qrTicketNo: view.ticket?.issuedTicketNo ?? null });
+      }
+    })();
+  }, [token, readPreview]);
 
   // state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
   const busy = useRef(false);
@@ -211,13 +260,16 @@ export function useSelfCheckIn(token: string | null) {
   const started = useRef(false);
   /** [입장하기] — 첫 요청은 한 번만(두 번 눌러도) */
   const start = useCallback(() => {
-    if (token === null || started.current) return;
+    if (token === null || state.status !== 'ready' || started.current) return;
     started.current = true;
+    const { ticket } = state;
     void run(async () => {
       setState({ status: 'checking', candidates: null });
-      await sendOne({ token }, null);
+      // 보인 티켓을 정해 보낸다 — 그사이 티켓이 늘거나 바뀌어도 다른 티켓이 입장되지 않는다
+      if (ticket?.ticketUuid) await sendTickets(token, [ticket]);
+      else await sendOne({ token }, null);
     });
-  }, [token, run, sendOne]);
+  }, [token, state, run, sendOne, sendTickets]);
 
   /** [N장 입장하기] — 고른 후보를 보낸다 */
   const enter = useCallback(
@@ -260,5 +312,5 @@ export function useSelfCheckIn(token: string | null) {
     [],
   );
 
-  return { state, start, enter, retry, reselect, submitting };
+  return { state, event, start, enter, retry, reselect, submitting };
 }
