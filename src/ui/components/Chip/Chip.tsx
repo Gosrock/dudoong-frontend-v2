@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { formatDday } from '@/api/shared/dday';
-import { formatWon } from '@/utils/money';
 
 import { Icon } from '../../icons/Icon';
 import { chip, type ChipColor, type ChipTheme, removable, removeIcon } from './Chip.css';
@@ -23,10 +22,6 @@ export type ChipProps = {
   className?: string;
   style?: CSSProperties;
 };
-
-/** money option chip 금액 표기 — Figma "+ N 원"(부호 뒤 한 칸). 칩 밖의 추가금은 `formatSignedWon`(`src/utils/money.ts`) */
-export const formatOptionAmount = (amount: number) =>
-  `${amount < 0 ? '-' : '+'} ${formatWon(Math.abs(amount))}`;
 
 /** 공연 D-day 글자 — 정의는 `src/api/shared/dday.ts`(한 곳). 기존 import 경로를 위해 다시 내보낸다 */
 export { formatDday };

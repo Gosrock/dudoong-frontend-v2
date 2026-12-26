@@ -22,8 +22,8 @@ import { useFollowingHosts } from './model/useFollowingHosts';
 import * as s from './ui/mypage.css';
 
 /**
- * 대표 공연 배지(gui `1175:21264` 등 — `tag_v2` small · round): 예정 D-n violet weak · 당일 D-day violet fill · 공연종료 grey weak.
- * 공연 중은 GUI에 없어 D-day와 같은 violet fill(🤖 디자인 Q180). 글자는 GUI대로 "공연종료"(공연 리스트 #162와 같게)
+ * 대표 공연 배지(gui `1175:21264` 등 — `tag_v2` small · round): 예정 D-n violet weak · 당일 "D-DAY" violet fill · 공연종료 grey weak.
+ * 공연 중은 GUI에 없어 당일과 같은 violet fill(🤖 디자인 Q180). 글자는 GUI대로 "공연종료"(공연 리스트 #162와 같게)
  */
 function badgeChip(
   event: RepresentativeEvent,

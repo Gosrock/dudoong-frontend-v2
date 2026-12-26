@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { formatSignedWon } from '@/utils/money';
+
 import { Flex } from '../../primitives/Flex';
 import { Txt } from '../../primitives/Txt';
 import { colors } from '../../theme/colors';
@@ -11,7 +13,6 @@ import {
   type ChipProps,
   type ChipTheme,
   formatDday,
-  formatOptionAmount,
   RemovableChip,
 } from './Chip';
 
@@ -112,7 +113,7 @@ const OLD_TAGS: Array<[string, string, Preset]> = [
   ['Concert state chip D-day', formatDday(7), { color: 'red' }],
   ['Concert state chip 공연중', '공연중', { color: 'red', theme: 'fill' }],
   ['Concert state chip 지난 공연', '지난 공연', { color: 'grey' }],
-  ['money option chip', formatOptionAmount(1000), { color: 'violet', theme: 'fill' }],
+  ['money option chip', formatSignedWon(1000), { color: 'violet', theme: 'fill' }],
 ];
 
 export const OldTagMapping: Story = {

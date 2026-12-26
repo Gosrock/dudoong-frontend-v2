@@ -1,5 +1,5 @@
 import type { MyOrderDetail } from '@/api/order/schema';
-import { isKstDateTime } from '@/api/shared/date';
+import { formatKstDotDateWeekday, isKstDateTime } from '@/api/shared/date';
 import { eventSchedule, scheduleTimeRange } from '@/features/audience/event/model/event-schedule';
 import { hostHref } from '@/features/shared/routes';
 import { kakaoMapLink } from '@/utils/kakao-map';
@@ -14,7 +14,7 @@ export type OrderFact = {
 const dateTimeOrNull = (v: string | null) => (v && isKstDateTime(v) ? v : null);
 
 /**
- * 주문상세 요약 표(GUI `2390:33014` · 모바일 `2360:8345`) — 호스트 · 일자 "2026.01.15 (토)" · 시간 "18:00 ~ 21:00 (180분)" · 장소 ·
+ * 주문상세 요약 표(GUI `2390:33014` · 모바일 `2360:8345`) — 호스트 · 일자 "2026.01.15 토요일"(모바일 · PC 모두 — 디자이너 답 2026-12-26) · 시간 "18:00 ~ 21:00 (180분)" · 장소 ·
  * 티켓 "이름 / 3매". 값이 없는 줄(장소 미정 · 삭제된 공연)은 뺀다
  */
 export function orderFacts({
@@ -31,15 +31,16 @@ export function orderFacts({
         event.hostId === null ? undefined : { label: '호스트홈으로', href: hostHref(event.hostId) },
     });
   }
+  const startAt = dateTimeOrNull(event?.startAt ?? null);
   const schedule =
     event &&
     eventSchedule({
-      startAt: dateTimeOrNull(event.startAt),
+      startAt,
       endAt: dateTimeOrNull(event.endAt),
       runTime: event.runTime,
     });
-  if (schedule) {
-    facts.push({ label: '일자', value: schedule.date });
+  if (startAt && schedule) {
+    facts.push({ label: '일자', value: formatKstDotDateWeekday(startAt) });
     facts.push({ label: '시간', value: scheduleTimeRange(schedule) });
   }
   if (event?.place?.name) {

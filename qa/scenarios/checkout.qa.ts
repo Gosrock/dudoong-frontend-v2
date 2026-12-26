@@ -187,6 +187,8 @@ scenario(
       async () => {
         await fillPaidOptions(page);
         await expect(page.getByTestId('checkout-amount')).toHaveText('50,000 원');
+        // 티켓 줄의 추가금 칩 — 부호와 숫자를 붙여 쓴다(디자이너 답 2026-12-26)
+        await expect(page.getByText('+10,000원', { exact: true }).first()).toBeVisible();
         await agree(page);
       },
     );

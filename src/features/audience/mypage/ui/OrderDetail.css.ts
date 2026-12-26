@@ -60,6 +60,14 @@ export const ticketOptionBox = style([
   },
 ]);
 
+/**
+ * FIGMA-CUSTOM: 주관식 답 글자 — DS `input Field`에 채워진 값은 검정인데 이 화면만 연회색 `text/tertiary-label`(gui `2602:2910` · PC `2390:33053`, 디자이너 답 2026-12-26). 결제 화면 입력칸은 그대로 검정.
+ * 공용 `control`의 `color: inherit`를 이기도록 `input&`
+ */
+export const answerText = style({
+  selectors: { 'input&': { color: vars.color.text.tertiaryLabel } },
+});
+
 /** 승인거절 사유 설명 줄(gui `2360:20991` — 위아래 12 · 좌우 24) */
 export const refuseBody = style({
   padding: `${vars.space[3]} ${vars.space[5]}`,
