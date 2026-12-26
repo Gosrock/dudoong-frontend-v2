@@ -7,6 +7,7 @@ import {
 } from '@/api/__mocks__/fixtures/my-ticket';
 
 import { setMockSession } from './support/auth';
+import { settleCarousel } from './support/carousel';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -18,6 +19,7 @@ async function openQr(page: Page, groupKey: string) {
   const group = page.locator(`#group-${groupKey}`);
   if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
   await expect(group).toHaveAttribute('data-active', 'true');
+  await settleCarousel(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   return page.getByRole('dialog', { name: '입장 QR' });
 }
@@ -60,16 +62,20 @@ test.describe('티켓탭', () => {
 
   test('상태가 섞인 주문도 카드 칩은 하나(개수 없음) — 페이저로 넘기면 그 티켓 상태로 바뀐다', async ({
     page,
+    isMobile,
   }) => {
     // GUI 2301:69515 · 사용자 결정 2026-11-08(디자인 확인 요청 1262:286). 이 주문은 승인완료 · 선물 대기중 · 선물완료 3장
     await setMockSession(page, 'loggedIn');
     await page.goto('/tickets');
     const chip = page.locator(`#group-${NEW_APPROVED_ORDER_UUID}`).getByTestId('state-chip');
+    // 칩은 가운데 카드에만 있다(GUI 2301:69515)
+    await page.locator(`#group-${NEW_APPROVED_ORDER_UUID}`).getByRole('button').click();
     await expect(chip).toHaveCount(1);
     await expect(chip).toHaveText('승인완료');
 
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
-    await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+    // PC는 옆 카드가 안 보여 [다음 티켓] 버튼으로 넘긴다(GUI 2322:89404)
+    await layer.getByRole('button', { name: isMobile ? '2번째 티켓으로' : '다음 티켓' }).click();
     await expect(layer.getByText('(2/3)')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(layer).toHaveCount(0);
