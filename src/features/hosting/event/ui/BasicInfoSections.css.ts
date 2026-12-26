@@ -152,13 +152,6 @@ globalStyle(`${contactRow}:has(> ${removeButton})`, {
 /** 태그 칩 줄 — 글자 폭대로 줄바꿈, 칸 · 줄 사이 10(GUI `1589:832` · `1589:976` itemSpacing 10 — 토큰에 없는 값 그대로) */
 export const tags = style({ selectors: { '&&': { gap: 10 } } });
 
-/** 모바일에서만 · PC에서만 보이는 글자(같은 DOM) */
-export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
-export const desktopOnly = style({
-  display: 'none',
-  '@media': { [media.desktop]: { display: 'inline' } },
-});
-
 export const note = style({ margin: 0 });
 
 /** [+ 문의처 추가] 아이콘 — DS Button small 아이콘 자리 16(`748:33414`). 코드 아이콘은 24 그림이라 줄여 그린다 */
