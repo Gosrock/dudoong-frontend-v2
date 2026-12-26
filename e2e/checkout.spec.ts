@@ -368,11 +368,19 @@ test.describe('빈 제출 — 접힌 자리의 첫 오류로 첫 클릭에 이�
     const head = page.getByRole('button', { name: '판매정보' });
     await head.click();
     await expect(head).toHaveAttribute('aria-expanded', 'false');
+    // 접으면 내용이 실제로 안 보인다(칸은 그려 둔 채라 `includeHidden`으로 찾는다)
+    const hostAgree = page.getByRole('checkbox', {
+      name: /개인정보 제공 동의/,
+      includeHidden: true,
+    });
+    await expect(hostAgree).toHaveCount(1);
+    await expect(hostAgree).toBeHidden();
 
     await page.getByRole('button', { name: '결제하기' }).click();
 
     await expect(head).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('checkbox', { name: /개인정보 제공 동의/ })).toBeFocused();
+    await expect(hostAgree).toBeVisible();
+    await expect(hostAgree).toBeFocused();
   });
 });
 
