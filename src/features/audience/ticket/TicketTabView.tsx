@@ -54,10 +54,10 @@ const NOTICE_TEXT: Record<Exclude<TicketNoticeBar['kind'], 'DEFAULT' | 'PENDING'
   ONGOING: '공연이 시작되었습니다!',
 };
 
-/** 포스터 카드 접근 이름 — 옆 카드면 그 카드로 이동, 가운데 카드면 입장할 수 있을 때만 "입장 QR 보기" */
-function posterLabel(eventName: string, isActive: boolean, canEnter: boolean): string {
+/** 포스터 카드 접근 이름 — 옆 카드면 그 카드로 이동, 가운데 카드면 열 수 있고 취소되지 않은 티켓일 때만 "입장 QR 보기" */
+function posterLabel(eventName: string, isActive: boolean, showsQrHint: boolean): string {
   if (!isActive) return `${eventName} 카드로`;
-  if (canEnter) return '입장 QR 보기';
+  if (showsQrHint) return '입장 QR 보기';
   return `${eventName} 티켓`;
 }
 
@@ -204,7 +204,7 @@ function TicketTabContent() {
     return t !== null && isCanceledTicketState(t.state);
   };
   /** "탭하여 입장 QR 보기"를 보일지 — 취소된 티켓은 눌러서 볼 수는 있지만 QR이 없다(`2569:28882` — 글자만 없고 자리는 그대로) */
-  const canEnter = (i: number) => canOpen(i) && !isCanceled(i);
+  const showsQrHint = (i: number) => canOpen(i) && !isCanceled(i);
 
   const showTarget = () => {
     if (tab.notice.kind !== 'APPROVED') return;
@@ -240,9 +240,9 @@ function TicketTabContent() {
           </div>
         ) : (
           <>
-            <div className={s.hint} aria-hidden={!canEnter(activeIndex)}>
+            <div className={s.hint} aria-hidden={!showsQrHint(activeIndex)}>
               {/* 입장 QR 층이 열리면 층의 "바깥을 탭하여 QR 끄기"가 이 자리에 온다 */}
-              {canEnter(activeIndex) && !openGroup && (
+              {showsQrHint(activeIndex) && !openGroup && (
                 <Txt typography="labelMd" color={colors.textSecondary}>
                   탭하여 입장 QR 보기
                 </Txt>
@@ -268,7 +268,7 @@ function TicketTabContent() {
                       label={posterLabel(
                         g.group.event?.name ?? DELETED_EVENT,
                         isActive,
-                        canEnter(i),
+                        showsQrHint(i),
                       )}
                       onPress={(el) => {
                         if (!isActive) return scrollTo(i);
