@@ -65,13 +65,13 @@ export const line = style({
   '@media': { [media.desktop]: textOf('labelMd') },
 });
 
-/** 가격 묶음은 아래로 붙인다(GUI MAX 정렬). 위 32는 ⋮ 자리(카드 위 4 + 44)와 겹치지 않게 */
+/** 가격 묶음은 아래로 붙인다(GUI MAX 정렬). 위 24는 설명 · 제한 줄이 없는 낮은 카드에서 가격이 ⋮ 아이콘과 겹치지 않게 — 네 줄 카드 높이(모바일 112)는 늘리지 않는다 */
 export const side = style({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-end',
   justifyContent: 'flex-end',
-  paddingTop: vars.space[6],
+  paddingTop: vars.space[5],
   gap: vars.space[2],
   flexShrink: 0,
 });
@@ -105,7 +105,7 @@ export const menuButton = style({
   justifyContent: 'center',
   width: 44,
   height: 44,
-  margin: vars.space[1],
+  margin: 0,
   padding: 0,
   border: 'none',
   borderRadius: vars.radius[2],
@@ -130,12 +130,18 @@ export const options = style([
   },
 ]);
 
-/** [티켓 옵션 추가] — DS Button Secondary small(모바일 32) · PC medium(46, `910:3448`) */
+/** [티켓 옵션 추가] — DS Button Secondary small(모바일 32 · 글자 `text/primary`) · PC medium(46 · 글자 `text/secondary-label`, `910:3448`) */
 export const addOption = style({
   '@media': {
     [media.desktop]: {
       selectors: {
-        '&&': { height: 46, borderRadius: vars.radius[3], ...textOf('labelMdEmphasized') },
+        '&&': {
+          height: 46,
+          borderRadius: vars.radius[3],
+          color: vars.color.text.secondaryLabel,
+          ...textOf('labelMdEmphasized'),
+        },
+        '&&:disabled': { color: vars.color.interaction.disabledText },
       },
     },
   },
