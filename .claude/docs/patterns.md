@@ -643,8 +643,13 @@ useEffect(() => {
 
 벨·알림함·읽음은 P9b-L이 먼저 만들었다(S7, 2026-10-25). 코드 `src/api/notification`, `features/shared/notification/model`.
 
-- **쿼리 키**: 모두 `['me','notifications', …]` 아래 — 벨 `['me','notifications','unread-count']`, 알림함 `['me','notifications','infinite',{box,sort,size}]`(접두 `NOTIFICATIONS_INFINITE_KEY`). 접두 `NOTIFICATIONS_KEY`는 `src/api/notification/queries.ts`에 정의됐다. 선물·티켓 변경이 이 접두로 미리 무효화를 걸어 두었다(`features/audience/gift/model/gift-cache.ts`의 `NOTIFICATIONS_KEY`, P8-L — 값이 같은 상수가 두 곳에 있다, implementation-log P9b-L).
-- **벨**(`useNotificationBell`): GN-2 `{count, audience, host}`의 `count`(전체). 창별 수는 알림함 탭 점과 [모두 읽음] 활성에 쓴다(#578). 세션이 있을 때만 부르고, `count > 0`이면 빨간 점(숫자는 그리지 않는다). 확정 전·실패면 점 없음(벨은 화면을 막지 않는다). 창 포커스로 재조회, 메뉴·드로어 진입은 `refresh()`. 벨 조회는 `meta.silent`라 배경 재조회가 실패해도 전역 토스트를 띄우지 않는다(§4-5).
+- **쿼리 키**: 모두 `['me','notifications', …]` 아래 — 벨 `['me','notifications','unread-count']`, 새 알림 확인 `['me','notifications','latest',{box,unread}]`, 알림함 `['me','notifications','infinite',{box,sort,size}]`(접두 `NOTIFICATIONS_INFINITE_KEY`). 접두 `NOTIFICATIONS_KEY`는 `src/api/notification/queries.ts`에 정의됐다. 선물·티켓 변경이 이 접두로 미리 무효화를 걸어 두었다(`features/audience/gift/model/gift-cache.ts`의 `NOTIFICATIONS_KEY`, P8-L — 값이 같은 상수가 두 곳에 있다, implementation-log P9b-L).
+- **벨**(`useNotificationBell`): 세션이 있을 때만 부르고, **새 알림이 있으면**(`hasNew`) 빨간 점(숫자는 그리지 않는다 — 옛 `count > 0`은 #718로 바뀜). 확정 전·실패면 점 없음(벨은 화면을 막지 않는다). 벨 조회는 `meta.silent`라 배경 재조회가 실패해도 전역 토스트를 띄우지 않는다(§4-5). GN-2의 창별 수는 [모두 읽음] 활성에도 쓴다(#578).
+- **붉은 점(새 알림) ≠ 읽음**(#718): 새 알림 = 안 읽음 + 아직 알림함에서 본 적 없음. 읽음(회색)은 서버 값(PN-3) — 누르거나 [모두 읽음]. 창을 열어도 읽지 않는다.
+  - 서버에 "봤음"이 없어 `localStorage`에 회원별 · 창별로 본 가장 큰 `notificationId`만 둔다(`seen-notifications.ts` 🤖 — GN-1 순서가 id 순). 다른 기기에서는 점이 다시 보인다(B107).
+  - 창을 보여 주면 바로 본 것으로 남기고(벨 · 탭 점이 빠진다), 카드의 점은 **그 방문 동안** 남는다(`useSeenBeforeVisit`). 방문 = 화면은 `bfcacheId`, 팝오버는 열 때마다.
+  - 벨 · 탭 점(`useNewNotifications`): GN-2로 안 읽은 수를 보고, **안 읽은 것이 있는 창만** GN-1 최신 5건(`latestNotificationsQuery`)을 본 기록과 비교한다. 1건이 아닌 이유 — 가장 새 알림만 이미 읽은 경우(티켓을 열면 서버가 승인 알림을 읽음 처리)를 놓치지 않게. 호출은 셸이 뜰 때 GN-2 1 + GN-1 0~2. 다시 읽기: GN-2는 창 포커스 · 메뉴/드로어 열기(`refresh()`), GN-1은 안 읽은 수가 바뀔 때와 5분 지난 뒤 창 포커스.
+- **PC 벨은 팝오버**(#721 · #725, `ShellBellPopover`): 벨은 링크 그대로 두고 누르기만 가로챈다(⌘/Ctrl 누르기는 새 탭). 폭 판정은 없다 — PC 상단 바가 CSS로 1024부터만 보인다. 기록을 쌓지 않고(프로필 메뉴와 같음, §6) 뒤로가기 · 1024 아래로 줄면 닫는다. 창(탭)은 주소에 쓰지 않는다. 이미 알림함 화면이면 열지 않는다(🤖). 목록 코드는 누를 때 `import()`. 모바일 · 드로어 벨은 화면으로 간다. 안쪽 스크롤 상자에는 `data-scroll-root`(`LoadMoreSentinel` 관찰 기준). `useLeaveGuard`는 `aria-haspopup="dialog"` 링크를 이동으로 보지 않는다.
 - **알림함**(`useNotificationInbox`): GN-1 무한 스크롤(Slice — 건수 없이 `hasNext`로 끝). 창(`box`)과 정렬(`sort`)은 서버가 나눈다 — `type`으로 나누지 않는다(#578). 항목 `{notificationId, type, box, title, body, target{type, targetId, eventId}, extra, isRead, createdAt}`. `extra` 값은 nullable(`string | null` — 서버가 null 사유를 그대로 직렬화).
 - **읽음**(`useReadNotifications`): PN-3 `{notificationIds: [id]}` 또는 `{readAll: true, box}` — 화면은 늘 지금 창만 읽는다(`box`를 빼면 다른 창까지 읽힌다). 응답 `{updatedCount, unreadCount}`로 벨 캐시를 바로 갱신한다. `unreadCount`는 창 구분 없는 전체 수라 창별 수는 앞선 GN-2에서 계산하고(`countsAfterRead`), 모르면 GN-2를 다시 읽는다. 읽음 요청은 같은 `scope`(`notifications-read`)로 묶어 순서대로 보낸다 — 나중 응답의 `unreadCount`가 언제나 더 최신이다. 캐시 반영은 `useMutation` 옵션(`onMutate`·`onError`·`onSuccess`)에 둔다 — 알림을 누르고 바로 화면을 떠나도(언마운트) 벨·공지 바가 갱신된다. 이미 읽은 알림은 PN-3을 보내지 않는다.
 - 행의 읽음 표시는 낙관적으로 바꾸고 실패하면 이 요청이 바꾼 행만 되돌린다. 창 전체 읽음은 그 창의 안 읽은 수도 먼저 0으로 바꾸고 실패하면 되돌린다(한 건 읽음은 응답이 올 때까지 수를 그대로 둔다).
@@ -654,7 +659,7 @@ useEffect(() => {
 - 본문은 서버가 만든 문자열이다. HTML로 넣지 않는다.
 - 알림은 커밋 후 비동기 저장이라 mutation 직후 목록에 없을 수 있다. mutation 성공 직후의 알림 재조회에 기대지 않는다.
 - 관객 화면과 호스팅 센터가 같은 알림함을 쓴다. 쿼리는 `src/api/notification`, 벨·알림함·타입 매핑은 `features/shared/notification`.
-- **셸 메뉴의 벨**(P4s-L): 햄버거·드로어·아바타 드롭다운은 벨을 따로 부르지 않고 `useShellMenu`(`features/shared/shell/model`)의 `hasUnread`·`refreshBell`을 쓴다(안에서 `useNotificationBell`). 미로그인 벨은 그리되 GN-2를 부르지 않고 `/login?redirect=%2Fmypage%2Fnotifications`로 간다(Q16). 메뉴 항목 주소는 `shellLink`가 정한다 — 화면이 `loginHref`를 직접 조립하지 않는다. 문구는 "공연준비"/"공연 준비"이고 "호스팅 센터"는 쓰지 않는다(라우트 `/hosting` 그대로)
+- **셸 메뉴의 벨**(P4s-L): 햄버거·드로어·아바타 드롭다운은 벨을 따로 부르지 않고 `useShellMenu`(`features/shared/shell/model`)의 `hasNew`·`refreshBell`을 쓴다(안에서 `useNotificationBell`). 미로그인 벨은 그리되 GN-2를 부르지 않고 `/login?redirect=%2Fmypage%2Fnotifications`로 간다(Q16). 메뉴 항목 주소는 `shellLink`가 정한다 — 화면이 `loginHref`를 직접 조립하지 않는다. 문구는 "공연준비"/"공연 준비"이고 "호스팅 센터"는 쓰지 않는다(라우트 `/hosting` 그대로)
 
 ## 22. 호스팅 센터 — 권한별 화면
 
