@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isEventCanceled } from '@/api/event/schema';
 import { eventWeek } from '@/features/audience/event/model/week-calendar';
 import { hostHref } from '@/features/shared/routes';
-import { SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
+import { SaleInfoCard } from '@/features/shared/sale-info/SaleInfo';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
@@ -19,9 +19,9 @@ import { useScrollSpy, useStickyOffset } from '@/ui/hooks/useScrollSpy';
 import { Icon } from '@/ui/icons/Icon';
 import { Container } from '@/ui/primitives/Container';
 import { Flex } from '@/ui/primitives/Flex';
-import { Txt } from '@/ui/primitives/Txt';
+import { Txt, type TxtProps } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
-import { kakaoMapLinks } from '@/utils/kakao-map';
+import { kakaoMapLink } from '@/utils/kakao-map';
 
 import { scheduleTimeRange } from '../model/event-schedule';
 import { useEventDetail } from '../model/useEventDetail';
@@ -32,6 +32,7 @@ import {
 } from '../model/useTicketSelection';
 import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
+import { SectionHeading } from './SectionHeading';
 import { shareEvent } from './shareEvent';
 import { TicketOptionList } from './TicketOptionList';
 import { PickedTicket, TicketSelector } from './TicketSelector';
@@ -101,7 +102,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   // (Ready 전수조사 2026-12-06 · Q66 제안 — 🤖 문구). 살 수 있는 티켓이 없으면(매진 · 판매 전 등) 모바일과 같이 비활성
   const buyFromPanel = () =>
     checkoutHref ? goCheckout() : toast(PICK_TICKET_FIRST, { id: 'pick-ticket-first' });
-  const placeLinks = kakaoMapLinks(event.place?.name ? event.place : null);
+  const placeMap = kakaoMapLink(event.place?.name ? event.place : null);
 
   // 섹션 이동 탭 — 호스트 섹션들 + 고정 마지막 "판매정보"
   const navItems = useMemo(
@@ -170,12 +171,12 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                   </div>
                 )}
                 {event.place?.name &&
-                  (placeLinks.map ? (
-                    // 장소 › — 줄 전체가 카카오맵 [지도보기](새 탭). 이름 옆 [길찾기]는 GUI에 없다(🤖 이슈 #573 — PC와 같은 회색 밑줄)
+                  (placeMap ? (
+                    // 장소 › — 줄 전체가 카카오맵 [지도보기](새 탭). [길찾기]는 없다(Design Sync #673)
                     <div className={`${s.iconRow} ${s.placeRow}`}>
                       <Icon name="location" />
                       <a
-                        href={placeLinks.map}
+                        href={placeMap}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={s.placeMapLink}
@@ -185,17 +186,6 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                           {event.place.name}
                         </Txt>
                       </a>
-                      {placeLinks.directions && (
-                        <a
-                          href={placeLinks.directions}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${s.subLink} ${s.placeDirections}`}
-                          aria-label={`${event.place.name} 길찾기`}
-                        >
-                          <Txt typography="bodyMd">길찾기</Txt>
-                        </a>
-                      )}
                       <span className={s.placeChevron}>
                         <Icon name="chevron-right" />
                       </span>
@@ -239,27 +229,16 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                     <dt>장소</dt>
                     <dd className={s.valueWithLink}>
                       <span>{event.place.name}</span>
-                      {/* [지도보기](GUI `2301:45260`, #461 "모바일처럼") · [길찾기](GUI에 없음 — 🤖 이슈 #573, 좌표가 있을 때만) — 카카오맵 새 탭 */}
-                      {placeLinks.map && (
+                      {/* [지도보기](GUI `2301:45260`, #461 · #673) — 카카오맵 새 탭. PC는 이것만 */}
+                      {placeMap && (
                         <a
-                          href={placeLinks.map}
+                          href={placeMap}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={s.subLink}
                           aria-label={`${event.place.name} 지도보기`}
                         >
                           지도보기
-                        </a>
-                      )}
-                      {placeLinks.directions && (
-                        <a
-                          href={placeLinks.directions}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={s.subLink}
-                          aria-label={`${event.place.name} 길찾기`}
-                        >
-                          길찾기
                         </a>
                       )}
                     </dd>
@@ -283,7 +262,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
 
           {/* 섹션들(사용자 요청 2026-12-20) — 탭 줄은 이 묶음 안에서 머리 아래 붙고(#340), 섹션은 모두 이어서 그린다.
               마지막은 판매정보(legal-copy A-2 — 약관 제19조③ 굵은 문단 · 청약철회 제한, 늘 펼쳐 보임 · 호스트가 고칠 수 없음) */}
-          <div className={`${s.sheetPart} ${s.sections}`}>
+          <div className={`${s.sheetPart} ${s.sheetEnd} ${s.sections}`}>
             <TabNav
               ref={navRef}
               aria-label="공연 안내"
@@ -301,10 +280,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                 tabIndex={-1}
                 className={s.section}
               >
-                {/* 섹션 머리(GUI `759:13066` "공연소개" — `Label/lg-emphasized`). 이어 그리므로 PC에도 둔다(🤖 — PC GUI `1989:28100`에는 없음) */}
-                <Txt as="h2" typography="labelLgEmphasized" color={colors.textPrimary}>
-                  {t.title}
-                </Txt>
+                {/* 섹션 머리(GUI `1948:25129`, #674). 이어 그리므로 PC에도 둔다(🤖 — PC GUI `1989:28100`에는 없음) */}
+                <SectionHeading>{t.title}</SectionHeading>
                 <SectionViewer html={t.html} />
               </section>
             ))}
@@ -314,16 +291,19 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               tabIndex={-1}
               className={s.section}
             >
-              <Txt as="h2" typography="labelLgEmphasized" color={colors.textPrimary}>
-                {SALE_INFO_TITLE}
-              </Txt>
-              <SaleInfoContent />
+              <SectionHeading>{SALE_INFO_TITLE}</SectionHeading>
+              {/* 중개자 고지(legal-copy A-1) — 모바일은 상자 안 마지막 묶음(GUI `2556:3912`, #676), PC는 요약 표 아래(`noticePart`) */}
+              <SaleInfoCard>
+                <div className={s.mobileOnly}>
+                  <IntermediaryNotice typography="bodyMd" color={colors.textPrimary} />
+                </div>
+              </SaleInfoCard>
             </section>
           </div>
-          {/* 중개자 고지(legal-copy A-1) — 모바일 GUI에 자리가 없어 판매정보 아래. PC는 CSS grid로 요약 표 아래 구분선 밑
-              "예매 안내 문구" 자리(GUI `1989:28333`)에 놓는다(같은 DOM 하나). 문구는 Figma 견본이 아니라 legal-copy A-1 원문 */}
-          <div className={`${s.sheetPart} ${s.sheetEnd} ${s.noticePart}`}>
-            <IntermediaryNotice />
+          {/* 중개자 고지(legal-copy A-1), PC — 요약 표 아래 구분선 밑 "예매 안내 문구" 자리(GUI `1989:28333`). 문구는 Figma 견본이
+              아니라 legal-copy A-1 원문. 모바일은 판매정보 상자 안에 있다 */}
+          <div className={s.noticePart}>
+            <IntermediaryNotice typography="bodySm" color={colors.textTertiary} />
           </div>
         </article>
 
@@ -427,13 +407,13 @@ function EventPoster({ src, alt }: { src: string | null; alt: string }) {
 }
 
 /**
- * 중개자 고지 — legal-copy A-1 그대로(약관 제3조③·제19조③). 와이어 `640:1957` 정보 표 아래 "예매 안내 문구" 자리.
+ * 중개자 고지 — legal-copy A-1 그대로(약관 제3조③·제19조③). 자리가 폭마다 달라 두 번 그리고 CSS로 하나만 보인다.
  * 마지막 문장 "'판매정보'와" → "호스트가 공연 상세에 안내한 환불 기준과"는 운영 확정본(B28 · 백엔드 #928, 2026-11-04).
  * 문구를 바꾸거나 빼지 않는다(legal-copy). 이용약관 링크는 v2 경로 `/meta/term`(새 창).
  */
-function IntermediaryNotice() {
+function IntermediaryNotice(style: Pick<TxtProps, 'typography' | 'color'>) {
   return (
-    <Txt as="p" typography="bodySm" color={colors.textTertiary}>
+    <Txt as="p" {...style}>
       두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연의 내용과 진행은 호스트가 책임집니다.
       두둥티켓(호스트 계좌 입금) 대금의 환불도 호스트가 직접 하며, 호스트가 공연 상세에 안내한 환불
       기준이 우선합니다. 취소·환불 규정은 호스트가 공연 상세에 안내한 환불 기준과{' '}

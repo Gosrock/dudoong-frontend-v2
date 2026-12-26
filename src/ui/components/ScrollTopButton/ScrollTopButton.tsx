@@ -26,6 +26,8 @@ export function ScrollTopButton({ className }: { className?: string } = {}) {
       data-visible={visible || undefined}
       // 스크롤 전에는 숨겨 두므로 토스트를 이 버튼 위로 올리지 않는다(Toast I-h2)
       {...{ [FAB_HIDDEN_ATTR]: visible ? undefined : '' }}
+      // Hover · Pressed는 `Fab` 검정과 같다(그려지지 않음 🤖). 평소 색은 css가 #141413으로 덮는다
+      tone="dark"
       icon={<Icon name="up" />}
       aria-label="맨 위로"
       onClick={() => {

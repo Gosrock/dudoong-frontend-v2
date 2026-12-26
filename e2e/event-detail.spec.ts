@@ -220,6 +220,28 @@ test.describe('공연 상세 — 브라우저', () => {
   });
 });
 
+/** 탭 다섯 개가 화면보다 넓을 때(GUI `2543:3922`, #676) — 탭 줄만 가로로 움직이고 페이지는 그대로 */
+test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('스크롤로 판매정보가 골라지면 탭 줄이 옮겨져 다 보이고, 세로 스크롤은 그대로', async ({
+    page,
+  }) => {
+    await page.goto('/events/103'); // 기본 4탭 + 판매정보
+    const last = sectionTab(page, '판매정보');
+    await expect(last).not.toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const bottom = await page.evaluate(() => window.scrollY);
+    await expect(last).toHaveAttribute('aria-current', 'true');
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, bottom]);
+    // 위로 돌아가면 첫 탭이 다시 보인다
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(sectionTab(page, '공연소개')).toHaveAttribute('aria-current', 'true');
+    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: 0.99 });
+  });
+});
+
 /** 섹션 탭 scroll-spy(사용자 요청 2026-12-20) — 스크롤하면 탭이 바뀌고, 탭을 누르면 섹션으로 가고, 바닥이면 판매정보 */
 for (const viewport of [
   { name: '모바일', width: 390, height: 844 },
@@ -260,6 +282,20 @@ for (const viewport of [
         window.scrollBy(0, 40);
       });
       await expect(sectionTab(page, '섹션 3')).toHaveAttribute('aria-current', 'true');
+
+      // 머리가 탭 줄 아래 20에 오는 순간 탭이 넘어간다(#674) — 4 덜 가면 앞 탭 그대로
+      const headAt = (gap: number) =>
+        section(page, '섹션 4').evaluate((el, g) => {
+          const navBottom = document
+            .querySelector('nav[aria-label="공연 안내"]')!
+            .getBoundingClientRect().bottom;
+          const head = el.querySelector('h2')!.getBoundingClientRect().top;
+          window.scrollBy(0, head - navBottom - g);
+        }, gap);
+      await headAt(24);
+      await expect(sectionTab(page, '섹션 3')).toHaveAttribute('aria-current', 'true');
+      await headAt(19);
+      await expect(sectionTab(page, '섹션 4')).toHaveAttribute('aria-current', 'true');
 
       // 끝까지 내리면 마지막 탭(판매정보)
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

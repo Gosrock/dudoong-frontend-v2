@@ -2,16 +2,31 @@ import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
 
-/** 소제목 · 문단 사이 12. 좌우 안쪽은 부르는 쪽 섹션이 정한다(접이식이던 때의 안쪽 24는 없앴다 — 2026-12-20) */
+/** 묶음(티켓 종류 · 수령 · 환불) 사이 24(GUI `2556:3886`). 좌우 안쪽은 부르는 쪽이 정한다 */
 export const body = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[3],
+  gap: vars.space[5],
+});
+
+/** 묶음 하나 — 제목 · 문단 사이 8(GUI `2556:3898`) */
+export const group = style({ display: 'flex', flexDirection: 'column', gap: vars.space[2] });
+
+// FIGMA-CUSTOM: 연보라 상자(gui 2555:3886 "판매정보 카드") 커스텀 → 커스텀 SaleInfo.css.ts. DS 후보(design-system §3)
+/** 연보라 #f2eeff · 모서리 16 · 안쪽 16 · 묶음 사이 24 */
+export const card = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[5],
+  padding: vars.space[4],
+  borderRadius: vars.radius[5],
+  background: vars.color.brand.secondary,
 });
 
 export const list = style({
   margin: 0,
-  paddingLeft: vars.space[5],
+  padding: 0,
+  listStyle: 'none',
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],

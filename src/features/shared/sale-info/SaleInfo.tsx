@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
@@ -51,69 +52,93 @@ const HOST_POLICY_STRONG =
 const HOST_POLICY_REST =
   '예매 전에 공연 상세를 꼭 확인해 주세요. 다만 호스트가 주문을 거절·취소하거나 공연 시작까지 승인하지 않은 경우, 공연이 취소되거나 중요한 내용이 바뀐 경우에는 호스트 기준과 관계없이 전액 환불받을 수 있으며, 예매 후에 바뀐 기준이나 관계 법령에 어긋나는 기준은 적용되지 않습니다. 무료티켓과 두둥티켓은 아래 기준대로 취소·환불됩니다.';
 
-/** 판매정보 본문(소제목 h3부터). 섹션 머리(h2 "판매정보")는 부르는 쪽 */
+/**
+ * 판매정보 본문(소제목 h3부터). 섹션 머리(h2 "판매정보")는 부르는 쪽. 글자 · 간격은 GUI `2543:3922`(#676): 큰 제목 16 · 700,
+ * 작은 제목 14 · 700, 본문 14 / 19.6 — 묶음 사이 24, 묶음 안 8, 작은 제목 ↔ 본문 4. 목록은 글머리표 · 들여쓰기 없이 문단처럼
+ */
 export function SaleInfoContent() {
   return (
     <div className={s.body} data-testid="sale-info">
-      <Txt as="h3" typography="labelLgEmphasized">
-        두둥 서비스 티켓 종류 안내
-      </Txt>
-      <ul className={s.list}>
-        {TICKET_KINDS.map((k) => (
-          <li key={k.title}>
-            <Flex direction="column" gap={1}>
-              <Txt typography="labelMdEmphasized" color={colors.textSecondaryLabel}>
-                {k.title}
-              </Txt>
-              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                {k.body}
-              </Txt>
-            </Flex>
-          </li>
-        ))}
-      </ul>
+      <div className={s.group}>
+        <GroupTitle>두둥 서비스 티켓 종류 안내</GroupTitle>
+        <ul className={s.list}>
+          {TICKET_KINDS.map((k) => (
+            <li key={k.title}>
+              <Flex direction="column" gap={1}>
+                <Txt typography="labelMdEmphasized" color={colors.textPrimary}>
+                  {k.title}
+                </Txt>
+                <Txt typography="bodyMd" color={colors.textPrimary}>
+                  {k.body}
+                </Txt>
+              </Flex>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <Txt as="h3" typography="labelLgEmphasized">
-        티켓 수령 안내
-      </Txt>
-      <Flex direction="column" gap={1}>
+      <div className={s.group}>
+        <GroupTitle>티켓 수령 안내</GroupTitle>
         {RECEIPT.map((line, i) => (
-          <Txt key={i} as="p" typography="bodySm" color={colors.textSecondaryLabel}>
-            {line}
-          </Txt>
+          <Paragraph key={i}>{line}</Paragraph>
         ))}
-      </Flex>
+      </div>
 
-      <Txt as="h3" typography="labelLgEmphasized">
-        티켓 환불 안내
-      </Txt>
-      <Txt as="p" typography="bodySm" color={colors.textSecondaryLabel}>
-        {REFUND_LEAD}
-      </Txt>
-      <Txt as="p" typography="bodySm" color={colors.textSecondaryLabel}>
-        <strong>{HOST_POLICY_STRONG}</strong> {HOST_POLICY_REST}
-      </Txt>
-      <ul className={s.list}>
-        {[
-          '무료티켓 - 공연 시작 전까지 마이페이지 > 예매 상세에서 취소할 수 있습니다.',
-          <>
-            두둥티켓 - 공연 시작 전까지 마이페이지 &gt; 예매 상세에서 예매를 취소할 수 있습니다.
-            대금이 호스트 계좌에 있으므로 <strong>취소해도 자동으로 환불되지 않습니다.</strong>{' '}
-            취소할 때 입력한 환불 계좌로 호스트가 환불합니다. 환불이 늦어지면 호스트에게 연락해
-            주세요. 호스트 연락처는 공연 상세의 &apos;호스트&apos;에서 확인할 수 있습니다.
-          </>,
-          '두둥티켓은 호스트가 주문을 거절·취소하거나 공연이 취소된 경우에도 호스트가 직접 환불하며, 호스트는 지체 없이 환불해야 합니다.',
-          // ⑤ B18 확정 문구(백엔드 #897)
-          '두둥티켓은 입금한 뒤 호스트가 승인하기 전에도 공연 시작 전까지 예매를 취소할 수 있습니다. 두둥은 입금 여부를 확인하지 않으므로, 이미 입금했다면 취소할 때 입력한 환불 계좌로 호스트가 환불합니다.',
-          '호스트와 연락이 되지 않거나 환불이 늦어지면 두둥 카카오톡 채널로 알려주세요. 호스트에게 연락해 해결을 돕겠습니다.',
-        ].map((item, i) => (
-          <li key={i}>
-            <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-              {item}
-            </Txt>
-          </li>
-        ))}
-      </ul>
+      <div className={s.group}>
+        <GroupTitle>티켓 환불 안내</GroupTitle>
+        <Paragraph>{REFUND_LEAD}</Paragraph>
+        <Paragraph>
+          <strong>{HOST_POLICY_STRONG}</strong> {HOST_POLICY_REST}
+        </Paragraph>
+        <ul className={s.list}>
+          {[
+            '무료티켓 - 공연 시작 전까지 마이페이지 > 예매 상세에서 취소할 수 있습니다.',
+            <>
+              두둥티켓 - 공연 시작 전까지 마이페이지 &gt; 예매 상세에서 예매를 취소할 수 있습니다.
+              대금이 호스트 계좌에 있으므로 <strong>취소해도 자동으로 환불되지 않습니다.</strong>{' '}
+              취소할 때 입력한 환불 계좌로 호스트가 환불합니다. 환불이 늦어지면 호스트에게 연락해
+              주세요. 호스트 연락처는 공연 상세의 &apos;호스트&apos;에서 확인할 수 있습니다.
+            </>,
+            '두둥티켓은 호스트가 주문을 거절·취소하거나 공연이 취소된 경우에도 호스트가 직접 환불하며, 호스트는 지체 없이 환불해야 합니다.',
+            // ⑤ B18 확정 문구(백엔드 #897)
+            '두둥티켓은 입금한 뒤 호스트가 승인하기 전에도 공연 시작 전까지 예매를 취소할 수 있습니다. 두둥은 입금 여부를 확인하지 않으므로, 이미 입금했다면 취소할 때 입력한 환불 계좌로 호스트가 환불합니다.',
+            '호스트와 연락이 되지 않거나 환불이 늦어지면 두둥 카카오톡 채널로 알려주세요. 호스트에게 연락해 해결을 돕겠습니다.',
+          ].map((item, i) => (
+            <li key={i}>
+              <Paragraph>{item}</Paragraph>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
+  );
+}
+
+/**
+ * 관객이 보는 판매정보 — 본문을 연보라 상자(GUI `2555:3886`, #676)에 담는다. 공연 상세와 호스팅 [미리보기]가 쓴다.
+ * 호스팅 편집 화면의 고정 탭은 자기 회색 상자(`2517:1044`)가 있어 `SaleInfoContent`만 쓴다. `children`은 본문 아래 묶음.
+ */
+export function SaleInfoCard({ children }: { children?: ReactNode }) {
+  return (
+    <div className={s.card}>
+      <SaleInfoContent />
+      {children}
+    </div>
+  );
+}
+
+function GroupTitle({ children }: { children: ReactNode }) {
+  return (
+    <Txt as="h3" typography="labelLgEmphasized" color={colors.textPrimary}>
+      {children}
+    </Txt>
+  );
+}
+
+function Paragraph({ children }: { children: ReactNode }) {
+  return (
+    <Txt as="p" typography="bodyMd" color={colors.textPrimary}>
+      {children}
+    </Txt>
   );
 }

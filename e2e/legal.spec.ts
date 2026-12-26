@@ -58,7 +58,9 @@ test.describe('약관 근거 문구(B28 · B42 확정본)', () => {
     page,
   }) => {
     await page.goto('/events/101');
-    const notice = page.getByText(/두둥은 통신판매중개자로서/);
+    // 자리가 폭마다 달라 두 번 그리고 하나만 보인다(모바일 판매정보 상자 안 · PC 요약 표 아래, #676)
+    const notice = page.getByText(/두둥은 통신판매중개자로서/).locator('visible=true');
+    await expect(notice).toHaveCount(1);
     await expect(notice).toContainText(
       '취소·환불 규정은 호스트가 공연 상세에 안내한 환불 기준과 이용약관에서 확인할 수 있습니다.',
     );

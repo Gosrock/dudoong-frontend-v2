@@ -2,7 +2,7 @@ import type { MyOrderDetail } from '@/api/order/schema';
 import { isKstDateTime } from '@/api/shared/date';
 import { eventSchedule, scheduleTimeRange } from '@/features/audience/event/model/event-schedule';
 import { hostHref } from '@/features/shared/routes';
-import { kakaoMapLinks } from '@/utils/kakao-map';
+import { kakaoMapLink } from '@/utils/kakao-map';
 
 /** 주문상세 요약 표 한 줄 */
 export type OrderFact = {
@@ -43,7 +43,7 @@ export function orderFacts({
     facts.push({ label: '시간', value: scheduleTimeRange(schedule) });
   }
   if (event?.place?.name) {
-    const { map } = kakaoMapLinks(event.place);
+    const map = kakaoMapLink(event.place);
     facts.push({
       label: '장소',
       value: event.place.name,
