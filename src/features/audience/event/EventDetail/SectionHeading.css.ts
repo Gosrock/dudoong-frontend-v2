@@ -1,8 +1,8 @@
 import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { desktopText } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
-import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 물결선 — Figma `2543:3887`(342 폭 · 굵기 1.5 · #141413)을 SVG로 받은 경로 그대로. 넓은 폭에서는 늘이지 않고 **세 번 이어 그린다**(🤖,
@@ -31,22 +31,7 @@ export const star = style({
   '@media': { [media.desktop]: { marginTop: 7.6 } },
 });
 
-const desktopTitle = typographySpecs.headingLgEmphasized;
-
-export const title = style({
-  '@media': {
-    [media.desktop]: {
-      selectors: {
-        '&&': {
-          fontSize: desktopTitle.size,
-          fontWeight: desktopTitle.weight,
-          lineHeight: desktopTitle.lineHeight,
-          letterSpacing: desktopTitle.letterSpacing,
-        },
-      },
-    },
-  },
-});
+export const title = style(desktopText('headingLgEmphasized'));
 
 /** 제목 아래 8. Figma에서 선은 높이가 없다(본문은 선에서 16) — 그림 3만큼을 위아래로 겹쳐 자리를 차지하지 않는다 */
 export const wave = style({
