@@ -170,6 +170,3 @@ globalStyle(`${lockedInput} ${field.box}`, {
 });
 
 globalStyle(`${lockedInput} ${field.counter}`, { opacity: 0.4 });
-
-/** 잠긴 환불 의무 칸 — 안내 글 · 동의 문구 40%(GUI `2448:9830` · `2448:9833`), 노란 상자 바탕은 그대로 */
-export const dimmedText = style({ opacity: 0.4 });

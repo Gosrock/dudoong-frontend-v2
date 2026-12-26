@@ -86,7 +86,7 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
     feedback.server[field] ?? (status.attempted ? feedback.errors[field] : undefined);
   const title = form.mode === 'create' ? '새 티켓 만들기' : '티켓 수정';
   const agreementMissing = agreement.field && agreement.required && !agreement.agreed;
-  // 이미 두둥인 티켓의 수정 — 만들 때 동의한 칸을 체크된 채 잠가 보인다(GUI `2448:9513` · 판매 발생 `2448:9708` 흐림, #570).
+  // 이미 두둥인 티켓의 수정 — 만들 때 동의한 칸을 체크된 채 잠가 보인다(GUI `2448:9513` · 판매 발생 `2448:9827`, #570 · #655).
   // 서버는 이 저장에 동의를 받지 않는다(`needsRefundObligation` false) — 본문에 싣지 않는다 🤖
   const agreedBefore =
     agreement.field &&
@@ -169,13 +169,7 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
             />
           )}
           {agreedBefore && (
-            <RefundObligationField
-              agreed
-              onAgreedChange={() => {}}
-              disabled
-              dimmed={form.locks.locked}
-              error={undefined}
-            />
+            <RefundObligationField agreed onAgreedChange={() => {}} disabled error={undefined} />
           )}
         </form>
       </div>
