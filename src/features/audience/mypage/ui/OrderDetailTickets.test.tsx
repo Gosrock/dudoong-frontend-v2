@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { P9_ORDER } from '@/api/__mocks__/fixtures/order';
 import { orderHandlers, resetOrderStore } from '@/api/__mocks__/order.handlers';
 import { server } from '@/api/__mocks__/server';
+import type { MyOrderDetail } from '@/api/order/schema';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 
@@ -28,6 +29,9 @@ async function openInfo(orderUuid: string) {
 }
 const terms = (info: Awaited<ReturnType<typeof openInfo>>) =>
   info.getAllByRole('term').map((t) => t.textContent);
+/** 펼친 티켓의 [티켓번호, 티켓상태] 값 */
+const ticketInfo = (info: Awaited<ReturnType<typeof openInfo>>) =>
+  ['티켓번호', '티켓상태'].map((t) => info.getByText(t).nextElementSibling?.textContent);
 
 describe('주문상세 예매정보(Design Sync #705)', () => {
   it('예매번호 · 예매자명 · 승인방식은 티켓 줄 위에 한 번만 — 티켓을 모두 펼쳐도 되풀이되지 않는다', async () => {
@@ -63,17 +67,29 @@ describe('주문상세 예매정보(Design Sync #705)', () => {
     expect(info.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  it('발급 티켓이 없는 주문은 티켓번호 · 티켓상태 없이 옵션만 펼친다', async () => {
+  it('발급 티켓이 없는 주문은 티켓번호 "미발급" · 티켓상태 = 주문 상태(GUI 2360:20804, #713)', async () => {
     const info = await openInfo(P9_ORDER.refusedWithOptions);
     expect(info.getByRole('button', { name: /매\)/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(terms(info)).toEqual(['예매번호', '예매자명', '승인방식']);
+    expect(ticketInfo(info)).toEqual(['미발급', '승인거절']);
     expect(info.getAllByRole('textbox', { name: /답$/ }).length).toBeGreaterThan(0);
   });
 
-  it('발급 티켓도 옵션도 없으면 접는 줄이 아니라 이름과 수량만', async () => {
+  it('발급 티켓도 옵션도 없으면 티켓 정보만 펼친다', async () => {
     const info = await openInfo(P9_ORDER.refusedDeposit);
-    expect(info.queryByRole('button')).not.toBeInTheDocument();
-    expect(info.getByText('(1매)')).toBeInTheDocument();
+    expect(info.getByRole('button', { name: /\(1매\)/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(ticketInfo(info)).toEqual(['미발급', '승인거절']);
+    expect(info.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<MyOrderDetail>, string]>([
+    ['승인 대기', { status: 'PENDING_APPROVE', refundStatus: 'NONE' }, '승인대기'],
+    ['승인 전 취소(유료)', { status: 'REFUNDED', refundStatus: 'REQUESTED' }, '환불요청'],
+    ['승인 전 취소(유료, 환불 끝)', { status: 'REFUNDED', refundStatus: 'COMPLETED' }, '환불완료'],
+    ['승인 전 취소(무료)', { status: 'CANCELED', refundStatus: 'NONE' }, '주문취소완료'],
+  ])('발급 전 %s 주문도 같은 규칙', async (_, patch, label) => {
+    server.use(...orderHandlers.detailWith(patch));
+    const info = await openInfo(P9_ORDER.refusedDeposit);
+    expect(ticketInfo(info)).toEqual(['미발급', label]);
   });
 });
 

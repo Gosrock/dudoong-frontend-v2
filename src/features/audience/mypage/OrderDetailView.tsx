@@ -37,7 +37,7 @@ import { openCancelOrder, openHostInquiry } from './ui/OrderOverlays';
  * 순서(GUI): 주문상세 + 주문 일시 / 주문 요약 / 승인거절사유 / 옵션 적용 / 예매정보(첫 아코디언만 펼침) / 결제정보 / 결제금액 / ↑.
  * GUI에 없는 지금 동작은 그대로 둔다(디자인 Q176): 선물 안내 · 취소 사유 · 환불 계좌 · 예매취소 안내(약관 A-8 — legal-copy 원문) ·
  * [목록]. [주문취소 요청하기] · [호스트 문의]는 하단 고정 바(#529, 2026-12-17 Ready `2360:8336` · `2360:20625` · `2360:20804`).
- * - 승인 대기 주문은 발급 티켓이 없어 옵션 답(`lines`)만 그리고 티켓번호 · 티켓상태 줄이 없다(서버와 일치, Q15)
+ * - 발급 티켓이 없는 주문은 티켓번호 "미발급" · 티켓상태 = 주문 상태(#713, `2360:20804`)
  * - 금액은 티켓금액 · 옵션금액 · 총액(v2에 할인 없음 — Q12). 결제방식은 `paymentChannel` 하나
  * 남의 주문·없는 주문(404)은 공용 404 안내.
  */
@@ -145,7 +145,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
 }
 
 /**
- * [💬 호스트 문의](아이콘만) + [주문취소 요청하기](DS Button Secondary Large) — 모바일 하단 고정 바(`2360:8752`) · PC 최종 결제정보 패널
+ * [호스트 문의](헤드셋 아이콘만 — `ic_chat` filled `I2360:18357;1115:1320`) + [주문취소 요청하기](DS Button Secondary Large) — 모바일 하단 고정 바(`2360:8752`) · PC 최종 결제정보 패널
  * (`2390:33233`) 같은 줄. 취소는 서버 `canCancel`(+ 선물 조건, patterns §20)일 때만 누를 수 있다. 취소할 수 없는 주문은
  * 같은 줄에 [주문취소 요청하기]를 DS Button Disabled로(GUI `2420:5508` — Design Sync #565). 이미 취소 · 거절 · 환불된 주문도 같다
  * (디자이너 답 2026-12-26, Figma 코멘트 `2053855567`). 삭제된 공연은 문의할 곳이 없어 줄 자체가 없다
@@ -162,7 +162,7 @@ function OrderActions({
       <Button
         variant="secondary"
         size="lg"
-        icon={<Icon name="chat" />}
+        icon={<Icon name="chat" variant="filled" />}
         aria-label="호스트 문의"
         onClick={onInquiry}
       />

@@ -424,7 +424,7 @@ src/app → src/features → src/ui → src/api → src/utils
 | 토스트 | 훅이나 직접 구현 | 명령형 `toast()`(`src/ui/components/Toast`). 렌더러는 루트 `Providers`에 하나 |
 | 클립보드 | `navigator.clipboard.writeText()` 직접 | `copyText()`(`src/utils/copy-text.ts`, 실패 폴백 포함 — P5b-V에서 만듦) |
 | 날짜 파싱 · 표시 · 계산 | 화면마다 포맷, KST 오프셋(`9 * 3_600_000`)·요일 배열·입력칸 변환을 다시 짜기 | `src/api/shared/date.ts`(서버 형식 `yyyy.MM.dd HH:mm` ↔ 값, 표시 포맷, `KOREAN_WEEKDAYS` · `kstParts` · `kstDayDiff` · `splitKstDateTime`/`joinKstDateTime`(입력칸 `YYYY-MM-DD`·`HH:mm`) · `toKstIso`) |
-| D-day · 공연 중 · 공연 종료 글자 | 화면마다 `` `D-${n}` ``·"D-DAY"·"공연종료" | `src/api/shared/dday.ts` — `formatDday`(0 → `D-day`, design-system §3) · `ddayOf(startAt, now)`(서버 `dDay`가 없는 응답) · `eventTimingLabel`. 예외: 관심 호스트 배지의 당일만 "D-DAY"(`mypage/model/lists.ts` — 디자이너 답 2026-12-26) |
+| D-day · 공연 중 · 공연 종료 글자 | 화면마다 `` `D-${n}` ``·"D-DAY"·"공연종료" | `src/api/shared/dday.ts` — `formatDday`(0 → `D-DAY`, design-system §3) · `ddayOf(startAt, now)`(서버 `dDay`가 없는 응답) · `eventTimingLabel`. 당일은 모든 화면 "D-DAY"(디자이너 답 2026-12-27) |
 | 금액 · 개수 | `toLocaleString('ko-KR')` + "원" | `src/utils/money.ts` — `formatWon`(`1,000원`, 붙여 씀) · `formatPrice`(0 → 무료) · `formatSignedWon`(`+1,000원`) · `formatCount`. 추가금 칩도 `formatSignedWon`(2026-12-27) |
 | "불러오지 못했어요 + 다시 시도" | 화면마다 `role="alert"` + `Txt` + `Button` | `InlineError`(`src/ui`, `layout: column / row`). 경계 안이면 `AsyncBoundary`의 `rejected`로 |
 | 무한 목록 하단 제어 | `hasNextPage`·`loadMore`·`retry`를 훅마다 | `infiniteListControls(query)`(`src/api/shared/page.ts`) → `LoadMoreSentinel` |
