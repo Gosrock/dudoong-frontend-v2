@@ -296,33 +296,47 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(TAB);
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
-    await step('(1/3) QR · 티켓 번호 · "입장 QR을 찍어주세요", 선물 버튼', async () => {
-      await expect(layer.getByText('(1/3)')).toBeVisible();
-      await expect(layer.getByTestId('qr-value')).toHaveAttribute(
-        'data-value',
-        TICKET_UUID.approved,
-      );
-      await expect(layer.getByRole('button', { name: '선물하기' })).toBeEnabled();
-      // 승인 대기 주문이 있어 "Notice · 티켓 주문이 완료되었습니다!"(GUI 2301:70290, #483 — 🤖 판정)
-      await expect(page.getByTestId('notice-default')).toHaveAttribute('data-notice', 'PENDING');
-      await expect(page.getByTestId('notice-default')).toContainText(
-        'Notice 티켓 주문이 완료되었습니다!',
-      );
-    });
-    await step('다음 티켓으로 넘기면 (2/3) 선물중인 티켓 · [선물 취소]', async () => {
-      await toLayerTicket(layer, 2);
-      await expect(layer.getByText('(2/3)')).toBeVisible();
-      await expect(layer.getByTestId('qr-notice')).toHaveText('선물중인 티켓');
-      // 티켓 번호 자리는 'GIFT SENT'(GUI 2301:72336, #474)
-      await expect(layer.getByText('GIFT SENT')).toBeVisible();
-      await expect(layer.getByRole('button', { name: '선물 취소' })).toBeVisible();
-    });
-    await step('(3/3) 선물완료 — 받은 분의 QR로 입장한다는 안내, 선물 버튼 꺼짐', async () => {
-      await toLayerTicket(layer, 3);
-      await expect(layer.getByText('(3/3)')).toBeVisible();
-      await expect(layer.getByTestId('qr-notice')).toContainText('선물한 티켓이에요');
-      await expect(layer.getByRole('button', { name: '선물하기' })).toBeDisabled();
-    });
+    // 전체 페이지 캡처는 화면 높이를 잠깐 바꿔 층의 캐러셀을 밀어낸다 — 층이 열린 단계는 보이는 화면만 찍는다
+    const inLayer = { fullPage: false };
+    await step(
+      '(1/3) QR · 티켓 번호 · "입장 QR을 찍어주세요", 선물 버튼',
+      async () => {
+        await expect(layer.getByText('(1/3)')).toBeVisible();
+        await expect(layer.getByTestId('qr-value')).toHaveAttribute(
+          'data-value',
+          TICKET_UUID.approved,
+        );
+        await expect(layer.getByRole('button', { name: '선물하기' })).toBeEnabled();
+        // 승인 대기 주문이 있어 "Notice · 티켓 주문이 완료되었습니다!"(GUI 2301:70290, #483 — 🤖 판정)
+        await expect(page.getByTestId('notice-default')).toHaveAttribute('data-notice', 'PENDING');
+        await expect(page.getByTestId('notice-default')).toContainText(
+          'Notice 티켓 주문이 완료되었습니다!',
+        );
+      },
+      inLayer,
+    );
+    await step(
+      '다음 티켓으로 넘기면 (2/3) 선물중인 티켓 · [선물 취소]',
+      async () => {
+        await toLayerTicket(layer, 2);
+        await expect(layer.getByText('(2/3)')).toBeVisible();
+        await expect(layer.getByTestId('qr-notice')).toHaveText('선물중인 티켓');
+        // 티켓 번호 자리는 'GIFT SENT'(GUI 2301:72336, #474)
+        await expect(layer.getByText('GIFT SENT')).toBeVisible();
+        await expect(layer.getByRole('button', { name: '선물 취소' })).toBeVisible();
+      },
+      inLayer,
+    );
+    await step(
+      '(3/3) 선물완료 — 받은 분의 QR로 입장한다는 안내, 선물 버튼 꺼짐',
+      async () => {
+        await toLayerTicket(layer, 3);
+        await expect(layer.getByText('(3/3)')).toBeVisible();
+        await expect(layer.getByTestId('qr-notice')).toContainText('선물한 티켓이에요');
+        await expect(layer.getByRole('button', { name: '선물하기' })).toBeDisabled();
+      },
+      inLayer,
+    );
     await step(
       '바깥(공연명 아래 빈 곳)을 누르면 층이 닫히고, 카드 칩은 마지막에 본 티켓(선물완료) 하나',
       async () => {
