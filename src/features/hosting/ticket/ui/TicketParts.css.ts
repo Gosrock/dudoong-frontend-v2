@@ -170,3 +170,5 @@ export const infoButton = style({
 
 /** 잠긴 칸의 제목 · 안내 글(GUI `933:2015` · `2448:9708` — 글자만 40%, ⓘ · 토글 · 칸은 제 색) */
 export const dimmed = style({ opacity: 0.4 });
+/** 판매된 티켓의 승인 토글은 비활성 색 위에 30%가 더 걸린다(GUI `2448:9783` · PC `2448:10525`). 옵션 가격 토글(`933:2073` 옆)은 비활성 색 그대로 */
+export const dimmedToggle = style({ opacity: 0.3 });

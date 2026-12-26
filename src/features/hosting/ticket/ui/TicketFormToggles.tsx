@@ -24,6 +24,7 @@ export function TicketFormToggles({ form, readOnly, err }: TicketSectionProps) {
         disabled={readOnly || form.locks.approval}
         // 판매된 티켓이면 제목 · 안내 글을 흐리게(GUI `2448:9779` · PC `2448:10521` — 40%)
         dimmed={form.locks.locked}
+        dimmedToggle={form.locks.locked}
         onCheckedChange={form.set.approvalRequired}
         onInfo={() => void openApprovalGuide()}
         infoLabel="관리자 승인이란?"

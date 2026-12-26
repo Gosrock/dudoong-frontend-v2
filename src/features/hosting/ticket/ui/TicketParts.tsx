@@ -123,6 +123,7 @@ export function ToggleSection({
   onInfo,
   infoLabel,
   dimmed,
+  dimmedToggle,
   contentGap = 'default',
   children,
   testId,
@@ -137,6 +138,8 @@ export function ToggleSection({
   infoLabel?: string;
   /** 제목 · 안내 글을 흐리게(잠긴 칸) */
   dimmed?: boolean;
+  /** 토글도 한 번 더 흐리게(판매된 티켓의 승인 여부) */
+  dimmedToggle?: boolean;
   /** 머리 → `children` 간격(`TicketParts.css.ts` toggleContent) */
   contentGap?: keyof typeof s.toggleContent;
   children?: ReactNode;
@@ -184,6 +187,7 @@ export function ToggleSection({
           )}
         </div>
         <Toggle
+          className={dimmedToggle ? s.dimmedToggle : undefined}
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
           checked={checked}

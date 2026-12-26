@@ -14,6 +14,7 @@ import type { OptionFormErrors, OptionFormValues } from '../model/option-form';
 import { MoneyInput } from './MoneyInput';
 import * as s from './OptionSheets.css';
 import { ToggleSection } from './TicketParts';
+import { dimmed } from './TicketParts.css';
 
 /**
  * 옵션 칸(새 옵션 `932:1544` · 수정 `933:1822` · 상세 `943:2200`) — 이름 20 · 설명 50 · 응답 형식 · '네' 가격 토글 + 금액.
@@ -50,6 +51,8 @@ export function OptionFields({
   );
   const showPriceInput =
     priceOn || (readOnly && values.yesAdditionalPrice !== '' && values.yesAdditionalPrice !== '0');
+  // 잠긴 형식은 글자만 40%, 동그라미는 비활성 색 그대로(GUI `933:2067` · `933:2070`)
+  const radioLabel = (text: string) => (dimLocked ? <span className={dimmed}>{text}</span> : text);
   const priceLocked = readOnly || priceDisabled || !setPrice;
   return (
     <div className={s.fields}>
@@ -104,8 +107,8 @@ export function OptionFields({
             disabled={readOnly || !setType}
             onValueChange={(v) => setType?.(v as OptionFormValues['type'])}
           >
-            <Radio value="SUBJECTIVE" label="주관식" />
-            <Radio value="YES_NO" label="네/아니오" />
+            <Radio value="SUBJECTIVE" label={radioLabel('주관식')} />
+            <Radio value="YES_NO" label={radioLabel('네/아니오')} />
           </RadioGroup>
         )}
       </FormSection>
