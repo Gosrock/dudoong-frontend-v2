@@ -101,6 +101,8 @@ export const posterChip = style({
   position: 'absolute',
   top: vars.space[4],
   right: vars.space[4],
+  // FIGMA-CUSTOM: PC는 아직 옛 `Concert state chip`이라 좌우 10(테두리 1 포함, `727:23210` 40×22), 모바일은 `tag_v2` 그대로 8(`669:2787` 36×22)
+  '@media': { [media.desktop]: { selectors: { '&&': { padding: '0 9px' } } } },
 });
 
 /**

@@ -37,7 +37,10 @@ export function EventInfo({
         </Txt>
       )}
       {!inverse && group.orderHref && (
-        <Link href={group.orderHref} className={button({ variant: 'secondary', size: 'sm' })}>
+        <Link
+          href={group.orderHref}
+          className={button({ variant: 'secondary', size: 'sm', compact: true })}
+        >
           주문상세
         </Link>
       )}

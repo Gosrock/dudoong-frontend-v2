@@ -56,14 +56,14 @@ const ENDED_CHIP = (
 function hostEventChip(item: HostEventCardItem) {
   if (item.isCanceled) {
     return (
-      <Chip color="grey" theme="fill">
+      <Chip color="grey" theme="fill" wide>
         {HOST_EVENT_CANCELED_LABEL}
       </Chip>
     );
   }
   if (item.isPreparing) {
     return (
-      <Chip color="green" theme="weak">
+      <Chip color="green" theme="weak" wide>
         준비중
       </Chip>
     );

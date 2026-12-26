@@ -44,7 +44,7 @@ export function Accordion({
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
       disabled={disabled}
-      className={className}
+      className={className ? `${s.root} ${className}` : s.root}
     >
       <Collapsible.Trigger className={s.trigger}>
         <span className={s.label}>{label}</span>

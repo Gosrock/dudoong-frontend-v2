@@ -329,7 +329,6 @@ function TicketsSection({
               </Chip>
             ) : undefined
           }
-          className={collapseTopLine}
           open={openTickets[t] ?? false}
           onOpenChange={(open) => setTicketOpen(t, open)}
         >

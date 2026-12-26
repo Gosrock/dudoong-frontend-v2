@@ -80,14 +80,17 @@ export const value = style({
 export const copyButton = style([
   typography.labelXs,
   {
+    // FIGMA-CUSTOM: 글자 10/600 · 모서리 6 · 좌우 10(테두리 1 포함)은 토큰에 없는 Figma 값 그대로(gui `I567:5653;202:2143`)
+    fontSize: 10,
+    fontWeight: 600,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
     height: 20,
-    padding: `0 ${vars.space[2]}`,
+    padding: '0 9px',
     border: `1px solid ${vars.color.surface.defaultBorder}`,
-    borderRadius: vars.radius[1],
+    borderRadius: 6,
     background: vars.color.background.normal,
     color: vars.color.text.secondary,
     cursor: 'pointer',

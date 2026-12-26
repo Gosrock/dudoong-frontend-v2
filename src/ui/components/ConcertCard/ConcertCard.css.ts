@@ -41,11 +41,12 @@ export const posterWrap = style({ position: 'relative', display: 'block' });
 const badgeBase = style({ position: 'absolute', top: vars.space[2], display: 'flex' });
 
 /**
- * 포스터 위 표시 — 왼쪽 위(기본, 가장자리에서 8) · 오른쪽 위(`badgePlacement="end"`, GUI `1478:15867` 가장자리에서 15 → 토큰 16)
+ * 포스터 위 표시 — 왼쪽 위(기본, 가장자리에서 8) · 오른쪽 위(`badgePlacement="end"`, GUI `1478:15867` 가장자리에서 15)
  */
 export const badge = styleVariants({
   start: [badgeBase, { left: vars.space[2] }],
-  end: [badgeBase, { top: vars.space[4], right: vars.space[4] }],
+  // FIGMA-CUSTOM: 15는 토큰(12 · 16)에 없는 Figma 값 그대로(gui `1478:15867` — 포스터 24,119 · 칩 121,134)
+  end: [badgeBase, { top: 15, right: 15 }],
 });
 
 export const posterImage = style({
@@ -56,11 +57,16 @@ export const posterImage = style({
 });
 
 /**
- * 지난 공연 포스터(GUI `939:34059` 채움 — 검정 40% 위에 이미지 80%). 흰 바탕 위에서 회색으로 바랜다.
+ * 지난 공연 포스터(GUI `939:34059` 채움 — 아래 이미지 80%, 그 위에 검정 40% 막). 막이 이미지 위에 있어야 어두워진다.
  * 의미 색 변수가 없어 원시 색(Common black) 그대로 — design-system §5 요청 거리
  */
 export const posterEnded = style({
-  background: `color-mix(in srgb, ${palette.common.black} 40%, transparent)`,
+  '::after': {
+    content: '',
+    position: 'absolute',
+    inset: 0,
+    background: `color-mix(in srgb, ${palette.common.black} 40%, transparent)`,
+  },
 });
 
 export const posterImageEnded = style({ opacity: 0.8 });
