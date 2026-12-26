@@ -95,7 +95,7 @@ orca worktree create --repo id:<repoId> --name <ascii-name> --base-branch main -
 `task-kickoff` 3절(변경 파악 → 핵심 주장 확인 → `origin/main` merge → 게이트 → 보고)을 따른다. 두둥에서 더 볼 것:
 
 - `gui-screens.md` §0 그 화면의 상태·근거 칸을 고쳤는가. `progress.md`는 세션이 자기 줄만 고쳤는가.
-- PR 본문에 비교 표(Figma ↔ 캡처), 근거 없이 정한 것 목록, `Closes #n`/`Refs #n`이 있는가.
+- PR 본문에 비교 표(Figma ↔ 캡처 · **값 비교에서 남은 줄과 이유** — `gui-implement` ⑥, 2026-12-26), 근거 없이 정한 것 목록, `Closes #n`/`Refs #n`이 있는가. 값으로 재지 않았으면 돌려보낸다.
 - 세션이 Figma에 단 코멘트(`[개발 · DS 컴포넌트로 구현]`·`[개발 · 디자인 없음]`) 목록이 PR 본문에 있는가.
 - PR 본문에 **"ego-browser 확인" 절**(본 화면 · 폭 · 발견 · 처리)이 있는가 — 없으면 돌려보낸다(사용자 요청 2026-11-01).
 - 검토는 **`gh pr view --json headRefOid`의 최신 커밋 기준**으로 한다(옛 head를 보고 지적한 일 — 세션 회고). 문서에 자기 PR 번호를 일괄 치환하다 다른 문서의 같은 글자를 바꾸지 않았는지(`api-contract.md` `(#PR)` — #52·#74) diff로 본다.
