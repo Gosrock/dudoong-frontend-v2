@@ -149,6 +149,9 @@ globalStyle(`${contactRow}:has(> ${removeButton})`, {
   '@media': { [media.desktop]: { marginRight: `calc(-1 * (${vars.space[2]} + 24px))` } },
 });
 
+/** 분류 이름 — 글자 줄 상자(17)만 차지하게. 인라인이면 바탕 글자 줄 높이(19)로 커져 분류마다 2씩 밀린다(`1590:807`) */
+export const tagLabel = style({ display: 'flex' });
+
 /** 태그 칩 줄 — 글자 폭대로 줄바꿈, 칸 · 줄 사이 10(GUI `1589:832` · `1589:976` itemSpacing 10 — 토큰에 없는 값 그대로) */
 export const tags = style({ selectors: { '&&': { gap: 10 } } });
 

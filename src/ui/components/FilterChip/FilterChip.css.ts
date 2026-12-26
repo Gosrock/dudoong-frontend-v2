@@ -41,6 +41,12 @@ export const chevron = style({
 
 export const badge = style({ position: 'absolute', top: -10, right: -10 });
 
+/**
+ * 개수 — Figma는 글자 상자 폭을 올림해(숫자 7.1 → 8) 칩이 1 넓다(gui `1026:4519` 80 · `1026:4520` 78). 칩이 이어지면 뒤로 갈수록 쌓여
+ * 숫자 뒤에 1을 둔다
+ */
+export const countNumber = style({ paddingRight: 1 });
+
 /** 개수형(#61) — 고른 칩은 테두리 검정(`text/primary-label`) */
 export const count = style({
   selectors: {

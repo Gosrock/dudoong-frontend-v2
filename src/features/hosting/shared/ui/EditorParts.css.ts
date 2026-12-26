@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
 import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -64,6 +65,15 @@ export const previewButton = style([
     height: 56,
     borderRadius: vars.radius[4],
     '@media': { [media.desktop]: { height: 46, borderRadius: vars.radius[3] } },
+    // FIGMA-CUSTOM: DS Button md를 덮는다 — 모바일은 Large 안쪽 20 · 아이콘 ↔ 글자 6 → 폭 121(`748:33448` · `767:39604`). Button 레시피 md(16 · 5)를 이기게 `&&`
+    selectors: { '&&': { padding: `0 ${insideBorder('20px')}`, gap: 6 } },
+  },
+  {
+    '@media': {
+      [media.desktop]: {
+        selectors: { '&&': { padding: `0 ${insideBorder(vars.space[4])}`, gap: 5 } },
+      },
+    },
   },
 ]);
 

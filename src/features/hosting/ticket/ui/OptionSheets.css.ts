@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { insideBorder } from '@/ui/theme/inset';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -62,11 +63,14 @@ export const attachedCheck = style({
 });
 
 /**
- * [새 옵션 직접 만들기] — DS Button Secondary medium 꽉 찬 폭(`940:13043`): "+"(18 · 검정)는 왼쪽 끝(안쪽 16), 글자는 남은 칸 가운데.
+ * [새 옵션 직접 만들기] — DS Button Secondary medium 꽉 찬 폭(`940:13043`): "+"(18 · 검정)는 왼쪽 끝(안쪽 16), 글자는 아이콘 자리(18 + 간격 5)를 뺀
+ * 남은 칸 가운데 — 버튼 가운데보다 11.5 오른쪽(`931:1347` · `956:3401`).
  * FIGMA-CUSTOM: Figma 인스턴스는 글자 칸이 늘어나(287) 아이콘만 왼쪽에 붙는다 — 공용 Button은 아이콘 + 글자를 가운데 묶어
  * 이 버튼만 아이콘을 왼쪽 안쪽에 둔다(Ready 전수조사 2026-12-06 B #5 ①)
  */
-export const createButton = style({ selectors: { '&&': { position: 'relative' } } });
+export const createButton = style({
+  selectors: { '&&': { position: 'relative', paddingLeft: insideBorder('39px') } },
+});
 globalStyle(`${createButton} > :first-child`, {
   position: 'absolute',
   left: vars.space[4],

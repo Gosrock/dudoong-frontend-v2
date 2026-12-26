@@ -26,6 +26,11 @@ export type DateTimeFieldProps = Omit<
   helper?: ReactNode;
   error?: string;
   className?: string;
+  /**
+   * 앞 아이콘 선 굵기 — 기본 `regular` 1.33, `bold` 2. FIGMA-CUSTOM: 새 공연 만들기(gui 82:2978 · 2332:4586)만 굵은 아이콘이라 변형을 뒀다.
+   * DS 후보(Figma에서 하나로 정하면 없앤다)
+   */
+  iconWeight?: 'regular' | 'bold';
 };
 
 /** 날짜 칸 기본 상한. 없으면 브라우저가 연도를 6자리까지 받아 `20261017`을 이어 칠 때 월로 넘어가지 않는다 */
@@ -38,6 +43,7 @@ export function DateTimeField({
   helper,
   error,
   className,
+  iconWeight = 'regular',
   id,
   ref,
   disabled,
@@ -72,7 +78,7 @@ export function DateTimeField({
         data-invalid={error ? 'true' : undefined}
         data-disabled={disabled ? 'true' : undefined}
       >
-        <span className={`${f.adornment} ${s.icon}`}>
+        <span className={iconWeight === 'bold' ? `${f.adornment} ${s.boldIcon}` : f.adornment}>
           {kind === 'date' ? <Icon name="calendar" /> : <Icon name="clock" />}
         </span>
         <input

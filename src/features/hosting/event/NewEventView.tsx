@@ -257,6 +257,7 @@ function EventStep({ w }: { w: Wizard }) {
         <FormSection title="공연 일정" required className={s.schedule}>
           <DatePicker
             aria-label="날짜"
+            iconWeight="bold"
             placeholder="날짜 선택"
             value={w.values.schedule.date}
             onChange={(e) => w.setSchedule({ date: e.target.value })}
@@ -264,6 +265,7 @@ function EventStep({ w }: { w: Wizard }) {
           <div className={s.times}>
             <TimePicker
               aria-label="시작 시각"
+              iconWeight="bold"
               className={s.time}
               placeholder="시작 시간"
               value={w.values.schedule.startTime}
@@ -274,6 +276,7 @@ function EventStep({ w }: { w: Wizard }) {
             </Txt>
             <TimePicker
               aria-label="종료 시각"
+              iconWeight="bold"
               className={s.time}
               placeholder="종료 시간"
               value={w.values.schedule.endTime}

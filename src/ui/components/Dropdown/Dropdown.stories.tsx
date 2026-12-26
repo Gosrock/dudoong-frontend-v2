@@ -120,6 +120,29 @@ export const Keyboard: Story = {
   },
 };
 
+/** 마우스 · 터치로 고르면 포커스 테두리가 없고(GUI `1029:4569`), 키보드로 고르면 보인다 */
+export const QuietPointerFocus: Story = {
+  args: { defaultValue: 'email' },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', {
+      name: '연락처 종류',
+      hidden: true, // 열린 동안 Radix가 바깥을 aria-hidden으로 가린다
+    });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: '전화번호' }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).toHaveTextContent('전화번호');
+    await expect(getComputedStyle(trigger).outlineStyle).toBe('none');
+
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await userEvent.keyboard('{ArrowUp}{Enter}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).toHaveTextContent('이메일');
+    await expect(getComputedStyle(trigger).outlineStyle).toBe('solid');
+  },
+};
+
 function Controlled() {
   const [v, setV] = useState('');
   return (

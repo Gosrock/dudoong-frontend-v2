@@ -20,10 +20,21 @@ export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none'
 /** ← 제목 헤더 — 공연 헤더 대신이라 그것처럼 위에 고정(fix-qa-1101) */
 export const mobileHeaderBar = style([fixedBar, mobileOnly]);
 
+/**
+ * 모바일 아래 여백 — 마지막 내용(환불 동의) ↔ 버튼 48 = 12 + 바 위 여백 36(`767:46560` · `1413:10171`). 토글을 켠 화면 54(`767:46664`) ·
+ * 판매된 티켓 38(`2448:9708`)로 시안끼리 달라 기본 화면에 맞춘다 🤖. 무료는 마지막 토글 아래 16이 더해져 64(`821:23712` 65)
+ */
 export const body = style({
   flex: '1 0 auto',
-  padding: `${vars.space[3]} ${vars.space[5]} ${vars.space[6]}`,
-  '@media': { [media.desktop]: { padding: `28px ${vars.space[5]} ${vars.space[7]}` } },
+  padding: `${vars.space[3]} ${vars.space[5]}`,
+  // 읽기 전용은 하단 바가 없어 화면 끝까지 48을 비운다
+  selectors: { '&:last-child': { paddingBottom: 48 } },
+  '@media': {
+    [media.desktop]: {
+      padding: `28px ${vars.space[5]} ${vars.space[7]}`,
+      selectors: { '&:last-child': { paddingBottom: vars.space[7] } },
+    },
+  },
 });
 
 /**

@@ -104,6 +104,7 @@ export function OrdersTab({
         <span className={noRows ? s.desktopOnly : s.inlineFlex}>
           <Checkbox
             shape="square"
+            className={s.selectAllBox}
             aria-label="승인 대기 주문 모두 선택"
             checked={allPicked}
             disabled={selectable.length === 0}

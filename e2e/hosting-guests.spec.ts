@@ -129,6 +129,20 @@ test.describe('주문 처리', () => {
   });
 });
 
+test('모바일 토스트는 화면 아래에서 50(GUI `1060:20297`) — PC는 48 그대로', async ({
+  page,
+}, testInfo) => {
+  await setMockSession(page, 'loggedIn');
+  await page.goto(GUESTS);
+  await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();
+  await page.getByTestId('selection-bar').getByRole('button', { name: '승인' }).click();
+  const toast = page.locator('[data-sonner-toast]').first();
+  await expect(toast).toBeVisible();
+  const below = () =>
+    toast.evaluate((el) => Math.round(window.innerHeight - el.getBoundingClientRect().bottom));
+  await expect.poll(below).toBe(testInfo.project.name === 'mobile' ? 50 : 48);
+});
+
 test.describe('백엔드 #929 반영 — 일괄 API · 입장 취소', () => {
   test('선택 바 [승인]은 일괄 API(R-7) 한 번으로 보내고 결과 건수를 보인다', async ({
     page,

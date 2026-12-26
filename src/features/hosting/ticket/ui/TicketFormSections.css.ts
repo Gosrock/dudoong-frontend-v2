@@ -145,6 +145,11 @@ export const agreement = style({
   minWidth: 0,
   '@media': { [media.desktopS]: { gridColumn: '1', gridRow: '2' } },
 });
+/** 모바일은 체크 줄 아래 여백이 없다(`1413:10164` 위 16 · 아래 0) — 바와의 사이는 본문이 맡는다. PC는 묶음 기본 16 */
+export const agreementSection = style({
+  selectors: { '&&': { paddingBottom: 0 } },
+  '@media': { [media.desktop]: { selectors: { '&&': { paddingBottom: vars.space[4] } } } },
+});
 
 /** 안내 상자(`1413:10166`) — 패딩 16 · 모서리 12 · 채움 Yellow/50(의미 변수 없음 — 원시 색, NoticeBox와 같다) */
 export const refundNotice = style({

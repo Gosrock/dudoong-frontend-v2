@@ -48,7 +48,8 @@ export const column = style({
 
 /**
  * 폼 — 제목 줄 → 첫 라벨 40(본문 위 24 + 묶음 위 16, GUI `1452:40549` · `1452:40551`), 마지막 묶음 → 삭제 선 40(아래 16 + 24).
- * 묶음 사이 32(아래 16 + 위 16), PC는 사이 8을 더해 40(`1496:12752` 간격 8). PC 칸은 960 가득(`1496:12758`)
+ * 묶음 사이 32(아래 16 + 위 16), PC는 사이 8을 더해 40(`1496:12752` 간격 8) —
+ * 글자 줄 상자가 Figma(정수로 반올림)보다 묶음마다 0.8 커서 39.2로 두어 뒤쪽 묶음이 밀리지 않게 한다. PC 칸은 960 가득(`1496:12758`)
  */
 export const form = style({
   selectors: {
@@ -60,7 +61,7 @@ export const form = style({
   '@media': {
     [media.desktop]: {
       selectors: {
-        '&&': { maxWidth: 'none', gap: `calc(${vars.space[6]} + ${vars.space[2]})` },
+        '&&': { maxWidth: 'none', gap: 39.2 },
       },
     },
   },
@@ -153,7 +154,14 @@ export const deleteSection = style([
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
     '@media': {
       // FIGMA-CUSTOM: PC는 위 선에서 저장 바까지 157(gui 1496:12683 · 2429:15957 — y1240 → 1397, 사유가 있어도 같다)
-      [media.desktop]: { boxSizing: 'border-box', minHeight: 157, paddingLeft: 0, paddingRight: 0 },
+      // 위 23 — 위 선 1을 더해 선 → 글자 24(1496:12794). Figma 선은 바로 위 칸의 안쪽에 있다
+      [media.desktop]: {
+        boxSizing: 'border-box',
+        minHeight: 157,
+        paddingTop: 23,
+        paddingLeft: 0,
+        paddingRight: 0,
+      },
     },
   },
 ]);

@@ -48,7 +48,8 @@ export const section = style({
   '@media': {
     [media.desktop]: {
       gap: vars.space[2],
-      padding: `${vars.space[5]} ${vars.space[5]} ${vars.space[7]}`,
+      // 아래 40은 Figma 값 그대로 — `space[7]`은 PC에서 48로 커진다
+      padding: `${vars.space[5]} ${vars.space[5]} 40px`,
     },
   },
 });

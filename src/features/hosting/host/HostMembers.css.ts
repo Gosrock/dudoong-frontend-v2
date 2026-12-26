@@ -185,7 +185,7 @@ export const pendingList = style([
 
 /**
  * 초대 대기 행(GUI 로컬 `초대 대기 행` `1468:5362`) — 60h(글자 42를 가운데에) · 글자 ↔ [취소] 12 · 행 사이 8 · 아래 1px `surface/default-border`.
- * 여러 줄이면 마지막 줄에는 선이 없고(`1452:57010` · `1496:12298`), 한 줄이면 있다(`1452:56710` · `1496:12051`)
+ * 마지막 줄에는 선이 없다(`1452:57010` · `1496:12298`). 한 줄뿐이면 모바일은 없고(`1452:56710` · `1476:8144`) PC는 있다(`1496:12051`)
  */
 export const pendingRow = style({
   display: 'flex',
@@ -194,7 +194,12 @@ export const pendingRow = style({
   boxSizing: 'border-box',
   minHeight: 60,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
-  selectors: { '& + &:last-child': { borderBottomColor: 'transparent' } },
+  selectors: { '&:last-child': { borderBottomColor: 'transparent' } },
+  '@media': {
+    [media.desktop]: {
+      selectors: { '&:only-child': { borderBottomColor: vars.color.surface.defaultBorder } },
+    },
+  },
 });
 
 /** 이메일 ↔ "역할 · 만료" 4(`I1496:12368;1468:5363`) */

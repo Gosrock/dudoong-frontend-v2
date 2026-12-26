@@ -392,7 +392,7 @@ export function TagsSection({
           return (
             // 모르는 분류가 여럿이면 모두 UNKNOWN — 순서를 key에 섞는다
             <Flex key={`${g.category}-${i}`} direction="column" gap={2}>
-              <span id={labelId}>
+              <span id={labelId} className={s.tagLabel}>
                 <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                   {label}
                 </Txt>

@@ -91,7 +91,8 @@ export const label = style([
     cursor: 'pointer',
     selectors: {
       '&[data-disabled="true"]': {
-        color: vars.color.interaction.disabledText,
+        // FIGMA-CUSTOM: 잠긴 글자는 `text/primary-label` 40%(GUI 티켓 수정 `2448:9519` · `2448:9724` — 흰 바탕에서 #A1A1A1)
+        color: `color-mix(in srgb, ${vars.color.text.primaryLabel} 40%, transparent)`,
         cursor: 'not-allowed',
       },
     },

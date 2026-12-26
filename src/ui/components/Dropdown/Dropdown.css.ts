@@ -24,6 +24,8 @@ export const trigger = style([
         borderColor: vars.color.surface.defaultBorder,
       },
       '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
+      // 마우스 · 터치로 고르면 Radix가 코드로 포커스를 돌려줘 `:focus-visible`이 붙는다 — 키보드로 왔을 때만 보인다(GUI `1029:4569` 회색 테두리만)
+      '&[data-quiet-focus]:focus-visible': { outline: 'none' },
       '&:disabled': {
         cursor: 'not-allowed',
         background: vars.color.interaction.disabledBg,

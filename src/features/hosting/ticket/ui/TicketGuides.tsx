@@ -36,8 +36,10 @@ export function openOptionGuide() {
       <div className={s.guideBody} data-testid="option-guide">
         <div>
           <Txt as="p" typography="bodyMd">
-            티켓을 구매할 때 필요한 정보를 받거나, 추가 상품을 팔 수 있는 기능이에요. 옵션은
-            티켓별로 추가할 수 있고, 원하는 옵션이 없다면 직접 만들 수 있어요.
+            티켓을 구매할 때 필요한 정보를 받거나, 추가 상품을 팔 수 있는 기능이에요.
+            {/* PC만 첫 문장 뒤에서 줄을 바꾼다(GUI `956:3269` — 모바일 `924:1281`은 이어 쓴다) */}
+            <br className={s.desktopBreak} /> 옵션은 티켓별로 추가할 수 있고, 원하는 옵션이 없다면
+            직접 만들 수 있어요.
           </Txt>
           <ul className={s.bullets}>
             <li>
