@@ -11,6 +11,7 @@ import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 
 import { setMockSession } from './support/auth';
+import { centerCard } from './support/carousel';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -34,13 +35,9 @@ async function openFrom(page: Page, path: string) {
 
 async function openQr(page: Page, groupKey: string) {
   const group = page.locator(`[id="group-${groupKey}"]`);
-  await expect(group).toBeVisible();
+  await centerCard(group);
+  await group.getByRole('button', { name: '입장 QR 보기' }).click();
   const layer = page.getByRole('dialog', { name: '입장 QR' });
-  // 옆 카드의 버튼 이름은 "… 카드로", 가운데 카드는 "입장 QR 보기" — 목록이 스스로 가운데를 맞추는 중이면 첫 누르기가 곧 QR을 연다
-  await expect(async () => {
-    if (!(await layer.isVisible())) await group.getByRole('button').click({ timeout: 1000 });
-    await expect(layer).toBeVisible({ timeout: 1000 });
-  }).toPass();
   await expect(layer).toBeVisible();
   return layer;
 }
@@ -194,13 +191,14 @@ test.describe('햄버거 드로어(8-1 · 8-4)', () => {
   });
 
   test('알림 벨로 간 뒤 뒤로가기 두 번이면 메뉴를 연 화면을 지나 앞 화면으로', async ({ page }) => {
-    await openFrom(page, '/orders');
+    // 모바일 하위 화면(`/orders` 등)은 로고 헤더(☰)를 숨긴다 — ☰가 있는 화면에서 연다
+    await openFrom(page, '/events');
     await page.getByRole('button', { name: '메뉴 열기' }).click();
     await page.getByRole('dialog').getByRole('link', { name: /^알림/ }).click();
     await expect(page).toHaveURL('/mypage/notifications');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.goBack();
-    await expect(page).toHaveURL('/orders');
+    await expect(page).toHaveURL('/events');
     await page.goBack();
     await expect(page).toHaveURL('/notices');
   });

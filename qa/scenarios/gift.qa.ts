@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
+import { centerCard } from '../../e2e/support/carousel';
 import { KAKAO_SCRAP_UA } from '../../e2e/support/env';
 import {
   GIFT_TOKEN,
@@ -32,8 +33,7 @@ const statusArea = (page: Page) => page.getByRole('region', { name: '선물 상�
 /** 묶음 카드를 가운데로 넘기고 눌러 입장 QR 층을 연다 */
 async function openQr(page: Page, groupKey: string) {
   const group = page.locator(`[id="group-${groupKey}"]`);
-  if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
-  await expect(group).toHaveAttribute('data-active', 'true');
+  await centerCard(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   const layer = page.getByRole('dialog', { name: '입장 QR' });
   await expect(layer).toBeVisible();

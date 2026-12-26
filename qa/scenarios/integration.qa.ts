@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
+import { centerCard } from '../../e2e/support/carousel';
 import { KAKAO_SCRAP_UA } from '../../e2e/support/env';
 import {
   goEventMenu,
@@ -246,10 +247,7 @@ scenario(
       expect(mine?.tickets).toHaveLength(2);
     });
     await step('[관객] 카드 → 입장 QR → [선물하기] → 유의사항 체크 → 링크 생성 완료', async () => {
-      if ((await group.getAttribute('data-active')) !== 'true') {
-        await group.getByRole('button').first().click();
-      }
-      await expect(group).toHaveAttribute('data-active', 'true');
+      await centerCard(group);
       await group.getByRole('button', { name: '입장 QR 보기' }).click();
       await expect(layer).toBeVisible();
       gifted = (await layer.getByTestId('qr-value').getAttribute('data-value')) ?? '';
