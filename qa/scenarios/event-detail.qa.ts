@@ -62,12 +62,10 @@ scenario(
         await expect(page.getByText('길찾기')).toHaveCount(0);
       },
     );
-    await step('공유 버튼 바탕 — 모바일 #f7f7f6(#673), PC 연보라 #f2eeff', async () => {
+    await step('공유 버튼은 흰 바탕(#688) — 모바일 46, PC 32', async () => {
       const share = page.getByRole('button', { name: '공유하기' }).locator('visible=true');
-      await expect(share).toHaveCSS(
-        'background-color',
-        desktop ? 'rgb(242, 238, 255)' : 'rgb(247, 247, 246)',
-      );
+      await expect(share).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      expect((await share.boundingBox())!.width).toBe(desktop ? 32 : 46);
     });
     await step('티켓 옵션에 가격·잔여·매진이 보인다(GP-5는 브라우저만 부른다)', async () => {
       const tickets = page.getByRole('list', { name: '티켓 옵션' }).locator('visible=true');

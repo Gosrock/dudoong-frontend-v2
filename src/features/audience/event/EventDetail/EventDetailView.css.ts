@@ -113,33 +113,28 @@ export const poster = style({
 });
 
 /**
- * 포스터 위 공유 버튼 40×40 · 모서리 12 — 모바일은 오른쪽 위에서 24(GUI `2251:13693`),
- * PC는 왼쪽 위에서 8(GUI `2301:45274` DS Button primary 2 Large 아이콘형 — Design Sync #461 · #462)
+ * 포스터 위 공유 버튼 — DS Button Secondary 아이콘형(Design Sync #688).
+ * 모바일은 medium 46을 포스터 오른쪽 위에서 24(GUI `2251:13693`), PC는 small 32를 왼쪽 위에서 8(GUI `2569:22894` · `2301:45566`)
  */
 export const posterShare = style({
   position: 'absolute',
   top: vars.space[5],
   right: vars.space[5],
-  // FIGMA-CUSTOM: 공유(gui 2251:13693 · 2301:45274 "Button" primary 2 Large 아이콘형을 40×40으로 줄임) — DS 아이콘형 크기(32 · 46 · 56)에 없는 40
-  width: 40,
-  height: 40,
-  borderRadius: vars.radius[4],
-  boxShadow: vars.shadow.drop,
   '@media': {
-    // FIGMA-CUSTOM: 모바일 공유 바탕(gui 2251:13693) — primary 2의 연보라를 #f7f7f6으로 덮어씀(#673). PC `2301:45274`는 연보라 그대로.
-    // Hover · Pressed는 그려지지 않아 DS round Secondary(`Fab` secondary) 색을 쓴다 🤖
-    [mobileOnlyMedia]: {
-      background: vars.color.surface.container,
-      selectors: {
-        '&:hover:not(:disabled)': { background: vars.color.background.grey },
-        '&:active:not(:disabled)': {
-          background: vars.color.interaction.disabled,
-          color: vars.color.brand.primary,
-        },
-      },
+    [media.desktop]: {
+      top: vars.space[2],
+      right: 'auto',
+      left: vars.space[2],
+      // FIGMA-CUSTOM: PC 공유(gui 2569:22894 "Button" Secondary small 아이콘형)에 이펙트 `drop shadow`를 더함
+      boxShadow: vars.shadow.drop,
+      // 같은 DOM이라 크기 변형(md)을 CSS로 small(32 · 모서리 8)로 바꾼다
+      selectors: { '&&': { width: 32, height: 32, borderRadius: vars.radius[2] } },
     },
-    [media.desktop]: { top: vars.space[2], right: 'auto', left: vars.space[2] },
   },
+});
+/** small 아이콘 16 — 그림은 24 틀이라 줄여 그린다 */
+globalStyle(`${posterShare} > svg`, {
+  '@media': { [media.desktop]: { width: 16, height: 16 } },
 });
 
 /** 흰 판 조각(모바일) — 화면 폭 · 흰 바탕 · 위 20(GUI 판 안 간격 20). PC는 아무것도 하지 않는다 */
