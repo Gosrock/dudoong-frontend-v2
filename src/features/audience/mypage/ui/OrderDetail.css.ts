@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { optionBox } from '@/features/audience/checkout/ui/CheckoutForm.css';
 import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
 import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
@@ -23,15 +24,41 @@ export const summaryPoster = style({
 /** FIGMA-CUSTOM: 모바일 공연 이름(gui `2360:8344` — Kartrider 20 · 130%). 주문내역 카드 `listTitle`과 같은 까닭 */
 export const summaryTitle = style({ fontFamily: vars.font.display, fontWeight: 800 });
 
-/** 옵션 응답 판(gui `1175:19385` — 채움 `surface/container` · 위아래 12 · 좌우 24 · 간격 16, PC `2390:33002`는 좌우 12) */
-export const optionBox = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: vars.space[4],
-  padding: `${vars.space[3]} ${vars.space[5]}`,
-  background: vars.color.surface.container,
-  '@media': { [media.desktop]: { paddingInline: vars.space[3] } },
+/** 펼친 티켓 바깥 여백 — 위 4 · 아래 24 · 좌우는 줄과 같게(모바일 24 · PC 0. gui `2602:2952` · PC `2597:2688`) */
+export const ticketInset = style({
+  padding: `${vars.space[1]} ${rowInline} ${vars.space[5]}`,
 });
+
+/**
+ * 티켓 정보 상자(gui `2602:2954` · PC `2604:2687`) — 결제 화면 옵션 상자와 같은 판(안쪽 16 · 모서리 12), 줄 사이만 12.
+ * FIGMA-CUSTOM: 직접 그린 상자 → 커스텀. 안의 `list`는 안쪽 여백 0 · 높이 17로 덮여 있다
+ */
+export const ticketInfoBox = style([optionBox, { gap: vars.space[3] }]);
+globalStyle(`${ticketInfoBox} > dl`, { minHeight: 0, padding: 0 });
+
+/**
+ * 티켓의 옵션 상자(gui `2602:2960` · PC `2390:33039`). 위에 티켓 정보 상자가 있으면 맞닿은 자리에 절취선을 긋는다.
+ * FIGMA-CUSTOM: 절취선(gui `2602:2959` Line 61 · PC `2604:2691`) — `surface/default-border` 지름 2 둥근 점, 4 간격(첫 점 가운데가 상자 끝에서 10).
+ * `border: dotted` 2px는 점이 네모로 그려져 점 무늬 배경으로 둔다
+ */
+export const ticketOptionBox = style([
+  optionBox,
+  {
+    selectors: {
+      [`${ticketInfoBox} + &`]: { position: 'relative' },
+      [`${ticketInfoBox} + &::before`]: {
+        content: '""',
+        position: 'absolute',
+        top: -1,
+        insetInline: vars.space[2],
+        height: 2,
+        backgroundImage: `radial-gradient(circle, ${vars.color.surface.defaultBorder} 1px, transparent 1px)`,
+        backgroundSize: '4px 2px',
+        backgroundRepeat: 'repeat-x',
+      },
+    },
+  },
+]);
 
 /** 승인거절 사유 설명 줄(gui `2360:20991` — 위아래 12 · 좌우 24) */
 export const refuseBody = style({

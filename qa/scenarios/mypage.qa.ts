@@ -581,6 +581,68 @@ scenario(
 );
 
 scenario(
+  'MY-24',
+  '예매정보 — 예매번호 · 예매자명 · 승인방식은 한 번만, 티켓은 회색 상자 두 개를 절취선으로',
+  {
+    kind: '정상',
+    summary:
+      '주문마다 하나인 세 줄은 제목 바로 아래(#705). 티켓을 펼치면 위 상자(티켓번호 · 티켓상태 · 선물메모)와 아래 상자(옵션)가 점선으로 이어진다. 옵션이 없으면 위 상자만, 발급 티켓이 없는 주문은 옵션 상자만, 둘 다 없으면 접는 줄이 아니다(🤖).',
+    basis: [
+      'GUI 2360:8336 · 2420:5508 · 2360:20625 · 2360:20804(Design Sync #705)',
+      'GUI 2390:33002 · 2404:2427(PC)',
+    ],
+  },
+  async ({ page, mockApi, step }) => {
+    reset();
+    await setMockSession(page, 'loggedIn');
+    const info = page.getByRole('region', { name: '예매정보' });
+    const show = async (uuid: string) => {
+      await page.goto(detail(uuid));
+      await expect(page.getByTestId('order-no')).toBeVisible();
+      await info.scrollIntoViewIfNeeded();
+    };
+    await step('옵션 있는 3장 — 첫 티켓만 펼쳐 있고 상자 둘이 맞닿는다', async () => {
+      await show(P9_ORDER.approvedWithOptions);
+      const ticketNo = info.getByText('티켓번호', { exact: true });
+      await expect(ticketNo).toHaveCount(1);
+      await expect(info.getByText('승인완료(선물중)')).toBeVisible();
+      await expect(info.getByText('생일 축하해! 같이 보러 가자')).toBeVisible();
+    });
+    await step(
+      '나머지 티켓도 펼치면 같은 구성 — 예매번호 · 예매자명 · 승인방식은 그대로 한 번',
+      async () => {
+        await info.getByRole('button', { name: /\(2\/3\)/ }).click();
+        await info.getByRole('button', { name: /\(3\/3\)/ }).click();
+        await expect(info.getByText('티켓번호', { exact: true })).toHaveCount(3);
+        for (const label of ['예매번호', '예매자명', '승인방식']) {
+          await expect(info.getByText(label, { exact: true })).toHaveCount(1);
+        }
+      },
+    );
+    await step('옵션이 없는 티켓은 위 상자 하나만', async () => {
+      await show(P9_ORDER.approvedPaid);
+      await expect(info.getByText('티켓번호', { exact: true })).toBeVisible();
+      await expect(info.getByRole('textbox')).toHaveCount(0);
+    });
+    await step('승인거절 · 옵션 있음 — 티켓번호 없이 옵션 상자만', async () => {
+      await show(P9_ORDER.refusedWithOptions);
+      await expect(info.getByText('티켓번호', { exact: true })).toHaveCount(0);
+      await expect(info.getByRole('textbox', { name: /답$/ }).first()).toBeVisible();
+    });
+    await step('승인거절 · 옵션 없음 — 펼칠 것이 없어 이름과 수량만', async () => {
+      await show(P9_ORDER.refusedDeposit);
+      await expect(info.getByText('(1매)')).toBeVisible();
+      await expect(info.getByRole('button')).toHaveCount(0);
+    });
+    await step('선물메모를 쓰지 않은 선물은 "-"', async () => {
+      mockApi.use(...orderHandlers.giftMemoMissing);
+      await show(P9_ORDER.giftPending);
+      await expect(info.locator('dl', { hasText: '선물메모' }).locator('dd')).toHaveText('-');
+    });
+  },
+);
+
+scenario(
   'MY-12',
   '[호스트 문의]를 누르면 연락처 시트 — GP-3을 쿠키와 함께 한 번',
   {
