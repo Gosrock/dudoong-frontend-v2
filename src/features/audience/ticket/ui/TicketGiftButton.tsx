@@ -17,13 +17,15 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import type { TicketDetailView } from '../model/useTicketDetail';
+import * as s from './TicketTab.css';
 
 type Sheet = 'send' | 'cancel' | 'return' | null;
-type GiftButtonMode = Exclude<Sheet, null> | 'none';
+type GiftButtonMode = Exclude<Sheet, null> | 'sent' | 'none';
 
-/** 버튼 모양 — 대기 중 선물이 먼저, 그다음 반환 · 보내기(둘 다 uuid가 있어야) */
+/** 버튼 모양 — 대기 중 선물이 먼저, 선물완료(꺼짐), 그다음 반환 · 보내기(둘 다 uuid가 있어야) */
 function giftButtonMode(view: TicketDetailView | null, ticketUuid: string | null): GiftButtonMode {
   if (view?.pendingGift) return 'cancel';
+  if (view?.detail.state === 'GIFT_SENT') return 'sent';
   if (!ticketUuid) return 'none';
   if (view?.canReturn) return 'return';
   if (view?.canGift) return 'send';
@@ -32,13 +34,14 @@ function giftButtonMode(view: TicketDetailView | null, ticketUuid: string | null
 
 const GIFT_BUTTON_ICON = {
   cancel: 'gift-cancel',
+  sent: 'gift-cancel',
   return: 'gift-return',
   send: 'gift',
   none: 'gift',
 } as const satisfies Record<GiftButtonMode, string>;
 
 function giftButtonLabel(mode: GiftButtonMode, verb: string): string {
-  if (mode === 'cancel') return `선물 ${verb}`;
+  if (mode === 'cancel' || mode === 'sent') return `선물 ${verb}`;
   if (mode === 'return') return '선물 반환';
   return '선물하기';
 }
@@ -54,6 +57,7 @@ export type GiftDone =
  * - `canGift` → 선물(`2301:70415`) → 선물하기 시트(`2316:1871`, #19) → 링크가 생기면 `onDone({ kind: 'linked' })`
  * - 대기 중 선물 → 선물 취소(`2301:72336`) → 확인 시트(`2301:72442`). 공연이 끝난 선물은 "회수"
  * - `canReturn` → 선물 반환(`2301:70074`) → 확인 시트(`2301:75077`)
+ * - 선물완료 → 꺼진 선물 취소(`2569:20217` — 흰 바탕 · 회색 아이콘, #685)
  * - 그 밖(입장 완료·취소·불러오는 중) → 꺼진 선물 버튼(`2301:72670` — Interaction=Disabled)
  *
  * 시트는 버튼 모양이 바뀌어도(보낸 뒤 T-2가 다시 와서 "선물 취소"가 됨) 열린 채 남는다 — 링크가 올 때까지.
@@ -104,6 +108,7 @@ export function TicketGiftButton({
 
   const icon = <Icon name={GIFT_BUTTON_ICON[mode]} variant="filled" />;
   const label = giftButtonLabel(mode, verb);
+  const disabled = mode === 'none' || mode === 'sent';
 
   return (
     <>
@@ -112,7 +117,9 @@ export function TicketGiftButton({
         size="md"
         aria-label={label}
         icon={icon}
-        disabled={mode === 'none'}
+        // FIGMA-CUSTOM: 꺼진 선물 취소 버튼(gui 2569:20217 "Button" — Normal에 아이콘 색만 회색) DS Button Disabled와 달리 흰 바탕 · 테두리를 둔다
+        className={mode === 'sent' ? s.giftSentButton : undefined}
+        disabled={disabled}
         data-keep-open
         onClick={() => {
           if (mode === 'send' && view) setSendTarget(view.detail);
@@ -135,7 +142,7 @@ export function TicketGiftButton({
             });
           }
           if (mode === 'return') setReturnTarget(ticketUuid);
-          if (mode !== 'none') setSheet(mode);
+          if (mode !== 'none' && mode !== 'sent') setSheet(mode);
         }}
       />
       {sendTarget?.ticketUuid && (

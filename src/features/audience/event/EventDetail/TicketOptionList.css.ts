@@ -33,7 +33,8 @@ export const card = style({
   selectors: {
     '&:active:not(:disabled)': { background: vars.color.brand.secondaryPressed },
     '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: 2 },
-    '&:disabled': { cursor: 'default' },
+    // 살 수 없는 티켓(매진 · 판매종료 · 판매 중단) — 회색 카드(GUI `2569:17197`, #679)
+    '&:disabled': { cursor: 'default', background: vars.color.interaction.disabledBg },
   },
   // 터치 기기에서 누른 뒤 호버 색이 남지 않게 마우스가 있을 때만
   '@media': {

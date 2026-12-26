@@ -19,8 +19,11 @@ import * as s from './TicketOptionList.css';
 const STATE_CHIP: Partial<Record<TicketView['state'], string>> = {
   SUSPENDED: '판매 중단',
   SOLD_OUT: '매진',
-  NOT_ON_SALE: '판매 종료',
+  NOT_ON_SALE: '판매종료',
 };
+
+/** 살 수 없는 티켓의 글자색 — 화면 카드 `#5F5E5A`(`2569:17197`) · 시트 `#B8B7B3`(`2569:17088`) */
+const UNAVAILABLE_TEXT = { card: colors.textSecondary, sheet: colors.textTertiary } as const;
 
 /**
  * 목록을 그리기 전 상태(조회 중 · 실패 · 티켓 없음 · 지난 공연). 목록을 그릴 수 있으면 `null`.
@@ -59,7 +62,8 @@ export function TicketListFallback({ selection }: { selection: TicketListStatus 
  * - `tone="card"`(화면 카드) — 조건 글자 보라 · 잔여 칩 보라 채움 small(12 — `759:13048` · `808:36120` `tag_v2` size=small,
  *   Ready 전수조사 2026-12-06에서 고침. 상태 칩도 같은 크기)
  * - `tone="sheet"`(시트 · PC 카드) — 조건 글자 회색 · 잔여 칩 보라 옅음(`1948:26050` · `1948:26051`)
- * 매진 · 판매 중단 · 판매 종료는 잔여 자리에 회색 칩(디자인 없음 — 와이어 P6-V 그대로). 판매 중단은 딤드(Q33): 글자를 비활성 색으로.
+ * 살 수 없는 티켓(매진 · 판매종료 · 판매 중단)은 셋 다 같은 모양에 칩 글자만 다르다(Design Sync #679~#681): 글자가 모두 회색,
+ * 칩은 카드에서 진한 회색 채움(`2569:17206`) · 시트에서 옅은 회색(`2569:17067`). 판매 중단은 이슈에 없어 같이 묶었다(🤖).
  */
 export function TicketRowContent({
   view,
@@ -70,7 +74,7 @@ export function TicketRowContent({
 }) {
   const t = view.ticket;
   const chip = STATE_CHIP[view.state];
-  const dim = view.state === 'SUSPENDED' ? colors.textDisabledLabel : undefined;
+  const dim = chip ? UNAVAILABLE_TEXT[tone] : undefined;
   const chipSize = tone === 'card' ? 'sm' : 'lg';
   return (
     <Flex direction="column" gap={2} fullWidth>
@@ -106,7 +110,7 @@ export function TicketRowContent({
         </Flex>
         <span className={s.side}>
           {chip ? (
-            <Chip size={chipSize} shape="round">
+            <Chip size={chipSize} shape="round" theme={tone === 'card' ? 'fill' : 'weak'}>
               {chip}
             </Chip>
           ) : view.remaining !== null && view.state === 'PURCHASABLE' ? (
@@ -126,7 +130,7 @@ export function TicketRowContent({
 }
 
 /**
- * 공연 상세 모바일 티켓 카드(GUI `759:13039` — 보라 옅은 카드 342 · 모서리 16 · 안쪽 16 · 사이 8). 누르면 그 티켓을 고른다 —
+ * 공연 상세 모바일 티켓 카드(GUI `759:13039` — 보라 옅은 카드 342 · 모서리 16 · 안쪽 16 · 사이 8, 살 수 없으면 회색 `2569:17197`). 누르면 그 티켓을 고른다 —
  * 고르면 화면 아래 고른 티켓 줄이 뜨고(`759:22015`), 이미 고른 채 다른 카드를 누르면 1주문 1종류 토스트(`759:22129`, Design Sync #347).
  * GP-5는 브라우저에서 읽는다(응답 HTML에 재고 값이 없어야 한다).
  */

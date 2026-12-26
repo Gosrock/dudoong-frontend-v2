@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acceptGift,
   GIFT_TOKEN,
+  listMyTickets,
   NEW_APPROVED_ORDER_UUID,
   resetTicketStore,
   SENT_GIFT_ID,
@@ -146,6 +147,22 @@ describe('티켓탭 — useTicketTab', () => {
       .flatMap((g) => g.group.tickets)
       .find((t) => t.state === 'GIFT_SENT')!;
     expect(result.current.targetOf(sentTicket)).toEqual({ kind: 'sentGift', giftId: SENT_GIFT_ID });
+  });
+
+  it('지난 공연 · 삭제된 공연 묶음은 빠지고, 찾기도 null · 승인 공지의 [티켓보기] 대상도 없다(Q64)', async () => {
+    const { groups } = listMyTickets();
+    const past = groups.find((g) => g.event?.displayStatus === 'PAST')!;
+    const removed = groups.find((g) => g.groupKey === NEW_APPROVED_ORDER_UUID)!;
+    server.use(
+      http.get('*/api/v2/me/tickets', () => ok({ groups: [past, { ...removed, event: null }] })),
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTicketTab(), { wrapper });
+    await waitFor(() => expect(result.current?.notice.kind).toBe('APPROVED'));
+    expect(result.current.notice).toEqual({ kind: 'APPROVED', targetGroupKey: null });
+    expect(result.current.empty).toBe(true);
+    expect(result.current.locateTicketNo(past.tickets[0]!.issuedTicketNo!)).toBeNull();
+    expect(result.current.locateGift(SENT_GIFT_ID)).toBeNull();
   });
 
   it('티켓이 하나도 없으면 empty', async () => {

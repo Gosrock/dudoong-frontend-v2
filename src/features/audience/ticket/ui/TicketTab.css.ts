@@ -255,6 +255,16 @@ export const layerTopRow = style({
 
 export const layerGift = style({ position: 'absolute', left: 0, top: 0 });
 
+/** 선물완료 티켓의 꺼진 선물 취소 버튼(`2569:20217`) — 회색 아이콘은 DS Disabled 그대로, 바탕 · 테두리만 Normal */
+export const giftSentButton = style({
+  selectors: {
+    '&&:disabled:not([aria-busy="true"])': {
+      background: vars.color.background.normal,
+      borderColor: vars.color.surface.defaultBorder,
+    },
+  },
+});
+
 /** FIGMA-CUSTOM: 선물 버튼 줄(46) → 카드 10(`2313:1683` 끝 223 · 카드 233) — 토큰에 없는 Figma 값. 바꾸면 `LAYER_HEAD`(TicketTabView)도 */
 export const layerCarousel = style([carousel, { paddingBlock: `10px ${vars.space[3]}` }]);
 

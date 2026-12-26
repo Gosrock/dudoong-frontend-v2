@@ -20,8 +20,8 @@ import {
   headState,
   noticeBar,
   pagerLabel,
-  sortTicketGroups,
   toTicketGroupView,
+  visibleTicketGroups,
 } from './ticket-groups';
 
 describe('티켓 state 11값 → 표시', () => {
@@ -158,14 +158,9 @@ describe('묶음 카드', () => {
     expect(chipText(cardChip(g, { state: 'ENTERED' }))).toBe('입장 완료');
   });
 
-  it('즉시 발급 묶음(approvalRequired=false — #924)은 승인완료 대신 발급 완료, 값이 없으면 승인완료(운영 2.5.3)', () => {
-    const label = (approvalRequired?: boolean) =>
-      chipText(
-        cardChip({ counts: { APPROVED: 1 }, approvalRequired, event: null }, { state: 'APPROVED' }),
-      );
-    expect(label(false)).toBe('발급 완료');
-    expect(label(true)).toBe('승인완료');
-    expect(label(undefined)).toBe('승인완료');
+  it('즉시 발급 묶음(approvalRequired=false)도 승인완료(Q74 — 디자이너 답 2026-12-26)', () => {
+    const instant = { counts: { APPROVED: 1 }, approvalRequired: false, event: null };
+    expect(chipText(cardChip(instant, { state: 'APPROVED' }))).toBe('승인완료');
   });
 
   const group = {
@@ -207,39 +202,38 @@ describe('묶음 카드', () => {
   });
 });
 
-describe('캐러셀 순서(이슈 #93 §3)', () => {
-  const ev = (eventId: number, displayStatus: 'UPCOMING' | 'ONGOING' | 'PAST') => ({
-    eventId,
-    name: `공연 ${eventId}`,
-    posterImageUrl: null,
-    startAt: null,
-    displayStatus,
-    hostId: 11,
-    hostName: '고스락',
-    endAt: null,
-    runTime: null,
-    place: null,
-    canceledAt: null,
+describe('티켓 페이지에 보이는 묶음 — 공연 당일 자정까지(Q64)', () => {
+  const group = (
+    key: string,
+    displayStatus: 'UPCOMING' | 'ONGOING' | 'PAST' | 'UNKNOWN',
+    startAt: string | null,
+  ) => ({ key, event: { displayStatus, startAt } as MyTicketGroup['event'] });
+  const keys = (groups: Parameters<typeof visibleTicketGroups>[0], now: string) =>
+    visibleTicketGroups(groups as ReturnType<typeof group>[], new Date(now)).map((g) => g.key);
+
+  it.each([
+    ['끝났지만 공연 당일 23:59', 'PAST', '2026.12.26 18:00', '2026-12-26T23:59:59+09:00', true],
+    ['끝났고 다음 날 0시', 'PAST', '2026.12.26 18:00', '2026-12-27T00:00:00+09:00', false],
+    ['자정을 넘겨 진행 중', 'ONGOING', '2026.12.26 23:00', '2026-12-27T01:00:00+09:00', true],
+    ['자정을 넘겨 끝남', 'PAST', '2026.12.26 23:00', '2026-12-27T02:00:00+09:00', false],
+    ['다가오는 공연', 'UPCOMING', '2026.12.30 18:00', '2026-12-26T12:00:00+09:00', true],
+    ['끝났는데 시작 시각이 없음', 'PAST', null, '2026-12-27T12:00:00+09:00', true],
+    ['상태를 모름', 'UNKNOWN', '2026.12.01 18:00', '2026-12-27T12:00:00+09:00', true],
+  ] as const)('%s → 보임 %#', (_, status, startAt, now, shown) => {
+    expect(keys([group('g', status, startAt)], now)).toEqual(shown ? ['g'] : []);
   });
-  it('다가오는·진행 중 → 지난 공연 → 삭제된 공연, 같은 무리 안은 서버 순서 그대로', () => {
+
+  it('삭제된 공연은 빼고, 오늘 끝난 공연은 다가오는 공연 뒤로 — 같은 무리 안은 서버 순서', () => {
     const groups = [
-      { key: 'del1', event: null },
-      { key: 'past1', event: ev(1, 'PAST') },
-      { key: 'up1', event: ev(2, 'ONGOING') },
-      { key: 'del2', event: null },
-      { key: 'up2', event: ev(3, 'UPCOMING') },
-      { key: 'past2', event: ev(4, 'PAST') },
+      { key: 'del', event: null },
+      group('ended-today', 'PAST', '2026.12.26 10:00'),
+      group('old', 'PAST', '2026.12.25 10:00'),
+      group('on', 'ONGOING', '2026.12.26 18:00'),
+      group('up', 'UPCOMING', '2026.12.28 18:00'),
     ];
-    expect(sortTicketGroups(groups).map((g) => g.key)).toEqual([
-      'up1',
-      'up2',
-      'past1',
-      'past2',
-      'del1',
-      'del2',
-    ]);
+    expect(keys(groups, '2026-12-26T20:00:00+09:00')).toEqual(['on', 'up', 'ended-today']);
     // 원본 배열은 바꾸지 않는다
-    expect(groups[0]!.key).toBe('del1');
+    expect(groups[0]!.key).toBe('del');
   });
 });
 

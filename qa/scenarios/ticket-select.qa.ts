@@ -276,12 +276,12 @@ scenario(
 
 scenario(
   'TKS-5',
-  '매진 · 판매 중단(딤드) · 판매 종료 티켓은 고를 수 없고, 판매 중단은 잔여를 숨긴다',
+  '매진 · 판매 중단 · 판매종료 티켓은 같은 회색 모양이고  고를 수 없고, 판매 중단은 잔여를 숨긴다',
   {
     kind: '빈 상태',
     summary:
-      '판매 중단(isSuspended)은 글자를 흐리게 + "판매 중단" 칩, 남은 수량·매진은 숨긴다(P6-V 결정). 매진은 "매진", 판매 불가(PG 결제 티켓 등)는 "판매 종료". 셋 다 비활성 버튼.',
-    basis: ['plan P6 판매 중단 딤드 · 완료 기준 V', 'ticket-state.ts', 'design-requests Q33'],
+      '셋 다 비활성 버튼 · 회색 글자, 칩 글자만 다르다(#679~#681). 모바일 카드는 회색 바탕 + 진한 회색 칩, PC 예매 패널은 시트 모양(🤖 PC 프레임 없음). 판매 중단(isSuspended)은 남은 수량·매진을 숨긴다(P6-V 결정), 판매 불가(PG 결제 티켓 등)는 "판매종료".',
+    basis: ['GUI 2569:17154 · 2569:17067', 'ticket-state.ts', 'design-requests Q33'],
   },
   async ({ page, step, testInfo }) => {
     const desktop = testInfo.project.name === 'desktop';
@@ -304,7 +304,15 @@ scenario(
         const list = page.getByRole('list', { name: '티켓 옵션' }).locator('visible=true');
         await expect(list.getByText('판매 중단')).toBeVisible();
         await expect(list.getByText('매진')).toBeVisible();
-        await expect(list.getByText('판매 종료')).toBeVisible();
+        await expect(list.getByText('판매종료')).toBeVisible();
+        for (const chip of ['판매 중단', '매진', '판매종료']) {
+          await expect(list.getByText(chip)).toHaveCSS('background-color', 'rgb(142, 141, 137)');
+        }
+        for (const card of await list.getByRole('button').all()) {
+          await expect(card).toBeDisabled();
+          await expect(card).toHaveCSS('background-color', 'rgb(238, 238, 237)');
+        }
+        await expect(list.getByText('학생 할인')).toHaveCSS('color', 'rgb(95, 94, 90)');
         await expect(list.getByText(/잔여/)).toHaveCount(0);
         return;
       }
@@ -314,7 +322,8 @@ scenario(
       await expect(row(area, /일반 예매/)).toContainText('판매 중단');
       await expect(row(area, /일반 예매/)).not.toContainText('잔여');
       await expect(row(area, /학생 할인/)).toContainText('매진');
-      await expect(row(area, /초대권/)).toContainText('판매 종료');
+      await expect(row(area, /초대권/)).toContainText('판매종료');
+      await expect(area.getByText('학생 할인')).toHaveCSS('color', 'rgb(184, 183, 179)');
       await expect(area.getByRole('button', { name: '티켓 구매하기' })).toBeDisabled();
     });
   },
