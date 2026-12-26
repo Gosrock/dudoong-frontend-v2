@@ -173,7 +173,7 @@ function EventHead({
             {event.hostName}
           </Txt>
         )}
-        <Txt as="p" typography="title">
+        <Txt as="p" typography="title" className={s.eventName}>
           {event.name ?? UNNAMED_EVENT}
         </Txt>
         {facts.length > 0 && (

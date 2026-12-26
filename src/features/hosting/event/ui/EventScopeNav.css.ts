@@ -85,14 +85,14 @@ export const menu = style([
 /** 메뉴 묶음(GUI `Frame 1707480324`) */
 export const cardAndMenu = style({ display: 'flex', flexDirection: 'column', gap: vars.space[4] });
 
-/** "공연 페이지 보기"(GUI `712:1646` 268×67 — 패딩 24, 아이콘 16 + 간격 12, `Label/lg` `text/tertiary-label`) */
+/** "공연 페이지 보기"(GUI `2554:47439` 268×68 — 메뉴 줄과 같은 자리: 왼쪽 28, 아이콘 20 + 간격 16, `Label/lg` `text/tertiary-label`) */
 export const publicLink = style({
   display: 'flex',
   alignItems: 'center',
-  gap: vars.space[3],
+  gap: vars.space[4],
   marginTop: 'auto',
-  // 사이드바 좌우 16 + 8 = Figma 24(2026-11-21 — 전에는 28)
-  padding: `${vars.space[5]} ${vars.space[2]}`,
+  // 사이드바 좌우 16 + 12 = Figma 28(디자이너 답 2026-12-26 — 시안의 24와 28을 28로 통일)
+  padding: `${vars.space[5]} ${vars.space[3]}`,
   color: vars.color.text.tertiaryLabel,
   textDecoration: 'none',
   selectors: {
@@ -100,7 +100,7 @@ export const publicLink = style({
     '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: -2 },
   },
 });
-globalStyle(`${publicLink} > svg`, { width: 16, height: 16, flexShrink: 0 });
+globalStyle(`${publicLink} > svg`, { width: 20, height: 20, flexShrink: 0 });
 
 /** 모바일 헤더(1024 미만만) — 공연 안에서는 셸의 로고 헤더 대신 이것("대시보드 ▾ / 공연명" + 벨, GUI `727:23088`) */
 export const mobileHeader = style([

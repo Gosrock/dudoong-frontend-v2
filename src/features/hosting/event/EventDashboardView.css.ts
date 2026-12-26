@@ -2,7 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
-import { textOf } from '@/ui/theme/text-style';
+import { desktopText, textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -166,6 +166,9 @@ export const hostName = style({
     },
   },
 });
+
+/** 공연명 — 모바일 `Title` 28(`669:2787`) / PC `Title` 24(`712:1646` · 태블릿 `680:672` — 글자 전체에 24 스타일이 걸려 있다) */
+export const eventName = style(desktopText('title24'));
 
 /** 일자·시간·장소·태그 4줄 — PC에만(모바일 GUI에는 없다). 라벨 칸 `Label/md-emphasized` + 값 칸 `Label/md`(2026-11-29 #408 — 전에는 `Heading/sm` 계열 16), 간격 12 · 줄 간격 4 */
 export const facts = style({
