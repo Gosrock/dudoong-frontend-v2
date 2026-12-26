@@ -27,7 +27,14 @@ export const mobileHeaderBar = style([fixedBar, mobileOnly]);
 export const body = style({
   flex: '1 0 auto',
   padding: `${vars.space[3]} ${vars.space[5]}`,
-  '@media': { [media.desktop]: { padding: `28px ${vars.space[5]} ${vars.space[7]}` } },
+  // 읽기 전용은 하단 바가 없어 화면 끝까지 48을 비운다
+  selectors: { '&:last-child': { paddingBottom: 48 } },
+  '@media': {
+    [media.desktop]: {
+      padding: `28px ${vars.space[5]} ${vars.space[7]}`,
+      selectors: { '&:last-child': { paddingBottom: vars.space[7] } },
+    },
+  },
 });
 
 /**

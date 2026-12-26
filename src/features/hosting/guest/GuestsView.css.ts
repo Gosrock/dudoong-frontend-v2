@@ -5,7 +5,7 @@ import { vars } from '@/ui/theme/tokens.css';
 
 /**
  * 예매자 관리 — GUI 모바일 `980:24474` "본문"(좌우 24 · 위 12, 간격 16), 데스크탑 `980:24295`(좌우 24 · 위아래 28, 제목 아래 24 + 간격 20 — 값 그대로, 분류표 H17 M-4 2026-11-08).
- * 아래 여백은 선택 바(모바일 하단 고정 93)가 표를 덮지 않게 넉넉히
+ * 선택 바가 뜬 모바일은 아래를 더 비운다(`OrderBulk.css`)
  */
 export const page = style({
   display: 'flex',
@@ -71,12 +71,12 @@ globalStyle(`${tab} td[colspan]`, {
 /** 머리 체크박스 — 글자 줄 기준선이 아니라 칸 가운데에 온다 */
 export const inlineFlex = style({ display: 'inline-flex', verticalAlign: 'top' });
 
-/** PC에서만 보인다(모바일 실패 · 결과 없음 표의 머리 체크박스 — `987:790` · `987:596`) */
-/** 줄이 없어(결과 없음 · 실패) 누를 수 없는 머리 체크박스 — 색은 켜진 것과 같다(GUI `1029:4896` · `1029:5182` #B8B7B3). 막힘은 `disabled`로 알린다 */
+/** FIGMA-CUSTOM: DS Checkbox의 disabled 테두리를 이 화면만 덮는다. 줄이 없어(결과 없음 · 실패) 누를 수 없는 머리 체크박스 — 색은 켜진 것과 같다(GUI `1029:4896` · `1029:5182` #B8B7B3). 막힘은 `disabled`로 알린다 */
 export const selectAllBox = style({
   selectors: { '&&:disabled': { borderColor: vars.color.interaction.inactive } },
 });
 
+/** PC에서만 보인다(모바일 실패 · 결과 없음 표의 머리 체크박스 — `987:790` · `987:596`) */
 export const desktopOnly = style({
   display: 'none',
   verticalAlign: 'top',

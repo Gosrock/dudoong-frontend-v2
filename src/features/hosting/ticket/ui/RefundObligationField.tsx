@@ -38,7 +38,7 @@ export function RefundObligationField({
   const errorId = useId();
   return (
     <div className={s.agreement} data-testid="refund-obligation">
-      <FormSection title={REFUND_OBLIGATION_TITLE} loose>
+      <FormSection title={REFUND_OBLIGATION_TITLE} loose className={s.agreementSection}>
         {/* FIGMA-CUSTOM: 환불 의무 안내 상자(gui 1413:10166 "안내 상자" 342×152 r12 · 패딩 16 · Yellow/50, 아이콘 없음) — Figma가 직접 그린 대로(R1 2026-11-07). NoticeBox(패딩 8 · r8 · 아이콘)와 모양이 달라 따로 둔다 → 커스텀 TicketFormSections.css.ts. DS 후보(design-system §3) */}
         <div id={bodyId} className={s.refundNotice}>
           <Txt as="p" typography="bodyMd">

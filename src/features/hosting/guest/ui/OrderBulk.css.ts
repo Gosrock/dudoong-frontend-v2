@@ -4,6 +4,8 @@ import { toastPosition } from '@/ui/components/Toast/Toast.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
+import { page } from '../GuestsView.css';
+
 /**
  * 일괄 처리 바 — 모바일(`989:910`): 화면 아래 고정, 흰 바탕 + 위 선, 좌우 24 · 위 12 · 아래 34(높이 92 — 앱이
  * `viewport-fit=cover`를 쓰지 않아 safe-area 값이 0이라, 시트들처럼 34를 그대로 둔다).
@@ -42,6 +44,13 @@ export const bar = style({
 export const count = style({ flex: '1 1 auto', minWidth: 0 });
 
 /** PC 바 높이 — 위아래 8 + 버튼 46(GUI `1268:11406` 62) */
+/** 모바일 고정 바(위 선 1 + 92)가 표 아래 줄(페이지 · 엑셀)을 덮지 않게 — 바가 떠 있는 동안만 본문 아래를 바 높이 + 12로 */
+globalStyle(`${page}:has(${bar})`, {
+  '@media': {
+    'screen and (max-width: 1023.98px)': { paddingBottom: `calc(93px + ${vars.space[3]})` },
+  },
+});
+
 const BAR_HEIGHT_PC = '62px';
 
 /**

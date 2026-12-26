@@ -383,7 +383,7 @@ export function TagsSection({
       title="태그"
       description={`공연과 관련된 태그를 선택해 주세요. (최대 ${EVENT_TAGS_MAX}개까지 선택 가능)`}
     >
-      <div className={s.tagGroups} data-testid="tag-groups">
+      <Flex direction="column" gap={4} data-testid="tag-groups">
         {tags.groups.map((g, i) => {
           const label = TAG_CATEGORY_LABEL[g.category];
           const labelId = `tag-group-${i}`;
@@ -414,7 +414,7 @@ export function TagsSection({
             </Flex>
           );
         })}
-      </div>
+      </Flex>
       <FieldError>{serverError}</FieldError>
     </FormSection>
   );
