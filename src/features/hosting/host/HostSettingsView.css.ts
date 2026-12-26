@@ -151,11 +151,15 @@ export const deleteSection = style([
     // 위아래 24(GUI `1452:40601` p24)
     padding: `${vars.space[5]} 24px`,
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
-    '@media': { [media.desktop]: { paddingLeft: 0, paddingRight: 0 } },
+    '@media': {
+      // FIGMA-CUSTOM: PC는 위 선에서 저장 바까지 157(gui 1496:12683 · 2429:15957 — y1240 → 1397, 사유가 있어도 같다)
+      [media.desktop]: { boxSizing: 'border-box', minHeight: 157, paddingLeft: 0, paddingRight: 0 },
+    },
   },
 ]);
 
 export const deleteButton = style({
+  display: 'flex',
   padding: 0,
   border: 0,
   background: 'none',

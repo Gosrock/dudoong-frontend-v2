@@ -12,12 +12,12 @@ export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0
 
 /**
  * ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(← 가 화면 끝에서 16 · DS Top app bar 그대로).
- * PC는 셸 상단 바에 바로 붙는 Top app bar 64(`2331:55321` — 위아래 16, ← 칸 x256 = 글자 x264 − 8)
+ * PC는 셸 상단 바에 바로 붙는 Top app bar 64(`2331:55321` — ← 아이콘 틀 x264 = 글자 왼쪽 끝)
  */
 export const headerRow = style({
   marginLeft: -24,
   marginRight: -24,
-  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0 } },
+  '@media': { [media.desktop]: { marginRight: 0 } },
 });
 
 /** 호스트 설정이 쓰는 폼 틀(설정 css가 덮는다) */
@@ -54,7 +54,7 @@ export const removeButton = style({
   border: 'none',
   borderRadius: vars.radius.full,
   background: 'transparent',
-  color: vars.color.text.secondaryLabel,
+  color: vars.color.text.primaryLabel,
   cursor: 'pointer',
   selectors: {
     '&:hover': { background: vars.color.surface.container },
@@ -79,6 +79,7 @@ export const contacts = style({
   minWidth: 0,
 });
 
-export const legend = style({ padding: 0 });
+/** 제목 ↔ 안내 4(GUI `1452:40563` · `1496:12765`) — `legend`는 fieldset의 flex 간격을 받지 않아 여백으로 준다 */
+export const legend = style({ padding: `0 0 ${vars.space[1]}` });
 
 export const addButton = style({ alignSelf: 'flex-start' });

@@ -75,7 +75,7 @@ const removeButton = style({
   border: 'none',
   borderRadius: vars.radius.full,
   background: 'transparent',
-  color: vars.color.text.secondaryLabel,
+  color: vars.color.text.primaryLabel,
   cursor: 'pointer',
   selectors: { '&:hover': { background: vars.color.surface.container } },
 });
@@ -105,15 +105,15 @@ export const bottom = style({
 });
 
 const LABEL = typographySpecs.labelLgEmphasized;
-/** 버튼 글자 16/700(`I467:3334;206:4962`) — 바 기본(Button md 14)보다 크다. PC md(독립 화면)는 바 기본 14 그대로(`2331:55348`) */
+/** 버튼 글자 16/700(`I467:3334;206:4962`) — 바 기본(Button md 14)보다 크다. PC md(독립 화면)는 아래에서 14/500 */
 globalStyle(`${bottom} button[type='submit']`, {
   fontSize: LABEL.size,
   fontWeight: LABEL.weight,
   lineHeight: LABEL.lineHeight,
   letterSpacing: LABEL.letterSpacing,
 });
-const MD_LABEL = typographySpecs.labelMdEmphasized;
-/** PC 독립 화면 [완료] — DS Button md 342×45 · 모서리 10(`2331:55348`). 바 기본 PC md는 229 폭이라 폭만 덮는다 */
+const MD_LABEL = typographySpecs.labelMd;
+/** PC 독립 화면 [완료] — DS Button md 342×45 · 모서리 10 · 글자 14/500(`2331:55348` · `2332:4048`). 바 기본 PC md는 229 폭이라 폭만 덮는다 */
 globalStyle(`${bottom}[data-desktop-button='md'] button[type='submit']`, {
   '@media': {
     [media.desktop]: {

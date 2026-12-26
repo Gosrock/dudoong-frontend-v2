@@ -16,11 +16,11 @@ export const page = style({
   flex: '1 0 auto',
 });
 
-/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(DS Top app bar 그대로). PC는 셸 상단 바에 붙은 Top app bar 64(`2332:4292` — ← 칸 x256) */
+/** ← 줄 — 모바일은 셸 본문 좌우 24를 되돌려 화면 폭(DS Top app bar 그대로). PC는 셸 상단 바에 붙은 Top app bar 64(`2332:4292` — ← 아이콘 틀 x264) */
 export const headerRow = style({
   marginLeft: -24,
   marginRight: -24,
-  '@media': { [media.desktop]: { marginLeft: -8, marginRight: 0 } },
+  '@media': { [media.desktop]: { marginRight: 0 } },
 });
 
 /** 진행 막대 아래 본문 — 위 12(`41:2143` · `55:3173` 위 12) */
