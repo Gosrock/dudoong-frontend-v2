@@ -45,6 +45,7 @@ export function OrderOptionMode({ detail }: { detail: OrderDetailState }) {
  * 예매정보(gui `2360:8336` · `2420:5508` · `2360:20625` · `2360:20804`, PC `2390:33002` · `2404:2427` — Design Sync #705).
  * 주문마다 하나인 예매번호 · 예매자명 · 승인방식은 제목 바로 아래 한 번만, 그 아래 티켓 줄(DS `list` second-open/closed).
  * 발급 티켓이 있으면 티켓마다, 없으면(승인 대기 · 거절) 주문 줄마다 하나. GUI대로 **첫 아코디언만 펼친다**.
+ * FIGMA-CUSTOM: 펼친 티켓 줄 아래 선 없음(gui `2360:20651` · PC `2390:33038`) → 결제 화면 `optionTicketRow`로 `Accordion` 아래 선을 덮음
  */
 export function OrderTickets({ detail }: { detail: OrderDetailState }) {
   const { order } = detail;
