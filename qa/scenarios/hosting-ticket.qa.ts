@@ -91,7 +91,7 @@ scenario(
       );
       await expect(sold.getByRole('button', { name: /^뒤풀이 참석 .*옵션 상세$/ })).toBeVisible();
       await expect(sold.getByRole('button', { name: '티켓 옵션 추가' })).toHaveCount(0);
-      await expect(sold.getByRole('button', { name: /옵션 빼기/ })).toHaveCount(0);
+      await expect(sold.getByRole('button', { name: /옵션 삭제/ })).toHaveCount(0);
       await expect(
         card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }),
       ).toBeVisible();
@@ -182,7 +182,7 @@ scenario(
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await expect(page.getByText('옵션을 추가했어요.')).toBeVisible();
       await expect(
-        card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
+        card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
       ).toBeVisible();
     });
     await step('다시 열면 추가한 질문은 제자리에 체크된 채 비활성(이미 추가됨)', async () => {
@@ -258,9 +258,10 @@ scenario(
       await expect(detail.getByLabel('옵션 이름')).toBeDisabled();
       // '네' 추가금은 천 단위 쉼표(GUI 943:2200 "1,000" — I-h6)
       await expect(detail.getByLabel("'네' 추가 금액")).toHaveValue('10,000');
-      // 판매된 티켓이면 [옵션 삭제]는 회색 + 이유(GUI 943:2398 `2450:10006`)
-      await expect(detail.getByRole('button', { name: /^옵션 삭제(하기)?$/ })).toBeDisabled();
-      await expect(detail.getByText('판매된 옵션은 삭제할 수 없어요.')).toBeVisible();
+      // 판매된 티켓이면 [옵션 삭제]도 카드의 ✕도 없다(GUI 943:2398 · 956:5957, #653)
+      await expect(detail.getByRole('button', { name: /옵션 삭제/ })).toHaveCount(0);
+      await expect(detail.getByText(/삭제할 수 없어요/)).toHaveCount(0);
+      await expect(card(page, '일반 예매').getByLabel(/옵션 삭제$/)).toHaveCount(0);
       // [✎ 수정]은 머리 줄 ✕ 왼쪽(GUI 943:2221 — O5)
       await expect(page.getByRole('dialog').getByRole('button', { name: '수정' })).toBeVisible();
     });
@@ -616,12 +617,16 @@ scenario(
 
 scenario(
   'HT-16',
-  '옵션 ✕ — "티켓 옵션을 삭제할까요?" 확인 → "옵션을 삭제했어요." (이 티켓에서만 지운다)',
+  '옵션 ✕ — "옵션을 삭제할까요?" 확인 → "옵션을 삭제했어요." (이 티켓에서만 지운다)',
   {
     kind: '정상',
     summary:
-      'GUI PC `956:6693` 문구 그대로(모바일 `934:2034`와 달라 디자이너 확인 중). 티켓 단위 삭제 O-8 — 이 티켓에서만 지운다(#579). 상세의 [옵션 삭제]도 같은 확인 창 · 같은 동작.',
-    basis: ['GUI 934:2034 · 934:2127 · 956:6693 · 956:6809', '#48 · #54', '이슈 #579(O-8)'],
+      'GUI `934:2034` · `956:6693` 문구 그대로(모바일 · PC 같음, #653). 티켓 단위 삭제 O-8 — 이 티켓에서만 지운다(#579). 상세의 [옵션 삭제]도 같은 확인 창 · 같은 동작.',
+    basis: [
+      'GUI 934:2034 · 934:2127 · 956:6693 · 956:6809',
+      '#48 · #54',
+      '이슈 #579(O-8) · #653(문구)',
+    ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -633,14 +638,14 @@ scenario(
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await expect(
-        free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
+        free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
       ).toBeVisible();
     });
     await step('✕ → 확인 창', async () => {
-      await free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }).click();
-      await expect(
-        page.getByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' }),
-      ).toContainText('삭제한 옵션은 되돌릴 수 없어요.');
+      await free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }).click();
+      await expect(page.getByRole('alertdialog', { name: '옵션을 삭제할까요?' })).toContainText(
+        '이 티켓에서 옵션이 삭제되고, 되돌릴 수 없어요.',
+      );
     });
     await step('[삭제]를 누르면 토스트와 함께 행이 사라진다', async () => {
       await page.getByRole('alertdialog').getByRole('button', { name: '삭제' }).click();
@@ -653,12 +658,12 @@ scenario(
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await free.getByRole('button', { name: /^뒤풀이에 참여하시겠어요\? .*옵션 상세$/ }).click();
-      await expect(page.getByRole('button', { name: /^옵션 삭제(하기)?$/ })).toBeEnabled();
+      await expect(page.getByRole('button', { name: '옵션 삭제', exact: true })).toBeEnabled();
     });
     await step('누르면 ✕와 같은 확인 창 — 지우면 상세가 닫힌다', async () => {
-      await page.getByRole('button', { name: /^옵션 삭제(하기)?$/ }).click();
+      await page.getByRole('button', { name: '옵션 삭제', exact: true }).click();
       await page
-        .getByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' })
+        .getByRole('alertdialog', { name: '옵션을 삭제할까요?' })
         .getByRole('button', { name: '삭제' })
         .click();
       await expect(page.getByTestId('option-detail')).toHaveCount(0);

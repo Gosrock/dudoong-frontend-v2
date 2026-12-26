@@ -77,29 +77,52 @@ describe('옵션 만들기를 그만둘지 묻는 창(전수 리뷰 7-5)', () =>
   });
 });
 
-describe('옵션 상세의 [옵션 삭제](GUI `943:2200` · `943:2398`)', () => {
+describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` · `943:2200` · `943:2398`, #653)', () => {
   async function openDetail(ticketName: string) {
     const view = renderWithProviders(<TicketListView eventId="101" />);
     const card = (await screen.findByRole('heading', { name: ticketName })).closest('li')!;
     await view.user.click(within(card).getAllByRole('button', { name: /옵션 상세$/ })[0]!);
-    return { ...view, detail: await screen.findByTestId('option-detail') };
+    return { ...view, card, detail: await screen.findByTestId('option-detail') };
   }
+  const findConfirm = () => screen.findByRole('alertdialog', { name: '옵션을 삭제할까요?' });
 
-  it('바꿀 수 있는 티켓: 누르면 확인 창이 뜬다', async () => {
+  it('바꿀 수 있는 티켓: ✕와 상세 [옵션 삭제]가 같은 확인 창을 연다', async () => {
     saveTicket({ ...storedTicket(INVITE)!, optionIds: [702] });
-    const { user, detail } = await openDetail('초대권');
-    expect(within(detail).queryByText('판매된 옵션은 삭제할 수 없어요.')).toBeNull();
-    await user.click(within(detail).getByRole('button', { name: /^옵션 삭제/ }));
-    expect(
-      await screen.findByRole('alertdialog', { name: '티켓 옵션을 삭제할까요?' }),
-    ).toBeInTheDocument();
+    const { user, card, detail } = await openDetail('초대권');
+    await user.click(within(detail).getByRole('button', { name: '옵션 삭제' }));
+    const fromDetail = await findConfirm();
+    expect(fromDetail).toHaveTextContent('이 티켓에서 옵션이 삭제되고, 되돌릴 수 없어요.');
+    const text = fromDetail.textContent;
+    await user.click(within(fromDetail).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    // 취소하면 상세는 그대로다
+    expect(detail).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(within(card).getByRole('button', { name: /옵션 삭제$/ }));
+    expect((await findConfirm()).textContent).toBe(text);
   });
 
-  it('판매된 티켓: 비활성으로 남고 이유가 붙는다', async () => {
-    const { detail } = await openDetail('일반 예매');
-    const remove = within(detail).getByRole('button', { name: /^옵션 삭제/ });
-    expect(remove).toBeDisabled();
-    expect(remove).toHaveAccessibleDescription('판매된 옵션은 삭제할 수 없어요.');
+  it('판매된 티켓: ✕도 상세 [옵션 삭제]도 없다', async () => {
+    const { card, detail } = await openDetail('일반 예매');
+    expect(within(detail).queryByRole('button', { name: /옵션 삭제/ })).toBeNull();
+    expect(within(detail).queryByText(/삭제할 수 없어요/)).toBeNull();
+    expect(within(card).queryByRole('button', { name: /옵션 삭제$/, hidden: true })).toBeNull();
+  });
+
+  it('상세를 연 사이 잠기면: [삭제]가 거절되고 창 · 상세가 닫힌 뒤 카드에 이유가 보인다', async () => {
+    saveTicket({ ...storedTicket(INVITE)!, optionIds: [702] });
+    const { user, card, detail } = await openDetail('초대권');
+    setTicketPendingOrders(INVITE, 1);
+    await user.click(within(detail).getByRole('button', { name: '옵션 삭제' }));
+    await user.click(within(await findConfirm()).getByRole('button', { name: '삭제' }));
+    expect(await within(card).findByText(TICKET_OPTION_ERRORS.Option_Group_400_2)).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByText('옵션을 삭제했어요.')).toBeNull();
+    await waitFor(() =>
+      expect(within(card).queryByRole('button', { name: /옵션 삭제$/ })).toBeNull(),
+    );
   });
 
   it('일반 멤버에게는 없다', async () => {
