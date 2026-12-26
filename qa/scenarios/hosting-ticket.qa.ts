@@ -29,6 +29,30 @@ const reset = () => {
   resetHostingStore();
 };
 
+/** 티켓 수정의 환불 의무 — 제목 · 안내 글은 흐리지 않고(#655), 동의 칸은 체크된 채 마우스 · 키보드로 못 바꾼다 */
+async function expectAgreementLocked(page: Page) {
+  const agreement = page.getByTestId('refund-obligation');
+  const box = agreement.getByRole('checkbox');
+  for (const text of [
+    agreement.getByText('환불 의무 안내', { exact: true }),
+    agreement.getByText(/지체 없이 환불해야 합니다/),
+  ]) {
+    const opacity = await text.evaluate((el) => {
+      let value = 1;
+      for (let e: Element | null = el; e; e = e.parentElement)
+        value *= Number(getComputedStyle(e).opacity);
+      return value;
+    });
+    expect(opacity).toBe(1);
+  }
+  await expect(box).toBeDisabled();
+  await box.click({ force: true });
+  await agreement.getByText(/동의합니다$/).click({ force: true });
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+}
+
 async function setUp(page: Page, testInfo: TestInfo) {
   reset();
   if (testInfo.project.name === 'desktop')
@@ -435,12 +459,12 @@ scenario(
 
 scenario(
   'HT-10',
-  '티켓 수정(GUI) — 판매된 티켓은 노란 안내 · 잠긴 칸 회색 · 제목 흐림 · 환불 의무 동의 체크된 채 잠김, [저장하기]',
+  '티켓 수정(GUI) — 판매된 티켓은 노란 안내 · 잠긴 칸 회색 · 제목 흐림 · 환불 의무 안내는 흐리지 않고 동의는 체크된 채 잠김, [저장하기]',
   {
     kind: '정상',
     summary:
-      'GUI 티켓 수정_판매 발생 모바일 `2448:9708` · PC `2448:10424`(Design Sync #570). 잠긴 칸은 서버 기준(L locks) — 읽기 전용 + 비활성 모양, 제목 · 안내 40%. 안내 문구는 모바일 · PC 프레임이 같다(#632).',
-    basis: ['gui-screens §0 티켓 수정', 'Design Sync #570'],
+      'GUI 티켓 수정_판매 발생 모바일 `2448:9708` · PC `2448:10424`(Design Sync #570). 잠긴 칸은 서버 기준(L locks) — 읽기 전용 + 비활성 모양, 잠긴 칸 제목 · 안내 40%(환불 의무 제목 · 안내 글은 100%, #655). 안내 문구는 모바일 · PC 프레임이 같다(#632).',
+    basis: ['gui-screens §0 티켓 수정', 'Design Sync #570', 'Design Sync #655'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -452,9 +476,7 @@ scenario(
       await expect(page.getByLabel('티켓 이름')).toHaveAttribute('readonly', '');
       await expect(page.getByLabel('가격')).toHaveAttribute('readonly', '');
       await expect(page.getByRole('radio', { name: '두둥 티켓' })).toBeDisabled();
-      const agreement = page.getByTestId('refund-obligation');
-      await expect(agreement.getByRole('checkbox')).toBeChecked();
-      await expect(agreement.getByRole('checkbox')).toBeDisabled();
+      await expectAgreementLocked(page);
       await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
     });
   },
@@ -494,9 +516,7 @@ scenario(
       await expect(page.getByLabel('티켓 이름')).toHaveValue('후원티켓');
       await expect(page.getByTestId('ticket-locked')).toHaveCount(0);
       await expect(page.getByLabel('티켓 이름')).not.toHaveAttribute('readonly', '');
-      const agreement = page.getByTestId('refund-obligation');
-      await expect(agreement.getByRole('checkbox')).toBeChecked();
-      await expect(agreement.getByRole('checkbox')).toBeDisabled();
+      await expectAgreementLocked(page);
       await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
     });
     await step('설명을 바꾸면 [저장하기]가 켜진다', async () => {
