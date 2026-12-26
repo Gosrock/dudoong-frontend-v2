@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dashboardOf } from '@/api/__mocks__/guest-store';
@@ -65,7 +65,11 @@ describe('확인 창의 주문 수(Q247)', () => {
     );
     const sent = recordRequests();
     await user.click(await screen.findByRole('button', { name: '공연 취소하기' }));
-    return { dialog: await screen.findByRole('dialog', { name: '공연을 취소할까요?' }), sent };
+    return {
+      dialog: await screen.findByRole('dialog', { name: '공연을 취소할까요?' }),
+      sent,
+      user,
+    };
   };
   const unknown = /남은 주문 \d+건이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요\./;
 
@@ -77,6 +81,30 @@ describe('확인 창의 주문 수(Q247)', () => {
     gate.release();
     await waitFor(() => expect(dialog).toHaveTextContent('결제한 주문 1건은 환불 요청이 생겨요.'));
     expect((await sent.list()).filter((r) => r.path.endsWith('/orders'))).toHaveLength(1);
+  });
+
+  it.each([
+    ['읽는 동안', false],
+    ['읽지 못하면', true],
+  ])('창을 다시 열면 %s 지난번 수를 보이지 않는다', async (_, failed) => {
+    const { dialog, user } = await openDialog();
+    await waitFor(() => expect(dialog).toHaveTextContent('결제한 주문 1건은'));
+    await user.click(within(dialog).getByRole('button', { name: '돌아가기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    let asked = 0;
+    server.use(
+      http.get('*/api/v2/events/:eventId/orders', async ({ request }) => {
+        asked += 1;
+        if (!failed) await delay('infinite');
+        return fail(request, 400, 'X_1', '');
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: '공연 취소하기' }));
+    const again = await screen.findByRole('dialog', { name: '공연을 취소할까요?' });
+    await waitFor(() => expect(asked).toBe(1));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(again).toHaveTextContent(unknown);
   });
 
   it('승인 완료가 한 쪽을 넘으면 세지 않는다 — 수 없이', async () => {

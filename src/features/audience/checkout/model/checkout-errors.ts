@@ -90,7 +90,7 @@ export const CHECKOUT_ERROR_TABLE = {
     '입금자명이 올바르지 않아요. 프로필에서 닉네임을 확인해 주세요.',
   ),
   Order_400_23: row('OPTION_ANSWERS', '옵션 답변을 확인해 주세요.'),
-  // 다시 읽기는 훅이 안내 전에 기다려서 한다(`useCheckout` onError) — `refetchTickets`를 켜면 두 번 읽는다
+  // 다시 읽기는 훅이 안내 전에 기다려서 한다(`useCheckout`의 `mutationFn`) — `refetchTickets`를 켜면 두 번 읽는다
   Order_400_31: row(
     'AMOUNT_CHANGED',
     '티켓 금액이 바뀌었어요. 바뀐 금액을 확인하고 다시 주문해 주세요.',

@@ -24,11 +24,13 @@ export function useCancelOrderCounts(
   const paid = dashboard && paidOrdersFromStats(dashboard);
   const unknown =
     dashboard !== null && paid === null && dashboard.orders.approved <= PAID_COUNT_PAGE_SIZE;
-  const { data } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     ...hostOrdersQuery(eventId, { status: 'APPROVED', size: PAID_COUNT_PAGE_SIZE }),
     enabled: open && unknown,
   });
   if (!dashboard) return null;
   const { pendingApprove, approved } = dashboard.orders;
-  return (unknown && data && cancelCountsFromOrders(data)) || { pendingApprove, approved, paid };
+  // 다시 열면 지난번 응답이 캐시에 남아 있다 — 새로 다 읽은 값만 쓴다
+  const fresh = unknown && !isFetching && !isError ? data : undefined;
+  return (fresh && cancelCountsFromOrders(fresh)) || { pendingApprove, approved, paid };
 }
