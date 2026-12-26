@@ -253,7 +253,7 @@ src/api/
 │  ├─ common-schema.ts         # P3  Contact·Place·HostRole — 도메인 폴더끼리 import하면 순환이 생겨 여기 둔다. 연락처 요청 contactRequestSchema·hostContactRequestSchema(전화 15자 — 호스트만, 2026-11-02 A21)
 │  ├─ page.ts                  # V2PageResponse 스키마 팩토리, 페이지 기반 무한 쿼리 헬퍼, flattenPages, infiniteListControls(무한 목록 하단 제어 — 2026-11-02 A11)
 │  ├─ date.ts                  # 'yyyy.MM.dd HH:mm' ↔ Date (KST), 표시 포맷, KOREAN_WEEKDAYS·kstParts·kstDayDiff·splitKstDateTime/joinKstDateTime(입력칸)·toKstIso(2026-11-02 A19)
-│  ├─ dday.ts                  # 2026-11-02(A4)  formatDday(0 → D-day)·ddayOf·eventTimingLabel(공연 중·공연 종료)
+│  ├─ dday.ts                  # 2026-11-02(A4)  formatDday(0 → D-DAY)·ddayOf·eventTimingLabel(공연 중·공연 종료)
 │  ├─ zod-config.ts            # zod 전역 설정
 │  ├─ route-pattern.ts         # routePattern() — 로그용 경로(id·토큰 → :param, 쿼리 버림)
 │  ├─ agreement.ts             # 2026-10-25  동의 기록 필드(#840·#850) — AGREEMENT_VERSION('2026-10'), agreementFields(사용자가 체크한 true만 + 그때만 agreementVersion)

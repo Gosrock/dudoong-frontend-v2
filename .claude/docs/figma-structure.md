@@ -44,7 +44,7 @@
 > | `503:27502` 발급 티켓 상세 | 티켓 번호와 옵션 응답만 | GI-2는 티켓 요약 + `buyerPhone`·`ownerPhone` + 옵션 응답 | 입장 상태·소유자·주문자·연락처 영역은 디자인 대기 |
 > | `424:11361` · `424:11427` 입장 현황 | 분모가 50(판매 수량으로 보임. 11361은 발급 54장인데 분모 50) | `V2EntranceStatsResponse.issuedCount` = 전체 발급(유효) 티켓 수 | 분모는 `issuedCount`로 그린다. 발급 0이면 0/0 |
 > | `498:703` 주문상세(승인 완료 + 선물중 티켓) | 우측 상단에 [주문취소] | 선물 대기 티켓이 있으면 `canCancel=false` | 버튼 대신 선물 안내(patterns §20의 `giftBlocksCancel` 조건) |
-> | `128:2263` 승인 대기 주문상세 | 티켓별 "티켓번호 T1023", "티켓상태 승인대기" | 티켓은 승인 때 발급된다(`Order.approve` → `DoneOrderEvent`). 승인 대기 주문은 `issuedTickets`가 비어 있고 옵션 응답은 `lines`에만 있다 | 승인 대기에서는 `lines`의 옵션 응답만 그리고 티켓번호·상태 줄은 그리지 않는다 |
+> | `128:2263` 승인 대기 주문상세 | 티켓별 "티켓번호 T1023", "티켓상태 승인대기" | 티켓은 승인 때 발급된다(`Order.approve` → `DoneOrderEvent`). 승인 대기 주문은 `issuedTickets`가 비어 있고 옵션 응답은 `lines`에만 있다 | 승인 대기에서는 티켓번호 "미발급" · 티켓상태 = 주문 상태로 그리고 옵션 응답은 `lines`로 그린다(2026-12-27 #713) |
 > | `424:12165` 예매자 관리 주문 탭 | 전체 / 승인대기 / 승인 완료 / 승인 거절 4개 | GR-1 상태 필터는 ALL·PENDING_APPROVE·APPROVED·REFUSED·CANCELED·FAILED 6개, `counts`에 `canceled`·`failed`도 있다 | 디자인 대기. FE 잠정안은 P13a |
 
 ---

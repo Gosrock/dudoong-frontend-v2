@@ -54,7 +54,7 @@ export function eventChipOf(
 }
 
 /**
- * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 violet weak · D-day violet fill, PC `2332:2741` 준비중 violet weak).
+ * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 violet weak · 당일 D-DAY violet fill, PC `2332:2741` 준비중 violet weak).
  * 디자이너 답(Figma 코멘트 2043454682, 2026-12-12): DS Concert state chip(초록 · 빨강)은 옛것이라 화면을 따른다. 대시보드는 아직 `eventChipOf`.
  * 공연중(ONGOING)은 "공연중 ON AIR" violet fill — 디자이너가 PC 홈 왼쪽에 둔 칩 정의 `2440:41630`(답 2026-12-20, Figma 코멘트 2045048578).
  * 같은 정의의 "공연종료"(`2440:41627`)는 관객 카드 문구라, Ready 카드(PC `2332:2751`)에 그려진 "지난 공연"을 그대로 둔다 🤖. 취소됨은 grey weak

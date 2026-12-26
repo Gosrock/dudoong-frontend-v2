@@ -52,26 +52,26 @@ function FactLink({ link }: { link: NonNullable<OrderFact['link']> }): ReactNode
 }
 
 /**
- * 주문 요약 — 포스터 + 공연 이름(Kartrider, 공연 상세 링크) + 이름 · 값 표(호스트 · 일자 · 시간 · 장소 · 티켓, 이슈 #575).
- * - 모바일(GUI `2360:8340`): 포스터 107×151 · 사이 24 · 이름 20 · 표 12. [호스트홈으로] · [지도보기]는 그림에 없다(체크아웃 요약과 같이 PC에만)
+ * 주문 요약 — 포스터 + 공연 이름(Kartrider, 공연 상세 링크) + 이름 · 값 표(호스트 · 일자 · 시간 · 장소, PC만 티켓).
+ * - 모바일(GUI `2360:8336` · 제목 두 줄 `2615:3193` — Design Sync #713~#717): 포스터 107×151 · 사이 24 · 상태 칩 → 8 → 이름 18 → 표 12. "티켓" 줄은
+ *   아래 예매정보와 겹쳐 뺐다. [호스트홈으로] · [지도보기]는 그림에 없다(체크아웃 요약과 같이 PC에만)
  * - PC(GUI `2390:33008` · 1024 `2404:2434` — #553 · #554): 포스터 193×273 · 이름 28 · 표 16(이름 700 · 값 500), 호스트 옆 [호스트홈으로] ·
  *   장소 옆 [지도보기](`2390:33024` · `2390:33029`)
  *
- * 상태 칩은 GUI에 없지만 승인 대기 주문은 티켓상태 줄이 없어 상태를 볼 곳이 없으므로 이름 위에 남긴다(🤖 — 되돌리려면 칩 한 줄만 지운다).
+ * 공연 이름은 길어도 자르지 않는다(#714). 상태 칩은 PC 그림에 없지만 PC도 둔다 — 환불요청 · 환불완료를
+ * 구분할 곳이 여기뿐이다(발급된 티켓은 둘 다 "취소됨"). PC 시안에 칩을 넣을지 디자이너에게 확인 중(design-requests Q321).
  */
 export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; desktop: boolean }) {
   const { order } = detail;
   const event = order.event;
   const titleStyle = desktop
     ? ({ typography: 'title' } as const)
-    : ({ typography: 'headingMdEmphasized', className: p.summaryTitle } as const);
+    : ({ typography: 'titleSm', className: p.summaryTitle } as const);
   const title = event ? (
-    <Txt {...titleStyle} lines={2}>
-      {event.name ?? UNNAMED_EVENT}
-    </Txt>
+    <Txt {...titleStyle}>{event.name ?? UNNAMED_EVENT}</Txt>
   ) : (
     <span data-testid="event-removed">
-      <Txt {...titleStyle} color={colors.textTertiaryLabel} lines={2}>
+      <Txt {...titleStyle} color={colors.textTertiaryLabel}>
         {DELETED_EVENT}
       </Txt>
     </span>
@@ -83,12 +83,10 @@ export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; de
         className={desktop ? p.summaryWidePoster : p.summaryPoster}
         sizes={desktop ? '193px' : '107px'}
       />
-      <Flex direction="column" gap={4} className={p.summaryText}>
-        {detail.statusView && (
-          <span>
-            <OrderStatusChips view={detail.statusView} />
-          </span>
-        )}
+      <Flex direction="column" gap={desktop ? 4 : 2} className={p.summaryText}>
+        <span>
+          <OrderStatusChips view={detail.statusView} />
+        </span>
         {event ? (
           <Link href={eventHref(event.eventId)} className={s.plainLink}>
             {title}
@@ -97,11 +95,11 @@ export function OrderSummary({ detail, desktop }: { detail: OrderDetailState; de
           title
         )}
         <dl className={p.summaryTable}>
-          {orderFacts(order).map(({ label, value, link }) => {
+          {orderFacts(order).map(({ label, value, link, desktopOnly }) => {
             // 링크는 PC에만(모바일 GUI에 없음)
             const shownLink = desktop ? link : undefined;
             return (
-              <div key={label} className={p.summaryRow}>
+              <div key={label} className={desktopOnly ? p.summaryRowDesktop : p.summaryRow}>
                 <Txt as="dt" typography={desktop ? 'headingSmEmphasized' : 'labelSm'}>
                   {label}
                 </Txt>

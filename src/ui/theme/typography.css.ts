@@ -28,6 +28,8 @@ export const typographySpecs = {
    * "Title"이라 크기를 붙였다. 쓰는 곳: PC 대시보드 공연명(`712:1684`)
    */
   title24: { font: 'display', size: 24, weight: 800, lineHeight: '120%', letterSpacing: '-0.01em' },
+  /** Figma `Title(sm)`(2026-12-27): Kartrider Kor ExtraBold 18 / 120% / -1%. 쓰는 곳: 모바일 주문상세 공연 이름(gui `2615:3203`) */
+  titleSm: { font: 'display', size: 18, weight: 800, lineHeight: '120%', letterSpacing: '-0.01em' },
   /** Figma `Title_number` 24(`400:655`, #405) — Saira Condensed라 숫자 글꼴(Pretendard, Q14)로 둔다. 쓰는 곳 없음 */
   titleNumber24: {
     font: 'number',
