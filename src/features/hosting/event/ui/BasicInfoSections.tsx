@@ -364,7 +364,7 @@ const CONTACT_CLASSES = {
 /**
  * 태그 — 서버 분류(`category`)별 묶음(GUI `1590:805` 모바일 · `1590:832` PC, Design Sync #316 · #317): 분류 이름 Label/md
  * `text/secondary-label` + 칩 줄(글자 폭대로 줄바꿈, 칸 · 줄 사이 10). 묶음 사이 16 · 이름 ↔ 칩 8. 10개 한도는 모든 묶음 합이다.
- * 안내 문구는 모바일 "(다중선택 가능)" · PC "(최대 10개까지 선택 가능)" — Ready 프레임대로(같은 DOM, CSS로 하나만)
+ * 안내 문구는 모바일 · PC 같다(Design Sync #661)
  */
 export function TagsSection({
   value,
@@ -381,12 +381,7 @@ export function TagsSection({
   return (
     <FormSection
       title="태그"
-      description={
-        <>
-          공연과 관련된 태그를 선택해주세요. <span className={s.mobileOnly}>(다중선택 가능)</span>
-          <span className={s.desktopOnly}>(최대 {EVENT_TAGS_MAX}개까지 선택 가능)</span>
-        </>
-      }
+      description={`공연과 관련된 태그를 선택해 주세요. (최대 ${EVENT_TAGS_MAX}개까지 선택 가능)`}
     >
       <Flex direction="column" gap={4} data-testid="tag-groups">
         {tags.groups.map((g, i) => {
