@@ -23,7 +23,7 @@ import {
   toCreateOptionBody,
   validateOptionForm,
 } from './option-form';
-import { canAttachMoreOptions, canChangeTicketOptions, isTicketLocked } from './ticket-rules';
+import { canAttachMoreOptions, canChangeTicketOptions } from './ticket-rules';
 import { useOptionForm } from './useOptionForm';
 
 const LOCKED_MESSAGE = '판매되었거나 승인 대기 주문이 있는 티켓은 옵션을 바꿀 수 없어요';
@@ -181,8 +181,6 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     ticket,
     /** 추가·삭제를 할 수 있는지(쓰기 가능 + 잠기지 않은 티켓) */
     canChange,
-    /** 공연은 쓸 수 있는데 티켓이 잠겨(판매 · 승인 대기) 추가·삭제를 못 하는지 */
-    lockedOnly: ticket !== null && scope.canEdit && isTicketLocked(ticket),
     /** 붙은 옵션(id 순) */
     attached,
     /** 고를 수 있는 예시 질문(이미 붙은 것 제외) */
