@@ -18,11 +18,18 @@ export const TICKET_STATE_VIEW: Record<MyTicketState, TicketStateView> = {
   GIFT_SENT: { label: '선물완료', tone: 'muted' },
   RECEIVED: { label: '선물티켓', tone: 'gift' }, // GUI 2301:69515 칩 글자(2026-11-08 — 옛 "받은 선물")
   ENTERED: { label: '입장 완료', tone: 'muted' },
-  CANCELED: { label: '취소됨', tone: 'negative' },
+  CANCELED: { label: '취소티켓', tone: 'negative' }, // GUI 2569:28887 칩 글자(#697 — 옛 "취소됨")
   REFUND_REQUESTED: { label: '환불 요청', tone: 'waiting' },
   REFUNDED: { label: '환불 완료', tone: 'muted' },
   UNKNOWN: { label: '상태 확인 필요', tone: 'muted' },
 };
+
+/**
+ * 취소된 티켓인지 — 취소 · 환불 요청 · 환불 완료. 셋 다 주문이 취소되면서 티켓도 취소된 것이다(공연 취소도 서버가 주문을 취소한다).
+ * 카드를 어둡게 하고 뒤로 보내고 QR 자리에 회색 그림을 두는 것은 셋이 같고, 칩 글자만 환불 상태를 그대로 보인다(🤖 #697 · #698)
+ */
+export const isCanceledTicketState = (state: MyTicketState): boolean =>
+  state === 'CANCELED' || state === 'REFUND_REQUESTED' || state === 'REFUNDED';
 
 /** 배지 순서(묶음 카드의 `counts`) */
 export const TICKET_STATE_ORDER: readonly MyTicketState[] = [
@@ -70,7 +77,7 @@ export const ENTRY_QR_NOTICE: Record<EntryQrNoticeReason, string> = {
   GIFT_PENDING: '선물 대기 중인 티켓이에요. 선물을 취소하면 입장할 수 있어요',
   GIFT_EXPIRED: '공연이 끝나 선물을 받을 수 없어요. 선물을 회수해 주세요',
   GIFT_SENT: '선물한 티켓이에요. 받은 분의 QR로 입장해요',
-  CANCELED: '취소된 티켓이라 입장할 수 없어요',
+  CANCELED: '주문이 취소된 티켓', // GUI 2569:28966
   EVENT_REMOVED: '공연 정보를 찾을 수 없어 입장 QR을 보여 줄 수 없어요',
   UNAVAILABLE: '입장 QR을 보여 줄 수 없어요',
 };
@@ -86,6 +93,7 @@ export function entryQr(detail: Pick<MyTicketDetail, 'qrValue' | 'state' | 'even
 }
 
 function noticeReason(detail: Pick<MyTicketDetail, 'state' | 'event'>): EntryQrNoticeReason {
+  if (isCanceledTicketState(detail.state)) return 'CANCELED';
   switch (detail.state) {
     case 'GIFT_PENDING':
       return 'GIFT_PENDING';
@@ -93,10 +101,6 @@ function noticeReason(detail: Pick<MyTicketDetail, 'state' | 'event'>): EntryQrN
       return 'GIFT_EXPIRED';
     case 'GIFT_SENT':
       return 'GIFT_SENT';
-    case 'CANCELED':
-    case 'REFUND_REQUESTED':
-    case 'REFUNDED':
-      return 'CANCELED';
     default:
       return detail.event === null ? 'EVENT_REMOVED' : 'UNAVAILABLE';
   }

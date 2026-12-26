@@ -48,8 +48,7 @@ export function TicketGiftDone({
           aria-label={`선물 ${done.verb} 완료`}
           illustration="gift-return"
           title={`선물 ${done.verb} 완료`}
-          // GUI 2301:72564 "선물 받는분에게 선물 취소 알림이 전달됩니다" — 선물 취소·회수 알림은 기획상 없다(이슈 #106 운영자 답,
-          // 11 문서 8-2). 사실과 다른 안내라 실제 결과로 바꿨다(🤖, Figma 코멘트). 문구는 선물 랜딩 취소 완료와 같다
+          // GUI `2322:90358`(PC, #703 — 알림을 약속하던 옛 문구를 디자이너가 이 문구로 바꿈). 선물 랜딩 취소 완료와 같은 문구
           description={GIFT_CANCELED_DESCRIPTION}
           actions={toTickets}
         />

@@ -24,7 +24,7 @@ import {
  * - 상세를 여는 것(시트·전체화면)은 V가 한다. 이 훅은 카드 → 열 대상(`targetOf`)만 준다
  * - 지난 공연(공연 당일 자정 뒤) · 삭제된 공연 묶음은 뺀다(`visibleTicketGroups`). 공지 바 · 카드 찾기도 뺀 목록으로 한다.
  *   기준 시각은 목록을 받은 때(`dataUpdatedAt`) — 서버가 `displayStatus`를 계산한 때와 같다. 창에 돌아오면 다시 읽어 맞춰진다
- * - 정렬은 서버의 공연 임박순 하나(고정 라벨 "공연임박순")
+ * - 정렬은 서버의 공연 임박순 하나(고정 라벨 "공연임박순"). 오늘 끝난 공연과 모두 취소된 묶음만 뒤로 보낸다
  */
 export function useTicketTab() {
   const { data, dataUpdatedAt } = useSuspenseQuery(myTicketsQuery());
