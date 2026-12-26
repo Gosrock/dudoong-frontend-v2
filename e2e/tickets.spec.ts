@@ -81,6 +81,21 @@ test.describe('티켓탭', () => {
     await expect(chip).toHaveText('선물 대기중');
   });
 
+  test('입장 QR을 열면 옆 묶음의 포스터가 비치지 않고, 닫으면 돌아온다', async ({ page }) => {
+    // GUI 2301:70415(모바일 — 양옆 회색 카드) · 2322:89404(PC — 좌우 버튼만)
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/tickets');
+    const others = page.locator('[data-testid="ticket-group"][data-active="false"]');
+    const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
+    const total = await others.count();
+    expect(total).toBeGreaterThan(0);
+    await expect(others.filter({ visible: true })).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(layer).toHaveCount(0);
+    await expect(others.filter({ visible: true })).toHaveCount(total);
+  });
+
   test('선물 보내기 → 링크 생성 → 같은 티켓은 QR 대신 선물 대기 안내', async ({
     page,
     mockApi,

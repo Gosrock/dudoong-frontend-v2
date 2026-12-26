@@ -83,7 +83,9 @@ export function TagPanel({
                   aria-pressed={t.selected}
                   onClick={() => onToggle(t.tagId)}
                 >
-                  <Txt typography="labelSm">{t.name}</Txt>
+                  <Txt typography="labelSm" className={s.tagText}>
+                    {t.name}
+                  </Txt>
                 </button>
               ))}
             </div>

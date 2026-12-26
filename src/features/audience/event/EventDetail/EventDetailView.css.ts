@@ -380,7 +380,8 @@ export const sections = style({
 });
 
 /**
- * 섹션 하나 — 탭 줄 ↔ 머리 20, 머리 ↔ 본문 16, 앞 본문 끝 ↔ 다음 머리 32(GUI `1948:25129`, #674 — PC도 같은 값 🤖).
+ * 섹션 하나 — 탭 줄 ↔ 머리 20, 머리 ↔ 본문 16, 앞 본문 끝 ↔ 다음 머리 32(GUI `1948:25129`, #674).
+ * PC는 탭 줄 ↔ 첫 머리만 24(GUI `1989:28369`) — 섹션 사이는 시안이 없어 모바일과 같다(🤖). 모두 24로 하면 탭이 넘어가는 자리도 밀린다.
  * 32 = 앞 섹션 아래 12 + 다음 섹션 위 20. 틈(margin)이 아니라 안쪽 여백이라 섹션끼리 맞닿아, 머리가 탭 줄 아래 20(GUI `2543:3784`)에
  * 오는 순간 탭이 넘어간다(`useScrollSpy`). 탭을 눌러 옮긴 자리도 같다 — `scroll-margin-top` = 탭 줄 높이(셸 머리 높이는
  * 문서의 `scroll-padding-top`(global.css)이 더한다). 포커스(탭으로 옮긴 뒤)는 테두리를 그리지 않는다(섹션 전체라 시끄럽다)
@@ -393,7 +394,12 @@ export const section = style({
   scrollMarginTop: TAB_HEIGHT,
   outline: 'none',
   selectors: { '&:not(:last-child)': { paddingBottom: vars.space[3] } },
-  '@media': { [mobileOnlyMedia]: { scrollMarginTop: TAB_HEIGHT + TAB_TOP } },
+  '@media': {
+    [mobileOnlyMedia]: { scrollMarginTop: TAB_HEIGHT + TAB_TOP },
+    [media.desktop]: {
+      selectors: { '&:first-of-type': { paddingTop: GUTTER } },
+    },
+  },
 });
 
 /**
@@ -456,10 +462,11 @@ export const weekBox = style({
   boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
 });
 
-/** 요일 7칸(GUI `1989:28123` — 위아래 9, 칸 36 고르게) */
+/** 요일 7칸(GUI `1989:28123` — 위아래 9, 칸 36 · 첫 칸과 끝 칸이 양 끝에 붙고 사이를 고르게). 1024는 폭이 249라 칸이 조금 줄어든다 */
 export const week = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(7, 1fr)',
+  gridTemplateColumns: 'repeat(7, minmax(0, 36px))',
+  justifyContent: 'space-between',
   paddingBlock: 9,
   textAlign: 'center',
 });

@@ -43,7 +43,6 @@ export const bar = style({
 
 export const count = style({ flex: '1 1 auto', minWidth: 0 });
 
-/** PC 바 높이 — 위아래 8 + 버튼 46(GUI `1268:11406` 62) */
 /** 모바일 고정 바(위 선 1 + 92)가 표 아래 줄(페이지 · 엑셀)을 덮지 않게 — 바가 떠 있는 동안만 본문 아래를 바 높이 + 12로 */
 globalStyle(`${page}:has(${bar})`, {
   '@media': {
@@ -51,6 +50,7 @@ globalStyle(`${page}:has(${bar})`, {
   },
 });
 
+/** PC 바 높이 — 위아래 8 + 버튼 46(GUI `1268:11406` 62) */
 const BAR_HEIGHT_PC = '62px';
 
 /**
