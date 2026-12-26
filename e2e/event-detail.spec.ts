@@ -229,6 +229,10 @@ test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
   }) => {
     await page.goto('/events/103'); // 기본 4탭 + 판매정보
     const last = sectionTab(page, '판매정보');
+    // 맨 위에서는 탭 줄이 화면 아래에 있다 — 탭 줄이 보이는 자리까지 내려서 잰다
+    const showTabRow = () => page.evaluate(() => window.scrollTo(0, 400));
+    await showTabRow();
+    await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: 0.99 });
     await expect(last).not.toBeInViewport({ ratio: 0.99 });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const bottom = await page.evaluate(() => window.scrollY);
@@ -236,7 +240,7 @@ test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
     await expect(last).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, bottom]);
     // 위로 돌아가면 첫 탭이 다시 보인다
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await showTabRow();
     await expect(sectionTab(page, '공연소개')).toHaveAttribute('aria-current', 'true');
     await expect(sectionTab(page, '공연소개')).toBeInViewport({ ratio: 0.99 });
   });
