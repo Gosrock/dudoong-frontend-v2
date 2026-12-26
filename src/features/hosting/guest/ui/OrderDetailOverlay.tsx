@@ -84,6 +84,7 @@ export function OrderDetailOverlay({
       titleSize={step === 'detail' ? 'md2' : 'sm'}
       descriptionStyle="body"
       sheetVariant="flat"
+      sheetBottomSpace={34}
       closeOnBack={false}
       footer={
         detail && hasOrderDetailFooter(state, step) ? (
