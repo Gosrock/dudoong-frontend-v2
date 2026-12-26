@@ -255,6 +255,50 @@ scenario(
 );
 
 scenario(
+  'LOGIN-12',
+  '카카오 닉네임이 2~7자가 아니면 가입 창이 처음부터 이유를 알리고, 고치면 가입된다',
+  {
+    kind: '에러',
+    summary:
+      '카카오 닉네임을 자르지 않고 그대로 채운다. 8자 이상 · 1자면 칸을 건드리지 않아도 이름 칸 아래 "이름은 2~7자로 입력해 주세요"(🤖 문구 — 디자인 없음, 마이페이지 규칙과 같음).',
+    basis: ['Frontend #274 · Backend #1070 USER_400_10', 'patterns §24 P4b USER_400_10'],
+  },
+  async ({ page, step }) => {
+    const name = page.getByRole('textbox', { name: '이름' });
+    const submit = page.getByRole('button', { name: '동의하고 시작하기' });
+    const message = page.getByText('이름은 2~7자로 입력해 주세요');
+    await setMockSession(page, 'anonymous');
+    await page.goto('/login?redirect=%2Fevents');
+    await step('한 글자 닉네임이면 처음부터 안내가 보인다', async () => {
+      await chooseKakao(page, '신규 사용자 — 한 글자 닉네임');
+      await expect(name).toHaveValue('둥');
+      await expect(message).toBeVisible();
+    });
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fevents$/);
+    await step('긴 닉네임이면 그대로 채워지고 처음부터 안내가 보인다', async () => {
+      await chooseKakao(page, '신규 사용자 — 긴 닉네임');
+      await expect(name).toHaveValue('기타치는두둥이팬클럽');
+      await expect(message).toBeVisible();
+      await page.getByRole('checkbox', { name: '전체 동의' }).check();
+      await expect(submit).toBeDisabled();
+    });
+    await step('뒤에서부터 지워 7자가 되면 안내가 사라지고 버튼이 풀린다', async () => {
+      await name.focus();
+      await page.keyboard.press('End');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+      await expect(name).toHaveValue('기타치는두둥이');
+      await expect(message).toHaveCount(0);
+      await expect(submit).toBeEnabled();
+    });
+    await step('가입하면 원래 화면으로 돌아간다', async () => {
+      await submit.click();
+      await expect(page).toHaveURL(/\/events$/);
+    });
+  },
+);
+
+scenario(
   'LOGIN-6',
   '가입 오버레이를 닫으면(Esc · 뒤로가기) 로그인 화면으로 돌아간다',
   {

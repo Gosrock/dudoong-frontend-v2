@@ -287,6 +287,7 @@
 | `USER_400_7` | 400 | 탈퇴한 계정의 상태는 바꿀 수 없습니다. | `USER_DELETED_STATE_IMMUTABLE` |
 | `USER_400_8` | 400 | 같은 이메일로 가입된 계정이 여러 개라 이메일로 찾을 수 없어요. 고객센터로 문의해 주세요. | `USER_DUPLICATED_EMAIL` |
 | `USER_400_9` | 400 | 카카오 계정 이메일 제공에 동의해야 가입할 수 있습니다. | `USER_KAKAO_EMAIL_REQUIRED` — 가입 id_token에 이메일 없음(Backend #991 `214dad9`, Frontend #444) |
+| `USER_400_10` | 400 | 닉네임은 2~7자로 입력해 주세요. | `USER_REGISTER_NAME_LENGTH` — 가입 닉네임 길이 · 공백뿐, 서버 설정을 켰을 때만(Backend #1071, Frontend #274) |
 
 ## KakaoKauthErrorCode
 

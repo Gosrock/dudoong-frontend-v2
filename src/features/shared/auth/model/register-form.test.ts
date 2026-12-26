@@ -28,6 +28,17 @@ const required: RegisterConsents = {
 const OFF = { ageOver14: false };
 
 describe('가입 폼 초기값', () => {
+  it('긴 카카오 닉네임을 자르지 않는다', () => {
+    expect(
+      initialRegisterValues({
+        name: '기타치는두둥이팬클럽',
+        email: null,
+        phoneNumber: null,
+        profileImage: null,
+      }).name,
+    ).toBe('기타치는두둥이팬클럽');
+  });
+
   it('카카오 프로필로 채우고 없는 값은 빈 문자열, 앞뒤 공백은 지운다', () => {
     expect(
       initialRegisterValues({
@@ -65,6 +76,13 @@ describe('가입 폼 칸 검증', () => {
     ['이름·이메일이 있으면 오류 없음(전화번호는 선택)', {}, {}],
     ['이름이 비면 required', { name: '' }, { name: 'required' }],
     ['이름이 공백뿐이어도 required', { name: '   ' }, { name: 'required' }],
+    ['이름 1자는 nameLength', { name: '가' }, { name: 'nameLength' }],
+    ['이름 2자는 통과', { name: '가나' }, {}],
+    ['이름 7자는 통과', { name: '가나다라마바사' }, {}],
+    ['이름 8자는 nameLength', { name: '가나다라마바사아' }, { name: 'nameLength' }],
+    ['앞뒤 공백은 빼고 센다(7자 + 공백)', { name: ' 가나다라마바사 ' }, {}],
+    ['앞뒤 공백은 빼고 센다(1자 + 공백)', { name: ' 가 ' }, { name: 'nameLength' }],
+    ['이모지는 서버처럼 UTF-16 길이(4개 = 8)', { name: '🎸🎸🎸🎸' }, { name: 'nameLength' }],
     ['이메일이 비면 required(카카오 이메일 미동의)', { email: '' }, { email: 'required' }],
     ['둘 다 비면 둘 다', { name: '', email: ' ' }, { name: 'required', email: 'required' }],
     ['전화번호 010-1234-5678은 통과', { phoneNumber: '010-1234-5678' }, {}],
@@ -137,6 +155,7 @@ describe('제출 가능', () => {
     ['칸 정상 + 필수 하나 빠짐', filled, { ...required, privacy: false }, false],
     ['필수 동의 + 이메일 빔', { ...filled, email: '' }, required, false],
     ['필수 동의 + 이름 공백', { ...filled, name: ' ' }, required, false],
+    ['필수 동의 + 이름 8자', { ...filled, name: '가나다라마바사아' }, required, false],
     ['필수 동의 + 전화번호 모양 틀림', { ...filled, phoneNumber: '010-12' }, required, false],
   ])('%s → %s', (_, values, consents, expected) => {
     expect(canSubmitRegister(values, consents)).toBe(expected);
