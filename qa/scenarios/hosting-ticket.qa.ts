@@ -91,7 +91,7 @@ scenario(
       );
       await expect(sold.getByRole('button', { name: /^뒤풀이 참석 .*옵션 상세$/ })).toBeVisible();
       await expect(sold.getByRole('button', { name: '티켓 옵션 추가' })).toHaveCount(0);
-      await expect(sold.getByRole('button', { name: /옵션 빼기/ })).toHaveCount(0);
+      await expect(sold.getByRole('button', { name: /옵션 삭제/ })).toHaveCount(0);
       await expect(
         card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }),
       ).toBeVisible();
@@ -182,7 +182,7 @@ scenario(
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await expect(page.getByText('옵션을 추가했어요.')).toBeVisible();
       await expect(
-        card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
+        card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
       ).toBeVisible();
     });
     await step('다시 열면 추가한 질문은 제자리에 체크된 채 비활성(이미 추가됨)', async () => {
@@ -261,7 +261,7 @@ scenario(
       // 판매된 티켓이면 [옵션 삭제]도 카드의 ✕도 없다(GUI 943:2398 · 956:5957, #653)
       await expect(detail.getByRole('button', { name: /옵션 삭제/ })).toHaveCount(0);
       await expect(detail.getByText(/삭제할 수 없어요/)).toHaveCount(0);
-      await expect(card(page, '일반 예매').getByLabel(/옵션 빼기$/)).toHaveCount(0);
+      await expect(card(page, '일반 예매').getByLabel(/옵션 삭제$/)).toHaveCount(0);
       // [✎ 수정]은 머리 줄 ✕ 왼쪽(GUI 943:2221 — O5)
       await expect(page.getByRole('dialog').getByRole('button', { name: '수정' })).toBeVisible();
     });
@@ -638,11 +638,11 @@ scenario(
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
       await sheet.getByRole('button', { name: '1개 추가하기' }).click();
       await expect(
-        free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
+        free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
       ).toBeVisible();
     });
     await step('✕ → 확인 창', async () => {
-      await free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }).click();
+      await free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }).click();
       await expect(page.getByRole('alertdialog', { name: '옵션을 삭제할까요?' })).toContainText(
         '이 티켓에서 옵션이 삭제되고, 되돌릴 수 없어요.',
       );

@@ -99,7 +99,7 @@ describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` 
     expect(detail).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '닫기' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await user.click(within(card).getByRole('button', { name: /옵션 빼기$/ }));
+    await user.click(within(card).getByRole('button', { name: /옵션 삭제$/ }));
     expect((await findConfirm()).textContent).toBe(text);
   });
 
@@ -107,7 +107,7 @@ describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` 
     const { card, detail } = await openDetail('일반 예매');
     expect(within(detail).queryByRole('button', { name: /옵션 삭제/ })).toBeNull();
     expect(within(detail).queryByText(/삭제할 수 없어요/)).toBeNull();
-    expect(within(card).queryByRole('button', { name: /옵션 빼기$/, hidden: true })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /옵션 삭제$/, hidden: true })).toBeNull();
   });
 
   it('상세를 연 사이 잠기면: [삭제]가 거절되고 창 · 상세가 닫힌 뒤 카드에 이유가 보인다', async () => {
@@ -121,7 +121,7 @@ describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` 
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.queryByText('옵션을 삭제했어요.')).toBeNull();
     await waitFor(() =>
-      expect(within(card).queryByRole('button', { name: /옵션 빼기$/ })).toBeNull(),
+      expect(within(card).queryByRole('button', { name: /옵션 삭제$/ })).toBeNull(),
     );
   });
 

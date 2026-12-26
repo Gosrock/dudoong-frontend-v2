@@ -99,7 +99,7 @@ export function OptionRow({
       <button
         type="button"
         className={s.optionTrail}
-        aria-label={`${name} 옵션 빼기`}
+        aria-label={`${name} 옵션 삭제`}
         disabled={detachDisabled}
         onClick={onDetach}
       >
