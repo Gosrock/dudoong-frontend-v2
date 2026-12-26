@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -109,17 +110,17 @@ export const item = style({
 });
 
 /**
- * 행 전체가 눌린다(링크 또는 버튼). 위아래 16 + 구분선 묶음 4.
+ * 행 전체가 눌린다(링크 또는 버튼). 위아래 16 + 구분선 묶음 4(아래는 선 1 포함 — `2371:43481` 높이 8 안에 선). 첫 행은 위에 선이 없어 16.
  * 읽은 행(#535 — "회색 배경, 회색 글자로 읽음 처리"): 글자 · 아이콘 `interaction/inactive`(#B8B7B3), 모바일은 바탕 `surface/container`
- * (gui `2371:43492` #F7F7F6). PC 카드(`2394:2202` "알림 카드 - 읽음")는 바탕 없이 글자 · 아이콘만 흐리게(불투명도 40%) — 같은
- * 회색 토큰으로 둔다(🤖 #141413 40% ≈ #A1A19F, 토큰 `interaction/inactive` #B8B7B3 — 모바일과 같은 표현)
+ * (gui `2371:43492` #F7F7F6). PC 카드(`2394:2202` "알림 카드 - 읽음")는 바탕 없이 머리 줄(`2394:2203`) · 본문(`2394:2208`)이
+ * 불투명도 40%다(아래 `head` · `text`). 테두리 · 포커스 링은 흐려지지 않는다
  */
 export const row = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],
   width: '100%',
-  padding: `calc(${vars.space[4]} + ${vars.space[1]}) ${vars.space[5]}`,
+  padding: `calc(${vars.space[4]} + ${vars.space[1]}) ${vars.space[5]} calc(${vars.space[4]} + ${insideBorder(vars.space[1])})`,
   border: 0,
   background: 'none',
   textAlign: 'left',
@@ -127,6 +128,7 @@ export const row = style({
   textDecoration: 'none',
   cursor: 'pointer',
   selectors: {
+    'li:first-child > &': { paddingTop: vars.space[4] },
     '[data-new="false"] > &': {
       color: vars.color.interaction.inactive,
       background: vars.color.surface.container,
@@ -138,10 +140,21 @@ export const row = style({
       // 카드 안쪽 24 · 머리 ↔ 본문 8(gui `2394:2187`)
       padding: vars.space[5],
       height: '100%',
-      selectors: { '[data-new="false"] > &:not(:hover)': { background: 'none' } },
+      selectors: {
+        'li:first-child > &': { paddingTop: vars.space[5] },
+        '[data-new="false"] > &': { color: vars.color.text.primaryLabel },
+        '[data-new="false"] > &:not(:hover)': { background: 'none' },
+      },
     },
   },
 });
+
+/** FIGMA-CUSTOM: PC 읽은 카드의 글자 · 아이콘 불투명도 40%(`2394:2203` · `2394:2208`) */
+const readOnDesktop = {
+  '@media': {
+    [media.desktop]: { selectors: { '[data-new="false"] &': { opacity: 0.4 } } },
+  },
+};
 
 /** 아이콘 · 이름 … 시간(GUI `Frame 1707480420` — 간격 11, 높이 24) */
 export const head = style({
@@ -150,6 +163,7 @@ export const head = style({
   justifyContent: 'space-between',
   gap: vars.space[3],
   minHeight: 24,
+  ...readOnDesktop,
 });
 
 /** 아이콘 24 + 간격 8 + 이름 */
@@ -166,10 +180,15 @@ export const label = style({ overflowWrap: 'anywhere' });
 
 export const time = style({ flexShrink: 0, whiteSpace: 'nowrap' });
 
-export const text = style({ overflowWrap: 'anywhere' });
+export const text = style({ overflowWrap: 'anywhere', ...readOnDesktop });
 
-/** 빈 창 — GUI `2370:1544`는 창 줄 아래 약 165에 묶음(위 안쪽 40 포함)이 온다 → 위 여백 80 + 40(토큰 반올림) */
-export const empty = style({ paddingTop: `calc(${vars.space[10]} + ${vars.space[7]})` });
+/**
+ * FIGMA-CUSTOM: 빈 창 — 창 줄 아래 153에 묶음(`2370:1632`, 위 안쪽 40)이 온다. PC는 프레임이 없어 토큰 값으로 둔다(🤖)
+ */
+export const empty = style({
+  paddingTop: 153 + 40,
+  '@media': { [media.desktop]: { paddingTop: `calc(${vars.space[10]} + ${vars.space[7]})` } },
+});
 
 /** 맨 위로 — 모바일 프레임에는 없다(PC `2394:2109` · `2404:2195`에만) */
 export const scrollTop = style({
