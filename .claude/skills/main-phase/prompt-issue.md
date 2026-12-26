@@ -12,7 +12,7 @@
 ## 할 것
 1. `gui-implement` 스킬의 이슈 반영 경로(① 열린 이슈 → ② 근거 판정 → ③ 노드 다시 받기 → ④ 구현 → ⑥ 비교 → ⑦ PR)를 따른다. 이슈에 적힌 변경만 한다 — 그 화면의 다른 차이는 PR 본문 "범위 밖"에 적는다.
 2. 디자인 시스템 변경(토큰·컴포넌트)이 걸려 있으면 `gui-implement`의 DS 변경 절차로, 같은 PR에서 한다.
-3. 그 화면의 QA 시나리오를 고쳐 `pnpm qa <feature>` 한 번, Figma와 나란히 비교.
+3. 그 화면의 QA 시나리오를 고쳐 `pnpm qa <feature>` 한 번, Figma와 나란히 비교하고 이슈 노드를 **값으로 잰다**(`gui-implement` ⑥ `parity.py` · `parity_dump.mjs`).
 4. 문서: `gui-screens.md` §0 그 줄의 "열린 이슈" 칸, implementation-log 그 Phase 절에 한 줄, `progress.md` "지금 진행 중"에서 자기 줄 빼기.
 
 ## 검사(사용자 결정 2026-11-01)

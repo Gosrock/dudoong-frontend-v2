@@ -17,6 +17,7 @@ F ready                          # GUI 파일의 Ready for dev 노드 목록(파
 F ready --contains <node-id>     # 그 노드가 어느 Ready 프레임 안인지(밖이면 근거 아님)
 F map <node-id>                  # 인스턴스 분류(DS/외부/로컬) + DS override + 직접 그린 상자(색)·도형·스타일 없는 글자
 F shot <node-id> <out.png> [gui|wire|ds] [--scale 2]   # 노드 PNG(시각 목표·비교용). ds = 디자인 시스템 컴포넌트
+# 값 비교(parity.py · parity_dump.mjs)는 ⑥
 D() { python3 -I .claude/skills/gui-implement/ds_diff.py "$@"; }
 D versions                       # 디자인 시스템 파일 버전 목록
 D diff <기준 버전> --out <dir>    # 기준 판 → 지금 판 컴포넌트·스타일 비교(폴더는 스크립트가 만든다)
@@ -182,11 +183,22 @@ Ready 프레임에 펼친 상태가 없어 **DS 컴포넌트만 근거인 것**(
 
 1. **Phase 끝에 한 번** — 스토리(새 `src/ui` 컴포넌트)와 QA 시나리오(스킬 `qa-scenario`)를 이때 한꺼번에 쓰고 `pnpm qa <feature>`. PC 프레임이 1440이면 그 시나리오를 `viewports: ['desktop']`로 두고 단계에서 `await page.setViewportSize({ width: 1440, height: 1024 })` 뒤 캡처(기본 desktop은 1280×800, mobile 프로젝트에서 크기를 바꾸면 안 된다).
 2. `qa/reports/<feature>/latest/images/`의 캡처와 ③에서 받은 Figma PNG를 **같은 폭으로 나란히** Read로 본다. 볼 것: 배치·간격·글자 크기·색·모서리, 컴포넌트 변형, 에셋 자리·크기, 문구.
-3. 차이마다 처리:
+3. **값으로 잰다**(사용자 지시 2026-12-26 — 눈으로만 비교해 온 화면을 값으로 재니 Ready 프레임 532개에서 고칠 것이 257건 나왔다. 글자 굵기 · 행간 · 아이콘 크기 · 2~8px 간격은 눈으로 안 보인다). 이번에 만들거나 고친 프레임마다(폭 · 상태별로):
+   ```bash
+   P() { python3 -I .claude/skills/gui-implement/parity.py "$@"; }
+   P spec <node> --out <scratchpad>/parity                       # 시안 값
+   node .claude/skills/gui-implement/parity_dump.mjs http://localhost:<포트>/<경로> <node> --out <scratchpad>/parity --width 390 [--login] [--click <선택자>] [--root '[role=dialog]']
+   P diff <node> --out <scratchpad>/parity                       # 차이 목록
+   ```
+   - 목록은 후보다. 예시 데이터가 달라서 나온 줄, 반응형 폭 때문에 나온 줄, 글꼴 렌더링 1px 이하, 굵기가 하나뿐인 글꼴(제목용)의 굵기 숫자는 뺀다. 남은 줄은 하나씩 고치거나, 일부러 다르게 둔 이유를 적는다.
+   - 폭은 프레임 폭과 같게 연다(390 · 1440). 시트 · 메뉴처럼 프레임이 화면 일부면 `--click`으로 열고 `--root`로 원점을 맞춘다.
+   - **아이콘 · 일러스트 · 로고는 크기뿐 아니라 그림도 본다** — 상자가 같아도 다른 아이콘이거나 안의 선 크기 · 굵기가 다를 수 있다(도구는 상자만 잰다). Figma 노드를 SVG로 받아 경로를 대조한다. 비슷한 그림으로 대신하지 않는다.
+   - 고친 뒤 같은 자리를 다시 잰다. 재지 않은 것을 "같음"이라고 쓰지 않는다.
+4. 차이마다 처리:
    - 범위 안 → 고치고 다시 ⑥.
    - 범위 밖(다른 화면·공용 컴포넌트에 원래 있던 것) → **고치지 않고** 적어 둔다(PR 본문 "범위 밖").
    - 일부러 다르게 한 것(DS로 바꾼 것 포함) → 이미 ⑤에 있다.
-4. 비교 결과 표(프레임 · 캡처 · 차이 · 처리)를 PR 본문에 둔다. 리포트·캡처는 커밋하지 않는다.
+5. 비교 결과 표(프레임 · 캡처 · 차이 · 처리)를 PR 본문에 둔다. 값 비교에서 남긴 줄은 `시안 값 → 화면 값 · 이유`로 적는다. 리포트·캡처는 커밋하지 않는다.
 
 와이어 근거 화면은 와이어 PNG와 구조·문구·동작만 비교한다.
 
