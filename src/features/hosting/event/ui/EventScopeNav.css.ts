@@ -48,7 +48,7 @@ export const desktopSidebar = style({
 
 /**
  * 공연 정보(GUI `사이드바_공연 정보` `1861:2065` 236×72) — 좌우 12, 간격 8: "← 내 공연"(`ic_backward` 16 + 간격 4, `Label/md`
- * `text/tertiary-label`) → 공연명 `Heading/md2 - emphasized` 흰 글자 + 간격 4 + "호스트 · D-n" `Body/md` 회색
+ * `text/tertiary-label`) → 공연명 `Heading/md2 - emphasized` 흰 글자 + 간격 4 + "호스트 · D-n" `Label/md`(500 · 16.8 — GUI `712:1646` · `748:34006`) 회색
  */
 export const info = style({
   display: 'flex',

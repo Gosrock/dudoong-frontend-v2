@@ -102,6 +102,7 @@ function ImageCropOverlay({
       onExited={onExited}
       title="이미지 위치 조정"
       sheetVariant="flat"
+      modalBottomSpace={32}
       dismissible={!busy}
       footer={
         <div className={s.buttons}>

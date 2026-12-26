@@ -8,6 +8,7 @@ import { Chip, type ChipColor } from '@/ui/components/Chip/Chip';
 import { DropdownMenu } from '@/ui/components/DropdownMenu/DropdownMenu';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { toast } from '@/ui/components/Toast/Toast';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { formatCount, formatWon } from '@/utils/money';
 
@@ -87,6 +88,7 @@ export function TicketCard({
   onAction: (action: 'delete' | 'suspend' | 'resume') => Promise<TicketActionResult>;
 }) {
   const router = useRouter();
+  const viewport = useMediaQueries();
   const t = card.ticket;
   const name = t.name ?? '이름 없는 티켓';
   const [adding, setAdding] = useState(false);
@@ -174,6 +176,9 @@ export function TicketCard({
       </div>
       {card.menu.length > 0 && (
         <DropdownMenu
+          // 카드 오른쪽 위 44 버튼 기준 — 모바일은 카드 위에서 31 · 오른쪽 끝에서 10(GUI `958:20819`), PC는 48 · 0(`975:9190`)
+          sideOffset={viewport === 'mobile' ? -13 : 4}
+          alignOffset={viewport === 'mobile' ? 10 : 0}
           trigger={
             <button
               type="button"

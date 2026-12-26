@@ -5,8 +5,8 @@ import { type ReactNode, useState } from 'react';
 import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import { useMediaQueries } from '../../hooks/useMediaQueries';
 import type { OverlayDescriptionStyle, OverlayTitleSize } from '../../theme/overlay-text';
-import { Modal } from '../Modal/Modal';
-import { BottomSheet, type BottomSheetVariant } from './BottomSheet';
+import { Modal, type ModalProps } from '../Modal/Modal';
+import { BottomSheet, type BottomSheetProps, type BottomSheetVariant } from './BottomSheet';
 
 export type ResponsiveOverlayProps = {
   open: boolean;
@@ -34,6 +34,12 @@ export type ResponsiveOverlayProps = {
   showModalTitle?: boolean;
   /** 모바일 시트 모양(`BottomSheet` `variant`). PC 모달에는 영향 없음. 기본 `default` */
   sheetVariant?: BottomSheetVariant;
+  /** 모바일 시트 아래 여백(`BottomSheet` `bottomSpace`). 기본 32 */
+  sheetBottomSpace?: BottomSheetProps['bottomSpace'];
+  /** 모바일 시트 손잡이 → 머리(`BottomSheet` `headGap`) */
+  sheetHeadGap?: BottomSheetProps['headGap'];
+  /** PC 모달 아래 여백(`Modal` `bottomSpace`). 기본 24 */
+  modalBottomSpace?: ModalProps['bottomSpace'];
   /** 제목 크기(모달 · 시트 둘 다). 없으면 각자 기본 */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(모달 · 시트 둘 다). 없으면 각자 기본 */
@@ -55,6 +61,9 @@ export function ResponsiveOverlay({
   confirmsClose = false,
   modalSize,
   sheetVariant,
+  sheetBottomSpace,
+  sheetHeadGap,
+  modalBottomSpace,
   showModalTitle = false,
   ...props
 }: ResponsiveOverlayProps) {
@@ -74,9 +83,16 @@ export function ResponsiveOverlay({
       {...props}
       hideTitle={showModalTitle ? false : props.hideTitle}
       size={modalSize}
+      bottomSpace={modalBottomSpace}
       closeOnBack={false}
     />
   ) : (
-    <BottomSheet {...props} variant={sheetVariant} closeOnBack={false} />
+    <BottomSheet
+      {...props}
+      variant={sheetVariant}
+      bottomSpace={sheetBottomSpace}
+      headGap={sheetHeadGap}
+      closeOnBack={false}
+    />
   );
 }

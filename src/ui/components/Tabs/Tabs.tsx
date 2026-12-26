@@ -3,6 +3,7 @@
 import * as RadixTabs from '@radix-ui/react-tabs';
 import { type ComponentPropsWithRef, createContext, use } from 'react';
 
+import { useQuietPointerFocus } from '../../hooks/useQuietOpenFocus';
 import * as s from './Tabs.css';
 
 export type TabsProps = Omit<
@@ -38,7 +39,7 @@ const TabSizeContext = createContext<{ size: TabSize; underline: boolean }>({
 });
 
 export type TabListProps = Omit<ComponentPropsWithRef<typeof RadixTabs.List>, 'asChild'> & {
-  /** md = Figma `type=모바일`(16, 44h), lg = `type=데스크탑`(20, 48h) */
+  /** md = Figma `type=모바일`(16, 44h), lg = `type=데스크탑`(20, 44h) */
   size?: TabSize;
   /**
    * 선택 탭 아래 2px 줄(기본 true). false = 글자 굵기 · 색만으로 선택을 보인다.
@@ -58,10 +59,25 @@ export function TabList({ className, size = 'md', underline = true, ...rest }: T
 
 export type TabProps = Omit<ComponentPropsWithRef<typeof RadixTabs.Trigger>, 'asChild'>;
 
-export function Tab({ className, ...rest }: TabProps) {
+export function Tab({ className, onFocus, onKeyDownCapture, ...rest }: TabProps) {
   const { size, underline } = use(TabSizeContext);
   const cls = s.tab({ size, underline });
-  return <RadixTabs.Trigger className={className ? `${cls} ${className}` : cls} {...rest} />;
+  // 누르면 Radix가 코드로 포커스를 옮겨 `:focus-visible`이 붙는다 — 키보드로 왔을 때만 테두리를 보인다
+  const quiet = useQuietPointerFocus();
+  return (
+    <RadixTabs.Trigger
+      className={className ? `${cls} ${className}` : cls}
+      onFocus={(e) => {
+        quiet.onFocus(e);
+        onFocus?.(e);
+      }}
+      onKeyDownCapture={(e) => {
+        quiet.onKeyDownCapture(e);
+        onKeyDownCapture?.(e);
+      }}
+      {...rest}
+    />
+  );
 }
 
 export type TabPanelProps = Omit<ComponentPropsWithRef<typeof RadixTabs.Content>, 'asChild'>;

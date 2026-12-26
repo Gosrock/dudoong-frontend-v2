@@ -119,6 +119,8 @@ export const title = style({ display: 'grid', margin: 0 });
 
 /** 위 간격은 설명 글자 종류가 정한다(`theme/overlay-text`) */
 export const description = style({
+  // 안쪽 `Txt`만 줄 높이를 정한다(`title`과 같은 이유) — 블록이면 제목과의 사이가 2~4 벌어졌다
+  display: 'grid',
   marginBottom: 0,
   marginLeft: 0,
   marginRight: 0,
@@ -132,6 +134,9 @@ export const headerVariant = styleVariants({
   raised: { flexShrink: 0, padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
   rounded: { flexShrink: 0, padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
 });
+
+/** 손잡이 → 머리 12(주소 검색 `1592:16407`). 기본은 24 */
+export const headGapNarrow = style({ marginTop: vars.space[3] });
 
 /** raised(선물 확인 시트)는 제목 · 설명 가운데(`908:12096`) */
 export const headerAlign = styleVariants({
@@ -199,7 +204,7 @@ export const footer = style({
 globalStyle(`${footer} > *`, { flex: 1 });
 
 /**
- * 막대 손잡이 시트의 버튼 줄 — 위 구분선 없음(`994:1154` · DS `835:2811`), 아래 16 + 안전 영역(시트 아래 32/34는 확인 필요 O12).
+ * 막대 손잡이 시트의 버튼 줄 — 위 구분선 없음(`994:1154` · DS `835:2811`), 아래는 `bottomSpace`.
  * flat · raised 모두 위 묶음과 24 · 버튼 사이 8(DS 2026-11-28 판 — raised 옛 값 20 · 12)
  */
 export const footerVariant = styleVariants({
@@ -226,6 +231,17 @@ export const footerVariant = styleVariants({
 /** 버튼 영역이 없을 때 본문 아래 안전 영역 */
 export const bodyLast = style({
   paddingBottom: `calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
+});
+
+/**
+ * 막대 손잡이 시트의 아래 여백 — Ready 화면마다 32(기본) · 34 · 28로 다르다(`BottomSheet` `bottomSpace`).
+ * 844 프레임의 이 여백은 홈 막대 자리(34)를 포함한 값이라 안전 영역에 더하지 않고 둘 중 큰 쪽을 쓴다(🤖 2026-12-26).
+ * 버튼 줄 · 마지막 본문의 기본 아래 여백 다음에 둬야 이긴다
+ */
+export const bottomSpace = styleVariants({
+  28: { paddingBottom: 'max(28px, env(safe-area-inset-bottom))' },
+  32: { paddingBottom: `max(${vars.space[6]}, env(safe-area-inset-bottom))` },
+  34: { paddingBottom: 'max(34px, env(safe-area-inset-bottom))' },
 });
 
 /** 누르거나 탭해서 연 시트는 첫 포커스 테두리를 키를 누를 때까지 감춘다(`useQuietOpenFocus` — `1336:957`) */

@@ -30,6 +30,9 @@ export function openAddressSearch(): Promise<string | null> {
       titleSize="md2"
       // 모바일 시트: 막대 손잡이 + 머리 오른쪽 ✕(`1592:16560` · `1592:16563`) — 호스팅 시트 `flat`
       sheetVariant="flat"
+      sheetBottomSpace={34}
+      sheetHeadGap="narrow"
+      modalBottomSpace={34}
     >
       <PostcodeEmbed onPick={(address) => close(address)} />
     </ResponsiveOverlay>

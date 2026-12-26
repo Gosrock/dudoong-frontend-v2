@@ -47,6 +47,11 @@ export type ModalProps = {
    * `sm` — 310(GUI 공연 상세 PC 문의하기 `1989:28800` "다이얼로그-버튼하나", 2026-11-22 #366)
    */
   size?: 'sm' | 'md' | 'lg';
+  /**
+   * 판 아래 여백 — 24(기본) · 32(멤버 권한 `1496:10001` · 연락처 `1495:9257` · 이미지 자르기 `1556:15687` · 선물하기 `2322:89973`) ·
+   * 34(멤버 초대 `1496:11298` · 주소 검색 `1592:16568`)
+   */
+  bottomSpace?: 24 | 32 | 34;
   /** 제목 크기 — sm 16(기본) · md2 18 · lg 24 · label `Label/lg-emphasized` */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(`theme/overlay-text`). 기본 `default` */
@@ -129,6 +134,7 @@ export function Modal({
   role = 'dialog',
   closeOnOutsideClick = true,
   size = 'md',
+  bottomSpace = 24,
   layout,
   titleSize = layout === 'summary' ? 'label' : 'sm',
   descriptionStyle = layout === 'summary' ? 'labelPrimary' : 'default',
@@ -160,7 +166,7 @@ export function Modal({
   );
   const headerClose = floatingClose ? false : closeNode;
   const desc = overlayDescriptionText(descriptionStyle, layout === 'compact' ? 'popup' : 'modal');
-  const contentClass = `${s.content} ${layout ? LAYOUT_CLASS[layout] : SIZE_CLASS[size]}`;
+  const contentClass = `${s.content} ${layout ? LAYOUT_CLASS[layout] : SIZE_CLASS[size]} ${s.bottomSpace[bottomSpace]}`;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>

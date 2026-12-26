@@ -1,14 +1,11 @@
 import { style } from '@vanilla-extract/css';
 
 import { insideBorder } from '../../theme/inset';
-import { rowInline } from '../../theme/row-inset.css';
+import { firstRow, rowInline } from '../../theme/row-inset.css';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
-import { hierarchy } from '../InfoRow/InfoRow.css';
 
 export const root = style({});
-
-const firstRow = hierarchy.first;
 
 /** Figma list `second-closed`·`second-open` 행을 트리거로 쓴다(InfoRow second와 같은 치수) */
 export const trigger = style({

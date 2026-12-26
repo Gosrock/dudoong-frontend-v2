@@ -343,6 +343,19 @@ scenario(
         await expect
           .poll(async () => (await dialog.getByTestId('postcode').boundingBox())?.height)
           .toBe(testInfo.project.name === 'desktop' ? 494 - 2 : 650 - 2);
+        // 검색 칸 아래 여백 34(1592:16734 · 1592:16559 paddingBottom 34)
+        await expect
+          .poll(() =>
+            dialog.evaluate((el) =>
+              Math.round(
+                el.getBoundingClientRect().bottom -
+                  el
+                    .querySelector('[data-testid="postcode"]')!
+                    .parentElement!.getBoundingClientRect().bottom,
+              ),
+            ),
+          )
+          .toBe(34);
         await dialog.getByRole('button', { name: '닫기' }).click();
         await expect(dialog).toBeHidden();
       },

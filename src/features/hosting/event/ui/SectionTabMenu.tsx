@@ -53,6 +53,7 @@ export function openTabMenuSheet({
         }}
         title={title}
         variant="flat"
+        bottomSpace={34}
       >
         <ul className={s.sheetList} aria-label="탭 메뉴">
           {(['rename', 'remove'] as const).map((action) => (

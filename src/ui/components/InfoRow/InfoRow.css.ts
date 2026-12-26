@@ -1,6 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
-import { rowInline } from '../../theme/row-inset.css';
+import { firstRow, rowInline } from '../../theme/row-inset.css';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -21,7 +21,7 @@ export const row = style({
 });
 
 export const hierarchy = styleVariants({
-  first: { borderBottom: `1px solid ${vars.color.surface.defaultBorder}` },
+  first: [firstRow, { borderBottom: `1px solid ${vars.color.surface.defaultBorder}` }],
   second: {
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
     borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,

@@ -71,8 +71,8 @@ export const profileText = style({ display: 'flex', flexDirection: 'column', min
 
 export const list = style([sprinkles({ listStyle: 'none' }), { margin: 0, padding: 0 }]);
 
-/** 구분선 묶음(`1047:32317` — 높이 8, 위아래 4) */
-export const dividerBox = style({ padding: `${vars.space[1]} 0` });
+/** 구분선 묶음(`1047:32317` — 선까지 높이 8, 선은 위에서 4) */
+export const dividerBox = style({ height: 8, paddingTop: vars.space[1], boxSizing: 'border-box' });
 
 /** 호스트가 없을 때 회색 칸(`1175:15425` — 높이 60, 모서리 12, `#EEEEED`) */
 export const empty = style({
@@ -94,6 +94,8 @@ export const hostRow = style([
   {
     display: 'grid',
     gridTemplateColumns: 'repeat(4, minmax(0, 74px))',
+    // FIGMA-CUSTOM: 칸 높이 83 고정(`1047:31734`) — 이름이 두 줄이면 아래로 넘쳐 만들기 줄과의 간격은 그대로다
+    gridAutoRows: 83,
     gap: vars.space[4],
     margin: 0,
     padding: `${vars.space[2]} 0`,
@@ -109,7 +111,8 @@ export const host = style({
   width: '100%',
 });
 
-export const hostName = style({ maxWidth: '100%', textAlign: 'center' });
+/** 긴 이름은 칸 폭을 채우고 글자 중간에서 줄을 바꾼다(GUI `1047:19428`) */
+export const hostName = style({ maxWidth: '100%', textAlign: 'center', wordBreak: 'break-all' });
 
 /** 새 호스트 · 새 공연 만들기(`1047:32204` — 두 칸 사이 43. 토큰에 없는 GUI 값 그대로, 좁으면 줄바꿈) */
 export const create = style({ columnGap: 43, rowGap: vars.space[4] });

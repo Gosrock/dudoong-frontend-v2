@@ -49,7 +49,7 @@ export function TopBar({
     <header className={className ? `${s.root} ${className}` : s.root}>
       <div className={s.start}>
         <LinkTag href={logoHref} className={s.logo}>
-          <Logo variant="audience" height={40} />
+          <Logo variant="audience" />
         </LinkTag>
         <nav aria-label={navLabel} className={s.nav} data-plain={plainNav || undefined}>
           {nav.map((item) => (

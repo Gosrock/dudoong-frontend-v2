@@ -69,6 +69,7 @@ export function openHostContacts(hostId: string) {
       title="연락처"
       // 호스팅형 시트 모양(막대 손잡이 · 머리 오른쪽 ✕ · 위 모서리 16 — GUI `1481:7734` "바텀시트_연락처")
       sheetVariant="flat"
+      modalBottomSpace={32}
     >
       <HostContactsBody hostId={hostId} />
     </ResponsiveOverlay>

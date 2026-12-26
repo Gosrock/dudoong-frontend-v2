@@ -19,7 +19,7 @@ import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { TimePicker } from '@/ui/components/TimePicker/TimePicker';
-import { toast } from '@/ui/components/Toast/Toast';
+import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
@@ -108,6 +108,8 @@ function PickHostStep({ w }: { w: Wizard }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={s.step}>
+      {/* 모바일 토스트는 화면 아래에서 97(GUI `2331:55767`) */}
+      <ToastBottomArea bottom={97} />
       <Txt as="h1" typography="headingMdEmphasized" color={colors.textPrimary}>
         <span id={titleId}>호스트를 선택해 주세요.</span>
       </Txt>

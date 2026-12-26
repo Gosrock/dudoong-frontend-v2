@@ -72,6 +72,7 @@ export function IssuedTicketDetailOverlay({
       titleSize="md2"
       descriptionStyle="body"
       sheetVariant="flat"
+      sheetBottomSpace={34}
       footer={t ? detailFooter({ ticket: t.ticket, list, onCheckIn, onCancelEntrance }) : undefined}
     >
       <Flex direction="column" gap={5} data-testid="ticket-detail">

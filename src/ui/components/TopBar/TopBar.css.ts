@@ -18,7 +18,8 @@ export const root = style({
   padding: `0 ${vars.space[5]}`,
   boxSizing: 'border-box',
   background: vars.color.background.normal,
-  borderBottom: `1px solid ${vars.color.surface.container}`,
+  // 선이 안쪽 높이를 줄이지 않게 그림자로 — 로고 · 글자가 58의 가운데(29)에 온다
+  boxShadow: `inset 0 -1px 0 ${vars.color.surface.container}`,
   color: vars.color.text.primaryLabel,
 });
 
@@ -31,13 +32,13 @@ export const start = style({
   minWidth: 0,
 });
 
-/** 로고 칸 — Figma 86×50 안에 75×40 로고(좌우 약 5). 누르는 영역을 칸 크기로 둔다 */
+/** 로고 칸 — Figma 86×50 안에 폭 75 로고(GUI `1989:28341` — 메뉴 시작 134 = 24 + 86 + 24). 누르는 영역을 칸 크기로 둔다 */
 export const logo = style({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
+  width: 86,
   height: 50,
-  padding: `0 ${vars.space[1]}`,
   color: vars.color.text.primaryLabel,
   borderRadius: vars.radius[2],
   selectors: {

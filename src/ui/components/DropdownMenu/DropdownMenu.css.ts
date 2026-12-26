@@ -3,8 +3,14 @@ import { style } from '@vanilla-extract/css';
 import { vars } from '../../theme/tokens.css';
 import { typography, typographySpecs } from '../../theme/typography.css';
 
-/** GUI `958:20518` "dropdown open" 116폭(항목 100 + 좌우 8) — 면은 `theme/surface.css` `dropdownSurface` */
-export const content = style({ minWidth: 116 });
+/**
+ * GUI `958:20518` "dropdown open" 116폭(항목 100 + 좌우 8) — 면은 `theme/surface.css` `dropdownSurface`.
+ * 안쪽 12 · 8은 테두리 1을 포함한 값(GUI `1422:918` 세 줄 높이 116)
+ */
+export const content = style({
+  minWidth: 116,
+  padding: `calc(${vars.space[3]} - 1px) calc(${vars.space[2]} - 1px)`,
+});
 
 /**
  * Figma dropdown item `284:1777`(GUI `958:20518` 안) — 28h · 안쪽 4 · 모서리 4 · Label/md(14·500).

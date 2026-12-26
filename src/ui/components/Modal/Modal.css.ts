@@ -1,4 +1,4 @@
-import { globalStyle, keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 
 import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
@@ -192,6 +192,13 @@ export const closeCompact = style({
   right: 20,
   display: 'none',
   '@media': { [media.desktop]: { display: 'inline-flex' } },
+});
+
+/** 판 아래 여백 — Ready 화면이 24보다 넓게 둔 창(`Modal` `bottomSpace`) */
+export const bottomSpace = styleVariants({
+  24: {},
+  32: { paddingBottom: vars.space[6] },
+  34: { paddingBottom: 34 },
 });
 
 /** 누르거나 탭해서 연 창은 첫 포커스 테두리를 키를 누를 때까지 감춘다(`useQuietOpenFocus` — `1325:14881`) */

@@ -1,6 +1,7 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
 import { HEADER_HEIGHT } from '../../theme/bars';
+import { colors } from '../../theme/colors';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -41,7 +42,8 @@ export const slot = style({
   },
 });
 
-export const slotEnd = style([slot, { justifyContent: 'flex-end' }]);
+/** 오른쪽 슬롯 — 아이콘 사이 12(GUI `759:22391` 검색 x306 · 티켓 x342). 40 틀은 바깥 여백 -8이라 4px 겹치지만 아이콘끼리는 겹치지 않는다 */
+export const slotEnd = style([slot, { justifyContent: 'flex-end', gap: vars.space[3] }]);
 
 export const center = style({ display: 'flex', flexDirection: 'column', minWidth: 0 });
 
@@ -61,6 +63,9 @@ export const title = style([
     whiteSpace: 'nowrap',
   },
 ]);
+
+/** 로고형 제목 칸 — 글자 줄 높이가 로고를 위로 밀지 않게 flex. 로고 색 순검정(GUI `759:22391` #000000), 메뉴 아이콘은 글자색 그대로 */
+export const logoTitle = style({ display: 'flex', margin: 0, color: colors.black });
 
 export const ellipsis = style({
   minWidth: 0,
@@ -99,6 +104,8 @@ export const switchMark = style({
   height: 12,
   borderRadius: vars.radius.full,
   background: vars.color.surface.container,
+  // ▾ 선 #8E8D89(GUI `748:33351` · `669:2787`)
+  color: vars.color.surface.strongBorder,
 });
 
 export const subtitle = style([
