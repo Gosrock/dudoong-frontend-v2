@@ -56,7 +56,10 @@ export const actions = style({
 /** 상태 아이콘 48(`2488:7489`) */
 export const toneIcon = style({ display: 'block', width: 48, height: 48 });
 
-/** 공연 포스터(DS `example poster`) — 입장 확인 120(`2490:17089`) · 티켓 고르기 94(`2490:17091`), 비율 94:133 · r4 */
+/**
+ * 공연 포스터(DS `example poster` mobile 94×133 · r4) — 티켓 고르기 94(`2490:17091`)
+ * FIGMA-CUSTOM: 입장 확인은 120×169.8(gui 2490:17089) — DS 크기 94 · 145에 없는 값이라 화면대로. DS 후보(design-system §3)
+ */
 export const poster = style({
   display: 'block',
   flexShrink: 0,

@@ -121,7 +121,10 @@ describe('셀프 체크인 — 미리보기 없이(옛 서버 404) useSelfCheckI
       }),
     );
     act(() => result.current.reselect());
-    expect(result.current.state).toMatchObject({ status: 'select' });
+    // 미리보기를 다시 못 읽으면 전 목록 그대로
+    await waitFor(() => expect(result.current.state).toMatchObject({ status: 'select' }));
+    if (result.current.state.status !== 'select') throw new Error();
+    expect(result.current.state.candidates).toHaveLength(2);
     expect(await posts(sent)).toHaveLength(2);
   });
 
@@ -390,6 +393,25 @@ describe('미리보기(PQ-5b — B105 · Q326)', () => {
     act(() => result.current.start());
     await waitFor(() =>
       expect(result.current.state).toMatchObject({ view: { result: 'ALREADY_ENTERED' } }),
+    );
+  });
+
+  it('보인 티켓이 그사이 남의 것이 되면 [티켓 다시 고르기]가 미리보기를 다시 읽고, 다시 입장할 수 있다', async () => {
+    const sent = recordRequests();
+    const { result } = await open(CHECK_IN_TOKEN.single, { start: false });
+    server.use(...checkInHandlers.fails('IssuedTicket_400_1'));
+    act(() => result.current.start());
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ error: { kind: 'NOT_MY_TICKET' } }),
+    );
+    server.resetHandlers();
+    act(() => result.current.reselect());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(await previews(sent)).toHaveLength(2);
+    await waitFor(() => expect(result.current.submitting).toBe(false));
+    act(() => result.current.start());
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ view: { result: 'ENTERED' } }),
     );
   });
 

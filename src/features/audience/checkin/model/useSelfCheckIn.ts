@@ -119,24 +119,21 @@ export function useSelfCheckIn(token: string | null) {
   });
 
   const { mutateAsync: readPreview } = useMutation(selfCheckInPreviewMutation());
-  // Strict Mode 이중 effect에서도 한 번만
-  const previewed = useRef(false);
-  useEffect(() => {
-    if (token === null || previewed.current) return;
-    previewed.current = true;
-    void (async () => {
-      const [preview, e] = await tryCatch(readPreview({ token }));
+  /** 미리보기를 읽어 첫 화면을 정한다. 못 읽으면 `fallback` */
+  const openPreview = useCallback(
+    async (currentToken: string, fallback: SelfCheckInState) => {
+      const [preview, e] = await tryCatch(readPreview({ token: currentToken }));
       if (e) {
         if (isSessionLost(e)) {
           // 로그인하고 `/check-in`으로 돌아오면 이어서 한다
-          keepCheckInToken(token);
+          keepCheckInToken(currentToken);
           return;
         }
         const error = selfCheckInError(getErrorCode(e));
         setState(
           error.kind === 'INVALID_QR' || error.kind === 'EVENT_NOT_OPEN'
             ? { status: 'error', error }
-            : { status: 'ready', ticket: null },
+            : fallback,
         );
         return;
       }
@@ -152,8 +149,16 @@ export function useSelfCheckIn(token: string | null) {
         const { view } = step;
         setState({ status: 'result', view, qrTicketNo: view.ticket?.issuedTicketNo ?? null });
       }
-    })();
-  }, [token, readPreview]);
+    },
+    [readPreview],
+  );
+  // Strict Mode 이중 effect에서도 한 번만
+  const previewed = useRef(false);
+  useEffect(() => {
+    if (token === null || previewed.current) return;
+    previewed.current = true;
+    void openPreview(token, { status: 'ready', ticket: null });
+  }, [token, openPreview]);
 
   // state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
   const busy = useRef(false);
@@ -306,11 +311,19 @@ export function useSelfCheckIn(token: string | null) {
     });
   }, [token, run, state, sendMany, sendTickets, sendOne]);
 
-  /** [티켓 다시 고르기] */
-  const reselect = useCallback(
-    () => setState({ status: 'select', candidates: candidatesRef.current }),
-    [],
-  );
+  /**
+   * [티켓 다시 고르기] — 내 티켓이 바뀐 것이라 미리보기부터 다시 읽는다. 전에 읽은 목록만 보이면 방금 거절된 티켓을 되풀이해 고르게 된다.
+   * 못 읽으면 전 목록
+   */
+  const reselect = useCallback(() => {
+    if (token === null) return;
+    void run(async () => {
+      started.current = false;
+      targetsRef.current = [];
+      setState({ status: 'previewing' });
+      await openPreview(token, { status: 'select', candidates: candidatesRef.current });
+    });
+  }, [token, run, openPreview]);
 
   return { state, event, start, enter, retry, reselect, submitting };
 }
