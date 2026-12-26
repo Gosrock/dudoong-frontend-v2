@@ -11,7 +11,7 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { errors, fail } from '@/api/__mocks__/respond';
 
 import { setMockSession } from './support/auth';
-import { settleCarousel } from './support/carousel';
+import { centerCard, toLayerTicket } from './support/carousel';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -33,10 +33,7 @@ const comeBack = (page: Page) =>
 /** 승인된 묶음의 입장 QR 층을 연다 */
 async function openLayer(page: Page) {
   const group = page.locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`);
-  // 가운데 카드가 아니면 첫 누름은 넘기기만 한다
-  if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
-  await expect(group).toHaveAttribute('data-active', 'true');
-  await settleCarousel(group);
+  await centerCard(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   return page.getByRole('dialog', { name: '입장 QR' });
 }
@@ -80,14 +77,12 @@ test.describe('입장 QR 층(4-1)', () => {
 
 test('선물을 취소하는 사이 상대가 받았으면 시트에 안내가 남고, 닫으면 층도 닫힌다', async ({
   page,
-  isMobile,
   mockApi,
 }) => {
   await setMockSession(page, 'loggedIn');
   await page.goto('/tickets');
   const layer = await openLayer(page);
-  // PC는 옆 카드가 안 보여 [다음 티켓] 버튼으로 넘긴다(GUI 2322:89404)
-  await layer.getByRole('button', { name: isMobile ? '2번째 티켓으로' : '다음 티켓' }).click();
+  await toLayerTicket(layer, 2);
   await layer.getByRole('button', { name: '선물 취소' }).click();
   const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
   await expect(sheet).toBeVisible();
@@ -118,11 +113,9 @@ test('선물 결과 화면에서 헤더로 나갔다가 티켓에 다시 들어�
   await page.goto('/tickets');
   const key = listMyTickets().groups.find((g) => g.orderUuid === null)!.groupKey;
   const layer = page.getByRole('dialog', { name: '입장 QR' });
-  await expect(async () => {
-    if (!(await layer.isVisible()))
-      await page.locator(`[id="group-${key}"]`).getByRole('button').click({ timeout: 1000 });
-    await expect(layer).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  const group = page.locator(`[id="group-${key}"]`);
+  await centerCard(group);
+  await group.getByRole('button', { name: '입장 QR 보기' }).click();
   await layer.getByRole('button', { name: '선물 반환' }).click();
   await page.getByRole('button', { name: '선물 돌려주기' }).click();
   const done = page.getByRole('heading', { name: '선물 반송 완료' });
