@@ -1,8 +1,10 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
+import { media } from '@/ui/theme/breakpoints';
 import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
+import { typography } from '@/ui/theme/typography.css';
 
 /** 주문상세(`OrderDetailView`) 조각 모양 — GUI `1175:19046` · `1175:19358` · `1175:19628` */
 
@@ -13,28 +15,26 @@ export const summary = style({
   padding: `${vars.space[4]} ${vars.space[5]}`,
 });
 
-/** 모바일 요약 포스터 107×151(gui `2360:8341`). 공용 포스터 폭(94)을 이기도록 `span&` */
+/** 모바일 요약 포스터 107×151(gui `2360:8341`). 글자 칸이 더 높아도 늘어나지 않고 위에 붙는다. 공용 포스터 폭(94)을 이기도록 `span&` */
 export const summaryPoster = style({
-  selectors: { 'span&': { width: 107, aspectRatio: '107 / 151' } },
+  selectors: { 'span&': { width: 107, aspectRatio: '107 / 151', alignSelf: 'flex-start' } },
 });
 
 /** FIGMA-CUSTOM: 모바일 공연 이름(gui `2360:8344` — Kartrider 20 · 130%). 주문내역 카드 `listTitle`과 같은 까닭 */
 export const summaryTitle = style({ fontFamily: vars.font.display, fontWeight: 800 });
 
-/** 옵션 응답 판(gui `1175:19385` — 채움 `surface/container` · 위아래 12 · 좌우 24 · 간격 16) */
+/** 옵션 응답 판(gui `1175:19385` — 채움 `surface/container` · 위아래 12 · 좌우 24 · 간격 16, PC `2390:33002`는 좌우 12) */
 export const optionBox = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
   padding: `${vars.space[3]} ${vars.space[5]}`,
   background: vars.color.surface.container,
+  '@media': { [media.desktop]: { paddingInline: vars.space[3] } },
 });
 
-/** 승인거절 사유 설명 줄(gui `1175:19927` — 아래 선 · 위아래 12 · 좌우 24, 설명 + 문의 버튼 56) */
+/** 승인거절 사유 설명 줄(gui `2360:20991` — 위아래 12 · 좌우 24) */
 export const refuseBody = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[3],
   padding: `${vars.space[3]} ${vars.space[5]}`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 });
@@ -143,8 +143,21 @@ export const cancelPanel = style({
 
 globalStyle(`${cancelPanel} [data-variant="section"]`, { display: 'none' });
 
-/** 예매취소 안내 글 묶음 — 줄 좌우 여백(모바일 24 · PC 패널 0)을 따른다 */
-export const cancelNoticeBody = style({ padding: `${vars.space[3]} ${rowInline}` });
+/**
+ * 예매취소 안내 글 묶음 — 줄 좌우 여백(모바일 24 · PC 패널 0)을 따른다. 모바일은 글 부분만 회색 판(`2360:20618` 그림 — `surface/container`),
+ * PC는 패널이 이미 회색이라 줄 → 글 16(`2390:33078` 간격)
+ */
+export const cancelNoticeBody = style({
+  padding: `${vars.space[4]} ${rowInline}`,
+  background: vars.color.surface.container,
+  '@media': { [media.desktop]: { paddingBottom: 0, background: 'none' } },
+});
+
+/** 번호 목록(`2390:33249` — `Body/sm` 13 · 줄 18.2 · 항목 사이 0). 들여쓰기 1.5em = Figma 목록 한 단계(글자 시작 19.5) */
+export const cancelNoticeList = style([
+  typography.bodySm,
+  { margin: 0, paddingLeft: '1.5em', color: vars.color.text.secondaryLabel },
+]);
 
 /** PC 주문 요약(`2390:33008` — 포스터 ↔ 글자 24) */
 export const summaryWide = style({ display: 'flex', gap: vars.space[5] });
@@ -152,7 +165,12 @@ export const summaryWide = style({ display: 'flex', gap: vars.space[5] });
 /** PC 요약 포스터 193×273 · 모서리 8(`2390:33009`). 공용 포스터의 PC 폭(120 — 다른 파일의 미디어 규칙)을 이기도록 `span&` */
 export const summaryWidePoster = style({
   selectors: {
-    'span&': { width: 193, aspectRatio: '193 / 273', borderRadius: vars.radius[2] },
+    'span&': {
+      width: 193,
+      aspectRatio: '193 / 273',
+      alignSelf: 'flex-start',
+      borderRadius: vars.radius[2],
+    },
   },
 });
 
@@ -170,6 +188,9 @@ export const summaryTable = style({
 
 export const summaryRow = style({ display: 'contents' });
 globalStyle(`${summaryTable} dd`, { margin: 0 });
+
+/** FIGMA-CUSTOM: 값 글자만 불투명도 80%(`2360:8352` · PC `2390:33023`~) — 흰 바탕에서 #434342, 맞는 색 토큰이 없다. 옆 링크는 이미 흐린 회색이라 그대로 */
+export const summaryValue = style({ opacity: 0.8 });
 
 /** 값 + 옆 링크(사이 12 — `2390:33022` · `2390:33027`) */
 export const valueWithLink = style({

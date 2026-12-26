@@ -11,6 +11,7 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { errors, fail } from '@/api/__mocks__/respond';
 
 import { setMockSession } from './support/auth';
+import { settleCarousel } from './support/carousel';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -35,10 +36,7 @@ async function openLayer(page: Page) {
   // 가운데 카드가 아니면 첫 누름은 넘기기만 한다
   if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
   await expect(group).toHaveAttribute('data-active', 'true');
-  // 카드가 커지는 전환이 끝난 뒤에 — 도중에 누르면 Playwright가 누를 곳을 찾느라 캐러셀을 끝까지 민다(실제 마우스 입력은 그대로)
-  await group.evaluate((el) =>
-    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
-  );
+  await settleCarousel(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   return page.getByRole('dialog', { name: '입장 QR' });
 }
@@ -82,12 +80,14 @@ test.describe('입장 QR 층(4-1)', () => {
 
 test('선물을 취소하는 사이 상대가 받았으면 시트에 안내가 남고, 닫으면 층도 닫힌다', async ({
   page,
+  isMobile,
   mockApi,
 }) => {
   await setMockSession(page, 'loggedIn');
   await page.goto('/tickets');
   const layer = await openLayer(page);
-  await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+  // PC는 옆 카드가 안 보여 [다음 티켓] 버튼으로 넘긴다(GUI 2322:89404)
+  await layer.getByRole('button', { name: isMobile ? '2번째 티켓으로' : '다음 티켓' }).click();
   await layer.getByRole('button', { name: '선물 취소' }).click();
   const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
   await expect(sheet).toBeVisible();

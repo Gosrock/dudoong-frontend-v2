@@ -5,16 +5,14 @@ import Link from 'next/link';
 import { eventHref } from '@/features/shared/routes';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Divider } from '@/ui/primitives/Divider';
-import { Txt } from '@/ui/primitives/Txt';
-import { colors } from '@/ui/theme/colors';
 
 import type { OrderDetailState } from '../model/useOrderDetail';
-import * as s from './mypage.css';
 import * as p from './OrderDetail.css';
 
 /**
  * 예매취소 안내 — legal-copy A-8 원문(두둥 / 무료). 두둥 ⑤-b(승인 대기)는 v1 문구를 쓰지 않고 백엔드 #897 확정 문구를
  * 쓴다 — 개정 약관 시행(2026-11-07 KST) 뒤에만(`cancelNotice`). ④ 앞 문장은 운영 확정본(B28 · 백엔드 #928, 2026-11-04)으로 바꿨다.
+ * 모양은 번호 목록(GUI PC `2390:33249` `Body/sm` · 항목 사이 0) — GUI 글자는 legal-copy와 달라 옮기지 않았다.
  */
 export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
   const notice = detail.cancelNotice;
@@ -60,15 +58,11 @@ export function OrderCancelNotice({ detail }: { detail: OrderDetailState }) {
           <InfoRow label="공연 시작" value={detail.order.event.startAt} />
         )}
         <div className={p.cancelNoticeBody}>
-          <ul className={s.noticeList}>
+          <ol className={p.cancelNoticeList}>
             {items.map((item, i) => (
-              <li key={i}>
-                <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                  {item}
-                </Txt>
-              </li>
+              <li key={i}>{item}</li>
             ))}
-          </ul>
+          </ol>
         </div>
       </section>
     </>

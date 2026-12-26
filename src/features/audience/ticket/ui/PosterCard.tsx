@@ -16,12 +16,15 @@ import * as s from './TicketTab.css';
 export function PosterCard({
   group,
   chip,
+  stacked,
   label,
   onPress,
 }: {
   group: TicketGroupView;
-  /** 오른쪽 위 칩 하나 — 지금 페이저로 보는 티켓의 상태(`cardChip`) */
+  /** 오른쪽 위 칩 하나 — 지금 페이저로 보는 티켓의 상태(`cardChip`). 옆 카드는 null(GUI `2301:69528` — 가운데 카드에만) */
   chip: CardChip | null;
+  /** 여러 장이면 뒤에 기운 카드를 겹친다. 입장 QR 층이 열리면 끈다(GUI `2301:70430` 숨김 — 층 밖으로 비치지 않게) */
+  stacked: boolean;
   label: string;
   onPress: (el: HTMLElement) => void;
 }) {
@@ -31,7 +34,7 @@ export function PosterCard({
     <button type="button" className={s.cardFrame} onClick={(e) => onPress(e.currentTarget)}>
       {/* 이름은 label + 보이는 상태 칩(aria-label로 덮으면 칩이 읽히지 않는다 — WCAG 2.5.3, P14 접근성) */}
       <VisuallyHidden>{`${label} `}</VisuallyHidden>
-      {group.total > 1 && (
+      {stacked && group.total > 1 && (
         <span className={s.stack} aria-hidden>
           <Poster key={poster ?? ''} src={poster} />
         </span>
@@ -47,14 +50,14 @@ export function PosterCard({
 function Poster({ src }: { src: string | null }) {
   if (!src) return null;
   return (
-    // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 카드 폭 `min(294px, 75vw)`(TicketTab.css)
+    // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 카드 폭 `CARD_WIDTH`(TicketTab.css)
     <UploadedImage
       className={s.posterImage}
       src={src}
       alt=""
       width={294}
       height={416}
-      sizes="(min-width: 392px) 294px, 75vw"
+      sizes="(min-width: 390px) 294px, 76vw"
       decoding="async"
     />
   );

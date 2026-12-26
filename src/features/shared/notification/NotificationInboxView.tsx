@@ -25,27 +25,12 @@ import { type InboxItem, useNotificationInbox } from './model/useNotificationInb
 import * as s from './NotificationInboxView.css';
 
 /**
- * 행 머리 아이콘(GUI — 관객 창 `ic_*` filled · 호스트 창 outline). 관객 창: 선물 `ic_gift` · 주문 `ic_ticket` · 공연 `ic_clock` · 관심 호스트 `ic_favorite`.
- * 호스트 창: 주문 `ic_order-detail` · 멤버 `ic_people`. 모르는 타입은 벨(`ic_notification` — Figma에 없음, 🤖)
+ * 행 머리 아이콘 — 두 창 모두 `ic_*` filled(GUI 관객 `1047:4070` · 호스트 `2025:1471`). 선물 `ic_gift` · 주문(관객) `ic_ticket` ·
+ * 주문(호스트) `ic_order-detail` · 멤버 `ic_people` · 공연 `ic_clock` · 관심 호스트 `ic_favorite`. 모르는 타입은 벨(`ic_notification` — Figma에 없음, 🤖)
  */
-function RowIcon({ icon, tab }: { icon: NotificationIcon; tab: NotificationTab }) {
-  const filled = tab === 'audience';
-  switch (icon) {
-    case 'gift':
-      return filled ? <Icon name="gift" variant="filled" /> : <Icon name="gift" />;
-    case 'ticket':
-      return filled ? <Icon name="ticket" variant="filled" /> : <Icon name="ticket" />;
-    case 'clock':
-      return filled ? <Icon name="clock" variant="filled" /> : <Icon name="clock" />;
-    case 'favorite':
-      return filled ? <Icon name="favorite" variant="filled" /> : <Icon name="favorite" />;
-    case 'order-detail':
-      return <Icon name="order-detail" />;
-    case 'people':
-      return <Icon name="people" />;
-    case 'default':
-      return <Icon name="notification" />;
-  }
+function RowIcon({ icon }: { icon: NotificationIcon }) {
+  if (icon === 'default') return <Icon name="notification" />;
+  return <Icon name={icon} variant="filled" />;
 }
 
 /**
@@ -133,12 +118,12 @@ function InboxList({ inbox }: { inbox: ReturnType<typeof useNotificationInbox> }
   // 창을 바꾸는 동안 — 탭 줄은 두고 목록 자리만
   if (inbox.switchingTab) return <ScreenLoader />;
   if (inbox.empty) {
-    // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_지도 검색전` 돋보기 — 코드 `map-search`) · 제목 · 설명
+    // DS Empty state small(gui `2370:1544` — #540): 그림 100(`img_검색 결과 없음` `I2370:1632;835:2949`) · 제목 · 설명
     return (
       <EmptyState
         size="sm"
         className={s.empty}
-        illustration={<Illustration name="map-search" width={100} alt="" />}
+        illustration={<Illustration name="no-search-result" width={100} alt="" />}
         title="아직 받은 알림이 없어요"
         description="새로운 소식이 생기면 여기에서 알려드릴게요"
       />
@@ -169,7 +154,7 @@ function NotificationRow({
       <span className={s.head}>
         <span className={s.name}>
           <span className={s.icon}>
-            <RowIcon icon={item.icon} tab={item.tab} />
+            <RowIcon icon={item.icon} />
           </span>
           <Txt typography="headingSmEmphasized" className={s.label}>
             {item.isNew && <VisuallyHidden>새 알림 · </VisuallyHidden>}

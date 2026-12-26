@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
+import { settleCarousel } from '../../e2e/support/carousel';
 import {
   listMyTickets,
   NEW_APPROVED_ORDER_UUID,
@@ -35,6 +36,7 @@ async function openQr(page: Page, groupKey: string) {
   const group = page.locator(`[id="group-${groupKey}"]`);
   if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
   await expect(group).toHaveAttribute('data-active', 'true');
+  await settleCarousel(group);
   await group.getByRole('button', { name: '입장 QR 보기' }).click();
   const layer = page.getByRole('dialog', { name: '입장 QR' });
   await expect(layer).toBeVisible();
@@ -46,7 +48,14 @@ async function center(page: Page, groupKey: string) {
   const group = page.locator(`[id="group-${groupKey}"]`);
   if ((await group.getAttribute('data-active')) !== 'true') await group.getByRole('button').click();
   await expect(group).toHaveAttribute('data-active', 'true');
+  await settleCarousel(group);
   return group;
+}
+
+/** 입장 QR 층에서 n번째 티켓으로 — PC는 옆 카드가 안 보여 [다음 티켓] 버튼으로 넘긴다(GUI 2322:89404) */
+async function toTicket(page: Page, layer: Locator, n: number) {
+  const pc = (page.viewportSize()?.width ?? 0) >= 1024;
+  await layer.getByRole('button', { name: pc ? '다음 티켓' : `${n}번째 티켓으로` }).click();
 }
 
 // ─── 11값 전부 — 상태마다 묶음 하나 ─────────────────────────────
@@ -311,7 +320,7 @@ scenario(
       );
     });
     await step('다음 티켓으로 넘기면 (2/3) 선물중인 티켓 · [선물 취소]', async () => {
-      await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+      await toTicket(page, layer, 2);
       await expect(layer.getByText('(2/3)')).toBeVisible();
       await expect(layer.getByTestId('qr-notice')).toHaveText('선물중인 티켓');
       // 티켓 번호 자리는 'GIFT SENT'(GUI 2301:72336, #474)
@@ -319,7 +328,7 @@ scenario(
       await expect(layer.getByRole('button', { name: '선물 취소' })).toBeVisible();
     });
     await step('(3/3) 선물완료 — 받은 분의 QR로 입장한다는 안내, 선물 버튼 꺼짐', async () => {
-      await layer.getByRole('button', { name: '3번째 티켓으로' }).click();
+      await toTicket(page, layer, 3);
       await expect(layer.getByText('(3/3)')).toBeVisible();
       await expect(layer.getByTestId('qr-notice')).toContainText('선물한 티켓이에요');
       await expect(layer.getByRole('button', { name: '선물하기' })).toBeDisabled();
@@ -359,7 +368,7 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(TAB);
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
-    await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+    await toTicket(page, layer, 2);
     await expect(layer.getByText('(2/3)')).toBeVisible();
     await step('[선물 취소]를 누르면 "선물을 취소할까요?" 시트', async () => {
       await layer.getByRole('button', { name: '선물 취소' }).click();
@@ -442,7 +451,7 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(TAB);
     const layer = await openQr(page, NEW_APPROVED_ORDER_UUID);
-    await layer.getByRole('button', { name: '2번째 티켓으로' }).click();
+    await toTicket(page, layer, 2);
     const sheet = page.getByRole('dialog', { name: '선물을 취소할까요?' });
     await step('뒤로가기는 시트만 닫는다(취소 요청 없음 · 층은 그대로 — patterns §6)', async () => {
       await layer.getByRole('button', { name: '선물 취소' }).click();
@@ -687,9 +696,9 @@ scenario(
     await step(
       '진행 중 공연 카드는 승인완료 칩 대신 "공연중 ON AIR" 하나(2301:70352)',
       async () => {
-        const chip = page
-          .locator(`[id="group-${NEW_APPROVED_ORDER_UUID}"]`)
-          .getByTestId('state-chip');
+        // 칩은 가운데 카드에만 있다(GUI 2301:69515)
+        const group = await center(page, NEW_APPROVED_ORDER_UUID);
+        const chip = group.getByTestId('state-chip');
         await expect(chip).toHaveCount(1);
         await expect(chip).toHaveText('공연중 ON AIR');
       },
