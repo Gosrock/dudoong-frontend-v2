@@ -31,7 +31,7 @@ export function CameraNotice({
         typography="headingMd2Emphasized"
         align="center"
         color={muted ? colors.textTertiary : colors.textPrimary}
-        className={muted ? `${s.noticeText} ${s.noticeTitleMuted}` : s.noticeText}
+        className={muted ? `${s.noticeTitle} ${s.noticeTitleMuted}` : s.noticeTitle}
       >
         {title}
       </Txt>

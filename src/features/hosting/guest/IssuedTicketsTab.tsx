@@ -68,7 +68,7 @@ export function IssuedTicketsTab({
     // 취소된 티켓 · 없는 티켓 · 공연 상태)는 목록 위 안내와 다시 읽은 목록이 답이라 토스트 없이 닫는다.
     // 티켓 상세도 닫고 목록 위에 토스트(GUI #161 `1228:10719` · `1228:10669` — 목록만 보이고 아래 토스트)
     const ok = await openConfirm({
-      intent: 'delete', // 되돌리기 어려운 동작 — [확인] Warning(DS 다이얼로그_데스크탑 삭제, #185 · #187)
+      // [입장 취소]는 보라(GUI `1030:9318` · `1023:4661`) — 다시 입장 처리할 수 있는 동작이다
       ...CANCEL_ENTRANCE_CONFIRM,
       cancelLabel: '돌아가기',
       onConfirm: async () => {
@@ -88,7 +88,8 @@ export function IssuedTicketsTab({
       id: 'no',
       header: '티켓 번호',
       display: 'desktop',
-      width: 128,
+      // GUI 칸 112 + 앞 16 + 뒤 8(첫 칸)
+      width: 136,
       cell: (r) => text(r.issuedTicketNo),
     },
     // 티켓 이름 옆 선물 아이콘(GUI #160 `1182:9802` · `1182:9618` — 모바일 · PC가 같이 쓰는 칸이라 DOM에 한 번만)
@@ -122,7 +123,8 @@ export function IssuedTicketsTab({
     {
       id: 'entrance',
       header: '체크인',
-      width: 152,
+      // GUI 칸 120 + 칸 간격 16
+      width: 136,
       mobileWidth: 100,
       cell: (r) => {
         if (r.entrance === 'BEFORE' && canCheckIn && r.ticketUuid) {
@@ -150,7 +152,8 @@ export function IssuedTicketsTab({
     {
       id: 'detail',
       header: <span className={s.srOnly}>상세</span>,
-      width: 40,
+      // PC 칸 24(`1026:4561`) + 앞 간격 8 + 끝 16
+      width: 48,
       mobileWidth: 32,
       cell: () => <DetailCell />,
     },

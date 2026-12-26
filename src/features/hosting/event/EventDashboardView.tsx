@@ -64,7 +64,7 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
         d={dashboard}
         head={
           <div className={s.headBlock}>
-            <EventHead event={dashboard.event} />
+            <EventHead event={dashboard.event} preRegistration />
           </div>
         }
       >
@@ -112,11 +112,28 @@ function DashboardNotices({ d }: { d: Dashboard }) {
   return null;
 }
 
+/** 포스터가 없을 때(또는 못 불러왔을 때) 준비중 그림 */
+function DefaultPoster() {
+  return (
+    <Illustration
+      name="poster-placeholder"
+      width={180}
+      className={`${s.poster} ${s.posterDefault}`}
+    />
+  );
+}
+
 /**
  * 머리 — 포스터(+ 상태 칩) · 호스트 · 공연명, PC는 일자·시간·장소·태그 4줄(정보 글자 80%). GUI 모바일 `669:2787` · PC `712:1646`
  * (2026-11-21 — 오른쪽 위 연필은 화면에서 빠졌다). 값이 없는 줄은 뺀다(준비중 공연은 대부분 비어 있다)
  */
-function EventHead({ event }: { event: EventManage }) {
+function EventHead({
+  event,
+  preRegistration = false,
+}: {
+  event: EventManage;
+  preRegistration?: boolean;
+}) {
   const chip = eventChipOf(event);
   const facts: [string, string][] = [];
   if (event.startAt) facts.push(['일자', formatKstDotDateWeekday(event.startAt)]);
@@ -128,13 +145,13 @@ function EventHead({ event }: { event: EventManage }) {
   if (place) facts.push(['장소', place]);
   if (event.tags.length > 0) facts.push(['태그', event.tags.map((t) => `#${t.name}`).join(' ')]);
   return (
-    <div className={s.head}>
+    <div className={preRegistration ? `${s.head} ${s.headPre}` : s.head}>
       <div className={s.posterBox}>
         {event.posterImageUrl ? (
           // 업로드 포스터(업로드 출처면 `/_next/image` 최적화 — P15). 폭 180 · PC 176
           <UploadedImage
             className={s.poster}
-            fallback={<Illustration name="poster-placeholder" width={180} className={s.poster} />}
+            fallback={<DefaultPoster />}
             src={event.posterImageUrl}
             alt="공연 포스터"
             width={180}
@@ -142,7 +159,7 @@ function EventHead({ event }: { event: EventManage }) {
             decoding="async"
           />
         ) : (
-          <Illustration name="poster-placeholder" width={180} className={s.poster} />
+          <DefaultPoster />
         )}
         {chip && (
           <Chip color={chip.color} theme={chip.theme} className={s.posterChip}>

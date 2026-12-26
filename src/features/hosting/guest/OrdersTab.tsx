@@ -86,17 +86,22 @@ export function OrdersTab({
   const approve = async (uuids: readonly string[]) => report(uuids, await bulk.approveMany(uuids));
 
   const failed = list.status === 'error';
+  const empty = list.status === 'success' && list.rows.length === 0;
+  const noRows = failed || empty;
+  const hideSelectAll = !noRows && list.status === 'success' && selectable.length === 0;
 
   // 모바일 칸 폭(GUI `980:24474` "주문 표 머리글_모바일" — 선택 20 · 주문자 남은 폭 · 티켓 수 44 · 상태 124 · 상세 20, 칸 사이 8 · 왼쪽 12 · 오른쪽 8.
   // `mobileWidth`는 그 여백을 더한 값 — Ready 전수조사 2026-12-06 ⑦)
   const columns = nowrapColumns<HostOrderElement>([
     {
       id: 'select',
-      width: 20,
+      // 체크박스 20 + 여백 24 — 체크박스를 그리지 않을 때도 자리는 같다(`2507:11653` 주문 번호 x345)
+      width: 44,
       mobileWidth: 36,
-      // 모바일 실패 때는 머리 체크박스를 숨긴다(칸 자리는 둔다 — GUI `987:790` Box 숨김 · PC `1029:5135`는 보임, ⑥)
-      header: (
-        <span className={failed ? s.desktopOnly : s.inlineFlex}>
+      // 고를 주문이 하나도 없으면(끝난 공연 등) 머리 체크박스를 그리지 않는다(`2507:11653`). 줄이 없을 때(결과 없음 · 실패)는
+      // 모바일만 숨긴다(`987:596` · `987:790` — PC `1029:4849` · `1029:5135`는 보임). 칸 자리는 둔다
+      header: hideSelectAll ? null : (
+        <span className={noRows ? s.desktopOnly : s.inlineFlex}>
           <Checkbox
             shape="square"
             aria-label="승인 대기 주문 모두 선택"
@@ -155,7 +160,8 @@ export function OrdersTab({
     {
       id: 'status',
       header: '상태',
-      width: 152,
+      // GUI 칸 152 + 칸 간격 16
+      width: 168,
       mobileWidth: 132,
       cell: (o) => {
         if (bulk.isSelectable(o)) {
@@ -190,13 +196,13 @@ export function OrdersTab({
     {
       id: 'detail',
       header: <span className={s.srOnly}>상세</span>,
-      width: 40,
+      // PC 칸 24(`1026:4561`) + 앞 간격 8 + 끝 16
+      width: 48,
       mobileWidth: 32,
       cell: () => <DetailCell />,
     },
   ]);
 
-  const empty = list.status === 'success' && list.rows.length === 0;
   const refusingDudoong = (refusing ?? []).some((uuid) => {
     const row = list.rows.find((o) => o.orderUuid === uuid);
     return row ? isDudoongOrder(row) : false;

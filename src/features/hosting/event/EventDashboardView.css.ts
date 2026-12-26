@@ -25,8 +25,13 @@ export const prePanel = style({
   },
 });
 
-/** 모바일 본문 좌우 32(GUI `669:2787` · `727:23088` 본문 묶음 좌우 32 — 2026-11-21, 전에는 36) */
+/** 모바일 본문 좌우 32(GUI `669:2787` 판매 · 입장 카드 · 공연 취소 x32 — 2026-11-21) */
 const MOBILE_SIDE = vars.space[6];
+/**
+ * FIGMA-CUSTOM: 모바일 통계 카드(`669:2804` x36 · 폭 318) · 체크리스트(`727:26224`) · 유의사항(`741:31930`)은 36 — 토큰(32 · 40)에 없는 값.
+ * 등록 후 묶음(32) 안에서는 4를 더한다
+ */
+const MOBILE_SIDE_WIDE = 36;
 /** PC 묶음 안쪽 24(GUI `712:1646` 머리 · 통계 · 판매 · 체크리스트 묶음 패딩 24 — 전에는 28) */
 const DESKTOP_BLOCK = vars.space[5];
 
@@ -70,6 +75,13 @@ export const head = style({
   },
 });
 
+/** 등록 전 모바일 — 머리 줄 → 포스터 → 글자 24(`727:23091` 묶음 간격 24). 등록 후는 16 */
+export const headPre = style({
+  gap: vars.space[5],
+  paddingTop: vars.space[5],
+  '@media': { [media.desktop]: { paddingTop: 0 } },
+});
+
 /**
  * 포스터 — 모바일 180×254 · 모서리 10 / PC 1024~1279 120×169(GUI 1133 `680:672` — Ready 전수조사 2026-12-06 #10) ·
  * 1280~ 176×248 · 모서리 9.8(GUI `727:23244` r9.78 — 값 그대로, H2), 오른쪽 위에 상태 칩
@@ -94,6 +106,12 @@ export const poster = style({
   },
   objectFit: 'cover',
   background: vars.color.surface.imageBg,
+});
+
+/** 기본 포스터(준비중 그림) — 모바일은 모서리 0(`669:2796` · `727:23098`), PC는 `poster`와 같다 */
+export const posterDefault = style({
+  borderRadius: 0,
+  '@media': { [media.desktop]: { borderRadius: 9.8 } },
 });
 
 /** 칩 — 포스터 안 오른쪽 위(모바일 GUI 위 15 · 오른쪽 15 → 16) */
@@ -165,9 +183,9 @@ export const facts = style({
   },
 });
 
-/** 체크리스트 자리 — 모바일 위 12 · 좌우 32(GUI `727:23088` 본문 묶음) / PC 패딩 24(`1929:6181`) */
+/** 체크리스트 자리 — 모바일 위 24 · 좌우 36(GUI `727:26224`) / PC 패딩 24(`1929:6181`) */
 export const checklistWrap = style({
-  padding: `${vars.space[3]} ${MOBILE_SIDE} 0`,
+  padding: `${vars.space[5]} ${MOBILE_SIDE_WIDE}px 0`,
   '@media': {
     [media.desktop]: { padding: DESKTOP_BLOCK },
   },
@@ -228,21 +246,21 @@ export const checkLabel = style({
 export const checkMark = style({ flexShrink: 0 });
 
 /**
- * 유의사항 — 아이콘 16(칸 20) + 간격 12. 모바일: 위 24(묶음 사이 12 + 위 12) · 좌우 32 · 아래 24(GUI `669:2787` · `727:23088` `AL`),
+ * 유의사항 — 아이콘 16(칸 20) + 간격 12. 모바일: 위 24(묶음 사이 12 + 위 12) · 좌우 36 · 아래 24(GUI `669:2787` · `727:23088` `AL`),
  * PC: 위 12 · 좌우 24 · 아래 24(등록 전 `1929:6181`)
  */
 export const notice = style({
   display: 'flex',
   gap: vars.space[3],
-  padding: `${vars.space[5]} ${MOBILE_SIDE}`,
+  padding: `${vars.space[5]} ${MOBILE_SIDE_WIDE}px`,
   '@media': {
     [media.desktop]: { padding: `${vars.space[3]} ${DESKTOP_BLOCK} ${DESKTOP_BLOCK}` },
   },
 });
 
-/** 등록 후 유의사항 — 모바일은 본문 묶음 안(좌우 0 · 위 12) / PC 오른쪽 0(GUI `712:1646` `AL` 12 · 0 · 24 · 24) */
+/** 등록 후 유의사항 — 모바일은 본문 묶음 안(좌우 4 → 화면 36 · 위 12) / PC 오른쪽 0(GUI `712:1646` `AL` 12 · 0 · 24 · 24) */
 export const registeredNotice = style({
-  padding: `${vars.space[3]} 0 ${vars.space[5]}`,
+  padding: `${vars.space[3]} ${vars.space[1]} ${vars.space[5]}`,
   '@media': {
     [media.desktop]: { padding: `${vars.space[3]} 0 ${DESKTOP_BLOCK} ${DESKTOP_BLOCK}` },
   },
@@ -275,7 +293,7 @@ export const statsState = style({
 });
 
 /**
- * 통계 카드 — 모바일 2×2(줄 사이 12 · 칸 사이 8 — GUI `669:2787`), PC 한 줄 4개(패딩 24 · 간격 16 — `712:1646`)
+ * 통계 카드 — 모바일 2×2(줄 사이 12 · 칸 사이 8 · 묶음 안 좌우 4 → 화면 36 — GUI `669:2787`), PC 한 줄 4개(패딩 24 · 간격 16 — `712:1646`)
  */
 export const stats = style([
   sprinkles({ listStyle: 'none' }),
@@ -284,7 +302,7 @@ export const stats = style([
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     gap: `${vars.space[3]} ${vars.space[2]}`,
     margin: 0,
-    padding: 0,
+    padding: `0 ${vars.space[1]}`,
     '@media': {
       [media.desktop]: {
         gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
@@ -342,6 +360,8 @@ export const checkError = style({
   justifyContent: 'center',
   minHeight: 116,
 });
+/** 문구 위아래 여백은 이 자리(116)가 갖는다 — `InlineError` 기본 32를 빼야 칸이 116을 넘지 않는다 */
+globalStyle(`${checkError} > div`, { paddingBlock: 0 });
 
 /**
  * 실패 칸 [다시 시도] 글자 — `Label/sm` 12/500 검정 #141413(GUI `1929:7393` · `1913:39956` · `1887:2382` — Ready 전수조사 2026-12-06 #10).

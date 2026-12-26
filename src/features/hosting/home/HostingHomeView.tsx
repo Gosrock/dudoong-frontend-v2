@@ -130,24 +130,26 @@ export function HostingHomeView() {
       )}
 
       <Tabs value={home.tab} onValueChange={(v) => home.setTab(v as HostingHomeTab)}>
-        <Flex align="center" gap={2} className={s.tabRow}>
-          <TabList aria-label="공연준비 홈 탭" className={s.tabList}>
-            {home.tabs.map((t) => (
-              <Tab key={t.key} value={t.key}>
-                {t.label}
-              </Tab>
-            ))}
-          </TabList>
-          {!searchOpen && list.status !== 'empty' && (
-            <button
-              type="button"
-              className={s.iconButton}
-              aria-label="검색 열기"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Icon name="search" />
-            </button>
-          )}
+        <Flex align="center">
+          <div className={s.tabLine}>
+            <TabList aria-label="공연준비 홈 탭" className={s.tabList}>
+              {home.tabs.map((t) => (
+                <Tab key={t.key} value={t.key}>
+                  {t.label}
+                </Tab>
+              ))}
+            </TabList>
+            {!searchOpen && list.status !== 'empty' && (
+              <button
+                type="button"
+                className={s.iconButton}
+                aria-label="검색 열기"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Icon name="search" />
+              </button>
+            )}
+          </div>
           {list.status !== 'empty' && (
             // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 134×46 보라, 옛 와이어 검정 md)
             <Link
