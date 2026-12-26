@@ -72,7 +72,7 @@ export function DateTimeField({
         data-invalid={error ? 'true' : undefined}
         data-disabled={disabled ? 'true' : undefined}
       >
-        <span className={f.adornment}>
+        <span className={`${f.adornment} ${s.icon}`}>
           {kind === 'date' ? <Icon name="calendar" /> : <Icon name="clock" />}
         </span>
         <input

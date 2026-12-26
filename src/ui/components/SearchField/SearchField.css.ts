@@ -31,8 +31,9 @@ export const clear = style({
 globalStyle(`${clear} > svg`, { width: 20, height: 20 });
 
 /**
- * 오른쪽 검색 아이콘 — Figma `73:6` 20 틀에 24 아이콘을 20으로(획 약 15). icon input의 앞 아이콘 16 규칙
- * (`Input.css.ts` adornment)보다 앞서야 해서 선택자를 한 단계 높인다(M-2 2026-11-08).
+ * 오른쪽 검색 아이콘 — Figma `73:6`(gui `I1184:33834;73:6`)은 20 틀에 따로 그린 돋보기(선 2)라 아이콘 `search` 20을 쓴다. icon input의
+ * 앞 아이콘 16 규칙(`Input.css.ts` adornment)보다 앞서야 해서 선택자를 한 단계 높인다(M-2 2026-11-08).
+ * FIGMA-CUSTOM: 색 #AAAAAA는 토큰에 없는 Figma 직접 값 그대로(Ready 검색칸 전부)
  */
-export const searchIcon = style({});
+export const searchIcon = style({ selectors: { '&&': { color: '#AAAAAA' } } });
 globalStyle(`span${searchIcon} > svg`, { width: 20, height: 20, margin: 0 });

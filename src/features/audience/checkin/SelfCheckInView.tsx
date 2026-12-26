@@ -105,7 +105,9 @@ function Notice({ children }: { children: string }) {
 
 function ToneIcon({ tone }: { tone: CheckInTone }) {
   const t = CHECKIN_TONE[tone];
-  return <Icon name={t.icon} variant="filled" className={s.toneIcon} style={{ color: t.color }} />;
+  return (
+    <Icon name={t.heroIcon} variant="filled" className={s.toneIcon} style={{ color: t.color }} />
+  );
 }
 
 function TicketTabLink({ variant }: { variant: 'primary' | 'secondary' }) {

@@ -7,7 +7,7 @@ import { typography } from '../../theme/typography.css';
 /**
  * Figma Checkbox `Box`(`120:1249`): 20, `type` round(모서리 16 `Space/4` — 20의 원형) · square(모서리 4 `Space/1`, 2026-11-01) ·
  * no fill(바운딩 없는 ✓만, 2026-11-29 #400 — 코드 `shape="none"`). 꺼짐은 2px 테두리 `text/primary-label`, 켜짐은 채움 `text/primary-label`(검정)
- * + 체크 `text/on-brand`. disabled는 같은 자리에 `interaction/disabled`.
+ * + 체크 `text/on-brand`(20 틀 전체에 그린 ✓ 7.5×6.75 · 선 2 — `490:265` · `751:1608`, 아이콘 `check` 20). disabled는 같은 자리에 `interaction/disabled`.
  */
 export const root = recipe({
   base: {
@@ -39,7 +39,7 @@ export const root = recipe({
       round: { borderRadius: vars.radius.full },
       square: { borderRadius: vars.radius[1] },
       /**
-       * Figma `type=no fill`(`1041:759` · `1041:838`, Design Sync #400 — 2026-11-29): 테두리 · 채움 없이 ✓ 12(선 2)만.
+       * Figma `type=no fill`(`1041:759` · `1041:838`, Design Sync #400 — 2026-11-29): 테두리 · 채움 없이 ✓만.
        * 꺼짐 ✓ `text/disabled-label`(#DDDCDA) · 켜짐 ✓ `text/primary-label`. Figma에는 `Status=disabled` 두 변형뿐 —
        * 🤖 켤 수 있는 상태도 같은 색(필수 체크리스트처럼 눌러서 켜는 칸이 아닌 곳에 쓴다)
        */
@@ -76,7 +76,7 @@ export const root = recipe({
   defaultVariants: { shape: 'round', tone: 'default' },
 });
 
-export const indicator = style({ display: 'inline-flex' });
+export const indicator = style({ display: 'inline-flex', flexShrink: 0 });
 
 /** `CheckboxMark` — 입력이 아니라 손가락 모양을 풀고 상자 크기를 테두리 안으로 */
 export const mark = style({ boxSizing: 'border-box', cursor: 'inherit' });

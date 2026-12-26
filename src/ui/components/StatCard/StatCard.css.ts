@@ -101,4 +101,6 @@ export const arrow = style({
   },
 });
 globalStyle(`${arrow} > svg`, { width: 18, height: 18 });
+// Figma는 아이콘을 줄여도 선 굵기 2를 유지한다(`I1845:21508;1887:2637` — 18 틀에 선 2)
+globalStyle(`${arrow} > svg > path`, { vectorEffect: 'non-scaling-stroke' });
 globalStyle(`${arrow} > svg`, { '@media': { [media.desktop]: { width: 24, height: 24 } } });
