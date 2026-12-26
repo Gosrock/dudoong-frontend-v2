@@ -47,7 +47,8 @@ export const requiredMark = style({ color: vars.color.text.dangerLabel });
 /** 옵션 상자 바깥 여백 — 좌우는 줄과 같게(모바일 24 · PC 0), 아래 24(GUI `2588:4280` · PC `2569:25255`) */
 export const optionInset = style({ padding: `0 ${rowInline} ${vars.space[5]}` });
 
-/** 옵션 응답 상자(GUI `567:9738` · PC `1999:2947` — 회색 판 · 안쪽 16 · 모서리 12 · 사이 16, Design Sync #695 · #696) */
+/** 옵션 응답 상자(GUI `567:9738` · PC `1999:2947` — 회색 판 · 안쪽 16 · 모서리 12 · 사이 16, Design Sync #695 · #696)
+ * FIGMA-CUSTOM: 옵션 상자(gui 567:9738 · 1999:2947 직접 그린 상자) → Figma대로 커스텀. DS 후보 없음(판매정보 `grayBox`와 같은 판) */
 export const optionBox = style({
   display: 'flex',
   flexDirection: 'column',
@@ -57,7 +58,8 @@ export const optionBox = style({
   background: vars.color.surface.container,
 });
 
-/** 펼친 티켓 줄은 위 선만 — 아래는 바로 옵션 상자(GUI `567:3471` · PC `1999:2939`) */
+/** 펼친 티켓 줄은 위 선만 — 아래는 바로 옵션 상자
+ * FIGMA-CUSTOM: 펼친 티켓 줄 아래 선 없음(gui 567:3471 · 1999:2939) → `Accordion` 아래 선을 이 화면만 덮음 */
 export const optionTicketRow = style({});
 globalStyle(`${optionTicketRow} > button[data-state="open"]`, { borderBottomColor: 'transparent' });
 
@@ -66,6 +68,9 @@ export const plainTicketRow = style({});
 globalStyle(`[data-state="closed"] + ${plainTicketRow}, ${plainTicketRow} + ${plainTicketRow}`, {
   borderTopColor: 'transparent',
 });
+// 긴 이름(v1 티켓)이 줄바꿈되고 칩 · 번호는 줄지 않게 — `Accordion` 줄과 같게(`InfoRow`는 반대로 값 쪽이 줄어든다)
+globalStyle(`${plainTicketRow} > dt`, { flexShrink: 1 });
+globalStyle(`${plainTicketRow} > dd`, { flexShrink: 0 });
 
 export const errorBanner = style({
   margin: `${vars.space[3]} ${vars.space[5]} 0`,
