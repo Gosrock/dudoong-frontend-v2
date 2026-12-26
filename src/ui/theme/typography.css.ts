@@ -25,7 +25,7 @@ export const typographySpecs = {
   },
   /**
    * Figma `Title` 24(`1043:844`, Design Sync #405 — 2026-11-29): Kartrider Kor ExtraBold 24 / 120% / -1%. Figma 이름은 28과 같은
-   * "Title"이라 크기를 붙였다. 2026-11-29 지금 GUI Ready 노드 중 쓰는 곳 없음(design-system §8 — 토큰만)
+   * "Title"이라 크기를 붙였다. 쓰는 곳: PC 대시보드 공연명(`712:1684`)
    */
   title24: { font: 'display', size: 24, weight: 800, lineHeight: '120%', letterSpacing: '-0.01em' },
   /** Figma `Title_number` 24(`400:655`, #405) — Saira Condensed라 숫자 글꼴(Pretendard, Q14)로 둔다. 쓰는 곳 없음 */
