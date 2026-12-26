@@ -88,7 +88,8 @@ export const optionTrail = style({
 
 /**
  * ✕ — DS `close` 24를 16으로 줄이되 선 굵기는 2 그대로(GUI `913:947`: 선 6.6×6.6 · 굵기 2, #634).
- * viewBox가 24라 굵기 3이 화면에서 2가 된다
+ * viewBox가 24라 굵기 3이 화면에서 2가 된다.
+ * FIGMA-CUSTOM: 옵션 줄 ✕(gui 913:947 "ic") DS close 24를 16으로 덮어씀 — DS에 close 16이 없음. 화면대로, 2단계 후보
  */
 export const detachIcon = style({ width: 16, height: 16 });
 globalStyle(`${detachIcon} > path`, { strokeWidth: 3 });
