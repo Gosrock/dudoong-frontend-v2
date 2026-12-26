@@ -142,6 +142,12 @@ function QrLayerBody({
         </Txt>
       </div>
       <div className={s.layerCarouselWrap}>
+        {tickets.length > 1 && activeIndex === 0 && (
+          <span className={s.layerSide} data-side="prev" aria-hidden />
+        )}
+        {tickets.length > 1 && activeIndex === tickets.length - 1 && (
+          <span className={s.layerSide} data-side="next" aria-hidden />
+        )}
         <div ref={carouselRef} className={s.layerCarousel} aria-label="티켓">
           {tickets.map((t, i) => {
             const active = i === activeIndex;

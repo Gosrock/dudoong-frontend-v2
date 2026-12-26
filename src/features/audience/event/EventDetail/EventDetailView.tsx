@@ -318,7 +318,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               <TicketSelector selection={tickets} label="티켓 옵션" showPicked framed={false} />
             </>
           )}
-          {/* [문의 56][티켓 구매하기](GUI `1989:28153` — 모바일 하단 바와 같은 버튼 줄). 공유는 포스터 왼쪽 위(#461) */}
+          {/* [문의 56][티켓 구매하기](GUI `1989:28153` — 모바일 하단 바와 같은 버튼 줄, 문의 그림만 말풍선). 공유는 포스터 왼쪽 위(#461) */}
           {(hasContacts || sellsTickets) && (
             <BuyButtons
               onContact={hasContacts ? openContacts : undefined}
@@ -342,6 +342,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           <div className={s.bottomBar}>
             <BuyButtons
               onContact={hasContacts ? openContacts : undefined}
+              contactIcon="filled"
               onBuy={sellsTickets ? buyFromBar : undefined}
               buyDisabled={!canBuy}
               buyHasPopup={!checkoutHref}

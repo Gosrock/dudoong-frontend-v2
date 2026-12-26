@@ -1,7 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
-import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 패널 안(GUI `759:12049` · Ready `2170:3574` 306 − 패딩 16×2 = 274, 묶음 간격 12). Figma 테두리는 안쪽(폭에 안 더함)이고
@@ -58,8 +57,17 @@ export const tags = style({
   rowGap: vars.space[2],
 });
 
+/**
+ * 글자 줄 높이 14 — `Label/sm`은 14.4지만 Figma 글자 칸은 14로 떨어져 줄 간격이 22다(GUI `2170:3602` → `2170:3606`).
+ * 14.4면 열 줄이 쌓여 판이 4 길어진다(298 ↔ 294)
+ */
+const LINE = '14px';
+
 /** 분류 이름 — 12 Bold(GUI `2170:3599` · `2168:5660` — `Label/sm`에 굵기만 700을 건 글자) */
-export const groupLabel = style({ selectors: { '&&': { fontWeight: 700 } } });
+export const groupLabel = style({ selectors: { '&&': { fontWeight: 700, lineHeight: LINE } } });
+
+/** 태그 글자 */
+export const tagText = style({ selectors: { '&&': { lineHeight: LINE } } });
 
 /** 분류 사이 구분선 — `surface/container` · 높이를 차지하지 않는다(GUI `2170:3609` 높이 0 · #f7f7f6) */
 export const rule = style({
@@ -72,15 +80,14 @@ export const rule = style({
   },
 });
 
-/** 누르는 자리 24를 글자 줄(12 × 120%) 위아래로 나눠 넓힌 몫 — 줄 간격 22(GUI `2170:3601`)에는 들어가지 않는다 */
-const TAG_HIT = `calc((24px - 1.2em) / 2)`;
+/** 누르는 자리 24를 글자 줄(14) 위아래로 나눠 넓힌 몫 — 줄 간격 22(GUI `2170:3601`)에는 들어가지 않는다 */
+const TAG_HIT = `calc((24px - ${LINE}) / 2)`;
 
 /** 태그 하나 — 글자만(고른 것 primary, 아니면 tertiary) */
 export const tag = style({
   // 글자(span)를 블록으로 — 인라인이면 버튼의 줄 높이가 더해져 줄 간격이 27로 벌어진다
   display: 'grid',
   minWidth: 0,
-  fontSize: typographySpecs.labelSm.size,
   margin: `calc(${TAG_HIT} * -1) 0`,
   padding: `${TAG_HIT} 0`,
   border: 0,

@@ -1,6 +1,8 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 물결선 — Figma `2543:3887`(342 폭 · 굵기 1.5 · #141413)을 SVG로 받은 경로 그대로. 넓은 폭에서는 늘이지 않고 **세 번 이어 그린다**(🤖,
@@ -13,15 +15,38 @@ const WAVE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1023" height="3" viewBox="0 0 1023 3" fill="none"><path id="w" d="${WAVE_PATH}" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><use href="#w" x="340.5"/><use href="#w" x="681"/></svg>`,
 )}`;
 
-/** 별 17×16 ↔ 제목 사이 4. 제목이 두 줄이면 별은 첫 줄에 맞춘다(첫 줄 22.4 안 가운데 = 위 3) */
+/** 별 17×16 ↔ 제목 사이 4. 제목이 두 줄이면 별은 첫 줄에 맞춘다(첫 줄 22.4 안 가운데 = 위 3).
+ * PC는 사이 12 · 첫 줄 31.2 안 가운데 = 위 7.6(GUI `2569:22986`) */
 export const row = style({
   display: 'flex',
   alignItems: 'flex-start',
   gap: vars.space[1],
   color: vars.color.text.primary,
+  '@media': { [media.desktop]: { gap: vars.space[3] } },
 });
 
-export const star = style({ flexShrink: 0, marginTop: 3 });
+export const star = style({
+  flexShrink: 0,
+  marginTop: 3,
+  '@media': { [media.desktop]: { marginTop: 7.6 } },
+});
+
+const desktopTitle = typographySpecs.headingLgEmphasized;
+
+export const title = style({
+  '@media': {
+    [media.desktop]: {
+      selectors: {
+        '&&': {
+          fontSize: desktopTitle.size,
+          fontWeight: desktopTitle.weight,
+          lineHeight: desktopTitle.lineHeight,
+          letterSpacing: desktopTitle.letterSpacing,
+        },
+      },
+    },
+  },
+});
 
 /** 제목 아래 8. Figma에서 선은 높이가 없다(본문은 선에서 16) — 그림 3만큼을 위아래로 겹쳐 자리를 차지하지 않는다 */
 export const wave = style({

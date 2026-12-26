@@ -248,7 +248,12 @@ function TicketTabContent() {
                 </Txt>
               )}
             </div>
-            <div ref={carouselRef} className={s.carousel} aria-label="내 티켓 묶음">
+            <div
+              ref={carouselRef}
+              className={s.carousel}
+              data-qr-open={openGroup ? '' : undefined}
+              aria-label="내 티켓 묶음"
+            >
               {tab.groups.map((g, i) => {
                 const isActive = i === activeIndex;
                 return (

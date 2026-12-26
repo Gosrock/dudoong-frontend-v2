@@ -64,15 +64,18 @@ export function TicketSheet({
 
 /**
  * 버튼 줄 [문의 56][티켓 구매하기] — 화면 하단 바(`759:14902`)와 PC 예매 패널(`1989:28153`)이 같은 모양.
- * [문의]는 DS Button `primary 2` Large 아이콘만(`ic_chat` — 코드 `tonal` 아이콘만), [티켓 구매하기]는 Primary Large.
+ * [문의]는 DS Button `primary 2` Large 아이콘만(코드 `tonal`) — 그림은 하단 바가 헤드셋(`ic_chat` filled `2566:4069`), PC 패널이 말풍선(outline `1989:28572`), [티켓 구매하기]는 Primary Large.
  */
 export function BuyButtons({
   onContact,
+  contactIcon = 'outline',
   onBuy,
   buyDisabled,
   buyHasPopup,
 }: {
   onContact?: () => void;
+  /** `ic_chat` 변형 — filled가 헤드셋 */
+  contactIcon?: 'outline' | 'filled';
   onBuy?: () => void;
   buyDisabled: boolean;
   /** 누르면 시트가 열리는지(하단 바에서 고른 티켓이 없을 때) */
@@ -84,7 +87,7 @@ export function BuyButtons({
         <Button
           variant="tonal"
           size="lg"
-          icon={<Icon name="chat" />}
+          icon={<Icon name="chat" variant={contactIcon} />}
           aria-label="문의하기"
           className={s.contactButton}
           onClick={onContact}
