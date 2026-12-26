@@ -1,7 +1,7 @@
 import type { MyOrderDetail, RefuseReasonType } from '@/api/order/schema';
 
 /**
- * 주문상세(G11/O-3) 규칙(plan P9, patterns §20). 버튼 노출은 서버 플래그로만 정한다 — 주문취소 = `canCancel`,
+ * 주문상세(G11/O-3) 규칙(plan P9, patterns §20). 서버 플래그로만 정한다 — [주문취소 요청하기]를 누를 수 있는지 = `canCancel`,
  * 환불 계좌 입구 = `canEditRefundAccount`, 입력 유도 = `refundAccountRequired`. 여기서는 그 플래그를 화면이 쓸 모양으로 바꾸고,
  * 서버가 주지 않는 판정(선물 때문에 막힌 취소)만 계산한다.
  */
@@ -36,10 +36,10 @@ export function giftBlocksCancel(order: Order): boolean {
 }
 
 /**
- * [주문취소] 자리.
+ * 주문을 취소할 수 있는지와 그 이유. 버튼 자체는 공연이 남아 있으면 늘 있고, `cancel`일 때만 눌린다.
  * - `cancel` — `canCancel`. `refundAccount`가 true면 유료라 환불 계좌를 받아야 요청된다(무료는 확인만)
- * - `giftNotice` — 버튼 대신 선물 안내(위 조건)
- * - `none` — 아무것도 없음
+ * - `giftNotice` — 비활성 버튼과 함께 선물 안내(위 조건)
+ * - `none` — 비활성 버튼만
  */
 export type CancelEntry =
   | { kind: 'cancel'; refundAccount: boolean }
@@ -55,17 +55,13 @@ export function cancelEntry(order: Order): CancelEntry {
 }
 
 /**
- * [주문취소 요청하기]를 비활성으로 보여 줄지 — GUI `2420:5508` "주문내역 - 상세내역(주문취소 불가)"(Design Sync #565, 2026-12-20).
- * 서버 `canCancel=false`인데 주문이 아직 진행 중(승인 대기 · 승인)이고 공연이 남아 있을 때. 취소 · 거절 · 환불된 주문과
- * 삭제된 공연(`event: null`)은 버튼 자리를 두지 않는다(지금 그대로).
- * 🤖 Claude 판단(2026-12-20): Ready는 승인완료 주문 한 장뿐이라 "진행 중 주문"으로 넓혔다 — 되돌리려면 이 조건만 바꾼다.
- * 노출만 정하고 권한은 여전히 서버 `canCancel`이다(누를 수 없다).
+ * 예매취소 안내를 보일지 — 취소할 수 있거나 진행 중(승인 대기 · 승인)인 주문만(GUI `2420:5508`, Design Sync #565).
+ * 이미 취소 · 거절 · 환불된 주문은 [주문취소 요청하기]가 비활성으로 남아도 취소 기한 안내는 두지 않는다.
  */
-export function cancelUnavailable(order: Order): boolean {
+export function showsCancelNotice(order: Order): boolean {
+  if (cancelEntry(order).kind !== 'none') return true;
   return (
-    !order.canCancel &&
-    order.event !== null &&
-    (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED')
+    order.event !== null && (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED')
   );
 }
 
