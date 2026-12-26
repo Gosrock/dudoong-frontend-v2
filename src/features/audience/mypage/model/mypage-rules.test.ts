@@ -15,7 +15,6 @@ import {
   cancelEntry,
   cancelNotice,
   cancelResult,
-  cancelUnavailable,
   GIFT_BLOCKS_CANCEL_MESSAGE,
   giftBlocksCancel,
   isPaidOrder,
@@ -23,6 +22,7 @@ import {
   orderAmounts,
   refundAccountEntry,
   refuseReasonText,
+  showsCancelNotice,
 } from './order-detail';
 import {
   CANCEL_ERROR_TABLE,
@@ -91,17 +91,17 @@ describe('주문 상태 5종 × refundStatus → 주문 상세(O-3) 표시', () 
   });
 });
 
-describe('주문취소 불가 — 비활성 버튼(GUI 2420:5508, #565)', () => {
+describe('예매취소 안내 — 취소할 수 있거나 진행 중인 주문만(GUI 2420:5508, #565)', () => {
   it.each<[string, string, boolean]>([
-    ['취소 가능 주문 → 비활성 아님(누를 수 있다)', P9_ORDER.approvedPaid, false],
-    ['선물 대기로 막힌 승인 주문 → 비활성', P9_ORDER.giftPending, true],
-    ['입장 티켓이 있는 승인 주문 → 비활성', P9_ORDER.enteredWithGift, true],
-    ['지난 공연 승인 주문 → 비활성', P9_ORDER.pastWithGift, true],
-    ['호스트 취소 주문 → 버튼 없음', P9_ORDER.hostCanceled, false],
-    ['거절 주문 → 버튼 없음', P9_ORDER.refusedAmount, false],
-    ['삭제된 공연 → 버튼 없음', P9_ORDER.deletedEvent, false],
+    ['취소 가능 주문 → 안내', P9_ORDER.approvedPaid, true],
+    ['선물 대기로 막힌 승인 주문 → 안내', P9_ORDER.giftPending, true],
+    ['입장 티켓이 있는 승인 주문 → 안내', P9_ORDER.enteredWithGift, true],
+    ['지난 공연 승인 주문 → 안내', P9_ORDER.pastWithGift, true],
+    ['호스트 취소 주문 → 없음', P9_ORDER.hostCanceled, false],
+    ['거절 주문 → 없음', P9_ORDER.refusedAmount, false],
+    ['삭제된 공연 → 없음', P9_ORDER.deletedEvent, false],
   ])('%s', (_, uuid, expected) => {
-    expect(cancelUnavailable(order(uuid))).toBe(expected);
+    expect(showsCancelNotice(order(uuid))).toBe(expected);
   });
 });
 

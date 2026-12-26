@@ -76,3 +76,23 @@ describe('주문상세 예매정보(Design Sync #705)', () => {
     expect(info.getByText('(1매)')).toBeInTheDocument();
   });
 });
+
+describe('주문상세 [주문취소 요청하기] — 취소할 수 없으면 비활성(GUI 2420:5508 · 디자이너 답 2026-12-26)', () => {
+  it.each<[string, string, boolean]>([
+    ['호스트가 취소한 주문', P9_ORDER.hostCanceled, false],
+    ['거절된 주문', P9_ORDER.refusedAmount, false],
+    ['환불된 주문', P9_ORDER.refundCompleted, false],
+    ['지난 공연의 승인 주문', P9_ORDER.pastWithGift, true],
+  ])('%s', async (_, uuid, notice) => {
+    await openInfo(uuid);
+    expect(screen.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '호스트 문의' })).toBeEnabled();
+    expect(screen.queryAllByRole('region', { name: '예매취소 안내' })).toHaveLength(notice ? 1 : 0);
+  });
+
+  it('삭제된 공연은 두 버튼 모두 없음', async () => {
+    await openInfo(P9_ORDER.deletedEvent);
+    expect(screen.queryByRole('button', { name: '주문취소 요청하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '호스트 문의' })).not.toBeInTheDocument();
+  });
+});
