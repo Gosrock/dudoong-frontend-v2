@@ -51,13 +51,13 @@ export function memberActionsOf(
 // ─── 초대(H-16) ──────────────────────────────────────────────
 
 /**
- * 초대할 때 고를 수 있는 역할. 마스터는 매니저·일반, **매니저는 "일반" 고정**(plan P10b, 서버 403 `HOST_400_11`).
+ * 초대할 때 고를 수 있는 역할(순서는 GUI `1467:5219` — 일반 먼저). 마스터는 일반·매니저, **매니저는 "일반" 고정**(plan P10b, 서버 403 `HOST_400_11`).
  * 일반 멤버·비멤버는 초대할 수 없다(빈 배열). 마스터는 지정할 수 없다(양도로만). SUPER_ADMIN은 매니저처럼 "일반" 고정이다
  * (요청자 = 마스터 검사는 건너뛰지 않는다 — `can`의 `SUPER_ADMIN_BLOCKED`).
  */
 export function inviteRoleOptions(myRole: ActorRole | null | undefined): AssignableHostRole[] {
   if (!can(myRole, 'manageMembers')) return [];
-  return can(myRole, 'manageManagers') ? ['MANAGER', 'GUEST'] : ['GUEST'];
+  return can(myRole, 'manageManagers') ? ['GUEST', 'MANAGER'] : ['GUEST'];
 }
 
 /** 초대 역할 기본값 "일반"(와이어 `503:32779`) */
@@ -145,7 +145,7 @@ const GUIDE: GuideSource[] = [
     notes: { GUEST: '구매자 연락처·이메일·입금자명은 가린 값' },
   },
   { label: 'QR체크인, 셀프 체크인 QR띄우기, 체크인 통계', actions: ['checkIn'] },
-  { label: '공연·티켓·옵션 만들기, 수정, 삭제', actions: ['editEvent'] },
+  { label: '공연·티켓·옵션 만들기,\n수정, 삭제', actions: ['editEvent'] },
   { label: '환불 계좌 전체 보기', actions: ['viewRefundAccount'] },
   { label: '예매자 관리 엑셀 다운로드', actions: ['downloadExcel'] },
   {
@@ -155,7 +155,7 @@ const GUIDE: GuideSource[] = [
   { label: '호스트 홈 설정', actions: ['editHost'] },
   { label: '멤버 추가·삭제', actions: ['manageMembers'], notes: { MANAGER: '일반만 가능' } },
   {
-    label: '역할 변경(일반 ↔ 매니저), 마스터 양도',
+    label: '역할 변경(일반 ↔ 매니저),\n마스터 양도',
     actions: ['changeMemberRole', 'transferMaster'],
   },
   { label: '공연 취소', actions: ['cancelEvent'] },

@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { fabBottom, fabClearance } from '@/ui/components/Fab/Fab.css';
+import { fabClearance, fabCorner } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -147,6 +147,9 @@ export const memberText = style({
   minWidth: 0,
 });
 
+/** 역할 글자 줄 — 바탕 줄 높이(19.2)가 이기지 않게(이름 21 + 역할 18 → 줄 56 안) */
+export const memberRole = style({ display: 'flex' });
+
 /** ⋮ — 44 터치 영역 */
 export const menuButton = style({
   display: 'inline-flex',
@@ -177,33 +180,33 @@ export const pending = style({
 
 export const pendingList = style([
   sprinkles({ listStyle: 'none' }),
-  { display: 'flex', flexDirection: 'column', margin: 0, padding: 0 },
+  { display: 'flex', flexDirection: 'column', gap: vars.space[2], margin: 0, padding: 0 },
 ]);
 
 /**
- * 초대 대기 행(GUI 로컬 `초대 대기 행` `1468:5362`) — 60h · 위아래 12 · 글자 ↔ [취소] 12, 행 사이 1px `surface/default-border`
+ * 초대 대기 행(GUI 로컬 `초대 대기 행` `1468:5362`) — 60h(글자 42를 가운데에) · 글자 ↔ [취소] 12 · 행 사이 8 · 아래 1px `surface/default-border`.
+ * 여러 줄이면 마지막 줄에는 선이 없고(`1452:57010` · `1496:12298`), 한 줄이면 있다(`1452:56710` · `1496:12051`)
  */
 export const pendingRow = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[3],
-  padding: `${vars.space[3]} 0`,
-  selectors: {
-    '& + &': {
-      borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
-    },
-  },
+  boxSizing: 'border-box',
+  minHeight: 60,
+  borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  selectors: { '& + &:last-child': { borderBottomColor: 'transparent' } },
 });
+
+/** 이메일 ↔ "역할 · 만료" 4(`I1496:12368;1468:5363`) */
+export const pendingText = style([memberText, { gap: vars.space[1] }]);
 
 /** 글자(`Txt`)만 담은 문단 — 바탕 줄 높이(16 글자의 19.2)가 작은 글자의 줄 높이를 이기지 않게 0으로 둔다(글자는 자기 줄 높이를 쓴다) */
 export const note = style({ margin: 0, lineHeight: 0 });
 
-/** [+] FAB — 모바일 오른쪽 21 · 아래 `fabBottom`. PC는 머리 줄 버튼(`inviteButton`)이라 숨긴다 */
+/** [+] FAB — 모바일 오른쪽 21 · 아래 25(`fabCorner`). PC는 머리 줄 버튼(`inviteButton`)이라 숨긴다 */
 export const fab = style({
   position: 'fixed',
-  // FIGMA-CUSTOM: 오른쪽 21(GUI `1421:755` `1418:39654` x313 · 56 — 390 − 369) — 토큰 스케일(16 · 24)에 없는 Figma 값 그대로
-  right: 21,
-  bottom: fabBottom,
+  ...fabCorner,
   zIndex: 10,
   '@media': { [media.desktop]: { display: 'none' } },
 });
@@ -295,7 +298,6 @@ export const guideCell = style({
 /** 열 — 모바일 39 · 17.5 · 17.5 · 26%, PC 모달 224 · 60 · 60 · 88 / 432(`1496:10240` "권한 표") */
 export const guideLabelCol = style({
   width: '39%',
-  paddingRight: vars.space[2],
   textAlign: 'left',
   '@media': { [media.desktop]: { width: `${(224 / 432) * 100}%` } },
 });
@@ -310,7 +312,8 @@ export const guideGuestCol = style({
   '@media': { [media.desktop]: { width: `${(88 / 432) * 100}%` } },
 });
 
-export const guideLabel = style({ whiteSpace: 'pre-line' });
+/** 줄바꿈 자리는 PC만(`1496:10001`) — 모바일은 134 폭에서 저절로 나뉜다(`1452:54461`) */
+export const guideLabel = style({ '@media': { [media.desktop]: { whiteSpace: 'pre-line' } } });
 
 export const check = style({ display: 'inline-flex', color: vars.color.brand.primary });
 
