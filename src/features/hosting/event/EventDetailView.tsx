@@ -131,7 +131,10 @@ function EventDetail({ eventId }: { eventId: string }) {
       intent: 'delete',
     }).then((ok) => {
       if (!ok) return;
+      const tabList = tabEl(key)?.closest('[role="tablist"]');
       tabs.remove(key);
+      // 첫 탭을 고르므로 탭 줄(가로 스크롤 상자)도 처음으로 — 뒤로 밀린 채면 고른 탭이 가려진다(GUI `1336:1131`)
+      if (tabList) tabList.scrollLeft = 0;
       toast('탭을 삭제했어요.');
     });
 

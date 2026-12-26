@@ -5,7 +5,8 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 일괄 처리 바 — 모바일(`989:910`): 화면 아래 고정, 흰 바탕 + 위 선, 좌우 24 · 위 12 · 아래 34(홈 표시줄 — safe-area로).
+ * 일괄 처리 바 — 모바일(`989:910`): 화면 아래 고정, 흰 바탕 + 위 선, 좌우 24 · 위 12 · 아래 34(높이 92 — 앱이
+ * `viewport-fit=cover`를 쓰지 않아 safe-area 값이 0이라, 시트들처럼 34를 그대로 둔다).
  * PC(`1029:5714`): 본문 가운데 아래 떠 있는 640×62 상자, `surface/container` 바탕 · 모서리 8 · 왼쪽 16 · 오른쪽 12 · 아래로 지는 그림자, 화면 아래 48
  * (`1029:5714` · `1268:11406` 아래 간격 48 = PC `space[7]`).
  */
@@ -18,7 +19,7 @@ export const bar = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[2],
-  padding: `${vars.space[3]} ${vars.space[5]} calc(${vars.space[3]} + env(safe-area-inset-bottom))`,
+  padding: `${vars.space[3]} ${vars.space[5]} 34px`,
   borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
   background: vars.color.background.normal,
   '@media': {

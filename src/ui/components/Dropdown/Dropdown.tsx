@@ -3,6 +3,7 @@
 import * as Select from '@radix-ui/react-select';
 import type { ReactNode, Ref } from 'react';
 
+import { useQuietPointerFocus } from '../../hooks/useQuietOpenFocus';
 import { Icon } from '../../icons/Icon';
 import { dropdownSurface } from '../../theme/surface.css';
 import { describedBy, Field, fieldIds, useControlId } from '../Input/Field';
@@ -77,6 +78,7 @@ export function Dropdown({
 }: DropdownProps) {
   const controlId = useControlId(id);
   const { helperId, errorId } = fieldIds(controlId);
+  const quiet = useQuietPointerFocus();
   return (
     <Field
       controlId={controlId}
@@ -105,6 +107,8 @@ export function Dropdown({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(helper ? helperId : null, error ? errorId : null)}
+          onFocus={quiet.onFocus}
+          onKeyDownCapture={quiet.onKeyDownCapture}
           onBlur={onBlur}
         >
           <span className={s.value} data-placeholder-tone={placeholderTone}>

@@ -106,6 +106,12 @@ export const stack = style({ display: 'flex', flexDirection: 'column', gap: vars
 /** 옵션 가이드 본문 — 설명 · 예시 · 안내 사이 24(GUI `924:1304` · `956:3264`) */
 export const guideBody = style({ display: 'flex', flexDirection: 'column', gap: vars.space[5] });
 
+/** PC에서만 줄을 바꾸는 `<br>`(가이드 첫 문단 — GUI `956:3269`) */
+export const desktopBreak = style({
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'inline' } },
+});
+
 export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 가이드 본문 목록(• 세 줄) — 점은 글자 크기(14)를 따르고 들여쓰기 21(GUI `924:1281` 글자 목록 — 토큰에 없는 값 그대로) */

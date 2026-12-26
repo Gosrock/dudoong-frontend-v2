@@ -3,6 +3,7 @@
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
+import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Txt } from '@/ui/primitives/Txt';
 
 import * as s from './GuestsView.css';
@@ -68,6 +69,8 @@ function Guests({ eventId }: { eventId: string }) {
           <RefundsTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
       </Tabs>
+      {/* 모바일 토스트는 화면 아래에서 50(GUI `1268:12346` · `1228:10716`) — 선택 바가 있어도 그 위에 겹친다 */}
+      <ToastBottomArea bottom={50} />
       {detail.open && (
         <OrderDetailOverlay key={url.orderUuid} state={detail} onClose={url.closeOrder} />
       )}

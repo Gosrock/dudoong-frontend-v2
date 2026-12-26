@@ -326,7 +326,9 @@ test.describe('등록된 공연 수정', () => {
     ).toBeVisible();
   });
 
-  test('상세 정보: 섹션 저장은 전체 교체 — 뺀 탭은 공연 상세에서도 사라진다', async ({ page }) => {
+  test('상세 정보: 섹션 저장은 전체 교체 — 뺀 탭은 공연 상세에서도 사라진다', async ({
+    page,
+  }, testInfo) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/events/101/detail');
     await expect(page.getByTestId('section')).toHaveCount(4);
@@ -347,6 +349,11 @@ test.describe('등록된 공연 수정', () => {
     const tab = page.getByRole('tab', { name: '세트리스트' });
     await tab.click();
     await tab.click();
+    // 모바일은 탭 줄이 뒤로 밀려 첫 탭이 가려진 채다 — 지우면 첫 탭을 고르고 탭 줄도 처음으로(GUI `1336:1131`)
+    const firstTab = page.getByRole('tab', { name: '공연 소개' });
+    if (testInfo.project.name === 'mobile') {
+      await expect(firstTab).not.toBeInViewport({ ratio: 1 });
+    }
     await page
       .getByRole('menuitem', { name: '탭 삭제' })
       .or(page.getByRole('dialog').getByRole('button', { name: '탭 삭제' }))
@@ -357,6 +364,8 @@ test.describe('등록된 공연 수정', () => {
       .click();
     await expect(page.getByTestId('section')).toHaveCount(3);
     await expect(page.getByText('탭을 삭제했어요.')).toBeVisible();
+    await expect(firstTab).toHaveAttribute('aria-selected', 'true');
+    await expect(firstTab).toBeInViewport({ ratio: 1 });
     const put = page.waitForRequest(
       (r) => r.method() === 'PUT' && r.url().endsWith('/api/v2/events/101/sections'),
     );

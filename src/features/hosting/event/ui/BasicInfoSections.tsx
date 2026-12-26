@@ -383,7 +383,7 @@ export function TagsSection({
       title="태그"
       description={`공연과 관련된 태그를 선택해 주세요. (최대 ${EVENT_TAGS_MAX}개까지 선택 가능)`}
     >
-      <Flex direction="column" gap={4} data-testid="tag-groups">
+      <div className={s.tagGroups} data-testid="tag-groups">
         {tags.groups.map((g, i) => {
           const label = TAG_CATEGORY_LABEL[g.category];
           const labelId = `tag-group-${i}`;
@@ -392,7 +392,7 @@ export function TagsSection({
           return (
             // 모르는 분류가 여럿이면 모두 UNKNOWN — 순서를 key에 섞는다
             <Flex key={`${g.category}-${i}`} direction="column" gap={2}>
-              <span id={labelId}>
+              <span id={labelId} className={s.tagLabel}>
                 <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                   {label}
                 </Txt>
@@ -414,7 +414,7 @@ export function TagsSection({
             </Flex>
           );
         })}
-      </Flex>
+      </div>
       <FieldError>{serverError}</FieldError>
     </FormSection>
   );

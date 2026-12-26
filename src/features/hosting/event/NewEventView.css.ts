@@ -51,13 +51,14 @@ export const progressFill = style({
   selectors: { '&[data-step="2"]': { width: '100%' } },
 });
 
-/** Step1 — 막대 ↔ 제목 ↔ 목록 36(`41:2143` 간격 36) */
+/** Step1 — 막대 ↔ 제목 ↔ 목록 36(`41:2143` 간격 36), PC 32(`2332:4293`) */
 export const step = style({
   display: 'flex',
   flexDirection: 'column',
   gap: 36,
   paddingTop: 36,
   paddingBottom: vars.space[6],
+  '@media': { [media.desktop]: { gap: vars.space[6], paddingTop: vars.space[6] } },
 });
 
 export const plain = style({ margin: 0 });
@@ -145,24 +146,26 @@ export const addCircle = style({
 /** 점선(`I2320:2616;1055:803` 굵기 2 · 점선 4 · 4) — CSS `dashed`는 선 길이를 정할 수 없어 SVG로 그린다 */
 export const addCircleLine = style({ position: 'absolute', inset: 0 });
 
-/** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 36(폼 머리 위 12를 빼고 24) */
+/** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 36(폼 머리 위 12를 빼고 24), PC 32(`2332:4554` 위 32 — 12를 빼고 20) */
 export const createHost = style({
   display: 'flex',
   flexDirection: 'column',
   flex: '1 0 auto',
   paddingTop: vars.space[5],
+  '@media': { [media.desktop]: { paddingTop: 20 } },
 });
 
 /** Step2 — 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다 */
 export const eventStep = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-/** 제목 + 안내 — 위 36 · 아래 24 · 사이 4(`55:3174`) */
+/** 제목 + 안내 — 위 36 · 아래 24 · 사이 4(`55:3174`), PC 위 32(`2332:4652`) */
 export const intro = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[1],
   paddingTop: 36,
   paddingBottom: vars.space[5],
+  '@media': { [media.desktop]: { paddingTop: vars.space[6] } },
 });
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `55:3178` · `55:3183` · `55:3186`) */

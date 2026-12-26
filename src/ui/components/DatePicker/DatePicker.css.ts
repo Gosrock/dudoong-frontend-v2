@@ -19,9 +19,12 @@ export const control = style({
   },
 });
 
-/** 앞 아이콘 16(달력 · 시계) — Figma는 줄여도 선 굵기 2를 유지한다(gui `I55:3185;721:1998` · `I60:3336;721:1998`) */
-export const icon = style({});
-globalStyle(`${icon} > svg > path`, { vectorEffect: 'non-scaling-stroke' });
+/**
+ * 앞 아이콘 16(달력 · 시계) — 기본은 그림을 줄인 만큼 선도 가늘다(1.33 — 기본 정보 `748:33480` · 티켓 `821:25649`).
+ * `bold`는 줄여도 선 굵기 2(새 공연 만들기 `I55:3185;721:1998` · `I60:3336;721:1998`)
+ */
+export const boldIcon = style({});
+globalStyle(`${boldIcon} > svg > path`, { vectorEffect: 'non-scaling-stroke' });
 
 export const placeholder = style([
   typography.labelMd,

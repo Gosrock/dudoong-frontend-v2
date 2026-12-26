@@ -72,6 +72,11 @@ globalStyle(`${tab} td[colspan]`, {
 export const inlineFlex = style({ display: 'inline-flex', verticalAlign: 'top' });
 
 /** PC에서만 보인다(모바일 실패 · 결과 없음 표의 머리 체크박스 — `987:790` · `987:596`) */
+/** 줄이 없어(결과 없음 · 실패) 누를 수 없는 머리 체크박스 — 색은 켜진 것과 같다(GUI `1029:4896` · `1029:5182` #B8B7B3). 막힘은 `disabled`로 알린다 */
+export const selectAllBox = style({
+  selectors: { '&&:disabled': { borderColor: vars.color.interaction.inactive } },
+});
+
 export const desktopOnly = style({
   display: 'none',
   verticalAlign: 'top',
