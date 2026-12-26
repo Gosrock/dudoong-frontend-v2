@@ -40,7 +40,7 @@ export const body = style({
   },
 });
 
-/** 하단 버튼(`2488:6980`) — 위 16 · 좌우 24 · 사이 8. 티켓이 많아 본문이 길면 화면 아래에 붙어 있다 */
+/** 하단 버튼(`2488:6980`) — 위 16 · 좌우 24 · 아래 34(아이폰 홈 표시줄 자리 포함 — 시트 `sheetBottomSpace={34}`와 같은 셈) · 사이 8. 티켓이 많아 본문이 길면 화면 아래에 붙어 있다 */
 export const actions = style({
   position: 'sticky',
   bottom: 0,
@@ -48,7 +48,7 @@ export const actions = style({
   flexDirection: 'column',
   gap: vars.space[2],
   padding: `${vars.space[4]} ${vars.space[5]}`,
-  paddingBottom: `calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
+  paddingBottom: 'max(34px, env(safe-area-inset-bottom))',
   background: vars.color.background.normal,
   '@media': { [media.desktop]: { position: 'static', paddingBottom: vars.space[7] } },
 });

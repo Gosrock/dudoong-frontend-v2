@@ -132,6 +132,7 @@ export const hostText = style({
 
 /** "새 호스트 추가" 원 60 — 보라 점선 + 보라 ＋ 24(GUI `I2320:2616;1055:803` stroke #633EE7 · Ready 2026-12-12 — 옛 neutral 200) */
 export const addCircle = style({
+  position: 'relative',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -139,9 +140,10 @@ export const addCircle = style({
   width: 60,
   height: 60,
   borderRadius: vars.radius.full,
-  border: `1.5px dashed ${vars.color.brand.primary}`,
   color: vars.color.brand.primary,
 });
+/** 점선(`I2320:2616;1055:803` 굵기 2 · 점선 4 · 4) — CSS `dashed`는 선 길이를 정할 수 없어 SVG로 그린다 */
+export const addCircleLine = style({ position: 'absolute', inset: 0 });
 
 /** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 36(폼 머리 위 12를 빼고 24) */
 export const createHost = style({

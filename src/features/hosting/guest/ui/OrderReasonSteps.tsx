@@ -34,7 +34,7 @@ export function DepositUnconfirmedNote({ reasonType }: { reasonType: RefuseReaso
 export function RefuseStep({ state }: { state: OrderDetailState }) {
   const form = state.refuseForm;
   return (
-    <Flex direction="column" gap={2}>
+    <Flex direction="column" gap={5}>
       <ReasonFields
         label="거절 사유"
         options={REFUSE_REASON_OPTIONS}
@@ -64,7 +64,7 @@ export function RefuseStep({ state }: { state: OrderDetailState }) {
 export function CancelStep({ state }: { state: OrderDetailState }) {
   const form = state.cancelForm;
   return (
-    <Flex direction="column" gap={2}>
+    <Flex direction="column" gap={5}>
       <ReasonFields
         label="취소 사유"
         options={CANCEL_REASON_OPTIONS}

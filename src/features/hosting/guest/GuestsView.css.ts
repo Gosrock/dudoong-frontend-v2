@@ -68,11 +68,13 @@ globalStyle(`${tab} td[colspan]`, {
   '@media': { [media.desktop]: { height: 320 } },
 });
 
-export const inlineFlex = style({ display: 'inline-flex' });
+/** 머리 체크박스 — 글자 줄 기준선이 아니라 칸 가운데에 온다 */
+export const inlineFlex = style({ display: 'inline-flex', verticalAlign: 'top' });
 
-/** PC에서만 보인다(모바일 실패 표의 머리 체크박스 — `987:790`) */
+/** PC에서만 보인다(모바일 실패 · 결과 없음 표의 머리 체크박스 — `987:790` · `987:596`) */
 export const desktopOnly = style({
   display: 'none',
+  verticalAlign: 'top',
   '@media': { [media.desktop]: { display: 'inline-flex' } },
 });
 

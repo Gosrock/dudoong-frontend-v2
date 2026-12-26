@@ -45,7 +45,8 @@ export function RefundsTab({
       id: 'orderNo',
       header: '주문 번호',
       display: 'desktop',
-      width: 136,
+      // GUI 칸 120 + 앞 16 + 뒤 8(첫 칸)
+      width: 144,
       cell: ({ refund: r }) => text(r.orderNo),
     },
     // 모바일은 주문자가 남은 폭, 환불 금액 80 · 상태 88 · 상세 20 고정(`1009:4318` — `mobileWidth`는 칸 사이 8 · 끝 8을 더한 값, I-h5)
@@ -68,7 +69,8 @@ export function RefundsTab({
     {
       id: 'refundStatus',
       header: '상태',
-      width: 152,
+      // GUI 칸 140 + 칸 간격 16
+      width: 156,
       mobileWidth: 96,
       cell: ({ refund: r }) => {
         const state = refundRowStateOf(r, list.canSeeRefundAccount);
@@ -84,7 +86,8 @@ export function RefundsTab({
     {
       id: 'detail',
       header: <span className={s.srOnly}>상세</span>,
-      width: 40,
+      // PC 칸 24(`1026:4561`) + 앞 간격 8 + 끝 16
+      width: 48,
       mobileWidth: 32,
       cell: () => <DetailCell />,
     },

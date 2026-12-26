@@ -47,6 +47,8 @@ export const desktopTitle = style({
       height: 'auto',
       overflow: 'visible',
       clip: 'auto',
+      // 글자 줄 상자(31)만 — h1 기본 글꼴의 줄 높이가 제목과 그 아래를 6 내렸다(`1352:30744`)
+      display: 'flex',
       paddingBottom: vars.space[5],
     },
   },
@@ -76,7 +78,9 @@ export const statBox = style({
   '@media': { [media.desktop]: { padding: `${vars.space[5]} ${vars.space[4]}` } },
 });
 
-export const statValue = style({ margin: 0 });
+/** 라벨 · 숫자 줄 — 글자 줄 상자만(기본 글꼴의 줄 높이가 칸을 2 키우지 않게, 모바일 80 · PC 104) */
+export const statLabel = style({ display: 'flex' });
+export const statValue = style({ display: 'flex', margin: 0 });
 
 /** 숫자 — 모바일 `Heading/md2 - emphasized`(18), PC `Heading/lg - emphasized`(24) */
 export const statNumber = style({
@@ -190,7 +194,7 @@ export const scannerVideo = style({ width: '100%', height: '100%', objectFit: 'c
 
 /**
  * 스캔 가이드(네 모서리, `1360:13502`) — 모바일 180 · PC 250, 전체화면 240(`1359:399`) · PC 360(`1352:30986`).
- * 흰 선 3 · 모서리 둥근 꺾쇠. 라이브러리의 파인더 대신 Figma 모양을 그린다.
+ * 흰 선(모바일 3 · PC · 전체화면 4) · 끝이 둥근 꺾쇠. 라이브러리의 파인더 대신 Figma 모양을 그린다.
  * 자리 위에서 64(카메라 자리 패딩 — 모바일 `1360:13502` y383 · PC `1352:31250` y453, 둘 다 자리 + 64)
  */
 export const guide = style({
@@ -202,6 +206,8 @@ export const guide = style({
   height: 180,
   transform: 'translateX(-50%)',
   pointerEvents: 'none',
+  // 시안 흰색(#FFFFFF)
+  color: vars.color.background.normal,
   '@media': { [media.desktop]: { width: 250, height: 250 } },
 });
 
@@ -226,54 +232,17 @@ export const guideRaised = style({
   top: 'calc(50% - 222px)',
   '@media': { [media.desktop]: { top: '50%' } },
 });
-globalStyle(`${guideFullscreen} > span`, {
-  '@media': { [media.desktop]: { width: 62, height: 62 } },
-});
 
-/** 꺾쇠 한 변 42(모바일 · PC 모두 `1360:13502` · `1352:31250`), PC 전체화면 62(`1352:30986`) */
-const cornerBase = style({
-  position: 'absolute',
-  width: 42,
-  height: 42,
-  borderColor: vars.color.text.inverse,
-  borderStyle: 'solid',
-  borderWidth: 0,
+/**
+ * 꺾쇠 그림 — Figma 경로 그대로(`ui/ScanGuide.tsx`). 크기마다 선 굵기 · 둥글기 비율이 달라 늘여 쓰지 않고 폭마다 하나씩 그리고 CSS로 고른다
+ */
+export const guideMobile = style({
+  display: 'block',
+  '@media': { [media.desktop]: { display: 'none' } },
 });
-export const guideCorner = styleVariants({
-  tl: [
-    cornerBase,
-    { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: vars.radius[4] },
-  ],
-  tr: [
-    cornerBase,
-    {
-      top: 0,
-      right: 0,
-      borderTopWidth: 3,
-      borderRightWidth: 3,
-      borderTopRightRadius: vars.radius[4],
-    },
-  ],
-  bl: [
-    cornerBase,
-    {
-      bottom: 0,
-      left: 0,
-      borderBottomWidth: 3,
-      borderLeftWidth: 3,
-      borderBottomLeftRadius: vars.radius[4],
-    },
-  ],
-  br: [
-    cornerBase,
-    {
-      bottom: 0,
-      right: 0,
-      borderBottomWidth: 3,
-      borderRightWidth: 3,
-      borderBottomRightRadius: vars.radius[4],
-    },
-  ],
+export const guideDesktop = style({
+  display: 'none',
+  '@media': { [media.desktop]: { display: 'block' } },
 });
 
 /** "티켓 QR을 카메라에 비춰 주세요" — 검정 85% 알약, 12/24, `Label/lg - emphasized` 흰 글자(`1360:13584`). 자리 아래쪽 */
@@ -315,15 +284,20 @@ export const cameraNotice = style({
   background: vars.color.background.grey,
 });
 
-/** 모바일은 글자 칸 폭이 좁다(제목 216 · 설명 220 — `1360:23228`). PC는 자리 폭 */
+export const noticeTitle = style({ margin: 0 });
+
+/** 모바일은 설명 칸 폭이 좁다(220 — `1360:23228`, 제목은 한 줄 `1360:23692` 282). PC는 자리 폭 */
 export const noticeText = style({
   maxWidth: 220,
   margin: 0,
   '@media': { [media.desktop]: { maxWidth: 'none' } },
 });
 
-/** 막힘 제목 — 회색 글자(`text/tertiary` — `1360:25864`) */
-export const noticeTitleMuted = style({ maxWidth: 216 });
+/** 막힘 제목 — 회색 글자(`text/tertiary` — `1360:25864`), 모바일은 216에서 줄바꿈 */
+export const noticeTitleMuted = style({
+  maxWidth: 216,
+  '@media': { [media.desktop]: { maxWidth: 'none' } },
+});
 
 export const noticeIcon = style({
   display: 'inline-flex',
@@ -558,7 +532,10 @@ export const ticketNoForm = style({
 
 export const ticketNoInput = style({ flex: '1 1 auto', minWidth: 0 });
 
-/** 번호 결과 카드 — 흰 판 · 테두리 · r16 · 16 · 사이 12(`1368:4799`) */
+/**
+ * 번호 결과 카드 — 흰 판 · 테두리 · r16 · 16 · 사이 12(`1368:4799`). PC에서 입력 묶음보다 낮은 카드(제목 한 줄 오류)는
+ * 번호 칸 줄에 맞춰 아래로 붙는다(`1368:6111` · `1368:7584`). 높은 카드는 위아래가 같다
+ */
 export const ticketNoCard = style({
   display: 'flex',
   flexDirection: 'column',
@@ -568,6 +545,7 @@ export const ticketNoCard = style({
   borderRadius: vars.radius[5],
   border: `1px solid ${vars.color.surface.defaultBorder}`,
   background: vars.color.background.normal,
+  '@media': { [media.desktop]: { alignSelf: 'end' } },
 });
 
 /** 머리 — 아이콘 24 + 제목 · 설명(사이 8) */
@@ -596,7 +574,7 @@ export const ticketNoFoot = style({ display: 'flex', justifyContent: 'flex-end' 
 export const ticketNoError = style({ margin: 0 });
 
 /**
- * [입장 처리] 처리 중 스피너 20(`1368:5079` — DS `Spinner` 20). FIGMA-CUSTOM: Button md 로딩 스피너(16)를 이 화면만 키운다
+ * [입장 처리] — 번호 칸에 밀려 줄지 않는다(84). 처리 중 스피너 20(`1368:5079` — DS `Spinner` 20). FIGMA-CUSTOM: Button md 로딩 스피너(16)를 이 화면만 키운다
  */
-export const ticketNoSubmit = style({});
+export const ticketNoSubmit = style({ flexShrink: 0 });
 globalStyle(`${ticketNoSubmit}[aria-busy="true"] svg`, { width: 20, height: 20 });

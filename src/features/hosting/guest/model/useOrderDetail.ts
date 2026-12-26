@@ -219,12 +219,12 @@ export function useOrderDetail(
   const canSeeRefundAccount = can(scope.role, 'viewRefundAccount');
   /**
    * 처리 버튼. GUI(2026-11-01)가 더한 화면 규칙 둘: 입장했거나 선물한 티켓이 있으면 승인 후 취소 비활성(`ticketUsed` — 서버도
-   * `Order_400_30`으로 막는다, 백엔드 #929 B35), 매니저가 보는 환불 계좌가 없으면 [환불 완료] 비활성(`noAccount` — Q96 답)
+   * `Order_400_30`으로 막는다, 백엔드 #929 B35. 공연이 시작된 뒤에도 이 이유를 먼저 보인다 — `2503:11005`), 매니저가 보는 환불 계좌가 없으면 [환불 완료] 비활성(`noAccount` — Q96 답)
    */
   const actions = useMemo(() => {
     if (!detail) return [];
     return orderActionsOf(detail.order, { ...scope.event, myRole: scope.role }).map((a) => {
-      if (a.key === 'cancel' && a.enabled && hasCancelBlockingTicket(detail.issuedTickets)) {
+      if (a.key === 'cancel' && hasCancelBlockingTicket(detail.issuedTickets)) {
         return { ...a, enabled: false, blockedBy: 'ticketUsed' as const };
       }
       if (a.key === 'completeRefund' && canSeeRefundAccount && detail.refundAccount === null) {

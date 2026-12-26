@@ -106,4 +106,6 @@ globalStyle(`${reasonField} label`, {
   lineHeight: reasonLabel.lineHeight,
   letterSpacing: reasonLabel.letterSpacing,
 });
+/** 라벨 ↔ `*` 2(`1913:36827` 간격 2) */
+globalStyle(`${reasonField} label > span`, { marginInlineStart: 2 });
 globalStyle(`${reasonField} textarea`, { fieldSizing: 'content' });

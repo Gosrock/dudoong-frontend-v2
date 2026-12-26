@@ -146,7 +146,13 @@ function PickHostStep({ w }: { w: Wizard }) {
                       host.selectable ? w.pickHost(host.hostId) : toast(GUEST_HOST_TOAST)
                     }
                   >
-                    <Avatar size={60} src={host.profileImageUrl} alt="" className={s.dimmable} />
+                    <Avatar
+                      size={60}
+                      src={host.profileImageUrl}
+                      alt=""
+                      fallback="host"
+                      className={s.dimmable}
+                    />
                     <span className={`${s.hostText} ${s.dimmable}`}>
                       <Txt typography="labelLgEmphasized" color={colors.textPrimary} lines={1}>
                         {host.name ?? UNNAMED_HOST}
@@ -176,6 +182,19 @@ function PickHostStep({ w }: { w: Wizard }) {
         )}
         <button type="button" className={s.hostRow} onClick={w.startCreateHost}>
           <span className={s.addCircle} aria-hidden>
+            {/* 점선 원 — 굵기 2 · 선 4 · 틈 4가 한 바퀴에 24개(위에서 시작) */}
+            <svg className={s.addCircleLine} viewBox="0 0 60 60" fill="none">
+              <circle
+                cx="30"
+                cy="30"
+                r="29"
+                stroke="currentColor"
+                strokeWidth="2"
+                pathLength={192}
+                strokeDasharray="4 4"
+                strokeDashoffset="2"
+              />
+            </svg>
             <Icon name="add" />
           </span>
           <Txt typography="labelLgEmphasized" color={colors.textSecondaryLabel}>
@@ -284,8 +303,8 @@ function EventStep({ w }: { w: Wizard }) {
             value={w.values.hasTicket === null ? '' : w.values.hasTicket ? 'yes' : 'no'}
             onValueChange={(v) => w.setHasTicket(v === 'yes')}
           >
-            <Radio value="yes" label="티켓 있음" />
-            <Radio value="no" label="티켓 없음" />
+            <Radio size="sm" labelGap="md" value="yes" label="티켓 있음" />
+            <Radio size="sm" labelGap="md" value="no" label="티켓 없음" />
           </RadioGroup>
           <FieldError>{show(w.errors.hasTicket)}</FieldError>
         </FormSection>
