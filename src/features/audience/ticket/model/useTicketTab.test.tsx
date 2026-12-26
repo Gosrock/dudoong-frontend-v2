@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acceptGift,
   GIFT_TOKEN,
+  listMyTickets,
   NEW_APPROVED_ORDER_UUID,
   resetTicketStore,
   SENT_GIFT_ID,
@@ -15,7 +16,7 @@ import {
 import { myTicketHandlers } from '@/api/__mocks__/my-ticket.handlers';
 import { ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
-import { myTicketsQuery } from '@/api/my-ticket/queries';
+import { myTicketsQuery, newApprovedTicketsQuery } from '@/api/my-ticket/queries';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -146,6 +147,24 @@ describe('티켓탭 — useTicketTab', () => {
       .flatMap((g) => g.group.tickets)
       .find((t) => t.state === 'GIFT_SENT')!;
     expect(result.current.targetOf(sentTicket)).toEqual({ kind: 'sentGift', giftId: SENT_GIFT_ID });
+  });
+
+  it('지난 공연 · 삭제된 공연 묶음은 빠지고, 찾기도 null · 그 주문의 승인 공지도 뜨지 않는다(Q64)', async () => {
+    const { groups } = listMyTickets();
+    const past = groups.find((g) => g.event?.displayStatus === 'PAST')!;
+    const removed = groups.find((g) => g.groupKey === NEW_APPROVED_ORDER_UUID)!;
+    server.use(
+      http.get('*/api/v2/me/tickets', () => ok({ groups: [past, { ...removed, event: null }] })),
+    );
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(() => useTicketTab(), { wrapper });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(newApprovedTicketsQuery().queryKey)?.hasNew).toBe(true),
+    );
+    expect(result.current.notice).toEqual({ kind: 'DEFAULT' });
+    expect(result.current.empty).toBe(true);
+    expect(result.current.locateTicketNo(past.tickets[0]!.issuedTicketNo!)).toBeNull();
+    expect(result.current.locateGift(SENT_GIFT_ID)).toBeNull();
   });
 
   it('티켓이 하나도 없으면 empty', async () => {

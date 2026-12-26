@@ -10,9 +10,10 @@ import { cardTarget, type TicketTarget } from './my-ticket-state';
 import {
   clampIndex,
   noticeBar,
+  noticeWithoutHidden,
   pagerLabel,
-  sortTicketGroups,
   toTicketGroupView,
+  visibleTicketGroups,
 } from './ticket-groups';
 
 /**
@@ -21,12 +22,18 @@ import {
  *
  * - 묶음 안 선택은 `ticketUuid`가 아니라 **인덱스**로 기억한다(선물 수락·반환 때 uuid가 바뀐다). 목록이 다시 와서 장수가 줄면 범위 안으로 맞춘다
  * - 상세를 여는 것(시트·전체화면)은 V가 한다. 이 훅은 카드 → 열 대상(`targetOf`)만 준다
- * - 정렬은 서버의 공연 임박순 하나(고정 라벨 "공연임박순"). 지난 공연 · 삭제된 공연 묶음만 뒤로 모은다(`sortTicketGroups`)
+ * - 지난 공연(공연 당일 자정 뒤) · 삭제된 공연 묶음은 뺀다(`visibleTicketGroups`). 공지 바 · 카드 찾기도 뺀 목록으로 한다.
+ *   기준 시각은 목록을 받은 때(`dataUpdatedAt`) — 서버가 `displayStatus`를 계산한 때와 같다. 창에 돌아오면 다시 읽어 맞춰진다
+ * - 정렬은 서버의 공연 임박순 하나(고정 라벨 "공연임박순")
  */
 export function useTicketTab() {
-  const { data } = useSuspenseQuery(myTicketsQuery());
+  const { data, dataUpdatedAt } = useSuspenseQuery(myTicketsQuery());
   const notice = useQuery(newApprovedTicketsQuery());
-  const groups = useMemo(() => sortTicketGroups(data.groups).map(toTicketGroupView), [data]);
+  const visible = useMemo(
+    () => visibleTicketGroups(data.groups, new Date(dataUpdatedAt)),
+    [data, dataUpdatedAt],
+  );
+  const groups = useMemo(() => visible.map(toTicketGroupView), [visible]);
   const [selected, setSelected] = useState<Record<string, number>>({});
 
   const selectedIndex = useCallback(
@@ -87,7 +94,7 @@ export function useTicketTab() {
     /** 정렬 라벨(서버 정렬이 하나) */
     sortLabel: '공연임박순' as const,
     /** T-3 공지 바. 진입만으로는 풀리지 않는다 */
-    notice: noticeBar(notice.data, data.groups),
+    notice: noticeBar(noticeWithoutHidden(notice.data, data.groups, visible), visible),
     selectedIndex,
     select,
     selectedTicket,

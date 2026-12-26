@@ -6,7 +6,7 @@ import { assignInlineVars } from '@vanilla-extract/dynamic';
 import { type MouseEvent, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
-import type { MyTicketElement } from '@/api/my-ticket/schema';
+import type { MyTicketElement, MyTicketState } from '@/api/my-ticket/schema';
 import { AsyncBoundary } from '@/ui/components/AsyncBoundary/AsyncBoundary';
 import { DefaultErrorFallback } from '@/ui/components/ErrorBoundary/ErrorBoundary';
 import { Fab } from '@/ui/components/Fab/Fab';
@@ -199,7 +199,19 @@ function QrLayerBody({
   );
 }
 
-/** 카드 뒷면 — QR(`2313:1689`) · 선물중(`2301:72366`) · 입장 완료(`2301:72700`) · 그 밖 안내(2026-12-12 Ready) */
+/** 티켓 번호 대신 검은 칩에 쓰는 글자 — 선물중(`2301:72371`, #474) · 선물완료(`2569:20225`, #685) */
+const GIFT_CHIP: Partial<Record<MyTicketState, string>> = {
+  GIFT_PENDING: 'GIFT SENT',
+  GIFT_SENT: 'GIFT ACCEPTED',
+};
+
+/** 안내 문장 대신 쓰는 굵은 제목 — 선물중(`2301:72372`) · 선물완료(`2569:20226`) */
+const GIFT_TITLE: Partial<Record<MyTicketState, string>> = {
+  GIFT_PENDING: '선물중인 티켓',
+  GIFT_SENT: '선물완료 티켓',
+};
+
+/** 카드 뒷면 — QR(`2313:1689`) · 선물중(`2301:72366`) · 선물완료(`2569:20220`) · 입장 완료(`2301:72700`) · 그 밖 안내(2026-12-12 Ready) */
 function BackFace({
   view,
   ticket,
@@ -211,6 +223,7 @@ function BackFace({
 }) {
   const ticketNo = view?.detail.issuedTicketNo ?? ticket.issuedTicketNo;
   const state = view?.detail.state ?? ticket.state;
+  const chipText = GIFT_CHIP[state] ?? ticketNo;
   // FIGMA-CUSTOM: 카드 뒷면(gui 2301:70415 "Frame 1707480443") · 티켓 번호(gui 2301:70415 "Frame 1707480444") 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3)
   return (
     <div
@@ -231,11 +244,10 @@ function BackFace({
             </Txt>
           )}
           <BackArt view={view} />
-          {(state === 'GIFT_PENDING' || ticketNo) && (
+          {chipText && (
             <span className={s.ticketNo} data-dim={state === 'ENTERED'}>
               <Txt typography="labelMd" color={colors.white}>
-                {/* 선물중은 티켓 번호 대신 'GIFT SENT'(GUI `2301:72371`, #474) */}
-                {state === 'GIFT_PENDING' ? 'GIFT SENT' : ticketNo}
+                {chipText}
               </Txt>
             </span>
           )}
@@ -271,12 +283,13 @@ function BackMessage({ view }: { view: TicketDetailView }) {
         {detail.state === 'ENTERED' ? '입장 완료 티켓' : '입장 QR을 찍어주세요'}
       </Txt>
     );
-  // 선물중은 Figma 문구(`2301:72336`), 그 밖(만료·선물 완료·취소·환불·삭제된 공연)은 GUI가 없어 P8-L 안내 문구
+  const giftTitle = GIFT_TITLE[detail.state];
+  // 그 밖(만료·취소·환불·삭제된 공연)은 GUI가 없어 P8-L 안내 문구
   return (
     <p data-testid="qr-notice" data-reason={entryQr.reason}>
-      {detail.state === 'GIFT_PENDING' ? (
+      {giftTitle ? (
         <Txt typography="headingMd2Emphasized" color={colors.textPrimary}>
-          선물중인 티켓
+          {giftTitle}
         </Txt>
       ) : (
         <Txt typography="bodyMd" color={colors.textSecondary}>

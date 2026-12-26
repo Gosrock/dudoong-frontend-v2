@@ -76,8 +76,8 @@ export const MyTicketGroupSchema = z.object({
   event: OrderEventSchema.nullable(),
   ticketName: z.string().nullable(),
   /**
-   * 승인형 주문인지(O-3 `approvalRequired`와 같은 값 — 백엔드 #924, 2.5.6 스테이징만). false = 무료 선착순(즉시 발급) →
-   * 배지 '발급 완료'(Q74). 받은 티켓 묶음은 원 주문 기준. 운영 2.5.3 응답에는 없어 optional — 없으면 '승인완료' 그대로
+   * 승인형 주문인지(O-3 `approvalRequired`와 같은 값 — 백엔드 #924, 2.5.6 스테이징만). false = 무료 선착순(즉시 발급) . 받은
+   * 티켓 묶음은 원 주문 기준. 화면은 쓰지 않는다 — 배지는 늘 '승인완료'(Q74). 운영 2.5.3 응답에는 없어 optional
    */
   approvalRequired: z.boolean().optional(),
   /**

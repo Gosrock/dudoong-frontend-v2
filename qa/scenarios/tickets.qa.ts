@@ -141,7 +141,7 @@ const BACK: Partial<Record<MyTicketState, RegExp>> = {
   GIFT_PENDING: /선물중인 티켓/,
   ENTERED: /입장 완료 티켓/,
   GIFT_EXPIRED: /공연이 끝나 선물을 받을 수 없어요/,
-  GIFT_SENT: /선물한 티켓이에요/,
+  GIFT_SENT: /GIFT ACCEPTED선물완료 티켓/,
   CANCELED: /취소된 티켓이라 입장할 수 없어요/,
   REFUND_REQUESTED: /취소된 티켓이라 입장할 수 없어요/,
   REFUNDED: /취소된 티켓이라 입장할 수 없어요/,
@@ -193,12 +193,12 @@ scenario(
 
 scenario(
   'TIX-1b',
-  '무료 선착순(즉시 발급) 묶음은 칩이 "승인완료" 대신 "발급 완료"',
+  '무료 선착순(즉시 발급) 묶음도 칩은 "승인완료"',
   {
     kind: '정상',
     summary:
-      'T-1 `groups[].approvalRequired`(백엔드 #924 — 2.5.6)가 false면 design-requests Q74 기본안 "발급 완료". 값이 없으면(운영 2.5.3) 지금처럼 "승인완료"(TIX-1).',
-    basis: ['Backend #914 답 5(B26)', 'design-requests Q74'],
+      'T-1 `groups[].approvalRequired`(백엔드 #924 — 2.5.6)가 false여도 "승인완료"로 통일(디자이너 답 2026-12-26 — "발급 완료" 배지를 없앴다).',
+    basis: ['design-requests Q74', 'Figma 코멘트 2059110716'],
     viewports: ['mobile'],
     mocks: [
       http.get('*/api/v2/me/tickets/new-approved', () =>
@@ -218,9 +218,9 @@ scenario(
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(TAB);
-    await step('칩이 "발급 완료"다', async () => {
+    await step('칩이 "승인완료"다', async () => {
       const group = page.getByTestId('ticket-group').first();
-      await expect(group.getByTestId('state-chip')).toHaveText('발급 완료');
+      await expect(group.getByTestId('state-chip')).toHaveText('승인완료');
     });
   },
 );
@@ -288,7 +288,7 @@ scenario(
       'GUI 2301:70415 · 2301:72336. 층을 열 때만 T-2(지금 칸 티켓만), 열면 공지 바가 Notice로 바뀐다(서버가 승인 알림을 읽음 처리). 바깥을 탭하면 닫힌다.',
     basis: [
       'plan P8 V 범위 "카드 스와이프(N/M 페이저) · QR 전체화면"',
-      'GUI 2301:70415 · 2301:72336',
+      'GUI 2301:70415 · 2301:72336 · 2569:20190',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -328,12 +328,18 @@ scenario(
       inLayer,
     );
     await step(
-      '(3/3) 선물완료 — 받은 분의 QR로 입장한다는 안내, 선물 버튼 꺼짐',
+      '(3/3) 선물완료 티켓 — GIFT ACCEPTED, 꺼진 [선물 취소](흰 바탕)',
       async () => {
         await toLayerTicket(layer, 3);
         await expect(layer.getByText('(3/3)')).toBeVisible();
-        await expect(layer.getByTestId('qr-notice')).toContainText('선물한 티켓이에요');
-        await expect(layer.getByRole('button', { name: '선물하기' })).toBeDisabled();
+        await expect(layer.getByTestId('qr-notice')).toHaveText('선물완료 티켓');
+        // 티켓 번호 자리는 'GIFT ACCEPTED'(GUI 2569:20190, #685)
+        await expect(layer.getByText('GIFT ACCEPTED')).toBeVisible();
+        const giftButton = layer.getByRole('button', { name: '선물 취소' });
+        await expect(giftButton).toBeDisabled();
+        await expect(giftButton).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        // 아이콘 옆에 글자를 붙이지 않는다(#684)
+        await expect(giftButton).toHaveText('');
       },
       inLayer,
     );
@@ -535,6 +541,65 @@ scenario(
       await expect(
         page.getByRole('main').getByRole('link', { name: '공연 둘러보기' }),
       ).toHaveAttribute('href', '/');
+    });
+  },
+);
+
+/** 지난 공연(90) 묶음과, 공연이 삭제된 묶음만 있는 목록 */
+const onlyPastList = http.get('*/api/v2/me/tickets', () => {
+  const { groups } = listMyTickets();
+  return HttpResponse.json(
+    envelope.ok({
+      groups: [
+        ...groups.filter((g) => g.event?.displayStatus === 'PAST'),
+        ...groups
+          .filter((g) => g.groupKey === NEW_APPROVED_ORDER_UUID)
+          .map((g) => ({ ...g, event: null })),
+      ],
+    }),
+  );
+});
+
+scenario(
+  'TIX-7a',
+  '지난 공연 티켓은 캐러셀에 없다 — 다가오는 공연 묶음만',
+  {
+    kind: '정상',
+    summary:
+      '공연 당일 자정이 지난 티켓은 보이지 않는다(디자이너 답 2026-12-26). 지난 티켓은 주문내역 → 주문상세에서 본다.',
+    basis: ['design-requests Q64', 'Figma 코멘트 2059110716'],
+    viewports: ['mobile'],
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    await page.goto(TAB);
+    await step('서버 목록에는 있는 지난 공연 묶음이 화면에는 없다', async () => {
+      const { groups } = listMyTickets();
+      const past = groups.filter((g) => g.event?.displayStatus === 'PAST');
+      expect(past.length).toBeGreaterThan(0);
+      await expect(page.getByTestId('ticket-group')).toHaveCount(groups.length - past.length);
+      for (const g of past) await expect(page.locator(`[id="group-${g.groupKey}"]`)).toHaveCount(0);
+    });
+  },
+);
+
+scenario(
+  'TIX-7b',
+  '지난 공연 · 삭제된 공연 티켓뿐이면 빈 화면',
+  {
+    kind: '빈 상태',
+    summary: '숨길 묶음만 남으면 티켓이 없을 때와 같은 화면(GUI 2301:69913).',
+    basis: ['design-requests Q64', 'GUI 2301:69913'],
+    mocks: [onlyPastList],
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    await setMockSession(page, 'loggedIn');
+    await page.goto(TAB);
+    await step('"이용 가능한 티켓이 없어요"가 보이고 카드가 없다', async () => {
+      await expect(page.getByText('이용 가능한 티켓이 없어요')).toBeVisible();
+      await expect(page.getByTestId('ticket-group')).toHaveCount(0);
     });
   },
 );

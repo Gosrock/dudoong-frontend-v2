@@ -5,6 +5,7 @@ import type {
   NewApproved,
 } from '@/api/my-ticket/schema';
 import { MY_TICKET_STATES } from '@/api/my-ticket/schema';
+import { kstDayDiff } from '@/api/shared/date';
 import { orderHref } from '@/features/shared/routes';
 
 import { TICKET_STATE_ORDER, ticketStateView, type TicketTone } from './my-ticket-state';
@@ -32,13 +33,13 @@ export function headState(counts: Record<string, number>): MyTicketState | null 
 }
 
 export function cardChip(
-  group: Pick<MyTicketGroup, 'counts' | 'approvalRequired' | 'event'>,
+  group: Pick<MyTicketGroup, 'counts' | 'event'>,
   ticket: Pick<MyTicketElement, 'state'> | null,
 ): CardChip | null {
   const state = ticket?.state ?? headState(group.counts);
   if (state === null) return null;
   if (state === 'APPROVED' && group.event?.displayStatus === 'ONGOING') return { kind: 'ON_AIR' };
-  return { kind: 'STATE', state, ...ticketStateView(state, group.approvalRequired) };
+  return { kind: 'STATE', state, ...ticketStateView(state) };
 }
 
 /** 묶음 카드에 필요한 파생값 */
@@ -64,20 +65,27 @@ export function toTicketGroupView(group: MyTicketGroup): TicketGroupView {
 }
 
 /**
- * 캐러셀 순서. 서버 T-1은 공연 임박순(종료 전 → 지난 공연)이지만 삭제된 공연(`event=null`) 묶음이 섞여 와
- * 앞쪽 카드를 가린다(이슈 #93 §3 — 스테이징 계정에 10장 넘게). 다가오는·진행 중 → 지난 공연 → 삭제된 공연으로 모으고,
- * 같은 무리 안에서는 서버 순서를 그대로 둔다(안정 정렬). 숨기지는 않는다 — 지난/삭제 티켓을 따로 보일지는 design-requests Q64
+ * 티켓 페이지에 보일 묶음인지 — "공연 당일 자정까지 · 다가오는 공연 티켓만"(디자이너 답 2026-12-26, design-requests Q64).
+ * 공연이 끝났고 공연 시작일(한국 시간)의 자정도 지났으면 숨긴다. 자정을 넘겨 끝나는 공연은 끝날 때까지 QR이 있어야 해서
+ * 끝나기 전에는 숨기지 않는다(🤖). 삭제된 공연(`event=null`)은 숨기고, 시작 시각이 없거나 상태를 모르면 보인다(🤖).
  */
-const groupRank = (g: Pick<MyTicketGroup, 'event'>) =>
-  g.event === null ? 2 : g.event.displayStatus === 'PAST' ? 1 : 0;
+export function isVisibleTicketGroup({ event }: Pick<MyTicketGroup, 'event'>, now: Date): boolean {
+  if (event === null) return false;
+  if (event.displayStatus !== 'PAST' || event.startAt === null) return true;
+  return kstDayDiff(event.startAt, now) >= 0;
+}
 
-export function sortTicketGroups<T extends Pick<MyTicketGroup, 'event'>>(
+/**
+ * 티켓 페이지의 묶음 목록 — 보일 것만 남기고(`isVisibleTicketGroup`), 오늘 끝난 공연은 다가오는 · 진행 중 공연 뒤로 보낸다.
+ * 같은 무리 안에서는 서버 순서(공연 임박순) 그대로다.
+ */
+export function visibleTicketGroups<T extends Pick<MyTicketGroup, 'event'>>(
   groups: readonly T[],
+  now: Date,
 ): T[] {
-  return groups
-    .map((g, i) => ({ g, i, r: groupRank(g) }))
-    .sort((a, b) => a.r - b.r || a.i - b.i)
-    .map((x) => x.g);
+  const visible = groups.filter((g) => isVisibleTicketGroup(g, now));
+  const ended = (g: T) => g.event?.displayStatus === 'PAST';
+  return [...visible.filter((g) => !ended(g)), ...visible.filter(ended)];
 }
 
 /** 캐러셀 텍스트 페이저 `N/M`(1부터). 티켓이 없으면 null */
@@ -116,6 +124,22 @@ type NoticeInput = {
   orderUuids: readonly string[];
   refusedOrderUuids?: readonly string[];
 };
+
+/**
+ * 숨긴 묶음(지난 · 삭제된 공연)의 주문을 승인 공지에서 뺀다. 서버 T-3은 지난 공연의 안 읽은 승인 알림도 계속 주는데, 카드가 없으면
+ * T-2를 열어 풀 수 없어 공지가 계속 남는다. 아직 목록에 없는 주문은 숨긴 것이 아니므로 둔다. 거절은 주문 상세에서 풀려 그대로 둔다.
+ */
+export function noticeWithoutHidden(
+  notice: NoticeInput | undefined,
+  groups: readonly Pick<MyTicketGroup, 'groupKey' | 'orderUuid'>[],
+  visible: readonly Pick<MyTicketGroup, 'groupKey'>[],
+): NoticeInput | undefined {
+  if (!notice?.hasNew) return notice;
+  const shown = new Set(visible.map((g) => g.groupKey));
+  const hidden = new Set(groups.filter((g) => !shown.has(g.groupKey)).map((g) => g.orderUuid));
+  const orderUuids = notice.orderUuids.filter((uuid) => !hidden.has(uuid));
+  return { ...notice, hasNew: orderUuids.length > 0, orderUuids };
+}
 
 export function noticeBar(
   notice: NoticeInput | undefined,
