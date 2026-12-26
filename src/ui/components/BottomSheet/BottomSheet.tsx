@@ -56,6 +56,13 @@ export type BottomSheetProps = {
   showClose?: boolean;
   /** 머리 줄 앞쪽(제목 앞) 슬롯 — GUI 옵션 상세 `943:2221` [✎ 수정] + ✕ 한 줄 */
   headerStart?: ReactNode;
+  /**
+   * 막대 손잡이 시트의 아래 여백(버튼 또는 본문 → 화면 끝) — 32(기본) · 34(멤버 초대 `1476:6806` · 옵션 상세 `943:2200` ·
+   * 예매자 주문/티켓 상세 `994:1154` · 탭 메뉴 `1336:957` · 주소 검색 `1592:16407`) · 28(공연 상세 티켓 고르기 `759:21725`). `default` 모양에는 영향 없음
+   */
+  bottomSpace?: 28 | 32 | 34;
+  /** 손잡이 → 머리 — `narrow`는 12(주소 검색 `1592:16407`), 기본 24. 막대 손잡이 시트만 */
+  headGap?: 'default' | 'narrow';
 };
 
 /**
@@ -79,6 +86,8 @@ export function BottomSheet({
   descriptionStyle = variant === 'raised' ? 'label' : 'default',
   showClose = variant === 'flat',
   headerStart,
+  bottomSpace = 32,
+  headGap = 'default',
 }: BottomSheetProps) {
   useCloseOnBack(open, () => onOpenChange(false), { enabled: closeOnBack, hold: !dismissible });
   useOnExited(open, onExited, 550); // vaul 기본 전환 0.5s
@@ -86,6 +95,7 @@ export function BottomSheet({
   const quiet = useQuietOpenFocus();
 
   const bar = variant !== 'default';
+  const bottom = bar && s.bottomSpace[bottomSpace];
   const hasBody = Children.toArray(children).length > 0;
   const desc = overlayDescriptionText(descriptionStyle, 'sheet');
 
@@ -161,7 +171,15 @@ export function BottomSheet({
           )}
           {bar ? (
             visibleHead ? (
-              <div className={[s.headerVariant[variant], s.headerAlign[variant]].join(' ')}>
+              <div
+                className={[
+                  s.headerVariant[variant],
+                  s.headerAlign[variant],
+                  headGap === 'narrow' && s.headGapNarrow,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
                 {headRow}
                 {!hideTitle && descriptionNode}
               </div>
@@ -183,14 +201,18 @@ export function BottomSheet({
           )}
           {(!bar || hasBody || !footer) && (
             <div
-              className={[s.body, s.bodyVariant[variant], !footer && s.bodyLast]
+              className={[s.body, s.bodyVariant[variant], !footer && s.bodyLast, !footer && bottom]
                 .filter(Boolean)
                 .join(' ')}
             >
               {children}
             </div>
           )}
-          {footer && <div className={[s.footer, s.footerVariant[variant]].join(' ')}>{footer}</div>}
+          {footer && (
+            <div className={[s.footer, s.footerVariant[variant], bottom].filter(Boolean).join(' ')}>
+              {footer}
+            </div>
+          )}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

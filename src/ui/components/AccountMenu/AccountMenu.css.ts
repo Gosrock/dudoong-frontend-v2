@@ -29,7 +29,7 @@ const divided = {
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 } as const;
 
-/** 프로필 줄 — 위아래 12, Avatar 45 + 간격 22(`538:4922` 값 그대로) + 닉네임·이메일. 누르면 프로필 편집 */
+/** 프로필 줄 — 위아래 12, Avatar 40 + 간격 22(GUI `1960:2475` · `1989:33304`) + 닉네임·이메일. 누르면 프로필 편집 */
 export const profile = style({
   ...divided,
   display: 'flex',
@@ -87,7 +87,8 @@ export const lastSection = style({
   padding: `${vars.space[3]} 0 ${vars.space[2]}`,
 });
 
-export const sectionTitle = style({ padding: 0 });
+/** "내 호스트" — 글자 줄 높이(14)만큼만(GUI `1960:2475`) */
+export const sectionTitle = style({ display: 'flex', padding: 0 });
 
 /** 항목 — 줄 높이 20(호스트 줄은 Avatar 24라 24), 아이콘 20 + 간격 14(`585:800` 값 그대로) + Label/md-emphasized */
 export const item = style([

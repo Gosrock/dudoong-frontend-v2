@@ -101,7 +101,7 @@ export function AccountMenu({
           <RadixMenu.Item asChild className={s.profile}>
             <LinkTag href={profile.href} aria-label={profile.label}>
               <span className={s.profileAvatar}>
-                <Avatar size={45} src={profile.imageUrl} />
+                <Avatar size={40} src={profile.imageUrl} />
                 <span className={s.editBadge} aria-hidden>
                   <Icon name="edit" className={s.editIcon} />
                 </span>

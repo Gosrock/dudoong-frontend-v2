@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Activity } from 'react';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Icon } from '../../icons/Icon';
@@ -6,7 +7,7 @@ import { Flex } from '../../primitives/Flex';
 import { Button } from '../Button/Button';
 import { Fab } from '../Fab/Fab';
 import { FAB_HIDDEN_ATTR } from '../Fab/fab-attrs';
-import { toast, Toaster, ToastNarrowArea } from './Toast';
+import { toast, ToastBottomArea, Toaster, ToastNarrowArea } from './Toast';
 
 function Demo() {
   return (
@@ -20,11 +21,9 @@ function Demo() {
       </Button>
       <Button
         variant="secondary"
-        onClick={() =>
-          toast('링크가 클립보드에 복사되었습니다!', { tone: 'success', position: 'top' })
-        }
+        onClick={() => toast('링크가 클립보드에 복사되었습니다!', { position: 'top' })}
       >
-        성공 토스트
+        위 자리 토스트
       </Button>
       <Button
         variant="secondary"
@@ -103,16 +102,51 @@ export const HiddenFab: Story = {
   },
 };
 
-/** 성공 토스트(R1d — GUI `908:21601`): 연두 판 · 초록 Heading/sm · 모서리 16 · 글자 폭 · 머리 아래(위 93) */
-export const Success: Story = {
+/** 위 자리(링크 복사 — GUI `908:21508`): 기본 모양 그대로(흰 판 · 회색 테두리 · 모서리 12 · 높이 54), 머리 아래(위 93) */
+export const Top: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '성공 토스트' }));
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '위 자리 토스트' }));
     const item = await screen.findByText('링크가 클립보드에 복사되었습니다!');
     const el = item.closest('[data-sonner-toast]') as HTMLElement;
     await waitFor(() => expect(el.getAttribute('data-y-position')).toBe('top'));
     const css = getComputedStyle(el);
-    await expect(css.backgroundColor).toBe('rgb(237, 250, 238)');
-    await expect(css.borderTopLeftRadius).toBe('16px');
+    await expect(css.backgroundColor).toBe('rgb(255, 255, 255)');
+    await expect(css.borderTopColor).toBe('rgb(142, 141, 137)');
+    await expect(css.borderTopLeftRadius).toBe('12px');
+    await expect(Math.round(el.offsetHeight)).toBe(54);
+  },
+};
+
+/** 화면이 정한 모바일 자리(`ToastBottomArea`) — FAB가 있어도 이 값이 이긴다(멤버 화면 `1422:1164` 106) */
+export const BottomArea: Story = {
+  render: () => (
+    <>
+      <ToastBottomArea bottom={106} />
+      <FabDemo message="멤버의 권한을 변경하였습니다." />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    await screen.findByText('멤버의 권한을 변경하였습니다.');
+    if (window.innerWidth < 1024) await waitFor(() => expect(toasterBottom()).toBe('106px'));
+  },
+};
+
+/** 숨은 화면(Activity) 안에서 만들어진 자리 표시는 지금 화면의 토스트를 옮기지 않는다 */
+export const HiddenBottomArea: Story = {
+  render: () => (
+    <>
+      <Activity mode="hidden">
+        <ToastBottomArea bottom={97} />
+      </Activity>
+      <FabDemo hidden message="저장했어요" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    await screen.findByText('저장했어요');
+    await expect(document.querySelector('[data-toast-bottom]')).toBeNull();
+    if (window.innerWidth <= 600) await waitFor(() => expect(toasterBottom()).toBe('16px'));
   },
 };
 

@@ -12,7 +12,7 @@ export type SidebarMenuItemProps = {
   children: ReactNode;
   /** 지금 있는 곳(Figma `true`) — `aria-current="page"` */
   selected?: boolean;
-  /** Figma `alert` — 오른쪽 빨간 숫자 배지. 0이나 없으면 그리지 않는다 */
+  /** Figma `alert` — 글자 뒤 빨간 숫자 배지. 0이나 없으면 그리지 않는다 */
   badge?: number;
   /** 배지의 스크린리더 이름(예: "승인 대기 3건") */
   badgeLabel?: string;

@@ -60,7 +60,7 @@ export const NoUnderline: Story = {
   },
 };
 
-/** Figma `type=데스크탑`(`657:2012`·`657:2014`) — 20(`Heading/md` / `- emphasized`), 48h로 통일 */
+/** Figma `type=데스크탑`(`657:2012`·`657:2014`) — 20(`Heading/md` / `- emphasized`), 높이는 GUI 공연 상세 PC `1989:28341`대로 44 */
 export const Desktop: Story = {
   render: () => (
     <Tabs defaultValue="host">
@@ -76,8 +76,8 @@ export const Desktop: Story = {
     await expect(getComputedStyle(selected).fontSize).toBe('20px');
     await expect(getComputedStyle(selected).fontWeight).toBe('700');
     await expect(getComputedStyle(unselected).fontWeight).toBe('400');
-    await expect(selected.getBoundingClientRect().height).toBe(48);
-    await expect(unselected.getBoundingClientRect().height).toBe(48);
+    await expect(selected.getBoundingClientRect().height).toBe(44);
+    await expect(unselected.getBoundingClientRect().height).toBe(44);
   },
 };
 
@@ -132,6 +132,21 @@ export const Keyboard: Story = {
     await expect(c.getByTestId('tab')).toHaveTextContent('concert');
     await userEvent.click(c.getByRole('tab', { name: '티켓' }));
     await expect(c.getByTestId('tab')).toHaveTextContent('ticket');
+  },
+};
+
+/** 누르면 포커스 테두리가 없고(GUI `1360:25654`), 키를 누르면 보인다 */
+export const QuietPointerFocus: Story = {
+  ...TwoTabs,
+  play: async ({ canvas }) => {
+    const host = canvas.getByRole('tab', { name: '호스트' });
+    await userEvent.click(canvas.getByRole('tab', { name: '공연' }));
+    await userEvent.click(host);
+    await expect(host).toHaveFocus();
+    await expect(getComputedStyle(host).outlineStyle).toBe('none');
+    await userEvent.keyboard('{ArrowLeft}{ArrowRight}');
+    await expect(host).toHaveFocus();
+    await expect(getComputedStyle(host).outlineStyle).toBe('solid');
   },
 };
 

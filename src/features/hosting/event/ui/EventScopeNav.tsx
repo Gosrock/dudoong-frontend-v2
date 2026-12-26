@@ -92,7 +92,7 @@ function EventSidebarBody({
           <Txt typography="headingSmEmphasized" color={colors.textInverse} lines={2}>
             {event.name ?? UNNAMED_EVENT}
           </Txt>
-          <Txt typography="bodyMd" color={colors.textSecondary} lines={1}>
+          <Txt typography="labelMd" color={colors.textSecondary} lines={1}>
             {eventMetaLineOf(event)}
           </Txt>
         </Flex>
@@ -232,7 +232,7 @@ function EventMobileHeaderBody({ scope, active }: { scope: Scope; active: EventM
 }
 
 function HeaderBell() {
-  return <ShellBell state={useShellMenu()} />;
+  return <ShellBell state={useShellMenu()} inHeader />;
 }
 
 /** 드로어 안의 벨 — 오버레이 안 이동이라 `replace`(patterns §6) */

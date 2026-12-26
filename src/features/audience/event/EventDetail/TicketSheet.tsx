@@ -47,6 +47,7 @@ export function TicketSheet({
       onExited={onExited}
       closeOnBack={false}
       variant="rounded"
+      bottomSpace={28}
       title="티켓 종류"
       hideTitle
     >

@@ -38,7 +38,7 @@ export function Pagination({
             disabled={pageIndex <= 0}
             onClick={() => go(pageIndex - 1)}
           >
-            <Icon name="chevron-left" size={24} />
+            <Icon name="chevron-left" size={16} />
           </button>
         </li>
         {items.map((item) =>
@@ -68,7 +68,7 @@ export function Pagination({
             disabled={pageIndex >= pageCount - 1}
             onClick={() => go(pageIndex + 1)}
           >
-            <Icon name="chevron-right" size={24} />
+            <Icon name="chevron-right" size={16} />
           </button>
         </li>
       </ul>

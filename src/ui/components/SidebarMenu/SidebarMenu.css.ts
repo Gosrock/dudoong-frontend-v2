@@ -42,4 +42,5 @@ globalStyle(`${item}[aria-current="page"]`, {
 export const icon = style({ display: 'inline-flex', flexShrink: 0, width: 20, height: 20 });
 globalStyle(`${icon} > svg`, { width: 20, height: 20 });
 
-export const label = style({ flex: '1 1 auto', minWidth: 0 });
+/** 글자 — 줄을 채우지 않는다. 숫자 배지가 글자 뒤 16에 붙는다(GUI `1912:3581`) */
+export const label = style({ minWidth: 0 });

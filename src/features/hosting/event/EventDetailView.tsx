@@ -19,7 +19,7 @@ import { NumberingButton } from '@/ui/components/Counter/Counter';
 import { DropdownMenu } from '@/ui/components/DropdownMenu/DropdownMenu';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
-import { toast } from '@/ui/components/Toast/Toast';
+import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
@@ -326,6 +326,8 @@ function EventDetail({ eventId }: { eventId: string }) {
         />
       )}
       <SavedNotice notice={form.savedNotice} />
+      {/* 모바일 토스트는 화면 아래에서 50(GUI `1336:1131`) */}
+      <ToastBottomArea bottom={50} />
     </section>
   );
 }

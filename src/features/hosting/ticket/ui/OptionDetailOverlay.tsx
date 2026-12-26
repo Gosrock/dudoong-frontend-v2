@@ -86,6 +86,7 @@ export function OptionDetailOverlay({
       // PC 모달 520 · 안쪽 24 · 간격 24(GUI 956:* 티켓 옵션 모달, I-h1)
       modalSize="lg"
       sheetVariant="flat"
+      sheetBottomSpace={34}
       title={editing ? '옵션 수정하기' : '옵션 상세'}
       hideTitle={!editing}
       // 상세 머리 한 줄 = [✎ 수정] 왼쪽 + ✕ 오른쪽(GUI `943:2221` · `956:5913` — O5)

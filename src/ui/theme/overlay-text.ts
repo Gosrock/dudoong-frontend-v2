@@ -21,7 +21,7 @@ export const overlayTitleTypography = {
 
 /**
  * 설명 글자.
- * - `default` — 컴포넌트 기본(시트 `Body/md` 보조색 · 제목 아래 4 / 모달 `Label/md` 진한색 · 8 / 확인 팝업 `Label/sm` 보조색 · 8)
+ * - `default` — 컴포넌트 기본(시트 `Body/md` 보조색 · 제목 아래 4 / 모달 `Label/md` 보조색 · 4 — 선물하기 PC `2322:89973` / 확인 팝업 `Label/sm` 보조색 · 8)
  * - `body` — `Body/md` 14/400 진한색, 제목 아래 4(예매자 주문 · 티켓 상세 `994:1164` · `1029:6888`)
  * - `caption` — `Label/sm` 12/500 보조색, 제목 아래 8(옵션 추가 `931:1321` · `956:3394`)
  * - `label` — `Label/md` 14/500 보조색, 제목 아래 8(선물 확인 시트 `908:12096`)
@@ -33,7 +33,7 @@ type DescriptionText = { typography: Typography; color: string; gap: string };
 
 const DEFAULTS: Record<'sheet' | 'modal' | 'popup', DescriptionText> = {
   sheet: { typography: 'bodyMd', color: colors.textSecondary, gap: gap4 },
-  modal: { typography: 'labelMd', color: colors.textPrimary, gap: gap8 },
+  modal: { typography: 'labelMd', color: colors.textSecondary, gap: gap4 },
   popup: { typography: 'labelSm', color: colors.textSecondaryLabel, gap: gap8 },
 };
 

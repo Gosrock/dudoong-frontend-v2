@@ -1,11 +1,11 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 import { toast as sonnerToast, Toaster as SonnerToaster } from 'sonner';
 
 import { useActivityMarker } from '../../hooks/useActivityMarker';
 import * as s from './Toast.css';
-import { TOAST_NARROW_ATTR } from './toast-attrs';
+import { TOAST_BOTTOM_ATTR, type TOAST_BOTTOMS, TOAST_NARROW_ATTR } from './toast-attrs';
 
 export type ToastOptions = {
   /**
@@ -16,30 +16,28 @@ export type ToastOptions = {
   /** ms. 기본 3000 */
   duration?: number;
   /**
-   * `default` — DS `Toast popup`(흰 판). `success` — 연두 판 · 초록 `Heading/sm` · 모서리 16 · 테두리 없음 · 글자 폭만큼
-   * (R1d — GUI 링크 복사 토스트 `908:21601`이 직접 그린 모양, 2026-11-08). FIGMA-CUSTOM: DS에 없는 변형(2단계 후보)
+   * `default` — DS `Toast popup`(흰 판 · 회색 테두리). `danger` — 연한 빨강 판(아래 `description`)
    */
-  tone?: 'default' | 'success' | 'danger';
+  tone?: 'default' | 'danger';
   /**
    * 둘째 줄(작은 글자). `danger`와 같이 쓴다 — GUI 공연 상세 "다른 티켓 선택" `759:22289`(제목 `Heading/sm - emphasized` +
    * 설명 `Label/sm`, 둘 다 빨강 · 연한 빨강 판 · 모서리 16 · 왼쪽 정렬). FIGMA-CUSTOM: DS `Toast popup`에 없는 변형(2단계 후보)
    */
   description?: string;
-  /** `bottom`(기본 — 화면 아래 가운데) · `top`(머리 아래 — `908:21601` 화면 위 93) */
+  /** `bottom`(기본 — 화면 아래 가운데) · `top`(머리 아래 — `908:21508` 화면 위 93) */
   position?: 'bottom' | 'top';
 };
 
 /**
  * 명령형 토스트. 훅이 아니라서 컴포넌트 밖(QueryCache·MutationCache.onError)에서도 부른다.
- * 기본은 문구만(DS `Toast popup`에 상태 · 액션이 없다 — design-system §3), 성공 모양은 `tone: 'success'`.
+ * 기본은 문구만(DS `Toast popup`에 상태 · 액션이 없다 — design-system §3).
  */
 export function toast(message: string, options: ToastOptions = {}) {
   return sonnerToast(message, {
     id: options.id,
     duration: options.duration,
     description: options.description,
-    className:
-      options.tone === 'success' ? s.success : options.tone === 'danger' ? s.danger : undefined,
+    className: options.tone === 'danger' ? s.danger : undefined,
     position: options.position === 'top' ? 'top-center' : undefined,
   });
 }
@@ -78,4 +76,20 @@ export function Toaster() {
 export function ToastNarrowArea() {
   const ref = useActivityMarker<HTMLSpanElement>();
   return <span ref={ref} hidden {...{ [TOAST_NARROW_ATTR]: '' }} />;
+}
+
+/**
+ * 이 화면의 모바일 토스트를 화면 아래에서 `bottom`px에(기본 16, FAB가 있으면 FAB 위 16). 화면에 하나 둔다 —
+ * PC 자리에는 영향 없음. 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의
+ * 숨김 표시가 붙지 않아, 떠난 화면의 자리가 다음 화면에 남는다(공연을 만든 뒤 1단계로 돌아간 마법사). 토스트는 서버 HTML에 없어 늦지 않다
+ */
+export function ToastBottomArea({ bottom }: { bottom: (typeof TOAST_BOTTOMS)[number] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.setAttribute(TOAST_BOTTOM_ATTR, String(bottom));
+    return () => el.removeAttribute(TOAST_BOTTOM_ATTR);
+  }, [bottom]);
+  return <span ref={ref} hidden />;
 }

@@ -76,7 +76,7 @@ function EventContactsBody({
   const anonymous = session.status === 'anonymous';
 
   return (
-    <Flex direction="column" align="center" gap={2} fullWidth className={s.body}>
+    <Flex direction="column" align="center" gap={2} fullWidth>
       {/* FIGMA-CUSTOM: 호스트 사진(gui 1948:17946 흰 원 100 + "프로필 이미지 기본") — 호스트 홈과 같이 Avatar 100 · 사진 없으면 기본 그림 */}
       <Avatar size={100} src={host.profileImageUrl} fallback="host" />
       <Flex direction="column" align="center" gap={4} fullWidth className={s.text}>

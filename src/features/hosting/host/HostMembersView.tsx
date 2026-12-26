@@ -26,8 +26,9 @@ import { Fab } from '@/ui/components/Fab/Fab';
 import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Input } from '@/ui/components/Input/Input';
-import { toast } from '@/ui/components/Toast/Toast';
+import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -105,7 +106,9 @@ function HostMembers({ hostId }: { hostId: string }) {
   return (
     <main className={page.page}>
       {/* 토스트는 DS Toast popup 358 · 모바일 좌우 16 그대로(gui `1422:1164` · `1422:1419` — Design Sync #568에서 342 → 358).
-          멤버 화면의 다른 Ready(`1422:1719` · `1452:56710` · `1476:8144` · PC `1496:12051` · `1496:10576`)는 아직 342 — 한 화면이라 358 하나로 🤖 */}
+          멤버 화면의 다른 Ready(`1422:1719` · `1452:56710` · `1476:8144` · PC `1496:12051` · `1496:10576`)는 아직 342 — 한 화면이라 358 하나로 🤖.
+          모바일은 화면 아래에서 106(`1422:1164` · `1422:1419`) */}
+      <ToastBottomArea bottom={106} />
       <MembersHeader
         hostId={hostId}
         invite={
@@ -188,6 +191,7 @@ async function confirmed(action: Promise<MemberActionResult>, doneMessage: strin
 const ASSIGNABLE_ROLES: readonly AssignableHostRole[] = ['MANAGER', 'GUEST'];
 
 function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
+  const viewport = useMediaQueries();
   const name = member.name ?? '이름 없음';
   const { changeRoleTo, remove, transfer } = member.actions;
 
@@ -264,6 +268,8 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
       {items.length > 0 && (
         <DropdownMenu
           align="end"
+          // 모바일은 버튼 바로 아래에 붙는다(GUI `1422:918`)
+          sideOffset={viewport === 'mobile' ? 0 : undefined}
           trigger={
             <button
               type="button"
@@ -344,6 +350,7 @@ function PermissionGuideSheet({
       onExited={onExited}
       title="멤버 권한에 대해서"
       sheetVariant="flat"
+      modalBottomSpace={32}
     >
       <table className={s.guideTable}>
         <VisuallyHidden asChild>
@@ -444,6 +451,8 @@ function InviteSheet({
       dismissible={!busy}
       sheetVariant="flat"
       titleSize="md2"
+      sheetBottomSpace={34}
+      modalBottomSpace={34}
       descriptionStyle="body"
       title="멤버 초대하기"
       description={<span className={s.preLine}>{INVITE_DESCRIPTION}</span>}

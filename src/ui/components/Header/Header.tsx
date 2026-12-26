@@ -1,4 +1,10 @@
-import type { ComponentPropsWithRef, ElementType, ReactElement, ReactNode } from 'react';
+import type {
+  ComponentPropsWithRef,
+  ElementType,
+  MouseEventHandler,
+  ReactElement,
+  ReactNode,
+} from 'react';
 
 import { Logo } from '../../brand/Logo';
 import { Icon } from '../../icons/Icon';
@@ -80,7 +86,7 @@ export function Header({
   let center: ReactNode = null;
   if (logo) {
     center = (
-      <TitleTag className={s.title}>
+      <TitleTag className={s.logoTitle}>
         {logoHref ? (
           <LinkTag href={logoHref} className={s.logoLink} aria-label="두둥 홈">
             <Logo variant={logo} />
@@ -128,6 +134,29 @@ export function Header({
       <div className={`${s.center} ${s.centerAlign[effectiveAlign]}`}>{center}</div>
       <div className={`${s.slotEnd} ${s.trailingSlot}`}>{trailing}</div>
     </header>
+  );
+}
+
+/** 헤더 슬롯용 24 아이콘 링크(검색·티켓·벨). 자리·모양은 `HeaderIconButton`과 같다. `aria-label` 필수 */
+export function HeaderIconLink({
+  icon,
+  href,
+  linkAs: LinkTag = 'a',
+  'aria-label': label,
+  ...rest
+}: {
+  icon: ReactNode;
+  href: string;
+  linkAs?: ElementType;
+  /** 기록을 쌓지 않는 이동(오버레이 안 — patterns §6). `linkAs`가 next/link일 때만 */
+  replace?: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+  'aria-label': string;
+}) {
+  return (
+    <LinkTag href={href} className={s.iconButton} aria-label={label} {...rest}>
+      {icon}
+    </LinkTag>
   );
 }
 

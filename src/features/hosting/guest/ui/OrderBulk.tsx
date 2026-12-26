@@ -94,6 +94,7 @@ export function RefuseOverlay({
     <ResponsiveOverlay
       // 거절 사유 시트 — 예매자 관리 시트 모양(flat, GUI `1000:*` · `1029:7093`)
       sheetVariant="flat"
+      sheetBottomSpace={34}
       open={open}
       onOpenChange={(v) => !v && close()}
       // 요청 중에는 닫지 않는다 — 실패하면 고른 사유로 다시 누른다

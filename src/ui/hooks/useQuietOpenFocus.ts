@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import type { FocusEvent, KeyboardEvent } from 'react';
 
 const ATTR = 'data-quiet-focus';
 
@@ -30,6 +30,22 @@ export function useQuietOpenFocus() {
       if (!(content instanceof HTMLElement)) return;
       if (lastInputPointer) content.setAttribute(ATTR, 'true');
       else content.removeAttribute(ATTR);
+    },
+    onKeyDownCapture: (e: KeyboardEvent<HTMLElement>) => {
+      e.currentTarget.removeAttribute(ATTR);
+    },
+  };
+}
+
+/**
+ * 누르기 · 탭으로 옮겨 온 포커스의 테두리를 감춘다(`Tab` — GUI `1360:25654`). 키보드로 왔거나 그 뒤 키를 누르면 보인다.
+ * 감추는 CSS는 쓰는 쪽 `.css.ts`(`[data-quiet-focus]:focus-visible`)
+ */
+export function useQuietPointerFocus() {
+  return {
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      if (lastInputPointer) e.currentTarget.setAttribute(ATTR, 'true');
+      else e.currentTarget.removeAttribute(ATTR);
     },
     onKeyDownCapture: (e: KeyboardEvent<HTMLElement>) => {
       e.currentTarget.removeAttribute(ATTR);
