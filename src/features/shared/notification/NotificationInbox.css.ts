@@ -109,6 +109,7 @@ export const list = styleVariants({
 export const item = style({ display: 'flex' });
 
 /**
+ * FIGMA-CUSTOM: 알림 카드(gui `2615:11558` "알림 카드 - 안 읽음") 커스텀 → 커스텀 `NotificationInbox.css.ts`. DS 후보
  * 카드 전체가 눌린다(링크 또는 버튼) — 테두리 1 `surface/default-border` · 모서리 16 · 안쪽 16 · 머리 ↔ 본문 8(`2615:11558`).
  * 읽은 카드(`2615:11577`)는 테두리 없이 `surface/container` 바탕 + `interaction/inactive` 글자 · 아이콘. 테두리는 투명하게 남긴다 —
  * 없애면 읽는 순간 카드가 2 줄고 글자가 1 움직인다

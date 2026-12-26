@@ -59,13 +59,15 @@ export const LATEST_NOTIFICATIONS_SIZE = 5;
 /**
  * GN-1 그 창의 최신 몇 건 — 붉은 점이 "본 적 없는 안 읽은 알림"이 있는지 보는 데만 쓴다(`useNewNotifications`, Design Sync #718).
  * 한 건이 아니라 5건인 이유: 가장 새 알림만 이미 읽은 경우가 흔하다(티켓을 열면 서버가 승인 알림을 읽음 처리한다, #719).
- * 키에 안 읽은 수를 넣어 수가 바뀔 때만 다시 읽는다. 수가 그대로인 채 바뀐 경우(다른 기기에서 하나 읽고 하나 옴)는 5분 뒤 창 포커스에서 따라간다
+ * 키에 안 읽은 수를 넣어 수가 바뀔 때만 다시 읽는다. `gcTime` 0 — 수가 옛 값으로 돌아오면(1 → 읽음 0 → 새 알림 1) 그때 받아 둔 목록이
+ * 아니라 새로 읽어야 한다. 수가 그대로인 채 바뀐 경우(다른 기기에서 하나 읽고 하나 옴)는 5분 뒤 창 포커스에서 따라간다
  */
 export const latestNotificationsQuery = (box: NotificationBox, unread: number) =>
   queryOptions({
     queryKey: [...NOTIFICATIONS_KEY, 'latest', { box, unread }],
     meta: { silent: true },
     staleTime: 5 * 60_000,
+    gcTime: 0,
     refetchOnWindowFocus: true,
     queryFn: ({ signal }) =>
       api.get('me/notifications', NotificationPageSchema, {

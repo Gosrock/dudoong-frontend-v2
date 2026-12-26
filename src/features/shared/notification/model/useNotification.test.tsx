@@ -749,6 +749,34 @@ describe('붉은 점(새 알림)과 읽음 — Design Sync #718', () => {
     await waitFor(() => expect(result.current.hasNew).toBe(true));
   });
 
+  it('안 읽은 수가 옛 값으로 돌아와도 최신 목록을 다시 읽는다 — 읽은 뒤 바로 온 새 알림에 점이 켜진다', async () => {
+    loggedIn();
+    readNotifications('all', 'AUDIENCE');
+    readNotifications('all', 'HOST');
+    markNotificationUnread(NOTIFICATION_ID.followedHostEvent);
+    markSeen(me.userId, 'AUDIENCE', NOTIFICATION_ID.followedHostEvent);
+    const sent = recordRequests();
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(
+      () => ({ bell: useNotificationBell(), ...useReadNotifications() }),
+      {
+        wrapper,
+      },
+    );
+    await waitFor(async () => expect(await peeks(sent)).toEqual(['AUDIENCE']));
+    act(() => result.current.read(NOTIFICATION_ID.followedHostEvent));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(unreadNotificationCountQuery().queryKey)).toMatchObject({
+        count: 0,
+      }),
+    );
+    expect(result.current.bell.hasNew).toBe(false);
+    // 안 읽은 수 1 → 0 → 다시 1
+    markNotificationUnread(NOTIFICATION_ID.startingSoon);
+    act(() => result.current.bell.refresh());
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(true));
+  });
+
   it('새 알림 확인(GN-1)이 실패하면 점을 그리지 않는다', async () => {
     loggedIn();
     server.use(...notificationHandlers.listServerError);

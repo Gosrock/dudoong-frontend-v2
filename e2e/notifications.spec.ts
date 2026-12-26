@@ -326,7 +326,10 @@ test.describe('PC 벨 팝오버(#721)', () => {
     await bell(page).click();
     await expect(popover(page).getByTestId('notification').first()).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    const read = readRequest(page);
     await row(page, '공연이 1시간 뒤에 시작됩니다!').getByRole('link').click();
+    // 가드가 이동을 막아도 누른 알림은 읽는다
+    await read;
     const confirm = page.getByRole('alertdialog');
     await expect(confirm).toContainText('저장하지 않고 이동할까요?');
     await expect(popover(page)).toHaveCount(0);

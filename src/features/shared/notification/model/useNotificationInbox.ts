@@ -122,7 +122,7 @@ function useInbox([tab, setTab]: TabState, params: PageParams) {
     [q.data, userId, seenBefore, listTab],
   );
 
-  // 보여 준 창은 본 것으로 남긴다. 숨은 화면(Activity)에서는 effect가 돌지 않는다
+  // 보여 준 알림까지 본 것으로 남긴다 — 오래된순이면 아직 안 불러온 새 알림은 본 것이 아니라 점이 남는다. 숨은 화면(Activity)에서는 effect가 돌지 않는다
   const latestId = items.reduce((max, i) => Math.max(max, i.id), 0);
   useEffect(() => {
     if (userId !== undefined && latestId > 0) markSeen(userId, boxOfTab(listTab), latestId);
