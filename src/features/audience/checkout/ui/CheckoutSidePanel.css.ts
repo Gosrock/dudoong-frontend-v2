@@ -51,12 +51,12 @@ export const chevron = style({
   selectors: { [`${saleHead}[data-state="open"] &`]: { transform: 'rotate(180deg)' } },
 });
 
-/** 펼친 내용 — 줄 사이 16(GUI `1999:3030` 사이 16) */
+/** 펼친 내용 — 줄 사이 16(GUI `1999:3030` 사이 16). `forceMount`라 접혀도 `hidden`이 안 붙어 `data-state`로 숨긴다 */
 export const saleBody = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
-  selectors: { '&[hidden]': { display: 'none' } },
+  selectors: { '&[data-state="closed"]': { display: 'none' } },
 });
 
 /** 동의 사이 구분선(GUI `1989:32212` 1px `surface/default-border`) */

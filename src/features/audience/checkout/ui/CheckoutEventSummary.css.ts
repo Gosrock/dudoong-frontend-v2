@@ -10,7 +10,7 @@ export const summary = style({
   alignItems: 'center',
   gap: vars.space[5],
   padding: `${vars.space[4]} ${vars.space[5]}`,
-  // PC(GUI `1989:31669`) — 왼쪽 열 안이라 바깥 여백 없음. 글자 묶음은 위에 붙고 위 20(GUI `2301:45948` y 20, #463)
+  // PC(GUI `1989:31669`) — 왼쪽 열 안이라 바깥 여백 없음. 글자 묶음은 포스터의 세로 가운데(`text`)
   '@media': { [media.desktop]: { padding: 0, alignItems: 'flex-start' } },
 });
 
@@ -42,7 +42,8 @@ export const text = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
-  '@media': { [media.desktop]: { paddingTop: `calc(${vars.space[4]} + ${vars.space[1]})` } },
+  // PC는 포스터의 세로 가운데(GUI `1999:2832` — 포스터 98~371 · 글자 148~321). 글자가 더 길면 줄이 늘고 포스터는 위에 남는다
+  '@media': { [media.desktop]: { alignSelf: 'center' } },
 });
 
 /**

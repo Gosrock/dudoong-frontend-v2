@@ -336,6 +336,54 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
   });
 });
 
+test.describe('빈 제출 — 접힌 자리의 첫 오류로 첫 클릭에 이동', () => {
+  const ticketRow = (page: Page, n: number) =>
+    page.getByRole('button', { name: new RegExp(`\\(${n}/2\\)`) });
+  const party = (page: Page) => page.getByRole('radiogroup', { name: /뒤풀이 참석/ });
+
+  test('개별 옵션에서 티켓을 모두 접고 내면 1번 티켓이 펼쳐지고 첫 빈 옵션으로 간다', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(href);
+    await page.getByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }).click();
+    await ticketRow(page, 1).click();
+    await ticketRow(page, 2).click();
+    await expect(party(page)).toHaveCount(0);
+
+    await page.getByRole('button', { name: '결제하기' }).click();
+
+    await expect(ticketRow(page, 1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(ticketRow(page, 2)).toHaveAttribute('aria-expanded', 'false');
+    await expect(party(page).getByRole('radio').first()).toBeFocused();
+  });
+
+  test('PC에서 판매정보를 접고 내면 패널이 펼쳐지고 첫 동의 칸으로 간다', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(
+      checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }),
+    );
+    await page.getByRole('radio', { name: '계좌이체' }).click();
+    const head = page.getByRole('button', { name: '판매정보' });
+    await head.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    // 접으면 내용이 실제로 안 보인다(칸은 그려 둔 채라 `includeHidden`으로 찾는다)
+    const hostAgree = page.getByRole('checkbox', {
+      name: /개인정보 제공 동의/,
+      includeHidden: true,
+    });
+    await expect(hostAgree).toHaveCount(1);
+    await expect(hostAgree).toBeHidden();
+
+    await page.getByRole('button', { name: '결제하기' }).click();
+
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(hostAgree).toBeVisible();
+    await expect(hostAgree).toBeFocused();
+  });
+});
+
 test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
   test.beforeEach(resetHostingStore);
   test.afterEach(resetHostingStore);
