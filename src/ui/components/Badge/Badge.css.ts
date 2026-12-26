@@ -1,5 +1,6 @@
 import { recipe } from '@vanilla-extract/recipes';
 
+import { palette } from '../../theme/palette';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -32,10 +33,11 @@ export const badge = recipe({
       ],
       small: { width: 8, height: 8 },
     },
-    /** DS 12-13 판 `color` 축 — red(기본, `brand/accent`) · violet(`brand/Primary` — 공연 리스트 태그 개수, GUI `2168:5759` Design Sync #458 · #459) */
+    /** DS 12-13 판 `color` 축 — red(기본, `brand/accent`) · violet(`brand/Primary` — 공연 리스트 태그 개수, GUI `2168:5759` Design Sync #458 · #459).
+     *  숫자는 순백 #FFFFFF(`I2168:5759;212:2250;1092:46` — 빨강 배지의 #F7F7F6과 다르다. 같은 값의 의미 색이 없어 원시 색) */
     color: {
       red: {},
-      violet: { background: vars.color.brand.primary },
+      violet: { background: vars.color.brand.primary, color: palette.common.white },
     },
   },
   defaultVariants: { size: 'large', color: 'red' },

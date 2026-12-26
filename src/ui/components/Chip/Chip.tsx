@@ -17,6 +17,8 @@ export type ChipProps = {
   color?: ChipColor;
   /** weak 옅은 배경(기본) · fill 진한 배경 · border 테두리만 */
   theme?: ChipTheme;
+  /** 좌우 8 → 10(`size="sm"`에만). 화면이 옛 `Concert state chip` small로 그린 곳 — 호스트 공연 카드 "준비중" */
+  wide?: boolean;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -38,11 +40,12 @@ export function Chip({
   shape = 'square',
   color = 'grey',
   theme = 'weak',
+  wide = false,
   children,
   className,
   style,
 }: ChipProps) {
-  const cls = chip({ size, shape, color, theme });
+  const cls = chip({ size, shape, color, theme, wide });
   return (
     <span
       className={className ? `${cls} ${className}` : cls}
@@ -55,7 +58,7 @@ export function Chip({
   );
 }
 
-export type RemovableChipProps = Omit<ChipProps, 'children'> & {
+export type RemovableChipProps = Omit<ChipProps, 'children' | 'wide'> & {
   /** 칩 글자 */
   label: string;
   /** ✕(칩 전체)를 누르면 — 칩 하나가 버튼 하나다 */

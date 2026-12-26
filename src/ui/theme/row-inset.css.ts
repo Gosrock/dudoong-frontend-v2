@@ -1,4 +1,4 @@
-import { createVar, fallbackVar } from '@vanilla-extract/css';
+import { createVar, fallbackVar, style } from '@vanilla-extract/css';
 
 import { vars } from './tokens.css';
 
@@ -10,3 +10,9 @@ import { vars } from './tokens.css';
 export const rowInlinePadding = createVar();
 
 export const rowInline = fallbackVar(rowInlinePadding, vars.space[5]);
+
+/**
+ * 아래 선을 그리는 First 줄 표시(`InfoRow`). 바로 아래 `Accordion`이 이걸 보고 자기 위 선을 비운다 —
+ * 컴포넌트끼리 서로의 `.css.ts`를 import하지 않게 theme에 둔다(patterns §7)
+ */
+export const firstRow = style({});

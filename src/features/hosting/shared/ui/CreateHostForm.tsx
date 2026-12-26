@@ -106,6 +106,7 @@ export function CreateHostForm({
               canRemove={contacts.canRemove}
               onRemove={contacts.remove}
               emptyPlaceholder={CONTACT_EMPTY_PLACEHOLDER}
+              typePlaceholderTone="primary"
               classes={s.contactClasses}
             />
             <FieldError>{contacts.serverError}</FieldError>

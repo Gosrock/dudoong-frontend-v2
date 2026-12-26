@@ -36,9 +36,18 @@ export type RadioProps = Omit<
    * `1029:6920`, I-h4). 라디오 원(20)은 같다. 줄 사이 12는 묶음(`RadioGroup` 세로 간격)이 정한다
    */
   size?: 'md' | 'sm';
+  /** 동그라미 ↔ 글자. 기본 `md` 10 · `sm` 8(예매자 사유 목록) */
+  labelGap?: 'md' | 'sm';
 };
 
-export function Radio({ label, size = 'md', className, disabled, ...rest }: RadioProps) {
+export function Radio({
+  label,
+  size = 'md',
+  labelGap = 'md',
+  className,
+  disabled,
+  ...rest
+}: RadioProps) {
   const item = (
     <RadixRadio.Item
       className={className ? `${s.item} ${className}` : s.item}
@@ -51,7 +60,7 @@ export function Radio({ label, size = 'md', className, disabled, ...rest }: Radi
   if (!label) return item;
   return (
     <label
-      className={`${s.label} ${s.labelSize[size]}`}
+      className={`${s.label} ${s.labelSize[size]} ${s.labelGap[labelGap]}`}
       data-disabled={disabled ? 'true' : undefined}
     >
       {item}

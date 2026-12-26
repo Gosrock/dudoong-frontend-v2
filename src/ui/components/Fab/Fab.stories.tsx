@@ -45,7 +45,7 @@ export const Dark: Story = {
   args: { tone: 'dark' },
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: '새 공연 만들기' });
-    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(20, 20, 19)');
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(10, 10, 9)');
     await expect(pseudoStyle(button, ':hover', 'background')).toBe(vars.color.surface.inverseHover);
   },
 };

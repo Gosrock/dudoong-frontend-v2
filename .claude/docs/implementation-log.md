@@ -5544,3 +5544,25 @@ Design Sync #634(PC `956:6587`)가 근거다. 모바일 프레임(`913:949` · `
 - 🤖 Claude 판단 — 모달 기본 설명을 보조색 · 간격 4로(근거 프레임 `2322:89973` 하나) / 되돌리려면 `overlay-text.ts`.
 - 🤖 Claude 판단 — 관객 PC 토스트도 아래 48(관객 PC 시안 없음) / 되돌리려면 `Toast.css.ts`.
 - 🤖 Claude 판단 — 옛 `default` 모양 시트는 시안이 없어 아래 여백 그대로.
+
+## 시안과 다른 곳 고치기 — 버튼 · 칩 · 입력 · 아이콘 공용 부품(2026-12-26, `parity-parts`, #639)
+
+Ready 전수 비교(2026-12-26)의 공용 부품 38건. 시안은 Figma REST로 다시 읽었고, 고치기 전 · 후 빌드를 같은 화면(390 · 1440)에서 재서 비교했다. 35건 고침, 3건 판단 필요.
+
+**원인이 같은 것**
+- **테두리**: Figma 테두리는 상자 안쪽이라 여백 값에 들어 있다. CSS는 `border` + 여백이라 폭이 2 넓었다. 1px 테두리가 있는 상자는 `insideBorder()`(`src/ui/theme/inset.ts`)로 여백에서 1을 뺀다 — `Button` · `Chip` · `RemovableChip` · `FilterChip` · `TagButton` · `SelectButton` · `Accordion`.
+- **줄인 아이콘의 선**: Figma는 아이콘을 줄여도 선 굵기를 유지한다. 24 원본을 16 · 18로 줄이는 곳은 `vector-effect: non-scaling-stroke`(날짜 · 시간 칸, 모바일 통계 카드 ↗).
+- **작은 글의 줄 높이**: `<p>` · 표 칸 안의 `Txt`(span)는 부모 줄 높이 19.2가 이긴다. 그 자리의 부모에 `line-height: 0`(권한 안내 표 · 분홍 상자 · 초대 오류 · 로그인 안내).
+
+**변경**
+- 새 속성: `Button compact`(높이 30, [주문상세]) · `Chip wide`(좌우 10, 호스트 공연 카드 "준비중") · `SelectButton gap`(결제방식 16) · `Radio labelGap`(기본 10, 예매자 사유 목록 8) · `Dropdown placeholderTone`(새 호스트 만들기 "유형 선택" 검정).
+- 아이콘: `search` 20 · `check` 20 추가, `add` · `minus` 12의 선 1 → 1.5. `circle-check` · `circle-request` · `circle-reject` filled는 DS `ic` 세트의 매끈한 원으로 바꾸고, 옛 손그림 원은 `*-v2`로 남겨 관객 셀프 체크인 맨 위 그림에만 쓴다(시안도 그 자리만 손그림).
+- `QrCode`는 바탕을 그리지 않는다 — 밝은 바탕은 놓는 쪽 몫. 티켓 QR은 카드 `#F7F7F6` 위.
+- `Accordion`은 위 줄이 이미 선을 그렸으면 자기 위 선을 비운다. 줄 간격 48.
+- 고르는 칸은 열거나 골라도 테두리가 그대로다. 키보드 포커스는 바깥 보라 선.
+- 아이콘 타입(`generate.mjs` → `IconSpec`): 변형 · 크기가 같은 이름을 한 줄로 묶었다. 허용 조합 336개는 같다. 낱개일 때는 아이콘마다 SVG 속성 전체가 합쳐져 타입 검사가 4GB 한도에 닿아 있었고, 이 PR의 아이콘 추가로 CI가 메모리 부족으로 죽었다(4.3GB → 1.4GB).
+
+**결정**
+- 🤖 Claude 판단 — 수량 1의 빼기는 평소 모양이지만 눌리지 않는다(`disabled` 그대로) / 근거: 시안이 수량 1에서도 검정 / 되돌리려면 `Counter`의 `data-at-min`.
+- 🤖 Claude 판단 — 고르는 칸의 목록 줄 높이는 36 유지, 고른 줄 색만 고침 / 근거: Q286 ①.
+- 🤖 Claude 판단 — 대시보드 포스터 칩은 PC의 D-day만 좌우 10, 나머지는 8 / 근거: PC 프레임만 옛 `Concert state chip`.

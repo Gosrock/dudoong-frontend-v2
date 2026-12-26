@@ -5,7 +5,8 @@ import { typography } from '../../theme/typography.css';
 
 /**
  * Figma numbering(`426:887`): 20×20 원형, 아이콘 add/minus 12.
- * default 배경 `surface/default-label`, pressed 배경 `surface/strong-border`. disabled는 Figma에 없어 아이콘만 흐리게.
+ * default 배경 `surface/default-label`, pressed 배경 `surface/strong-border`. disabled는 Figma에 없어 아이콘만 흐리게 —
+ * 다만 최소 수량이라 더 못 빼는 −는 Figma가 수량 1에서도 평소 모양(#141413)이라 그대로 둔다(gui `759:22117` · `I1989:28569;835:3340`).
  */
 export const numbering = style({
   display: 'inline-flex',
@@ -27,6 +28,10 @@ export const numbering = style({
       cursor: 'not-allowed',
       background: vars.color.interaction.disabledBg,
       color: vars.color.interaction.disabledText,
+    },
+    '&:disabled[data-at-min]': {
+      background: vars.color.surface.defaultLabel,
+      color: vars.color.text.primary,
     },
   },
 });

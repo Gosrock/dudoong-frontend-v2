@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -47,8 +48,8 @@ export const chip = recipe({
   },
   variants: {
     size: {
-      sm: [typography.labelSm, { height: 22, padding: `0 ${vars.space[2]}` }],
-      lg: [typography.labelMd, { height: 25, padding: `0 ${vars.space[3]}` }],
+      sm: [typography.labelSm, { height: 22, padding: `0 ${insideBorder(vars.space[2])}` }],
+      lg: [typography.labelMd, { height: 25, padding: `0 ${insideBorder(vars.space[3])}` }],
     },
     shape: {
       square: { borderRadius: vars.radius[2] },
@@ -56,6 +57,11 @@ export const chip = recipe({
     },
     color: Object.fromEntries(colorNames.map((c) => [c, {}])) as Record<ChipColor, object>,
     theme: { weak: {}, fill: {}, border: {} },
+    /**
+     * FIGMA-CUSTOM: 좌우 10은 토큰(8 · 12)에 없는 Figma 값 그대로 — 화면이 아직 옛 `Concert state chip` small을 쓰는 곳
+     * (호스트 공연 리스트 "준비중" `1478:15867` · PC `1496:12596`)
+     */
+    wide: { true: { paddingLeft: insideBorder('10px'), paddingRight: insideBorder('10px') } },
   },
   compoundVariants: colorNames.flatMap((c) =>
     themes.map((t) => ({ variants: { color: c, theme: t }, style: themeStyle(palette[c], t) })),
@@ -69,7 +75,7 @@ export const chip = recipe({
  */
 export const removable = style({
   gap: 1,
-  paddingRight: vars.space[1],
+  paddingRight: insideBorder(vars.space[1]),
   cursor: 'pointer',
   fontFamily: 'inherit',
   selectors: {

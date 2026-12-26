@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -15,7 +16,7 @@ export const root = style([
     alignItems: 'center',
     gap: vars.space[1],
     height: 32,
-    padding: `0 ${vars.space[3]}`,
+    padding: `0 ${insideBorder(vars.space[3])}`,
     border: `1px solid ${vars.color.surface.defaultBorder}`,
     borderRadius: vars.radius[2],
     background: vars.color.background.normal,

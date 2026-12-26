@@ -71,6 +71,7 @@ export function Counter({
         icon="minus"
         aria-label={`${label} 줄이기`}
         disabled={disabled || !canDecrease}
+        data-at-min={(!disabled && !canDecrease) || undefined}
         onClick={() => onChange(clampCount(value - step, min, max))}
       />
       <output aria-live="polite" className={disabled ? `${s.count} ${s.countDisabled}` : s.count}>

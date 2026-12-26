@@ -25,10 +25,12 @@ export type SelectButtonProps = {
   onBlur?: () => void;
   className?: string;
   /**
-   * 고른 값을 보여 주기만 한다(주문상세 옵션 답 — GUI `1175:19192` Default · `1175:19193` disabled). 고른 버튼은 Default 모양,
-   * 나머지는 disabled 모양이고 값은 바뀌지 않는다. `value`와 함께 쓴다
+   * 고른 값을 보여 주기만 한다(주문상세 옵션 답 — GUI `2360:8369` selected · `2360:8370` Default). 고른 버튼은 selected 모양,
+   * 나머지는 Default 모양이고 값은 바뀌지 않는다. `value`와 함께 쓴다
    */
   readOnly?: boolean;
+  /** 버튼 사이 — `sm`(기본) 8 · `md` 16(결제방식 `1952:48501`) */
+  gap?: 'sm' | 'md';
 };
 
 /**
@@ -48,12 +50,13 @@ export function SelectButton({
   onBlur,
   className,
   readOnly,
+  gap = 'sm',
   ...aria
 }: SelectButtonProps) {
   return (
     <RadioGroup.Root
       ref={ref}
-      className={className ? `${s.group} ${className}` : s.group}
+      className={[s.group, s.gap[gap], className].filter(Boolean).join(' ')}
       value={value}
       defaultValue={defaultValue}
       onValueChange={readOnly ? undefined : onValueChange}

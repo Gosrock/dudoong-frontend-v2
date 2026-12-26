@@ -48,7 +48,7 @@ export function Checkbox({
     >
       {/* no fill은 꺼져도 회색 ✓가 보인다 — 늘 그린다 */}
       <RadixCheckbox.Indicator className={s.indicator} forceMount={shape === 'none' || undefined}>
-        <Icon name="check" size={12} />
+        <Icon name="check" size={20} />
       </RadixCheckbox.Indicator>
     </RadixCheckbox.Root>
   );
@@ -80,7 +80,7 @@ export function CheckboxMark({
       className={[s.root({ shape }), s.mark, className].filter(Boolean).join(' ')}
       data-state={checked ? 'checked' : 'unchecked'}
     >
-      {(checked || shape === 'none') && <Icon name="check" size={12} />}
+      {(checked || shape === 'none') && <Icon name="check" size={20} />}
     </span>
   );
 }

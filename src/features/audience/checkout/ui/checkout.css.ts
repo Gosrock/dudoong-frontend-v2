@@ -6,8 +6,8 @@ import { typography } from '@/ui/theme/typography.css';
 /** 체크아웃 화면 조각(폼 · 동의 · 규정 · 결제)이 같이 쓰는 모양 */
 
 /**
- * 맞닿는 줄의 선을 한 줄로 — `Accordion`·InfoRow second는 위·아래 선을 다 가져서, 이어 놓으면 앞 줄 아래 선과 겹쳐 2px이 된다.
- * GUI는 1px 한 줄이라 위로 1px 겹쳐 놓는다.
+ * 맞닿는 줄의 선을 한 줄로 — InfoRow second · 동의 줄은 위·아래 선을 다 가져서, 이어 놓으면 앞 줄 아래 선과 겹쳐 2px이 된다.
+ * GUI는 1px 한 줄이라 위로 1px 겹쳐 놓는다. (`Accordion`은 스스로 위 선을 비운다)
  */
 export const collapseTopLine = style({ marginTop: -1 });
 

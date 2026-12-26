@@ -1,13 +1,13 @@
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 
+import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
-export const group = style({
-  display: 'flex',
-  gap: vars.space[2],
-  width: '100%',
-});
+export const group = style({ display: 'flex', width: '100%' });
+
+/** 버튼 사이 — `sm` 8(옵션 답 `567:9745`) · `md` 16(결제방식 `1952:48501`) */
+export const gap = styleVariants({ sm: { gap: vars.space[2] }, md: { gap: vars.space[4] } });
 
 /**
  * GUI 로컬 `Check Button`(`567:7982`): 40h, 모서리 10, 여백 10·16, 14 Medium.
@@ -23,7 +23,7 @@ export const item = style([
     alignItems: 'center',
     justifyContent: 'center',
     height: 40,
-    padding: `0 ${vars.space[4]}`,
+    padding: `0 ${insideBorder(vars.space[4])}`,
     border: `1px solid ${vars.color.surface.defaultBorder}`,
     borderRadius: vars.radius[3],
     background: vars.color.background.normal,
@@ -44,9 +44,11 @@ export const item = style([
         borderColor: vars.color.interaction.disabled,
         color: vars.color.interaction.disabledText,
       },
-      // 읽기 전용(`readOnly`) — 고른 버튼도 Default 모양 그대로(GUI 주문상세 `1175:19192`), 누를 것이 없다
+      // 읽기 전용(`readOnly`) — 고른 버튼은 selected(보라), 나머지는 Default 모양 그대로(GUI 주문상세 `2360:8369` · `2360:8370`).
+      // 누를 것이 없으니 손가락 모양 · hover만 푼다
       [`${group}[data-readonly] &`]: { cursor: 'default' },
-      [`${group}[data-readonly] &[data-state="checked"]`]: {
+      [`${group}[data-readonly] &:disabled`]: {
+        background: vars.color.background.normal,
         borderColor: vars.color.surface.defaultBorder,
         color: vars.color.text.primary,
       },

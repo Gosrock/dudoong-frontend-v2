@@ -101,6 +101,11 @@ export const posterChip = style({
   position: 'absolute',
   top: vars.space[4],
   right: vars.space[4],
+  // FIGMA-CUSTOM: PC의 D-day만 아직 옛 `Concert state chip`이라 좌우 10(테두리 1 포함, `727:23210` 40×22).
+  // PC "취소됨"(`1912:3661` 47)과 모바일(`669:2787` 36)은 `tag_v2` 그대로 8
+  '@media': {
+    [media.desktop]: { selectors: { '&&[data-color="red"]': { padding: '0 9px' } } },
+  },
 });
 
 /**

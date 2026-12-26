@@ -55,6 +55,8 @@ export const chevron = style({ width: 20, height: 20, flexShrink: 0 });
 /** 로그인 안내 상자 — 채움 `surface/container` · 모서리 12 · 여백 16(GUI `1481:7908`) */
 export const note = style({
   margin: 0,
+  // 글자 줄 높이만 쓴다 — 바탕 줄 높이(19.2)가 이기면 상자가 46보다 커진다
+  lineHeight: 0,
   padding: vars.space[4],
   borderRadius: vars.radius[4],
   background: vars.color.surface.container,

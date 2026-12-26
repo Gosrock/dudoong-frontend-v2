@@ -31,6 +31,8 @@
 >
 > **2026-12-06 갱신(2)(`ready-fix-confirm-dialog`)**: 지금 판(`2429868389529950096`, 12-06T13:57Z)을 13:47Z 판과 비교 — `Design: 디자인 시스템` #421(`dropdown` `284:1737` 화살표). 아이콘 `ic_up-down` `741:1222` 모양이 위아래 화살표 → 두 꺾쇠(10×5.83 둘), dropdown 안 색 Neutral/400 #8e8d89(`VariableID:36:90`). **반영함** — 기준 버전을 올린다. §8.
 >
+> **2026-12-26 갱신(`parity-parts`)**: DS 판은 그대로, Ready 화면과 다르던 코드 값을 고쳤다. ① 1px 테두리가 있는 상자의 여백은 테두리를 포함한다(`src/ui/theme/inset.ts` `insideBorder`) ② Button Secondary 아이콘만 = `text/primary`, `compact` 30h ③ Chip `wide`(좌우 10 — 옛 Concert state chip small 자리) ④ TagButton 최소 폭 78 ⑤ Radio 글자 사이 10(사유 목록 8) ⑥ SelectButton 읽기 전용은 고른 것 selected · 나머지 Default, `gap` 8 / 16 ⑦ SearchField 돋보기 20 전용 그림 · #AAAAAA ⑧ Checkbox ✓ 20 전용 그림 ⑨ `Fab tone="dark"` #0A0A09 ⑩ Badge 보라 숫자 #FFFFFF ⑪ Dropdown은 열려도 테두리 그대로 ⑫ Avatar 4색을 DS 원본으로(얼굴 #F7F7F6).
+>
 > **동기화 기준 버전: `2429868389529950096`(2026-12-06T13:57Z).** 다음 갱신은 이 버전과 비교한다. 디자인 시스템이 바뀌면 디자이너가 `Design: 디자인 시스템` 이슈(Figma 플러그인)를 남기고, 개발은 그 이슈를 화면 이슈보다 먼저 반영한다 — 이 문서 + 토큰·`src/ui` 컴포넌트·스토리를 고치고 PR `Closes #n`, 기준 버전을 올린다([`design-workflow.md`](./design-workflow.md) §4). 이슈 없이 바뀐 것도 잡도록 화면 작업을 시작할 때 버전 목록을 본다(스킬 `gui-implement` "디자인 시스템 변경").
 >
 > 관련 문서: 스타일링 방식 [`tech-decisions.md`](./tech-decisions.md) §6, 반응형·텍스트·레이아웃 패턴 [`patterns.md`](./patterns.md) §1~§3, Phase [`plan.md`](./plan.md) P1·P2, 와이어프레임 관측 [`figma-structure.md`](./figma-structure.md).

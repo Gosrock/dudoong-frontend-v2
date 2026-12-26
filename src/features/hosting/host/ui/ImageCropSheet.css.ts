@@ -85,6 +85,8 @@ export const zoomButton = style({
 });
 
 export const zoomIcon = style({ width: 24, height: 24 });
+// 12 그림을 24로 키워 쓴다 — 선은 옆 [+] 24와 같은 2(12 좌표에서 1)
+globalStyle(`${zoomIcon} > path`, { strokeWidth: 1 });
 
 /**
  * 막대 — 트랙 4 · 모서리 2 · `surface/default-border`, 채움 `brand/primary`, 손잡이 20 흰 원 + 보라 선 2(GUI `1452:40742`).

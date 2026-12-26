@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
@@ -18,6 +18,10 @@ export const control = style({
     '&:disabled': { cursor: 'not-allowed' },
   },
 });
+
+/** 앞 아이콘 16(달력 · 시계) — Figma는 줄여도 선 굵기 2를 유지한다(gui `I55:3185;721:1998` · `I60:3336;721:1998`) */
+export const icon = style({});
+globalStyle(`${icon} > svg > path`, { vectorEffect: 'non-scaling-stroke' });
 
 export const placeholder = style([
   typography.labelMd,

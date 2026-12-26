@@ -23,6 +23,8 @@ export type DropdownProps = {
   onValueChange?: (value: string) => void;
   /** 선택 전 글자. 제어형에서 value를 ''로 두면 다시 보인다 */
   placeholder?: ReactNode;
+  /** 선택 전 글자 색 — `tertiary`(기본, 입력 칸 안내 글자와 같음) · `primary` 검정(새 호스트 만들기 연락처 유형 gui `61:3484` · `2332:4048`) */
+  placeholderTone?: 'tertiary' | 'primary';
   disabled?: boolean;
   error?: string;
   label?: ReactNode;
@@ -53,6 +55,7 @@ export function Dropdown({
   defaultValue,
   onValueChange,
   placeholder,
+  placeholderTone = 'tertiary',
   disabled,
   error,
   label,
@@ -101,7 +104,7 @@ export function Dropdown({
           aria-describedby={describedBy(helper ? helperId : null, error ? errorId : null)}
           onBlur={onBlur}
         >
-          <span className={s.value}>
+          <span className={s.value} data-placeholder-tone={placeholderTone}>
             <Select.Value placeholder={placeholder} />
           </span>
           <Select.Icon className={s.icon}>

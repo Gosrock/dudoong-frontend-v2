@@ -87,7 +87,7 @@ export function SearchField({
       )}
       {/* Figma Search Field의 검색 아이콘은 칸 오른쪽 끝 20(`73:6`) */}
       <span className={`${f.adornment} ${s.searchIcon}`}>
-        <Icon name="search" />
+        <Icon name="search" size={20} />
       </span>
     </div>
   );

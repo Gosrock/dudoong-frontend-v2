@@ -1,5 +1,6 @@
 import { recipe } from '@vanilla-extract/recipes';
 
+import { insideBorder } from '../../theme/inset';
 import { vars } from '../../theme/tokens.css';
 import { typography, typographySpecs } from '../../theme/typography.css';
 
@@ -125,7 +126,7 @@ export const button = recipe({
         {
           height: 32,
           minWidth: 55,
-          padding: `0 ${vars.space[3]}`,
+          padding: `0 ${insideBorder(vars.space[3])}`,
           gap: vars.space[1],
           borderRadius: vars.radius[2],
         },
@@ -136,14 +137,20 @@ export const button = recipe({
         {
           height: 45,
           minWidth: 69,
-          padding: `0 ${vars.space[4]}`,
+          padding: `0 ${insideBorder(vars.space[4])}`,
           gap: 5,
           borderRadius: vars.radius[3],
         },
       ],
       lg: [
         typography.labelLgEmphasized,
-        { height: 56, minWidth: 82, padding: '0 20px', gap: 6, borderRadius: vars.radius[4] },
+        {
+          height: 56,
+          minWidth: 82,
+          padding: `0 ${insideBorder('20px')}`,
+          gap: 6,
+          borderRadius: vars.radius[4],
+        },
       ],
     },
     iconOnly: {
@@ -161,6 +168,13 @@ export const button = recipe({
     round: {
       true: { width: 34, height: 34, minWidth: 0, padding: 0, borderRadius: vars.radius.full },
     },
+    /**
+     * FIGMA-CUSTOM: 높이 30 — 티켓탭 [주문상세](gui `2301:69537`, Ready 19곳 모두 66×30)가 DS small(32)의 위아래 여백을 10 → 8로 줄임.
+     * 크기 변형보다 뒤에 두어 높이만 덮는다. DS 후보(2단계)
+     */
+    compact: {
+      true: { height: 30 },
+    },
     fullWidth: {
       true: { width: '100%' },
     },
@@ -171,6 +185,11 @@ export const button = recipe({
   compoundVariants: [
     // Secondary small 글자 `text/primary`(DS `36:24` small 전 변형 — Ready `767:50048` · `980:24267` · `1372:18814` 등)
     { variants: { variant: 'secondary', size: 'sm' }, style: { color: vars.color.text.primary } },
+    // Secondary 아이콘만은 크기와 상관없이 `text/primary`(gui 선물 `2313:1683` · 문의 `2360:18357` — 글자 있는 판의 아이콘은 글자색 그대로)
+    {
+      variants: { variant: 'secondary', iconOnly: true },
+      style: { color: vars.color.text.primary },
+    },
     { variants: { size: 'sm', iconOnly: true }, style: { width: 32 } },
     { variants: { size: 'md', iconOnly: true }, style: { width: 46, height: 46 } },
     { variants: { size: 'lg', iconOnly: true }, style: { width: 56 } },
@@ -192,7 +211,7 @@ export const button = recipe({
       style: {
         height: 45,
         minWidth: 0,
-        padding: '0 38px',
+        padding: `0 ${insideBorder('38px')}`,
         gap: vars.space[2],
         borderRadius: vars.radius[3],
         fontFamily: vars.font[KAKAO_LABEL.font],

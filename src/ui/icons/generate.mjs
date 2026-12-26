@@ -124,11 +124,28 @@ function main() {
   }
 
   const names = [...new Set(entries.map((e) => e.name))].sort();
-  const union = entries
-    .map((e) => {
-      const v = e.variant === 'outline' ? `variant?: 'outline'` : `variant: '${e.variant}'`;
-      const s = e.size === 24 ? `size?: 24` : `size: ${e.size}`;
-      return `  | { name: '${e.name}'; ${v}; ${s} }`;
+  // 허용 조합은 낱개로 적은 것과 같고, 변형 · 크기가 같은 이름을 한 줄로 묶는다.
+  // 낱개로 두면 `IconProps`가 아이콘 수만큼 SVG 속성과 합쳐져 타입 검사가 메모리 한도(4GB)를 넘는다(#639)
+  const sizesOf = new Map();
+  for (const e of entries) {
+    const key = `${e.name}/${e.variant}`;
+    sizesOf.set(key, [...(sizesOf.get(key) ?? []), e.size]);
+  }
+  const groups = new Map();
+  for (const [key, sizes] of sizesOf) {
+    const [name, variant] = key.split('/');
+    const v = variant === 'outline' ? `variant?: 'outline'` : `variant: '${variant}'`;
+    const s = `size${sizes.includes(24) ? '?' : ''}: ${sizes.sort((x, y) => x - y).join(' | ')}`;
+    const shape = `      ${v};\n      ${s};`;
+    groups.set(shape, [...(groups.get(shape) ?? []), name]);
+  }
+  const union = [...groups]
+    .map(([shape, members]) => {
+      const list =
+        members.length === 1
+          ? ` '${members[0]}'`
+          : `\n${members.map((n) => `        | '${n}'`).join('\n')}`;
+      return `  | {\n      name:${list};\n${shape}\n    }`;
     })
     .join('\n');
   const records = entries
