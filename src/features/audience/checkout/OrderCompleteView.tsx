@@ -46,7 +46,7 @@ function OrderComplete({ orderUuid }: { orderUuid: string }) {
         <Txt as="h1" typography="headingLgEmphasized" color={colors.textPrimaryLabel}>
           {ORDER_RESULT_TITLE[kind]}
         </Txt>
-        <Txt as="p" typography="bodyMd" color={colors.textSecondaryLabel} align="center">
+        <Txt as="p" typography="labelMd" color={colors.textSecondaryLabel} align="center">
           <span data-testid="order-result" data-kind={kind}>
             {ORDER_RESULT_MESSAGE[kind]}
           </span>

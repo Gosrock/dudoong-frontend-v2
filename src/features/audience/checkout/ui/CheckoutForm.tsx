@@ -398,10 +398,10 @@ function AgreeRefundPolicyField({ c }: { c: CheckoutState }) {
             aria-invalid={fieldState.error ? true : undefined}
             label={
               <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                {REFUND_AGREE_LABEL}
                 <span aria-hidden className={s.requiredMark}>
                   *
                 </span>
-                {REFUND_AGREE_LABEL}
               </Txt>
             }
           />

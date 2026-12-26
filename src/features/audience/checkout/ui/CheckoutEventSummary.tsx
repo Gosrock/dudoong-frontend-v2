@@ -16,6 +16,8 @@ import * as s from './CheckoutEventSummary.css';
 type Fact = {
   label: string;
   value: string;
+  /** PC에서 다르게 적는 값(일자 — 모바일 "토요일" · PC "(토)", GUI `1989:31619` · `2301:45951`) */
+  desktopValue?: string;
   desktopOnly?: boolean;
   /** 값 옆 회색 밑줄 링크 — PC에만(GUI `2301:45961` [호스트홈으로] · `2301:45966` [지도보기], Design Sync #463) */
   link?: { label: string; href: string; external?: boolean; ariaLabel?: string };
@@ -29,7 +31,15 @@ type Fact = {
  */
 /** 값 글자 + (있으면) 회색 밑줄 링크 — 외부는 새 탭 */
 function FactValue({ fact }: { fact: Fact }) {
-  const { value, link } = fact;
+  const { value, desktopValue, link } = fact;
+  if (desktopValue) {
+    return (
+      <>
+        <span className={`${s.factText} ${s.mobileOnly}`}>{value}</span>
+        <span className={`${s.factText} ${s.desktopOnly}`}>{desktopValue}</span>
+      </>
+    );
+  }
   if (!link) return <span className={s.factText}>{value}</span>;
   const anchor = link.external ? (
     <a
@@ -63,7 +73,11 @@ export function CheckoutEventSummary({ event }: { event: EventDetail }) {
       value: event.host.name,
       link: { label: '호스트홈으로', href: hostHref(event.host.hostId) },
     },
-    { label: '일자', value: event.startAt ? formatKstDotDateWeekday(event.startAt) : null },
+    {
+      label: '일자',
+      value: event.startAt ? formatKstDotDateWeekday(event.startAt) : null,
+      desktopValue: schedule?.date,
+    },
     { label: '시간', value: schedule && scheduleTimeRange(schedule) },
     {
       label: '장소',
