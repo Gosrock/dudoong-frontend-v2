@@ -260,20 +260,37 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
     expect(optionMode({ lines })).toBe(expected);
   });
 
-  it.each<[string, Pick<MyOrderDetail, 'ticket' | 'status'>, ReturnType<typeof cancelNotice>]>([
+  it.each<
+    [
+      string,
+      Pick<MyOrderDetail, 'ticket' | 'status' | 'canCancel'>,
+      ReturnType<typeof cancelNotice>,
+    ]
+  >([
     [
       '두둥 승인 대기 → ⑤-b(승인 전 취소 안내 — #897 확정 문구)',
       {
         ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'DUDOONG' },
         status: 'PENDING_APPROVE',
+        canCancel: true,
       },
       { kind: 'DUDOONG', pendingApproval: true },
+    ],
+    [
+      '두둥 승인 대기 · 취소 불가 → ⑤-b 없음("지금 취소할 수 있으며"가 거짓)',
+      {
+        ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'DUDOONG' },
+        status: 'PENDING_APPROVE',
+        canCancel: false,
+      },
+      { kind: 'DUDOONG', pendingApproval: false },
     ],
     [
       '두둥 승인 완료',
       {
         ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'DUDOONG' },
         status: 'APPROVED',
+        canCancel: true,
       },
       { kind: 'DUDOONG', pendingApproval: false },
     ],
@@ -282,17 +299,26 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
       {
         ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'FREE' },
         status: 'PENDING_APPROVE',
+        canCancel: true,
       },
       { kind: 'FREE', pendingApproval: false },
     ],
     [
       'v1 PG(PRICE) → 없음',
-      { ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'PRICE' }, status: 'APPROVED' },
+      {
+        ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: 'PRICE' },
+        status: 'APPROVED',
+        canCancel: true,
+      },
       null,
     ],
     [
       'payType null → 없음',
-      { ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: null }, status: 'APPROVED' },
+      {
+        ticket: { ...order(P9_ORDER.approvedPaid).ticket, payType: null },
+        status: 'APPROVED',
+        canCancel: true,
+      },
       null,
     ],
   ])('약관 안내 종류: %s', (_, o, expected) => {
