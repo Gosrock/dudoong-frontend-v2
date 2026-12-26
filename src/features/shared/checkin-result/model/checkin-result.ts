@@ -27,6 +27,8 @@ export type CheckInResultView =
       description: string | null;
       /** OTHER_EVENT·UNKNOWN은 null(다른 공연 티켓 정보를 보이지 않는다) */
       ticket: CheckInTicketSummary | null;
+      /** 호스트 입장이 대기 중이던 선물을 취소했다(#627) — 옛 서버는 값이 없어 false */
+      giftCanceled: boolean;
     }
   /** 셀프 전용 — 입장 전 내 티켓이 여러 장. 하나를 골라 다시 요청한다 */
   | { kind: 'select'; candidates: CheckInTicket[] };
@@ -131,13 +133,14 @@ export function checkInResultView(res: CheckInResponse, mode: CheckInMode): Chec
     return resultView('UNKNOWN', null, mode);
   }
   if (res.result === 'GIFT_PENDING' && mode === 'host') return resultView('UNKNOWN', null, mode);
-  return resultView(res.result, res.ticket, mode);
+  return resultView(res.result, res.ticket, mode, res.giftCanceled);
 }
 
 function resultView(
   result: Exclude<CheckInResult, 'SELECT_TICKET'>,
   ticket: CheckInTicket | null,
   mode: CheckInMode,
+  giftCanceled = false,
 ): CheckInResultView {
   const copy = result === 'GIFT_PENDING' ? GIFT_PENDING_SELF : COPY[result][mode];
   return {
@@ -147,5 +150,6 @@ function resultView(
     title: copy.title,
     description: copy.description(ticket),
     ticket: copy.showTicket ? summary(ticket) : null,
+    giftCanceled,
   };
 }

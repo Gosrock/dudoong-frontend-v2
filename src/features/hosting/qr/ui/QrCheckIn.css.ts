@@ -555,6 +555,9 @@ export const ticketNoHead = style({
   gap: vars.space[2],
 });
 
+/** 설명 두 줄(본인 확인 + 선물 취소)의 줄바꿈을 그대로 */
+export const ticketNoDescription = style({ whiteSpace: 'pre-line' });
+
 /** 관객 정보 — 회색 판 r12 · 16 · 사이 4: 번호(`Label/sm`) · 이름(`Heading/lg - emphasized`) · 티켓(`Body/md`) */
 export const ticketNoOwner = style({
   display: 'flex',
