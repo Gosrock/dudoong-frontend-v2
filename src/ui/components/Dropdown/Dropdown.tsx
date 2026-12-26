@@ -43,6 +43,8 @@ export type DropdownProps = {
   className?: string;
   /** 목록이 열리는 쪽(Radix Select `side`). 기본 아래 — 공간이 모자라면 Radix가 반대쪽으로 뒤집는다 */
   side?: 'top' | 'bottom';
+  /** 칸과 목록 사이(기본 4). 음수면 칸을 덮는다 — 멤버 초대 시트의 역할 목록(GUI `1467:5219`) */
+  sideOffset?: number;
 };
 
 /**
@@ -71,6 +73,7 @@ export function Dropdown({
   'aria-label': ariaLabel,
   className,
   side = 'bottom',
+  sideOffset = 4,
 }: DropdownProps) {
   const controlId = useControlId(id);
   const { helperId, errorId } = fieldIds(controlId);
@@ -116,7 +119,7 @@ export function Dropdown({
             className={`${dropdownSurface} ${s.content}`}
             position="popper"
             side={side}
-            sideOffset={4}
+            sideOffset={sideOffset}
           >
             <Select.Viewport className={s.viewport}>
               {options.map((o) => (

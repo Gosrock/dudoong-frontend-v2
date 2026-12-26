@@ -52,7 +52,7 @@ describe('행 메뉴 — 마스터·매니저·일반 3시점(api-contract §2, 
 
 describe('초대 역할 — 매니저는 "일반" 고정', () => {
   it.each([
-    ['MASTER', ['MANAGER', 'GUEST']],
+    ['MASTER', ['GUEST', 'MANAGER']],
     ['MANAGER', ['GUEST']],
     ['GUEST', []],
     [null, []],
@@ -124,13 +124,13 @@ describe('권한 가이드 표(api-contract §2, "호스트 삭제" 행 없음)'
   const CONTRACT: [label: string, guest: boolean, manager: boolean, master: boolean][] = [
     ['모든 관리 화면 보기\n(대시보드·예매자 관리 포함)', true, true, true],
     ['QR체크인, 셀프 체크인 QR띄우기, 체크인 통계', true, true, true],
-    ['공연·티켓·옵션 만들기, 수정, 삭제', false, true, true],
+    ['공연·티켓·옵션 만들기,\n수정, 삭제', false, true, true],
     ['환불 계좌 전체 보기', false, true, true],
     ['예매자 관리 엑셀 다운로드', false, true, true],
     ['주문 승인·거절·승인 후 취소·환불 완료·입장 취소', false, true, true],
     ['호스트 홈 설정', false, true, true],
     ['멤버 추가·삭제', false, true, true],
-    ['역할 변경(일반 ↔ 매니저), 마스터 양도', false, false, true],
+    ['역할 변경(일반 ↔ 매니저),\n마스터 양도', false, false, true],
     ['공연 취소', false, false, true],
   ];
 

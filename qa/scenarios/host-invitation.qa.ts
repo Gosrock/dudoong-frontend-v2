@@ -169,7 +169,7 @@ scenario(
   {
     kind: '반응형',
     summary:
-      'GUI 1496:13112 — 초대 내용(아바타 · 문구 · 정보 상자 345)과 버튼 줄이 사이 32로 붙어 화면 가운데. 만료(1496:13198)는 모바일과 같은 Empty state 가운데. 버튼은 [수락하기] 위 · [거절하기] 아래 세로로 345 꽉 참, 사이 10(1496:13195 · 1496:13194 — Ready 전수조사 2026-12-06).',
+      'GUI 1496:13112 — 초대 내용(아바타 · 문구 · 정보 상자 345)과 버튼 줄이 사이 32로 붙어 화면 가운데. 만료(1496:13198)는 모바일과 같은 Empty state 가운데. 버튼은 [수락하기] 위 · [거절하기] 아래 세로로 345 꽉 참, 사이 12(1496:13195 · 1496:13194 — Ready 전수조사 2026-12-06).',
     basis: ['Design Sync #299', 'patterns §1 반응형(1024부터 PC)'],
     viewports: ['desktop'],
   },
@@ -178,7 +178,7 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.setViewportSize({ width: 1440, height: 1024 });
     await step(
-      '정보 상자 345 가운데 · [수락하기]는 상자 바로 아래(68) · [거절하기]는 그 아래 10, 둘 다 345 꽉 참',
+      '정보 상자 345 가운데 · [수락하기]는 상자 바로 아래(68) · [거절하기]는 그 아래 12, 둘 다 345 꽉 참',
       async () => {
         await page.goto(`/host-invitations/${TOKEN}`);
         const info = page.getByRole('definition').first().locator('xpath=ancestor::dl');
@@ -188,7 +188,7 @@ scenario(
         const accept = (await page.getByRole('button', { name: '수락하기' }).boundingBox())!;
         const reject = (await page.getByRole('button', { name: '거절하기' }).boundingBox())!;
         expect(Math.round(accept.y - (box.y + box.height))).toBe(68);
-        expect(Math.round(reject.y - (accept.y + accept.height))).toBe(10);
+        expect(Math.round(reject.y - (accept.y + accept.height))).toBe(12);
         for (const b of [accept, reject]) {
           expect(Math.round(b.width)).toBe(345);
           expect(Math.round(b.x)).toBe(Math.round(box.x));

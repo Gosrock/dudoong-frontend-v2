@@ -307,7 +307,7 @@ test.describe('멤버 관리 — 3시점', () => {
     await expect(role).toHaveText('일반');
     await expect(role).toBeEnabled();
     await role.click();
-    await expect(page.getByRole('option')).toHaveText(['매니저', '일반']);
+    await expect(page.getByRole('option')).toHaveText(['일반', '매니저']);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '멤버 권한에 대해서' }).click();

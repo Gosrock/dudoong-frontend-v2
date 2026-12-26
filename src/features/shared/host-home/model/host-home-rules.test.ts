@@ -10,6 +10,7 @@ import {
   hostEventHref,
   hostEventsHref,
   hostManageActions,
+  memberAvatarColor,
   parseHostIdParam,
 } from './host-home-rules';
 
@@ -97,5 +98,17 @@ describe('연락처 아이콘 누르기 — 인스타그램(Design Sync #457)', 
   it('유튜브 · 오픈채팅은 그대로 바로 연다', () => {
     const yt = { type: 'YOUTUBE', href: 'https://www.youtube.com/@dd', masked: false };
     expect(hostContactTapOf(yt, false, { instagramPopup: true })).toBe('link');
+  });
+});
+
+describe('멤버 기본 캐릭터 색', () => {
+  it('회원 번호로 네 색을 돌고, 같은 사람은 늘 같은 색', () => {
+    expect([1, 2, 3, 4, 5].map(memberAvatarColor)).toEqual([
+      'indigo',
+      'orange',
+      'grey',
+      'teal',
+      'indigo',
+    ]);
   });
 });

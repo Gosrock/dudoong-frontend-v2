@@ -35,6 +35,9 @@ export const poster = style({
   },
 });
 
+/** 포스터가 없을 때의 그림은 각진 그대로(GUI `748:34006` · `748:33351`) */
+export const posterEmpty = style({ selectors: { '&&&': { borderRadius: 0 } } });
+
 /**
  * 모바일은 포스터 폭(180)에 아이콘 왼쪽(안쪽 16) · 글자는 남은 칸 가운데(GUI `748:33369` — 아이콘 x 40, 글자 칸 125),
  * PC는 글자 폭(아이콘 + 글자 붙여, `748:34516` 130)
@@ -48,6 +51,8 @@ export const posterButton = style({
     },
   },
 });
+/** 아이콘은 글자(#5F5E5A)와 달리 `text/primary-label`(`748:34516`) */
+export const posterButtonIcon = style({ color: vars.color.text.primaryLabel });
 export const posterButtonText = style({
   flex: '1 1 auto',
   textAlign: 'center',
@@ -56,13 +61,14 @@ export const posterButtonText = style({
 
 /**
  * 일정 — 모바일: 날짜 한 줄 + 시작 ~ 종료 한 줄 / PC: 날짜 · 시작 ~ 종료가 한 줄(GUI `748:34487` 600×44 —
- * 날짜 308(채움) · 간격 10 · 시각 묶음 282 = 시각 130 · 5 · "~" 12 · 5 · 130). 10 · 5 · 130은 토큰에 없는 값 그대로(분류표 H24, M-5 2026-11-08)
+ * 날짜 308(채움) · 간격 10 · 시각 묶음 282 = 시각 130 · 5 · "~" 12 · 5 · 130). 10 · 5 · 130은 토큰에 없는 값 그대로(분류표 H24, M-5 2026-11-08).
+ * 모바일도 줄 사이 · 시각과 "~" 사이 10(`748:33375` · `748:33380`)
  */
 export const schedule = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[2],
-  '@media': { [media.desktop]: { flexDirection: 'row', alignItems: 'center', gap: 10 } },
+  gap: 10,
+  '@media': { [media.desktop]: { flexDirection: 'row', alignItems: 'center' } },
 });
 
 export const date = style({ selectors: { '&&': { flex: '1 1 auto', minWidth: 0 } } });
@@ -70,7 +76,7 @@ export const date = style({ selectors: { '&&': { flex: '1 1 auto', minWidth: 0 }
 export const times = style({
   display: 'flex',
   alignItems: 'center',
-  gap: vars.space[2],
+  gap: 10,
   '@media': { [media.desktop]: { flex: '0 0 auto', gap: 5 } },
 });
 
@@ -89,11 +95,11 @@ export const tilde = style({
   '@media': { [media.desktop]: { width: 12, flex: '0 0 auto', textAlign: 'center' } },
 });
 
-/** 공연장 이름 · 상세주소 — 모바일 위아래, PC 한 줄 두 칸(GUI `748:34829`) */
+/** 공연장 이름 · 상세주소 — 모바일 위아래, PC 한 줄 두 칸, 사이 10(GUI `748:33384` · `748:34829` — 토큰에 없는 값 그대로) */
 export const placeRow = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[2],
+  gap: 10,
   '@media': { [media.desktop]: { flexDirection: 'row' } },
 });
 globalStyle(`${placeRow} > *`, { flex: '1 1 0', minWidth: 0 });
@@ -105,11 +111,11 @@ export const iconButton = style({
   padding: 0,
   border: 'none',
   background: 'transparent',
-  color: vars.color.text.secondaryLabel,
+  // FIGMA-CUSTOM: 돋보기 색 #AAAAAA(gui 748:34505 · 748:33388)는 토큰에 없는 Figma 직접 값 그대로 — DS SearchField와 같다
+  color: '#AAAAAA',
   cursor: 'pointer',
   borderRadius: vars.radius[1],
 });
-globalStyle(`${iconButton} > svg`, { width: 20, height: 20 });
 
 /** 티켓 있음 · 없음 — 사이 34(GUI `748:33499` — 값 그대로) */
 export const radios = style({ selectors: { '&&': { display: 'flex', gap: 34 } } });

@@ -1,5 +1,6 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
+import { previewButton } from '@/features/hosting/shared/ui/EditorParts.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -9,6 +10,13 @@ import { vars } from '@/ui/theme/tokens.css';
  * 1280~ 두 열 342 | 50 | 오른쪽(칸 최대 600). 28 · 50은 토큰에 없는 값 그대로(분류표 H2, M-4 2026-11-08)
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
+
+/** 모바일 아래 바 [미리보기]는 Large라 아이콘 20(`748:33553`) — 바 버튼은 PC 크기(medium 18)로 그려지고 모바일 치수만 CSS로 바꾼다 */
+globalStyle(`${page} ${previewButton} > svg`, {
+  width: 20,
+  height: 20,
+  '@media': { [media.desktop]: { width: 18, height: 18 } },
+});
 
 export const body = style({
   flex: '1 0 auto',

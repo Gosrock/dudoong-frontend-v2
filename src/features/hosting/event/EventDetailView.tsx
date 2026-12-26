@@ -250,6 +250,9 @@ function EventDetail({ eventId }: { eventId: string }) {
                         <DropdownMenu
                           variant="card"
                           align="start"
+                          // 탭 왼쪽 −15 · 탭 아래 6(GUI `1318:385`)
+                          alignOffset={-15}
+                          sideOffset={6}
                           open={menuOpen && viewport === 'desktop'}
                           onOpenChange={(o) => !o && setMenuOpen(false)}
                           onCloseAutoFocus={(e) => onMenuClosed(e, sec.key)}

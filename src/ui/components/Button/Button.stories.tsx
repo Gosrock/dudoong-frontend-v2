@@ -66,6 +66,7 @@ export const KakaoWidths: Story = {
   play: async ({ canvas }) => {
     for (const btn of canvas.getAllByRole('button', { name: '카카오 로그인' })) {
       const style = getComputedStyle(btn);
+      await expect(getComputedStyle(btn.querySelector('svg')!).width).toBe('18px');
       await expect(style.borderRadius).toBe('10px');
       await expect(style.height).toBe('45px');
       await expect(style.fontSize).toBe('14px');
