@@ -62,7 +62,7 @@ const writes = async (sent: ReturnType<typeof recordRequests>) =>
 const loaded = (result: { current: unknown }) =>
   waitFor(() => expect(result.current).not.toBeNull());
 
-const [TEAM, AFTER_PARTY] = EXAMPLE_OPTIONS;
+const [STUDENT_NO, TEAM, AFTER_PARTY] = EXAMPLE_OPTIONS;
 const OPTIONS_503 = '/api/v2/events/101/ticket-items/503/options';
 const names = (list: { name: string | null }[]) => list.map((o) => o.name);
 
@@ -82,7 +82,7 @@ describe('티켓 옵션 — 예시 질문 추가(P10/O-6)', () => {
       expect(names(result.current.attached)).toEqual([TEAM!.name, AFTER_PARTY!.name]),
     );
     expect(result.current.attached[0]!.description).toBe(TEAM!.description);
-    expect(names(result.current.examples)).toEqual([]);
+    expect(names(result.current.examples)).toEqual([STUDENT_NO!.name]);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: eventTicketItemsQuery('101').queryKey,
       exact: true,
@@ -128,7 +128,7 @@ describe('티켓 옵션 — 삭제(D10/O-8)', () => {
   it('이 티켓의 옵션을 DELETE → 목록에서 빠지고 예시로 다시 고를 수 있다', async () => {
     const { result, optionId } = await withOption();
     // 고르지 않은 예시는 남아 있다
-    expect(names(result.current.examples)).toEqual([AFTER_PARTY!.name]);
+    expect(names(result.current.examples)).toEqual([STUDENT_NO!.name, AFTER_PARTY!.name]);
     const sent = recordRequests();
     expect(await act(() => result.current.remove(optionId))).toBe(true);
     expect((await writes(sent)).map((r) => [r.method, r.path])).toEqual([

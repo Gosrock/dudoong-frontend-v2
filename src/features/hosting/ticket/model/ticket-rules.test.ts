@@ -165,8 +165,9 @@ describe('추가 · 옵션 붙이기', () => {
     expect(canChangeTicketOptions(ticket(), false)).toBe(false);
   });
 
-  it('예시 질문은 GUI의 두 개, 순서 · 형식 그대로(931:1291 · 956:3281, #633)', () => {
+  it('예시 질문은 GUI의 세 개, 순서 · 형식 그대로(931:1291 · 956:3281, #649)', () => {
     expect(EXAMPLE_OPTIONS.map((e) => [e.name, e.type])).toEqual([
+      ['학번을 입력해 주세요.', 'SUBJECTIVE'],
       ['어느 팀을 보러 오셨나요?', 'SUBJECTIVE'],
       ['뒤풀이에 참여하시겠어요?', 'YES_NO'],
     ]);
@@ -179,7 +180,7 @@ describe('추가 · 옵션 붙이기', () => {
       remainingExamplesOf([
         { name: names[0]!, type: 'SUBJECTIVE' },
         // 이름만 같고 형식이 다르면 다른 질문이다
-        { name: names[1]!, type: 'SUBJECTIVE' },
+        { name: names[1]!, type: 'YES_NO' },
       ]).map((e) => e.name),
     ).toEqual(names.slice(1));
   });
