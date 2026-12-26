@@ -83,117 +83,135 @@ export type IconSize = 12 | 16 | 20 | 24;
 
 /** Figma에 있는 (name, variant, size) 조합만 허용한다. variant 기본값 'outline', size 기본값 24. */
 export type IconSpec =
-  | { name: 'add-concert'; variant: 'filled'; size?: 24 }
-  | { name: 'add-concert'; variant?: 'outline'; size?: 24 }
-  | { name: 'add-host'; variant: 'filled'; size?: 24 }
-  | { name: 'add-host'; variant?: 'outline'; size?: 24 }
-  | { name: 'add'; variant?: 'outline'; size: 12 }
-  | { name: 'add'; variant?: 'outline'; size?: 24 }
-  | { name: 'archiving'; variant: 'filled'; size?: 24 }
-  | { name: 'archiving'; variant?: 'outline'; size?: 24 }
-  | { name: 'backward'; variant?: 'outline'; size?: 24 }
-  | { name: 'blank'; variant?: 'outline'; size?: 24 }
-  | { name: 'calendar'; variant?: 'outline'; size: 16 }
-  | { name: 'calendar'; variant?: 'outline'; size?: 24 }
-  | { name: 'camera-disable'; variant?: 'outline'; size?: 24 }
-  | { name: 'camera'; variant?: 'outline'; size?: 24 }
-  | { name: 'chat'; variant?: 'outline'; size?: 24 }
-  | { name: 'check'; variant?: 'outline'; size: 12 }
-  | { name: 'check'; variant?: 'outline'; size: 20 }
-  | { name: 'check'; variant?: 'outline'; size?: 24 }
-  | { name: 'chevron-down'; variant?: 'outline'; size: 12 }
-  | { name: 'chevron-down'; variant?: 'outline'; size?: 24 }
-  | { name: 'chevron-left'; variant?: 'outline'; size: 12 }
-  | { name: 'chevron-left'; variant?: 'outline'; size: 16 }
-  | { name: 'chevron-left'; variant?: 'outline'; size: 20 }
-  | { name: 'chevron-left'; variant?: 'outline'; size?: 24 }
-  | { name: 'chevron-right'; variant?: 'outline'; size: 12 }
-  | { name: 'chevron-right'; variant?: 'outline'; size: 16 }
-  | { name: 'chevron-right'; variant?: 'outline'; size: 20 }
-  | { name: 'chevron-right'; variant?: 'outline'; size?: 24 }
-  | { name: 'chevron-up'; variant?: 'outline'; size: 12 }
-  | { name: 'chevron-up'; variant?: 'outline'; size?: 24 }
-  | { name: 'circle-check'; variant: 'filled'; size?: 24 }
-  | { name: 'circle-check'; variant?: 'outline'; size?: 24 }
-  | { name: 'circle-check-v2'; variant: 'filled'; size?: 24 }
-  | { name: 'circle-reject'; variant: 'filled'; size?: 24 }
-  | { name: 'circle-reject'; variant?: 'outline'; size?: 24 }
-  | { name: 'circle-reject-v2'; variant: 'filled'; size?: 24 }
-  | { name: 'circle-request'; variant: 'filled'; size?: 24 }
-  | { name: 'circle-request'; variant?: 'outline'; size?: 24 }
-  | { name: 'circle-request-v2'; variant: 'filled'; size?: 24 }
-  | { name: 'clock'; variant: 'filled'; size?: 24 }
-  | { name: 'clock'; variant?: 'outline'; size: 16 }
-  | { name: 'clock'; variant?: 'outline'; size?: 24 }
-  | { name: 'close'; variant?: 'outline'; size: 12 }
-  | { name: 'close'; variant?: 'outline'; size?: 24 }
-  | { name: 'dashboard'; variant: 'filled'; size?: 24 }
-  | { name: 'dashboard'; variant?: 'outline'; size?: 24 }
-  | { name: 'detail'; variant?: 'outline'; size?: 24 }
-  | { name: 'diagonal'; variant?: 'outline'; size?: 24 }
-  | { name: 'edit-2'; variant: 'filled'; size?: 24 }
-  | { name: 'edit'; variant?: 'outline'; size?: 24 }
-  | { name: 'etc'; variant: 'filled'; size?: 24 }
-  | { name: 'expand'; variant?: 'outline'; size?: 24 }
-  | { name: 'favorite'; variant: 'filled'; size?: 24 }
-  | { name: 'favorite'; variant?: 'outline'; size?: 24 }
-  | { name: 'forward'; variant?: 'outline'; size?: 24 }
-  | { name: 'gift-cancel'; variant: 'filled'; size?: 24 }
-  | { name: 'gift-cancel'; variant?: 'outline'; size?: 24 }
-  | { name: 'gift-done'; variant: 'filled'; size?: 24 }
-  | { name: 'gift'; variant: 'filled'; size?: 24 }
-  | { name: 'gift'; variant?: 'outline'; size?: 24 }
-  | { name: 'gift-return'; variant: 'filled'; size?: 24 }
-  | { name: 'gift-return'; variant?: 'outline'; size?: 24 }
-  | { name: 'gift-waiting'; variant: 'filled'; size?: 24 }
-  | { name: 'github'; variant: 'filled'; size?: 24 }
-  | { name: 'home'; variant: 'filled'; size?: 24 }
-  | { name: 'home'; variant?: 'outline'; size?: 24 }
-  | { name: 'image-add'; variant?: 'outline'; size?: 24 }
-  | { name: 'image'; variant: 'filled'; size?: 24 }
-  | { name: 'important'; variant?: 'outline'; size?: 24 }
-  | { name: 'info'; variant?: 'outline'; size?: 24 }
-  | { name: 'information'; variant?: 'outline'; size: 16 }
-  | { name: 'instagram'; variant: 'gray'; size?: 24 }
-  | { name: 'instagram'; variant?: 'outline'; size?: 24 }
-  | { name: 'lightbulb'; variant?: 'outline'; size?: 24 }
-  | { name: 'link'; variant?: 'outline'; size?: 24 }
-  | { name: 'list'; variant: 'filled'; size?: 24 }
-  | { name: 'location'; variant?: 'outline'; size?: 24 }
-  | { name: 'lock'; variant: 'filled'; size?: 24 }
-  | { name: 'log-out'; variant?: 'outline'; size?: 24 }
-  | { name: 'mail'; variant: 'filled'; size?: 24 }
-  | { name: 'menu'; variant?: 'outline'; size?: 24 }
-  | { name: 'minus'; variant?: 'outline'; size: 12 }
-  | { name: 'more'; variant?: 'outline'; size: 12 }
-  | { name: 'more'; variant?: 'outline'; size: 16 }
-  | { name: 'more'; variant?: 'outline'; size: 20 }
-  | { name: 'more'; variant?: 'outline'; size?: 24 }
-  | { name: 'music'; variant?: 'outline'; size?: 24 }
-  | { name: 'notification-on'; variant?: 'outline'; size?: 24 }
-  | { name: 'notification'; variant?: 'outline'; size?: 24 }
-  | { name: 'open-chat'; variant: 'filled'; size?: 24 }
-  | { name: 'order-detail'; variant: 'filled'; size?: 24 }
-  | { name: 'order-detail'; variant?: 'outline'; size?: 24 }
-  | { name: 'panel-open'; variant?: 'outline'; size?: 24 }
-  | { name: 'people'; variant?: 'outline'; size?: 24 }
-  | { name: 'phone'; variant: 'filled'; size?: 24 }
-  | { name: 'pop-out'; variant?: 'outline'; size?: 24 }
-  | { name: 'preview'; variant?: 'outline'; size?: 24 }
-  | { name: 'qr'; variant?: 'outline'; size?: 24 }
-  | { name: 'search'; variant?: 'outline'; size: 20 }
-  | { name: 'search'; variant?: 'outline'; size?: 24 }
-  | { name: 'settings'; variant: 'filled'; size?: 24 }
-  | { name: 'settings'; variant?: 'outline'; size?: 24 }
-  | { name: 'ticket-alert'; variant?: 'outline'; size?: 24 }
-  | { name: 'ticket'; variant: 'filled'; size?: 24 }
-  | { name: 'ticket'; variant?: 'outline'; size?: 24 }
-  | { name: 'trash'; variant: 'filled'; size?: 24 }
-  | { name: 'up-down'; variant?: 'outline'; size?: 24 }
-  | { name: 'up'; variant?: 'outline'; size?: 24 }
-  | { name: 'update'; variant: 'filled'; size?: 24 }
-  | { name: 'update'; variant?: 'outline'; size?: 24 }
-  | { name: 'youtube'; variant: 'filled'; size?: 24 };
+  | {
+      name:
+        | 'add-concert'
+        | 'add-host'
+        | 'archiving'
+        | 'circle-check'
+        | 'circle-check-v2'
+        | 'circle-reject'
+        | 'circle-reject-v2'
+        | 'circle-request'
+        | 'circle-request-v2'
+        | 'clock'
+        | 'dashboard'
+        | 'edit-2'
+        | 'etc'
+        | 'favorite'
+        | 'gift-cancel'
+        | 'gift-done'
+        | 'gift'
+        | 'gift-return'
+        | 'gift-waiting'
+        | 'github'
+        | 'home'
+        | 'image'
+        | 'list'
+        | 'lock'
+        | 'mail'
+        | 'open-chat'
+        | 'order-detail'
+        | 'phone'
+        | 'settings'
+        | 'ticket'
+        | 'trash'
+        | 'update'
+        | 'youtube';
+      variant: 'filled';
+      size?: 24;
+    }
+  | {
+      name:
+        | 'add-concert'
+        | 'add-host'
+        | 'archiving'
+        | 'backward'
+        | 'blank'
+        | 'camera-disable'
+        | 'camera'
+        | 'chat'
+        | 'circle-check'
+        | 'circle-reject'
+        | 'circle-request'
+        | 'dashboard'
+        | 'detail'
+        | 'diagonal'
+        | 'edit'
+        | 'expand'
+        | 'favorite'
+        | 'forward'
+        | 'gift-cancel'
+        | 'gift'
+        | 'gift-return'
+        | 'home'
+        | 'image-add'
+        | 'important'
+        | 'info'
+        | 'instagram'
+        | 'lightbulb'
+        | 'link'
+        | 'location'
+        | 'log-out'
+        | 'menu'
+        | 'music'
+        | 'notification-on'
+        | 'notification'
+        | 'order-detail'
+        | 'panel-open'
+        | 'people'
+        | 'pop-out'
+        | 'preview'
+        | 'qr'
+        | 'settings'
+        | 'ticket-alert'
+        | 'ticket'
+        | 'up-down'
+        | 'up'
+        | 'update';
+      variant?: 'outline';
+      size?: 24;
+    }
+  | {
+      name: 'add' | 'chevron-down' | 'chevron-up' | 'close';
+      variant?: 'outline';
+      size?: 12 | 24;
+    }
+  | {
+      name: 'calendar' | 'clock';
+      variant?: 'outline';
+      size?: 16 | 24;
+    }
+  | {
+      name: 'check';
+      variant?: 'outline';
+      size?: 12 | 20 | 24;
+    }
+  | {
+      name: 'chevron-left' | 'chevron-right' | 'more';
+      variant?: 'outline';
+      size?: 12 | 16 | 20 | 24;
+    }
+  | {
+      name: 'information';
+      variant?: 'outline';
+      size: 16;
+    }
+  | {
+      name: 'instagram';
+      variant: 'gray';
+      size?: 24;
+    }
+  | {
+      name: 'minus';
+      variant?: 'outline';
+      size: 12;
+    }
+  | {
+      name: 'search';
+      variant?: 'outline';
+      size?: 20 | 24;
+    };
 
 export type IconEntry = {
   viewBox: string;
