@@ -277,7 +277,9 @@ function Page({
   return (
     <main aria-busy={busy || undefined} className={s.page}>
       <InvitationMobileHeader />
-      <div className={s.center}>{children}</div>
+      <div className={s.center} data-actions={actions ? '' : undefined}>
+        {children}
+      </div>
       {actions && <div className={s.actions}>{actions}</div>}
     </main>
   );
