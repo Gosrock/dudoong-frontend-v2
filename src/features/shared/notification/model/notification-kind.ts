@@ -16,7 +16,7 @@ import { eventHref, hostHref, orderHref } from '@/features/shared/routes';
  * 2018351486 · Q264). Figma 프레임의 이름(주문 승인 · 공연 알림 등)은 예시로 본다 🤖. 아래 `label`은 서버 `title`이 비었을 때만 쓴다.
  *
  * 창은 서버 `box`가 정한다(Api 2.5.28 — 이슈 #578, B75 답). 프론트는 `type`으로 창을 나누지 않는다.
- * 아이콘은 GUI대로 관객 창 filled · 호스트 창 outline.
+ * 아이콘은 GUI대로 두 창 모두 filled.
  */
 
 /** 알림함의 창(GUI 탭 "관객" · "호스트") */
@@ -27,7 +27,7 @@ export const NOTIFICATION_TABS: readonly { key: NotificationTab; label: string }
   { key: 'host', label: '호스트' },
 ];
 
-/** 아이콘 자리(V가 `ic_*`에 잇는다). 변형(filled · outline)은 창으로 정한다 */
+/** 아이콘 자리(V가 `ic_*`에 잇는다). 두 창 모두 filled */
 export type NotificationIcon =
   'gift' | 'ticket' | 'clock' | 'favorite' | 'order-detail' | 'people' | 'default';
 

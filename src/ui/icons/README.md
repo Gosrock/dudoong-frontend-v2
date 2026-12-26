@@ -1,7 +1,7 @@
 # 아이콘
 
 Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 세트 밖 낱개 `ic/ticket/filled/24`(`183:1130`)에서
-뽑은 SVG를 `<Icon />`으로 쓴다(2026-12-26 기준 76종 112개 — 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
+뽑은 SVG를 `<Icon />`으로 쓴다(2026-12-26 기준 76종 113개 — 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 알림함 호스트 창의 `people` filled(`2371:43561`)와 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
 `lucide-react`는 쓰지 않는다(`.claude/docs/design-system.md` §4). 라이선스 고지는 루트 `THIRD_PARTY_NOTICES.md`.
 
 ```tsx

@@ -63,6 +63,8 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
     cancel.kind === 'cancel' && contactsEventId !== null
       ? () => openCancelOrder(orderUuid, contactsEventId, cancel.refundAccount)
       : null;
+  // 예매취소 안내는 취소를 누를 수 없는 진행 중 주문에도 보인다(GUI `2420:5508` — 비활성 [주문취소 요청하기]와 같이)
+  const showCancelNotice = cancel.kind !== 'none' || detail.cancelDisabled;
   const onInquiry = contactsEventId !== null ? () => openHostInquiry(contactsEventId) : null;
   const top = (
     <>
@@ -120,7 +122,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
               />
             )}
           </section>
-          {cancel.kind !== 'none' && detail.cancelNotice && (
+          {showCancelNotice && detail.cancelNotice && (
             <div className={d.cancelPanel}>
               <OrderCancelNotice detail={detail} />
             </div>
@@ -142,7 +144,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
           <OrderAmountInfo detail={detail} />
         </>
       )}
-      {cancel.kind !== 'none' && <OrderCancelNotice detail={detail} />}
+      {showCancelNotice && <OrderCancelNotice detail={detail} />}
       <Spacing size={5} />
       {listLink}
       <OrderDetailBar

@@ -13,7 +13,6 @@ import { button } from '@/ui/components/Button/Button.css';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
 import { Illustration } from '@/ui/illustrations/Illustration';
-import { Flex } from '@/ui/primitives/Flex';
 import { Spacing } from '@/ui/primitives/Spacing';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -115,8 +114,8 @@ function NoticeBar({ bar, onShowTarget }: { bar: TicketNoticeBar; onShowTarget: 
   );
 }
 
-/** 입장 QR 층의 위 여백 = 카드 위치 − (선물 버튼 줄 46 + 위 여백 12) */
-const LAYER_HEAD = 46 + 12;
+/** 입장 QR 층의 위 여백 = 카드 위치 − (선물 버튼 줄 46 + 위 여백 10 — `layerCarousel`) */
+const LAYER_HEAD = 46 + 10;
 
 function TicketTabContent() {
   const router = useRouter();
@@ -220,13 +219,13 @@ function TicketTabContent() {
         {tab.empty ? (
           <div className={s.empty}>
             {/* GUI 2301:69913 — 일러스트 170 + 40 + "이용 가능한 티켓이 없어요"(Heading/md2 18 · 회색 #B8B7B3). 다른 빈 화면(EmptyState — Body/lg 보조색)과 글자가 달라 따로 둔다 */}
-            <Flex direction="column" align="center">
+            <div className={s.emptyArt}>
               <Illustration name="no-ticket" />
               <Spacing size={7} />
               <Txt as="p" typography="headingMd2" color={colors.textTertiary}>
                 이용 가능한 티켓이 없어요
               </Txt>
-            </Flex>
+            </div>
             <Link href="/" className={button({ variant: 'primary', size: 'lg', fullWidth: true })}>
               공연 둘러보기
             </Link>
@@ -255,7 +254,8 @@ function TicketTabContent() {
                   >
                     <PosterCard
                       group={g}
-                      chip={cardChip(g.group, tab.selectedTicket(g.key))}
+                      chip={isActive ? cardChip(g.group, tab.selectedTicket(g.key)) : null}
+                      stacked={!openGroup}
                       label={posterLabel(
                         g.group.event?.name ?? DELETED_EVENT,
                         isActive,

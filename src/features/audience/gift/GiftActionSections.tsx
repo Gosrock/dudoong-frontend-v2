@@ -86,16 +86,12 @@ export function SendGiftSheet({
           />
           <ul className={s.noticeList}>
             <li>
-              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                * 티켓 선물하기를 누르면 해당 티켓은 ‘선물 대기’ 상태로 변경됩니다. 선물 대기 상태의
-                티켓은 사용할 수 없습니다.
-              </Txt>
+              * 티켓 선물하기를 누르면 해당 티켓은 ‘선물 대기’ 상태로 변경됩니다. 선물 대기 상태의
+              티켓은 사용할 수 없습니다.
             </li>
             <li>
-              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
-                * 상대방이 선물을 수락하기 전까지 선물 취소가 가능하며, 선물이 수락된 후에는 취소할
-                수 없습니다.
-              </Txt>
+              * 상대방이 선물을 수락하기 전까지 선물 취소가 가능하며, 선물이 수락된 후에는 취소할 수
+              없습니다.
             </li>
           </ul>
         </div>
@@ -179,10 +175,13 @@ export function GiftLinkView({
         }}
       />
       <div className={s.shareRow} data-testid="gift-link" data-value={gift.share.url}>
-        <a href={gift.share.smsHref} className={button({ variant: 'secondary', size: 'md' })}>
+        <a
+          href={gift.share.smsHref}
+          className={button({ variant: 'secondary', size: 'md', iconText: true })}
+        >
           <Icon name="mail" variant="filled" className={s.shareIcon} />
           {/* GUI 908:13105 글자는 '메세지' — 표준어 '메시지'로(이슈 #106 §1, Figma 코멘트) */}
-          메시지
+          <span className={s.shareLabel}>메시지</span>
         </a>
         <Button
           variant="secondary"
@@ -190,7 +189,7 @@ export function GiftLinkView({
           icon={<Icon name="open-chat" variant="filled" className={s.shareIcon} />}
           onClick={() => void shareKakao()}
         >
-          카카오톡
+          <span className={s.shareLabel}>카카오톡</span>
         </Button>
         <Button
           variant="secondary"
@@ -198,7 +197,7 @@ export function GiftLinkView({
           icon={<Icon name="link" className={s.shareIcon} />}
           onClick={() => void copy()}
         >
-          링크복사
+          <span className={s.shareLabel}>링크복사</span>
         </Button>
       </div>
     </GiftResult>

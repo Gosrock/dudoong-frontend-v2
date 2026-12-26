@@ -85,7 +85,7 @@ export function FollowingHostsView() {
         </div>
       )}
 
-      <ul className={`${s.list} ${s.cardGrid} ${p.hostList}`} aria-label="관심 호스트 목록">
+      <ul className={`${s.list} ${s.cardGrid}`} aria-label="관심 호스트 목록">
         {f.hosts.map((h) => {
           const badge =
             h.representativeEvent && h.badge ? badgeChip(h.representativeEvent, h.badge) : null;

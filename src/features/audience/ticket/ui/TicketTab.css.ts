@@ -11,15 +11,16 @@ import { tabBody } from './TicketGiftDone.css';
  * 카드 294×416 · 이웃 카드 200×284(= 0.68배) · 카드 사이 24 · 모서리 16.
  */
 
-/** 가운데 카드 폭(Figma 294). 좁은 폰에서는 화면 폭의 75%까지 줄인다 */
+/** 가운데 카드 폭 — 390 이상 294(Figma), 더 좁은 폰에서는 같은 비율(294/390)로 줄인다. 선물 받기 포스터(`GiftLanding.css`)도 같다 */
 const cardWidth = createVar();
+export const CARD_WIDTH = `min(294px, ${(294 / 390) * 100}vw)`;
 /** 이웃 카드 배율(Figma 200/294) */
 const NEIGHBOR_SCALE = 200 / 294;
 /** 레이아웃 칸 사이(겹침) — 줄어든 이웃과 가운데 카드 사이가 눈에 24가 되게: 24 − 294×(1−0.68)/2 */
 const overlap = `calc(${vars.space[5]} - ${cardWidth} * ${(1 - NEIGHBOR_SCALE) / 2})`;
 
 export const page = style({
-  vars: { [cardWidth]: 'min(294px, 75vw)' },
+  vars: { [cardWidth]: CARD_WIDTH },
   flex: '1 0 auto',
   display: 'flex',
   flexDirection: 'column',
@@ -70,6 +71,8 @@ export const title = style([
 ]);
 
 globalStyle(`${page}:has(${tabBody}[hidden]) ${title}`, visuallyHidden);
+// 선물 결과 화면은 아래 여백까지 스스로 둔다 — 겹치면 PC에서 세로 가운데보다 위로 간다(`2322:90227` · `2322:90358`)
+globalStyle(`${page}:has(${tabBody}[hidden])`, { paddingBottom: 0 });
 
 // ─── 공지 바(`2301:69519` "Frame 1707480432" — 2026-12-12 Ready) ─────
 
@@ -106,7 +109,8 @@ export const noticeLink = style({
 
 // ─── 카드 캐러셀(`2301:69515` "Frame 1707480434") ──────────────────
 
-export const hint = style({ paddingTop: vars.space[4], minHeight: 17 + 16 });
+/** 안내 글자 줄 — 위 16 + 글자 17(`2301:69525`). 글자를 감춰도(QR 층이 열림) 카드 자리가 같다 */
+export const hint = style({ display: 'flex', paddingTop: vars.space[4], minHeight: 17 + 16 });
 
 export const carousel = style({
   // 칸 위치(offsetLeft)를 캐러셀 기준으로 재려고
@@ -137,7 +141,7 @@ export const item = style({
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
-/** 카드 + 겹친 카드(한 주문 2장 이상 — `2301:69515` 회전 4.7°, 포스터 위 검정 40%) */
+/** 카드 + 겹친 카드(한 주문 2장 이상 — `2301:69515` 같은 크기를 4.7° 회전, 포스터 위 검정 40%) */
 export const cardFrame = style({
   position: 'relative',
   display: 'block',
@@ -156,7 +160,7 @@ export const stack = style({
   inset: 0,
   borderRadius: vars.radius[5],
   overflow: 'hidden',
-  transform: 'rotate(4.7deg) scale(1.04)',
+  transform: 'rotate(4.7deg)',
   background: vars.color.surface.imageBg,
   boxShadow: vars.shadow.drop,
   selectors: {
@@ -225,7 +229,7 @@ export const layerOverlay = style({
 export const layerTop = createVar();
 
 export const layer = style({
-  vars: { [cardWidth]: 'min(294px, 75vw)', [layerTop]: vars.space[10] },
+  vars: { [cardWidth]: CARD_WIDTH, [layerTop]: vars.space[10] },
   position: 'fixed',
   inset: 0,
   // 선물 시트(바텀시트)가 이 층 위에 떠야 해서 시트와 같은 단 — 나중에 붙은 포털이 위
@@ -251,21 +255,18 @@ export const layerTopRow = style({
 
 export const layerGift = style({ position: 'absolute', left: 0, top: 0 });
 
-export const layerCarousel = style([carousel, { paddingBlock: vars.space[3] }]);
+/** FIGMA-CUSTOM: 선물 버튼 줄(46) → 카드 10(`2313:1683` 끝 223 · 카드 233) — 토큰에 없는 Figma 값. 바꾸면 `LAYER_HEAD`(TicketTabView)도 */
+export const layerCarousel = style([carousel, { paddingBlock: `10px ${vars.space[3]}` }]);
 
 /** 층 캐러셀 + PC 좌우 넘김 버튼 자리 */
 export const layerCarouselWrap = style({ position: 'relative', width: '100%' });
 
-/**
- * 층 안 칸 — PC는 이웃 카드와 가운데 카드 사이에 넘김 버튼 자리를 둔다(GUI `2322:89404`: 카드 · 24 · 버튼 56 · 24 · 이웃 = 눈에 104)
- */
+/** 층 안 칸 — PC는 이웃 카드를 감추고 좌우 버튼으로만 넘긴다(GUI `2322:89404` · `2322:89973` — 이웃 자리는 채움이 없다) */
 export const layerItem = style([
   item,
   {
     '@media': {
-      [media.desktop]: {
-        marginRight: `calc(${vars.space[5]} * 2 + 56px - ${cardWidth} * ${(1 - NEIGHBOR_SCALE) / 2})`,
-      },
+      [media.desktop]: { selectors: { '&[data-active="false"]': { visibility: 'hidden' } } },
     },
   },
 ]);
@@ -325,7 +326,7 @@ export const backArt = style({
 
 globalStyle(`${backArt} > img`, { width: '100%', height: '100%' });
 
-/** 티켓 번호(`2301:70415` — 120×30 검정, 입장 완료는 #DDDCDA `2301:72670`) */
+/** 티켓 번호(`2301:70415` — 120×30 · 모서리 8 검정, 입장 완료는 #DDDCDA `2301:72670`) */
 export const ticketNo = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -333,20 +334,30 @@ export const ticketNo = style({
   minWidth: 120,
   minHeight: 30,
   padding: `${vars.space[1]} ${vars.space[2]}`,
+  borderRadius: vars.radius[2],
   background: vars.color.background.dark,
   selectors: { '&[data-dim="true"]': { background: vars.color.interaction.disabled } },
 });
 
 export const layerInfo = style([info, { paddingTop: vars.space[3] }]);
 
-/** 빈 상태(`2301:69913`) — 그림 · 문구는 가운데, [공연 둘러보기](Primary Large)는 아래 */
+/**
+ * 빈 상태(`2301:69913`) — 티켓이 있을 때와 같은 자리: 안내 글자 줄(16 + 17) + 24 아래에 카드 높이 칸(`emptyArt`), 24 아래 [공연 둘러보기](Primary Large)
+ */
 export const empty = style({
-  flex: '1 0 auto',
   display: 'flex',
   flexDirection: 'column',
-  justifyContent: 'space-between',
-  gap: vars.space[6],
+  gap: vars.space[5],
   width: '100%',
   maxWidth: 390,
-  padding: `${vars.space[10]} ${vars.space[5]} 0`,
+  padding: `calc(${16 + 17}px + ${vars.space[5]}) ${vars.space[5]} 0`,
+});
+
+/** 그림 · 문구 — 카드 높이(416) 칸의 가운데(`2301:69924`) */
+export const emptyArt = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 416,
 });

@@ -315,14 +315,14 @@ function Summary({
           </span>
         )}
         {poster && (
-          // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 `min(294px, 75vw)`(GiftLanding.css)
+          // 서버 이미지(업로드 출처면 `/_next/image` 최적화 — P15). 폭 `CARD_WIDTH`(TicketTab.css)
           <UploadedImage
             className={s.posterImage}
             src={poster}
             alt=""
             width={294}
             height={416}
-            sizes="(min-width: 392px) 294px, 75vw"
+            sizes="(min-width: 390px) 294px, 76vw"
           />
         )}
       </div>

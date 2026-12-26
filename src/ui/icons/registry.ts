@@ -113,6 +113,7 @@ export type IconSpec =
         | 'mail'
         | 'open-chat'
         | 'order-detail'
+        | 'people'
         | 'phone'
         | 'settings'
         | 'ticket'
@@ -612,6 +613,10 @@ export const icons: Record<string, IconEntry> = {
     viewBox: '0 0 24 24',
     body: '<path d="M9 21L9 3M19 21L5 21C3.89543 21 3 20.1046 3 19L3 5C3 3.89543 3.89543 3 5 3L19 3C20.1046 3 21 3.89543 21 5L21 19C21 20.1046 20.1046 21 19 21Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   },
+  'people/filled/24': {
+    viewBox: '0 0 24 24',
+    body: '<path d="M12 14.5C16.1969 14.5 19.5 17.1507 19.5 21C19.5 21.8261 18.8261 22.5 18 22.5H2C1.17386 22.5 0.5 21.8261 0.5 21C0.5 17.1507 3.80314 14.5 8 14.5H12Z" fill="currentColor"/><path d="M18.7666 14.918C21.5607 15.807 23.5 18.051 23.5 21C23.5 21.8261 22.8261 22.5 22 22.5H21.5V21C21.5 18.5118 20.4527 16.4098 18.7666 14.918Z" fill="currentColor"/><path d="M10 2.5C12.7614 2.5 15 4.73858 15 7.5C15 10.2614 12.7614 12.5 10 12.5C7.23858 12.5 5 10.2614 5 7.5C5 4.73858 7.23858 2.5 10 2.5Z" fill="currentColor"/><path d="M16 2.5C18.7614 2.5 21 4.73858 21 7.5C21 10.2614 18.7614 12.5 16 12.5C15.6568 12.5 15.3218 12.4653 14.998 12.3994C16.2359 11.1368 17 9.40791 17 7.5C17 5.59184 16.2362 3.86229 14.998 2.59961C15.3217 2.53378 15.6569 2.5 16 2.5Z" fill="currentColor"/>',
+  },
   'people/outline/24': {
     viewBox: '0 0 24 24',
     body: '<path d="M18 21C18 18.8783 17.1571 16.8434 15.6569 15.3431C14.1566 13.8429 12.1217 13 10 13M10 13C7.87827 13 5.84344 13.8429 4.34315 15.3431C2.84285 16.8434 2 18.8783 2 21M10 13C12.7614 13 15 10.7614 15 8C15 5.23858 12.7614 3 10 3C7.23858 3 5 5.23858 5 8C5 10.7614 7.23858 13 10 13ZM22 20C22 16.63 20 13.5 18 12C18.6575 11.5067 19.1832 10.859 19.5306 10.1142C19.8781 9.3694 20.0366 8.55042 19.9921 7.72975C19.9476 6.90908 19.7015 6.11204 19.2755 5.40915C18.8496 4.70626 18.2569 4.11921 17.55 3.69995" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -784,6 +789,7 @@ export const iconList = [
   { name: 'order-detail', variant: 'filled', size: 24 },
   { name: 'order-detail', variant: 'outline', size: 24 },
   { name: 'panel-open', variant: 'outline', size: 24 },
+  { name: 'people', variant: 'filled', size: 24 },
   { name: 'people', variant: 'outline', size: 24 },
   { name: 'phone', variant: 'filled', size: 24 },
   { name: 'pop-out', variant: 'outline', size: 24 },
