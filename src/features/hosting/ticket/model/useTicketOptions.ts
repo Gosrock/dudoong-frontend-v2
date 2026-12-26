@@ -16,7 +16,7 @@ import {
 } from '@/features/hosting/shared/model/ticket-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 
-import { remainingExamplesOf } from './example-options';
+import { optionPickRowsOf, remainingExamplesOf } from './example-options';
 import {
   initialOptionFormValues,
   OPTION_FIELD_ERRORS,
@@ -187,6 +187,8 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     attached,
     /** 고를 수 있는 예시 질문(이미 붙은 것 제외) */
     examples,
+    /** 추가 시트의 줄 — 붙은 옵션과 예시를 GUI 순서로 */
+    pickRows: optionPickRowsOf(attached),
     canAttachMore,
     /** 더 추가할 수 있는 개수(티켓당 10개) */
     remainingSlots,

@@ -27,8 +27,32 @@ export const EXAMPLE_OPTIONS: readonly CreateOptionRequest[] = [
   },
 ];
 
-/** 아직 이 티켓에 없는 예시 — 이름과 응답 형식이 같은 옵션이 붙어 있으면 뺀다(같은 질문을 두 번 묻지 않게) */
-export const remainingExamplesOf = (
-  attached: readonly Pick<AppliedTicketOption, 'name' | 'type'>[],
-): CreateOptionRequest[] =>
-  EXAMPLE_OPTIONS.filter((e) => !attached.some((o) => o.name === e.name && o.type === e.type));
+type OptionQuestion = Pick<AppliedTicketOption, 'name' | 'type'>;
+
+/** 같은 질문인지 — 이름과 응답 형식이 둘 다 같아야 한다 */
+const isSameQuestion = (a: OptionQuestion, b: OptionQuestion) =>
+  a.name === b.name && a.type === b.type;
+
+/** 아직 이 티켓에 없는 예시 — 같은 질문이 붙어 있으면 뺀다(같은 질문을 두 번 묻지 않게) */
+export const remainingExamplesOf = (attached: readonly OptionQuestion[]): CreateOptionRequest[] =>
+  EXAMPLE_OPTIONS.filter((e) => !attached.some((o) => isSameQuestion(o, e)));
+
+export type OptionPickRow =
+  | { kind: 'attached'; option: AppliedTicketOption }
+  | { kind: 'example'; example: CreateOptionRequest };
+
+/**
+ * [티켓 옵션 추가] 시트의 줄 순서(GUI `940:13011` · `956:3525`, #649) — 예시에 없는 붙은 옵션이 위, 그 아래 예시 순서 그대로.
+ * 예시와 같은 질문이 붙어 있으면 그 예시 자리에 붙은 옵션을 둔다. 같은 질문이 둘 이상 붙어 있으면 모두 그 자리에 잇는다
+ */
+export const optionPickRowsOf = (attached: readonly AppliedTicketOption[]): OptionPickRow[] => {
+  const toRow = (option: AppliedTicketOption): OptionPickRow => ({ kind: 'attached', option });
+  const custom = attached.filter((o) => !EXAMPLE_OPTIONS.some((e) => isSameQuestion(o, e)));
+  return [
+    ...custom.map(toRow),
+    ...EXAMPLE_OPTIONS.flatMap((example): OptionPickRow[] => {
+      const same = attached.filter((o) => isSameQuestion(o, example));
+      return same.length > 0 ? same.map(toRow) : [{ kind: 'example', example }];
+    }),
+  ];
+};

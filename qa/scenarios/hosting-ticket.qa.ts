@@ -185,11 +185,16 @@ scenario(
         card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 빼기' }),
       ).toBeVisible();
     });
-    await step('다시 열면 추가한 질문은 체크된 채 비활성(이미 추가됨)', async () => {
+    await step('다시 열면 추가한 질문은 제자리에 체크된 채 비활성(이미 추가됨)', async () => {
       await card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }).click();
       const added = sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' });
       await expect(added).toBeChecked();
       await expect(added).toBeDisabled();
+      await expect(sheet.getByRole('listitem')).toContainText([
+        '학번을 입력해 주세요.',
+        '어느 팀을 보러 오셨나요?',
+        '뒤풀이에 참여하시겠어요?',
+      ]);
       await expect(sheet.getByRole('checkbox')).toHaveCount(3);
     });
   },
