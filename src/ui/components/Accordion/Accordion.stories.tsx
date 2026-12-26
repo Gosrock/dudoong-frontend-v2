@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { Chip, formatOptionAmount } from '../Chip/Chip';
+import { formatSignedWon } from '@/utils/money';
+
+import { Chip } from '../Chip/Chip';
 import { InfoRow } from '../InfoRow/InfoRow';
 import { Accordion } from './Accordion';
 
@@ -56,7 +58,7 @@ export const WithMoney: Story = {
   args: {
     trailing: (
       <Chip color="violet" theme="fill">
-        {formatOptionAmount(1000)}
+        {formatSignedWon(1000)}
       </Chip>
     ),
     defaultOpen: true,

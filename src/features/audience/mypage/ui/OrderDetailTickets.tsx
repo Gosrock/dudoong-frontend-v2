@@ -6,7 +6,7 @@ import type { MyOrderDetail } from '@/api/order/schema';
 import { optionTicketRow, plainTicketRow } from '@/features/audience/checkout/ui/CheckoutForm.css';
 import { Accordion } from '@/ui/components/Accordion/Accordion';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
-import { Chip, formatOptionAmount } from '@/ui/components/Chip/Chip';
+import { Chip } from '@/ui/components/Chip/Chip';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Input } from '@/ui/components/Input/Input';
 import { SelectButton } from '@/ui/components/SelectButton/SelectButton';
@@ -14,6 +14,7 @@ import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { formatSignedWon } from '@/utils/money';
 
 import { optionAnswerView } from '../model/option-answer';
 import { issuedTicketStateLabel } from '../model/order-card';
@@ -155,7 +156,7 @@ function OptionAmountChip({ answers }: { answers: readonly Answer[] }) {
   if (sum <= 0) return null;
   return (
     <Chip size="sm" shape="square" color="violet" theme="fill">
-      {formatOptionAmount(sum)}
+      {formatSignedWon(sum)}
     </Chip>
   );
 }
@@ -164,7 +165,7 @@ function OptionAmountChip({ answers }: { answers: readonly Answer[] }) {
  * 아래 상자 — 옵션 답(gui `2602:2960` · PC `2390:33039` — 결제 화면 `optionBox`와 같은 상자). 질문(Label/md
  * `text/secondary-label` — `2360:8364`) + 추가금(브랜드 색) · 설명(Label/md `text/tertiary-label`) · 답.
  * 답은 GUI대로 객관식(`YES_NO` · `MULTIPLE_CHOICE`)이면 선택지 버튼(로컬 `Check Button` — 고른 것 selected `2360:8369` · 나머지 Default
- * `2360:8370`, `SelectButton readOnly`), 주관식이면 채워진 `input Field`. 종류 · 선택지는 O-3 `optionType` · `choices`(Api 2.5.16 — #348 B67,
+ * `2360:8370`, `SelectButton readOnly`), 주관식이면 채워진 `input Field`(글자 연회색 — `answerText`). 종류 · 선택지는 O-3 `optionType` · `choices`(Api 2.5.16 — #348 B67,
  * 지금 옵션 기준). 옵션이 지워졌거나(null) 답이 지금 선택지에 없으면 입력칸으로(`optionAnswerView`). 답 사이는 가는 선(gui `Line 49`).
  */
 function OptionAnswers({ answers }: { answers: readonly Answer[] }) {
@@ -181,7 +182,7 @@ function OptionAnswers({ answers }: { answers: readonly Answer[] }) {
                 {a.additionalPrice > 0 && (
                   <Txt as="span" typography="labelMd" color={colors.textBrandLabel}>
                     {' '}
-                    ({formatOptionAmount(a.additionalPrice).replace(/\s/g, '')})
+                    ({formatSignedWon(a.additionalPrice)})
                   </Txt>
                 )}
                 {/* GUI `2360:8336` 빨간 별표 — 옵션은 모두 필수다(서버 — checkout `model/option-form.ts`) */}
@@ -216,5 +217,13 @@ function AnswerValue({ answer }: { answer: Answer }) {
       />
     );
   }
-  return <Input readOnly value={view.text} aria-label={label} showCount={false} />;
+  return (
+    <Input
+      readOnly
+      value={view.text}
+      aria-label={label}
+      showCount={false}
+      inputClassName={p.answerText}
+    />
+  );
 }

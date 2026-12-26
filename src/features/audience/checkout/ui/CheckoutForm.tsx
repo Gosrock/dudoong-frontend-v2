@@ -9,7 +9,7 @@ import { Accordion } from '@/ui/components/Accordion/Accordion';
 import { Button } from '@/ui/components/Button/Button';
 import { button } from '@/ui/components/Button/Button.css';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
-import { Chip, formatOptionAmount } from '@/ui/components/Chip/Chip';
+import { Chip } from '@/ui/components/Chip/Chip';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Popup } from '@/ui/components/Popup/Popup';
@@ -20,7 +20,7 @@ import { Flex } from '@/ui/primitives/Flex';
 import { Spacing } from '@/ui/primitives/Spacing';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
-import { formatWon } from '@/utils/money';
+import { formatSignedWon, formatWon } from '@/utils/money';
 
 import { CHECKOUT_ERROR_TABLE } from '../model/checkout-errors';
 import { firstInvalidTicket } from '../model/option-form';
@@ -354,7 +354,7 @@ function TicketsSection({
         // GUI 567:9316 — 유료 옵션을 고른 티켓 줄의 금액 칩(DS tag_v2 small · square · violet · fill)
         const amountChip = optionAmount ? (
           <Chip color="violet" theme="fill">
-            {formatOptionAmount(optionAmount)}
+            {formatSignedWon(optionAmount)}
           </Chip>
         ) : undefined;
 

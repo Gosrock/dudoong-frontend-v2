@@ -213,7 +213,7 @@ src/ui/
    ├─ Button/ Fab/              # Fab: 56 원형 아이콘 버튼(Figma Button type=round). 아이콘만 있는 일반 버튼은 Button iconOnly
    ├─ Input/ SearchField/ TextArea/ Dropdown/ SelectButton/ Counter/ TagButton/   # SelectButton = GUI 로컬 `Check Button`(예/아니오, 결제방식 선택)
    ├─ Checkbox/ Radio/ Toggle/ Tabs/   # Radix Checkbox·RadioGroup·Switch·Tabs + vanilla-extract (design-system.md §3)
-   ├─ Badge/ Avatar/ FilterChip/ Chip/   # Chip: Ticket·Concert 상태, role, tag, money option(formatOptionAmount). formatDday는 src/api/shared/dday를 다시 내보낸다
+   ├─ Badge/ Avatar/ FilterChip/ Chip/   # Chip: Ticket·Concert 상태, role, tag, money option(글자는 utils/money formatSignedWon). formatDday는 src/api/shared/dday를 다시 내보낸다
    ├─ DatePicker/ TimePicker/
    ├─ BottomSheet/ Modal/ Popup/ Drawer/ EasyOverlay/   # BottomSheet/ResponsiveOverlay: PC=Modal, 모바일=시트. Drawer: vaul 드로어(셸 메뉴). EasyOverlay: openConfirm() → Promise<boolean> — onConfirm이 false·throw면 열린 채(patterns §6)
    ├─ Toast/                   # 명령형 toast() — 훅이 아니어서 QueryCache.onError에서도 부른다

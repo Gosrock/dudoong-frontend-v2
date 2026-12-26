@@ -336,6 +336,8 @@ scenario(
       async () => {
         const answer = page.getByRole('textbox', { name: /답$/ }).first();
         await expect(answer).toHaveAttribute('readonly', '');
+        // 주관식 답은 연회색 `text/tertiary-label`(디자이너 답 2026-12-26)
+        await expect(answer).toHaveCSS('color', 'rgb(184, 183, 179)');
         const yesNo = page.getByRole('radiogroup', { name: '뒤풀이 참석 답' });
         await expect(yesNo).toHaveAttribute('aria-readonly', 'true');
         await expect(yesNo.getByRole('radio', { name: '예' })).toBeChecked();
@@ -1049,6 +1051,10 @@ for (const width of [1440, 1024]) {
         expect(summary!.x + summary!.width).toBeLessThan(p!.x);
         const info = page.getByRole('region', { name: '공연' });
         await expect(info.locator('dt')).toHaveText(['호스트', '일자', '시간', '장소', '티켓']);
+        // 일자는 모바일 · PC 모두 "토요일" 꼴(디자이너 답 2026-12-26)
+        await expect(info.locator('dd').nth(1)).toHaveText(
+          /^\d{4}\.\d\d\.\d\d [일월화수목금토]요일$/,
+        );
         await expect(info.locator('dd').nth(2)).toHaveText(/^\d\d:\d\d ~ \d\d:\d\d \(\d+분\)$/);
         await expect(info.getByRole('link', { name: '호스트홈으로' })).toHaveAttribute(
           'href',

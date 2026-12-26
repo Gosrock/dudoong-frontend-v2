@@ -44,6 +44,9 @@ describe('주문상세 예매정보(Design Sync #705)', () => {
       ...['티켓번호', '티켓상태', '선물메모'],
       ...['티켓번호', '티켓상태'],
     ]);
+    // 추가금은 부호와 숫자를 붙여 쓴다(디자이너 답 2026-12-26)
+    expect(info.getAllByText('+10,000원').length).toBeGreaterThan(0);
+    expect(info.queryByText(/\+ [\d,]+원/)).not.toBeInTheDocument();
     expect(info.getByText('승인완료(선물중)')).toBeInTheDocument();
     expect(info.getAllByRole('textbox', { name: /답$/ }).length).toBeGreaterThanOrEqual(3);
   });

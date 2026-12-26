@@ -202,7 +202,7 @@ export function useCheckout({
   const amountInput =
     quantity >= 1 ? toAmountInput({ options: optionValues }, ticket, quantity) : null;
   const amount = amountInput ? orderTotalAmount(amountInput) : 0;
-  /** 티켓 줄마다 옵션 추가금(GUI `567:9316` 칩 "+ 1,000원") */
+  /** 티켓 줄마다 옵션 추가금(GUI `567:9316` 칩 "+1,000원") */
   const ticketOptionAmounts = amountInput ? ticketAdditionalAmounts(amountInput) : [];
 
   // ─── 모드 · 수량 ───
