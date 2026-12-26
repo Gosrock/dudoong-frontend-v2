@@ -1178,6 +1178,10 @@ export function dashboardOf(eventId: number): Dashboard | null {
       approved: counts.approved,
       refused: counts.refused,
       refundRequested: list.filter((o) => o.refundStatus === 'REQUESTED').length,
+      // 이슈 #669(백엔드 PR #1102)
+      approvedPaid: list.filter((o) => o.status === 'APPROVED' && o.totalAmount > 0).length,
+      pendingApprovePaid: list.filter((o) => o.status === 'PENDING_APPROVE' && o.totalAmount > 0)
+        .length,
     },
     tickets: {
       totalSoldCount: items.reduce((acc, i) => acc + i.soldCount, 0),

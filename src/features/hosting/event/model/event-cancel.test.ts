@@ -8,6 +8,7 @@ import {
   cancelContactMessage,
   cancelLeftCount,
   cancelLeftoverMessage,
+  cancelOrderCounts,
   cancelProcessedMessage,
   cancelReasonError,
   cancelRemainingState,
@@ -200,6 +201,30 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
         salesAmount,
       }),
     ).toBe(paid);
+  });
+
+  it.each([
+    ['서버 값이 있으면 그 값(통계 추론보다 먼저)', { approvedPaid: 2, pendingApprovePaid: 1 }, 2],
+    ['서버 값 0', { approvedPaid: 0, pendingApprovePaid: 1 }, 0],
+    ['옛 서버 — 통계로', {}, 5],
+  ])('확인 창의 주문 수: %s', (_, added, paid) => {
+    const items = [
+      {
+        ticketItemId: 1,
+        name: null,
+        payType: 'DUDOONG' as const,
+        soldCount: 5,
+        supplyCount: null,
+        pendingApproveCount: 0,
+      },
+    ];
+    expect(
+      cancelOrderCounts({
+        orders: { pendingApprove: 3, approved: 5, refused: 0, refundRequested: 0, ...added },
+        tickets: { totalSoldCount: 5, totalSupplyCount: null, items },
+        salesAmount: 50_000,
+      }),
+    ).toEqual({ pendingApprove: 3, approved: 5, paid });
   });
 
   it('남은 주문 · 고객센터 안내', () => {

@@ -5,7 +5,6 @@ import {
   type EventManage,
   isEventCanceled,
 } from '@/api/event/schema';
-import { type HostOrderList, OPERATION_PAGE_SIZE_MAX } from '@/api/order/schema';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
 /*
@@ -73,11 +72,8 @@ export const CANCEL_SECTION_NOTICE =
 /** 확인 창 안내의 주문 수. `paid` = 승인 완료 중 유료 주문, 모르면 null */
 export type CancelOrderCounts = { pendingApprove: number; approved: number; paid: number | null };
 
-/** 유료 주문을 셀 때 읽는 GR-1 한 쪽 — 승인 완료가 이보다 많으면 세지 않는다(쪽을 이어 읽는 사이 주문이 바뀌면 틀린 수가 된다) */
-export const PAID_COUNT_PAGE_SIZE = OPERATION_PAGE_SIZE_MAX;
-
 /**
- * 승인 완료 중 유료 주문 수를 GD-1만으로 — 확실할 때만, 아니면 null(GR-1로 센다).
+ * `approvedPaid`가 없는 옛 서버에서 승인 완료 중 유료 주문 수를 다른 통계로 — 확실할 때만, 아니면 null.
  * - 판매금액(승인 완료 주문의 결제금액 합)이 0이면 유료 0
  * - 팔린 티켓이 두둥뿐이면 모두 유료. 카드 결제(`PRICE`, v1) 티켓은 쿠폰으로 0원일 수 있어 단정하지 않는다
  */
@@ -87,17 +83,12 @@ export function paidOrdersFromStats(d: Pick<Dashboard, 'orders' | 'tickets' | 's
   return sold.length > 0 && sold.every((i) => i.payType === 'DUDOONG') ? d.orders.approved : null;
 }
 
-/** GR-1(승인 완료, `PAID_COUNT_PAGE_SIZE`건)로 센 주문 수. 남은 수도 같은 응답으로 맞춘다. 한 쪽에 다 없으면 null */
-export function cancelCountsFromOrders({
-  counts,
-  orders,
-}: HostOrderList): CancelOrderCounts | null {
-  if (orders.hasNext || orders.content.length !== counts.approved) return null;
-  return {
-    pendingApprove: counts.pendingApprove,
-    approved: counts.approved,
-    paid: orders.content.filter((o) => o.totalAmount > 0).length,
-  };
+/** 확인 창 안내의 주문 수. 유료는 서버가 센 `approvedPaid`(#669), 없는 옛 서버면 통계로 추론하고 그래도 모르면 null */
+export function cancelOrderCounts(
+  d: Pick<Dashboard, 'orders' | 'tickets' | 'salesAmount'>,
+): CancelOrderCounts {
+  const { pendingApprove, approved, approvedPaid } = d.orders;
+  return { pendingApprove, approved, paid: approvedPaid ?? paidOrdersFromStats(d) };
 }
 
 /**

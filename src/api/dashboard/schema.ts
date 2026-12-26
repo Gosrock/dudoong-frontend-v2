@@ -15,6 +15,10 @@ export const DashboardOrdersSchema = z.object({
   refused: z.number().int(),
   /** 환불 요청(미완료) 주문 수 */
   refundRequested: z.number().int(),
+  /** `approved` 중 결제금액이 0원보다 큰 주문 수(이슈 #669 — 백엔드 PR #1102). 배포 전 서버에는 없다 */
+  approvedPaid: z.number().int().optional(),
+  /** `pendingApprove` 중 결제금액이 0원보다 큰 주문 수(#669). 공연을 취소하면 이 주문도 환불 요청이 생긴다 — 화면은 아직 쓰지 않는다(Q247) */
+  pendingApprovePaid: z.number().int().optional(),
 });
 
 export const DashboardTicketItemSchema = z.object({
