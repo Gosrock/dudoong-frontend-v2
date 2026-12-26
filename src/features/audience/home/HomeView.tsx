@@ -16,6 +16,7 @@ import { colors } from '@/ui/theme/colors';
 
 import heroSmall from './assets/home-hero-780.jpg';
 import heroLarge from './assets/home-hero-1170.jpg';
+import introNoise from './assets/intro-noise.svg';
 import * as s from './HomeView.css';
 import { concertCardDate } from './model/card-date';
 import { LegalFooter } from './ui/LegalFooter';
@@ -97,7 +98,11 @@ export function HomeView() {
             {/* ↗ DS ic_diagonal outline 24(GUI `1383:7790`) — 🤖 Figma대로 그리되 누를 수 없음(목적지 없음) */}
             <Icon name="diagonal" size={24} />
           </div>
-          <div className={s.introCard} aria-hidden />
+          <div
+            className={s.introCard}
+            style={{ backgroundImage: `url("${assetSrc(introNoise)}")` }}
+            aria-hidden
+          />
         </section>
 
         <ScrollTopButton />

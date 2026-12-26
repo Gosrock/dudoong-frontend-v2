@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
+import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 패널 안(GUI `759:12049` · Ready `2170:3574` 306 − 패딩 16×2 = 274, 묶음 간격 12). Figma 테두리는 안쪽(폭에 안 더함)이고
@@ -57,12 +58,28 @@ export const tags = style({
   rowGap: vars.space[2],
 });
 
-/** 태그 하나 — 글자만(고른 것 primary, 아니면 tertiary). 누르는 영역은 글자 줄보다 넓게 */
+/** 분류 사이 구분선 — `surface/container` · 높이를 차지하지 않는다(GUI `2170:3609` 높이 0 · #f7f7f6) */
+export const rule = style({
+  selectors: {
+    '&&&': {
+      height: 0,
+      background: 'none',
+      boxShadow: `0 0 0 0.5px ${vars.color.surface.container}`,
+    },
+  },
+});
+
+/** 누르는 자리 24를 글자 줄(12 × 120%) 위아래로 나눠 넓힌 몫 — 줄 간격 22(GUI `2170:3601`)에는 들어가지 않는다 */
+const TAG_HIT = `calc((24px - 1.2em) / 2)`;
+
+/** 태그 하나 — 글자만(고른 것 primary, 아니면 tertiary) */
 export const tag = style({
-  display: 'block',
+  // 글자(span)를 블록으로 — 인라인이면 버튼의 줄 높이가 더해져 줄 간격이 27로 벌어진다
+  display: 'grid',
   minWidth: 0,
-  margin: `calc(${vars.space[1]} * -1) 0`,
-  padding: `${vars.space[1]} 0`,
+  fontSize: typographySpecs.labelSm.size,
+  margin: `calc(${TAG_HIT} * -1) 0`,
+  padding: `${TAG_HIT} 0`,
   border: 0,
   background: 'none',
   textAlign: 'left',
