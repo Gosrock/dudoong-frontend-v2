@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { fabBottom, fabClearance } from '@/ui/components/Fab/Fab.css';
+import { fabClearance, fabCorner } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -60,6 +60,8 @@ export const cover = style({
   width: '100%',
   height: '100%',
   objectFit: 'cover',
+  // FIGMA-CUSTOM: 기본 커버(2:1)는 PC에서 1440×720 그림의 y304부터 300을 보인다(gui 1495:9081) — 304 / (720 − 300)
+  selectors: { '&[data-default]': { objectPosition: `0 ${(304 / 420) * 100}%` } },
 });
 
 /** PC 커버 오른쪽 위 흰 원 ⚙ 44(GUI `1495:8784` — 커버 위 16 · 오른쪽 24). 모바일은 `HostCoverButtons`가 그린다 */
@@ -120,7 +122,8 @@ export const follow = style({
   },
 });
 
-globalStyle(`${follow}[aria-pressed="true"] svg path`, { fill: 'currentColor' });
+/** 채운 하트는 선 없이 면만(20×18 — GUI `741:30969` · `1495:8786`) */
+globalStyle(`${follow}[aria-pressed="true"] svg path`, { fill: 'currentColor', stroke: 'none' });
 
 /** 이름 · 소개 — 프로필 아래 17(GUI 274 → 291), PC 20(`1522:35937` 간격 20), 사이 4. PC는 390 칸(`1495:8788` 안쪽 342) */
 export const nameBlock = style({
@@ -184,7 +187,7 @@ export const metaIcon = style({ width: 16, height: 16, flexShrink: 0 });
 
 /**
  * 멤버 · 공연 리스트 — 모바일: 프로필 묶음 아래 17 + 위 여백 12, 섹션 사이 24(GUI `741:30919` · `741:30920`).
- * PC: 프로필 묶음 아래 48, 섹션 사이 40(`1522:35938` 간격 48 · `1495:8805` 간격 40)
+ * PC: 프로필 묶음 아래 48(`space[7]`의 PC 값), 섹션 사이 40(`1522:35938` 간격 48 · `1495:8805` 간격 40)
  */
 export const sections = style({
   display: 'flex',
@@ -192,7 +195,7 @@ export const sections = style({
   gap: vars.space[5],
   marginTop: 17,
   paddingTop: vars.space[3],
-  '@media': { [media.desktop]: { gap: 40, marginTop: vars.space[8], paddingTop: 0 } },
+  '@media': { [media.desktop]: { gap: 40, marginTop: vars.space[7], paddingTop: 0 } },
 });
 
 /** 섹션 — 위 16, 제목과 내용 사이 16(GUI `741:30922` · `741:30942`) */
@@ -276,8 +279,7 @@ export const sentinel = style({
  */
 export const fab = style({
   position: 'fixed',
-  right: vars.space[5],
-  bottom: fabBottom,
+  ...fabCorner,
   zIndex: vars.zIndex.header,
   textDecoration: 'none',
   '@media': { [media.desktop]: { display: 'none' } },

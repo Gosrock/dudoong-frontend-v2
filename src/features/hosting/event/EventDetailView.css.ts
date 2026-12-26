@@ -1,21 +1,30 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
+import { previewButton } from '@/features/hosting/shared/ui/EditorParts.css';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
- * 상세 정보 — 모바일(GUI `767:39585`, #190): 위 16 · 좌우 24 · 아래 28, 안내 2줄(`Body/md`) → 16 → 탭(44h) → 16 → 에디터 카드.
+ * 상세 정보 — 모바일(GUI `767:39585`, #190): 위 16 · 좌우 24 · 아래 18, 안내 2줄(`Body/md`) → 16 → 탭(44h) → 16 → 에디터 카드.
  * PC(`767:39645`): 위 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 4 + 안내 한 줄(`Body/lg`) → 24 → 탭(45h · 메뉴가 열린 탭 48h, 아래 선 #F7F7F6) → 16 → 카드.
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
+
+/** 모바일 아래 바 [미리보기]는 Large라 아이콘 20(`767:39604`) — 바 버튼은 PC 크기(medium 18)로 그려지고 모바일 치수만 CSS로 바꾼다 */
+globalStyle(`${page} ${previewButton} > svg`, {
+  width: 20,
+  height: 20,
+  '@media': { [media.desktop]: { width: 18, height: 18 } },
+});
 
 export const body = style({
   flex: '1 0 auto',
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
-  padding: `${vars.space[4]} ${vars.space[5]} 28px`,
+  // FIGMA-CUSTOM: 모바일 아래 18 — 카드 끝 ↔ 아래 버튼 54 = 18 + 바 위 여백 36(gui 767:39585 — 본문 28과 바가 10 겹쳐 있다)
+  padding: `${vars.space[4]} ${vars.space[5]} 18px`,
   '@media': {
     [media.desktop]: { gap: vars.space[5], padding: `28px ${vars.space[5]}` },
   },
@@ -38,7 +47,8 @@ export const desktopTitle = style({
       overflow: 'visible',
       clip: 'auto',
       whiteSpace: 'normal',
-      display: 'block',
+      // 글자 줄 상자만(h1 기본 줄 높이가 31을 키운다 — 기본 정보 `desktopTitle`과 같은 처리)
+      display: 'flex',
     },
   },
 });

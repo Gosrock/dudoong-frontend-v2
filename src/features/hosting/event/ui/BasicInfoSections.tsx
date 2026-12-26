@@ -62,7 +62,11 @@ export function PosterSection({
             // eslint-disable-next-line @next/next/no-img-element
             <img className={s.poster} src={poster.url} alt="포스터 미리보기" />
           ) : (
-            <Illustration name="poster-placeholder" width={180} className={s.poster} />
+            <Illustration
+              name="poster-placeholder"
+              width={180}
+              className={`${s.poster} ${s.posterEmpty}`}
+            />
           )}
           {!readOnly && (
             <>
@@ -81,7 +85,7 @@ export function PosterSection({
               <Button
                 variant="secondary"
                 className={s.posterButton}
-                icon={<Icon name="image-add" />}
+                icon={<Icon name="image-add" className={s.posterButtonIcon} />}
                 loading={poster.uploading}
                 onClick={() => input.current?.click()}
               >
@@ -211,7 +215,7 @@ export function PlaceSection({
               aria-label="주소 검색 열기"
               onClick={() => void pickAddress()}
             >
-              <Icon name="search" />
+              <Icon name="search" size={20} />
             </button>
           )
         }

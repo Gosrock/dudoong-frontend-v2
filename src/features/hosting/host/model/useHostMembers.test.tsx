@@ -259,8 +259,8 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
     });
   };
 
-  it('마스터는 매니저·일반, 매니저는 "일반" 고정 — 다른 역할로 바꾸지 못한다', () => {
-    expect(setupInvite('MASTER').result.current.roleOptions).toEqual(['MANAGER', 'GUEST']);
+  it('마스터는 일반·매니저, 매니저는 "일반" 고정 — 다른 역할로 바꾸지 못한다', () => {
+    expect(setupInvite('MASTER').result.current.roleOptions).toEqual(['GUEST', 'MANAGER']);
     const { result } = setupInvite('MANAGER');
     expect(result.current.roleOptions).toEqual(['GUEST']);
     act(() => result.current.setRole(0, 'MANAGER'));

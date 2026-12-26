@@ -13,6 +13,7 @@ import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
+import { memberAvatarColor } from '@/features/shared/host-home/model/host-home-rules';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { hostHref } from '@/features/shared/routes';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
@@ -250,15 +251,19 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
   return (
     <li className={s.memberRow} data-testid="member-row">
       <div className={s.memberMain}>
-        {/* 프로필 이미지 기본(#269 `1452:40909`)은 병렬 세션 몫 — 지금은 Avatar 캐릭터(grey) · 사진 */}
-        <Avatar size={60} className={s.memberAvatar} src={member.profileImageUrl} />
+        <Avatar
+          size={60}
+          color={memberAvatarColor(member.userId)}
+          className={s.memberAvatar}
+          src={member.profileImageUrl}
+        />
         <div className={s.memberText}>
           <Txt typography="headingSmEmphasized" lines={1}>
             <span data-testid="member-name">{name}</span>
             {/* 붙여 쓴다 — "찬진이(나)"(GUI `1421:755`) */}
             {member.isMe && '(나)'}
           </Txt>
-          <span data-testid="member-role" data-role={member.role}>
+          <span data-testid="member-role" data-role={member.role} className={s.memberRole}>
             <Txt typography="bodySm" color={ROLE_COLOR[member.role]}>
               {member.roleLabel}
             </Txt>
@@ -501,6 +506,8 @@ function InviteSheet({
             <Dropdown
               className={s.inviteRole}
               aria-label="역할"
+              // 목록이 칸(44)을 덮고 3 위에서 아래로 열린다(GUI `1467:5219` 683 ↔ 칸 686) — 위로 열리면 시트의 ✕를 가린다
+              sideOffset={-47}
               options={inviteForm.roleOptions.map((role) => ({
                 value: role,
                 label: HOST_ROLE_LABEL[role],
@@ -575,7 +582,7 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
       <ul aria-label="초대 대기 목록" className={s.pendingList}>
         {inv.rows.map((row) => (
           <li key={row.invitationId} className={s.pendingRow} data-testid="invitation-row">
-            <div className={s.memberText}>
+            <div className={s.pendingText}>
               <Txt typography="headingSm" lines={1}>
                 {row.email}
               </Txt>

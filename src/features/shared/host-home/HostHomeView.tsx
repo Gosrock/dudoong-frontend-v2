@@ -30,6 +30,7 @@ import {
   hostContactTapOf,
   hostEventsHref,
   type HostManageKey,
+  memberAvatarColor,
 } from './model/host-home-rules';
 import { useHostHome } from './model/useHostHome';
 import {
@@ -225,7 +226,7 @@ export function HostHomeView({ hostId }: { hostId: string }) {
               <ul className={s.scroller} aria-label="멤버">
                 {home.members.map((m) => (
                   <li key={m.userId} className={s.member}>
-                    <Avatar size={60} src={m.profileImageUrl} />
+                    <Avatar size={60} color={memberAvatarColor(m.userId)} src={m.profileImageUrl} />
                     <Txt typography="labelSm" lines={1} align="center" className={s.memberName}>
                       {m.name ?? '이름 없음'}
                     </Txt>
@@ -258,9 +259,11 @@ export function HostHomeView({ hostId }: { hostId: string }) {
 }
 
 function DefaultCover() {
-  // 정적 SVG — next/image 최적화가 필요 없다
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className={s.cover} src={assetSrc(coverDefault)} alt="" decoding="async" />;
+  return (
+    // 정적 SVG — next/image 최적화가 필요 없다
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className={s.cover} src={assetSrc(coverDefault)} data-default="" alt="" decoding="async" />
+  );
 }
 
 /** 섹션 제목(Heading/md - emphasized 20) — 목적지가 있으면 [제목 >] 링크 */
@@ -281,7 +284,7 @@ function SectionTitle({ id, href, children }: { id: string; href?: string; child
     <div className={s.sectionTitle}>
       <Link href={href} className={s.sectionLink} id={id}>
         {title}
-        <Icon name="chevron-right" className={s.sectionChevron} />
+        <Icon name="chevron-right-narrow" size={20} className={s.sectionChevron} />
       </Link>
     </div>
   );
@@ -325,7 +328,7 @@ function HostEvents({ events }: { events: Events }) {
   }
   if (events.status === 'empty') {
     return (
-      <Txt as="p" typography="bodyMd">
+      <Txt as="p" typography="labelMd">
         {HOST_EVENTS_EMPTY}
       </Txt>
     );

@@ -2,6 +2,7 @@ import type { HostEvent } from '@/api/host/schema';
 import type { HostRole } from '@/api/shared/common-schema';
 import { can, type HostAction } from '@/features/shared/permission/model/can';
 import { eventHref } from '@/features/shared/routes';
+import type { AvatarColor } from '@/ui/components/Avatar/Avatar';
 
 /**
  * 주소의 `[hostId]` → 백엔드에 보낼 id. 숫자가 아니면 null(라우트가 `notFound()`).
@@ -106,4 +107,15 @@ export function hostContactPopupActionOf(contact: {
   if (contact.type === 'INSTAGRAM')
     return { label: '인스타그램 바로가기', href: contact.href, external: true };
   return null;
+}
+
+/** 멤버 목록 GUI(`1421:755` · `1496:9302`)의 줄 순서 색 — 보라 · 주황 · 회색 · 청록 */
+const MEMBER_AVATAR_COLORS: readonly AvatarColor[] = ['indigo', 'orange', 'grey', 'teal'];
+
+/**
+ * 사진이 없는 멤버의 캐릭터 색. GUI에는 누구에게 어떤 색을 주는지 규칙이 없다(호스트 홈 PC · 모바일 · 멤버 목록이 서로 다름) —
+ * 회원 번호로 정해 같은 사람이 호스트 홈과 멤버 목록에서 늘 같은 색이게 한다 🤖
+ */
+export function memberAvatarColor(userId: number): AvatarColor {
+  return MEMBER_AVATAR_COLORS[Math.abs(userId - 1) % MEMBER_AVATAR_COLORS.length]!;
 }

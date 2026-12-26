@@ -71,6 +71,12 @@ export const tone = styleVariants({
  */
 export const fabBottom = `calc(${vars.space[5]} + env(safe-area-inset-bottom))`;
 
+/**
+ * FIGMA-CUSTOM: 호스트 홈 · 호스트 공연 리스트 · 멤버의 [+] 자리 — 화면 끝에서 오른쪽 21 · 아래 25(gui `1452:40792` · `1423:2693` · `1418:39654`
+ * x313 y763). 토큰 스케일(16 · 24)에 없는 Figma 값 그대로
+ */
+export const fabCorner = { right: 21, bottom: 'calc(25px + env(safe-area-inset-bottom))' } as const;
+
 /** 본문 아래 여백 = 버튼 아래 24 + 버튼 높이 + 틈 16 + 안전 영역. 버튼 높이별(DS Button md 46 · Fab/Button lg 56) */
 export const fabClearance = {
   md: `calc(${vars.space[5]} + 46px + ${vars.space[4]} + env(safe-area-inset-bottom))`,

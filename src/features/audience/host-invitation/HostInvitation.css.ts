@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { HEADER_HEIGHT, MOBILE_SCREEN_CENTER_OFFSET, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -22,7 +23,10 @@ export const page = style({
   '@media': { [media.desktop]: { justifyContent: 'center' } },
 });
 
-/** 가운데 묶음 — 남은 높이에서 세로 가운데 */
+/**
+ * 가운데 묶음 — 결과 화면은 화면 전체의 세로 가운데(모바일 `1427:4638` 234~611, PC `1496:13198` 262~639)라 머리 몫만큼 아래를 더 비운다.
+ * 초대 화면(`data-actions` — 버튼 줄이 있다)은 모바일이 상태 바 아래 ~ 버튼 줄 위의 가운데(`1427:4615` 263~501)라 헤더 몫만 비운다
+ */
 export const center = style({
   flex: '1 0 auto',
   display: 'flex',
@@ -32,7 +36,19 @@ export const center = style({
   width: '100%',
   maxWidth: 342,
   padding: `${vars.space[6]} 0`,
-  '@media': { [media.desktop]: { flex: '0 0 auto', maxWidth: DESKTOP_WIDTH, padding: 0 } },
+  paddingBottom: `calc(${vars.space[6]} + ${MOBILE_SCREEN_CENTER_OFFSET}px)`,
+  selectors: {
+    '&[data-actions]': { paddingBottom: `calc(${vars.space[6]} + ${HEADER_HEIGHT}px)` },
+  },
+  '@media': {
+    [media.desktop]: {
+      flex: '0 0 auto',
+      maxWidth: DESKTOP_WIDTH,
+      padding: `0 0 ${TOP_BAR_HEIGHT}px`,
+      // FIGMA-CUSTOM: PC 초대 묶음은 본문 가운데보다 7 아래다(gui 1496:13112 `1561:105267` y253~719) — 위를 14 더 비워 맞춘다
+      selectors: { '&[data-actions]': { padding: '14px 0 0' } },
+    },
+  },
 });
 
 /** 초대 내용(`1427:4596` "초대 내용") — 아바타 100 · 문구 · 정보 상자, 간격 16 */
@@ -67,20 +83,21 @@ export const infoRow = style({
   gridTemplateColumns: '80px 1fr',
   columnGap: vars.space[3],
   alignItems: 'center',
+  // 글자 줄 높이만 쓴다 — 바탕 줄 높이가 섞이면 상자가 80보다 커진다
+  lineHeight: 0,
 });
 
 export const infoLabel = style({ margin: 0, textAlign: 'center' });
 export const infoValue = style({ margin: 0, minWidth: 0, overflowWrap: 'anywhere' });
 
 /**
- * 버튼 줄(`1427:4596` 아래) — 위아래 36 · [거절하기][수락하기] 나란히 · 사이 10.
+ * 버튼 줄(`1427:4596` 아래) — 위아래 36 · [거절하기][수락하기] 나란히 · 사이 12.
  * PC는 묶음 바로 아래(사이 32 — `1496:13193` 위 36과 별개) [수락하기] 위 · [거절하기] 아래 세로로 꽉 참(345 — `1496:13195` · `1496:13194`).
  * DOM 순서(거절 → 수락)는 모바일 그대로 두고 PC는 `column-reverse`로 뒤집는다
  */
 export const actions = style({
   display: 'flex',
-  // FIGMA-CUSTOM: 버튼 사이 10(GUI `1452:59108` · `1496:13193` 간격 10) — 토큰 스케일(8 · 12)에 없는 Figma 값 그대로
-  gap: 10,
+  gap: vars.space[3],
   width: '100%',
   maxWidth: 342,
   // FIGMA-CUSTOM: 버튼 줄 위아래 36(GUI `1427:4596` `Frame 1707480366` p36/24) — 토큰 스케일(32 · 40)에 없는 Figma 값 그대로
