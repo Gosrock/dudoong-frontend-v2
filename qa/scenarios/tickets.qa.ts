@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { setMockSession } from '../../e2e/support/auth';
 import { centerCard, toLayerTicket } from '../../e2e/support/carousel';
 import {
+  addCanceledTickets,
+  CANCELED_ORDER_UUID,
   listMyTickets,
   NEW_APPROVED_ORDER_UUID,
   readMyTicket,
@@ -31,11 +33,11 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 const TAB = '/tickets';
 
-/** 묶음 카드를 가운데로 넘기고 눌러 입장 QR 층을 연다 */
-async function openQr(page: Page, groupKey: string) {
+/** 묶음 카드를 가운데로 넘기고 눌러 입장 QR 층을 연다. 취소된 티켓은 이름이 "입장 QR 보기"가 아니다(`name`) */
+async function openQr(page: Page, groupKey: string, name: string | RegExp = '입장 QR 보기') {
   const group = page.locator(`[id="group-${groupKey}"]`);
   await centerCard(group);
-  await group.getByRole('button', { name: '입장 QR 보기' }).click();
+  await group.getByRole('button', { name }).click();
   const layer = page.getByRole('dialog', { name: '입장 QR' });
   await expect(layer).toBeVisible();
   return layer;
@@ -128,11 +130,14 @@ const CHIP: Record<MyTicketState, string> = {
   GIFT_SENT: '선물완료',
   RECEIVED: '선물티켓',
   ENTERED: '입장 완료',
-  CANCELED: '취소됨',
+  CANCELED: '취소티켓',
   REFUND_REQUESTED: '환불 요청',
   REFUNDED: '환불 완료',
   UNKNOWN: '상태 확인 필요',
 };
+
+/** 취소된 티켓 — 어두운 카드 · "탭하여 입장 QR 보기" 없음 · 회색 그림(#697 · #698) */
+const CANCELED_STATES: readonly MyTicketState[] = ['CANCELED', 'REFUND_REQUESTED', 'REFUNDED'];
 
 /** 뒷면에 보이는 것 — QR · 선물중 · 입장 완료 · 안내 문구(P8-L) */
 const BACK: Partial<Record<MyTicketState, RegExp>> = {
@@ -142,9 +147,9 @@ const BACK: Partial<Record<MyTicketState, RegExp>> = {
   ENTERED: /입장 완료 티켓/,
   GIFT_EXPIRED: /공연이 끝나 선물을 받을 수 없어요/,
   GIFT_SENT: /GIFT ACCEPTED선물완료 티켓/,
-  CANCELED: /취소된 티켓이라 입장할 수 없어요/,
-  REFUND_REQUESTED: /취소된 티켓이라 입장할 수 없어요/,
-  REFUNDED: /취소된 티켓이라 입장할 수 없어요/,
+  CANCELED: /주문이 취소된 티켓/,
+  REFUND_REQUESTED: /주문이 취소된 티켓/,
+  REFUNDED: /주문이 취소된 티켓/,
 };
 
 scenario(
@@ -176,7 +181,9 @@ scenario(
             await expect(page.getByText('탭하여 입장 QR 보기')).toHaveCount(0);
             return;
           }
-          const layer = await openQr(page, `qa-${state}`);
+          const canceled = CANCELED_STATES.includes(state);
+          await expect(page.getByText('탭하여 입장 QR 보기')).toHaveCount(canceled ? 0 : 1);
+          const layer = await openQr(page, `qa-${state}`, canceled ? / 티켓/ : undefined);
           await expect(layer.getByTestId('ticket-back')).toContainText(back);
           if (state === 'APPROVED' || state === 'RECEIVED')
             await expect(layer.getByTestId('qr-value')).toBeVisible();
@@ -801,5 +808,53 @@ scenario(
       await expect(bar).toContainText('NEW 티켓 주문이 승인되었습니다!');
       await expect(bar.getByRole('link', { name: '티켓보기 →' })).toBeVisible();
     });
+  },
+);
+
+scenario(
+  'TIX-14',
+  '취소된 티켓은 정상 티켓 뒤에 — 어두운 카드 · "취소티켓", 누르면 회색 그림 · "주문이 취소된 티켓"',
+  {
+    kind: '정상',
+    summary:
+      'Design Sync #697 · #698. 티켓이 모두 취소된 묶음(취소 · 환불 요청 · 환불 완료)은 맨 뒤로. 정상 티켓이 섞인 묶음은 그대로. PC는 시안이 없어 같은 모양(🤖).',
+    basis: ['GUI 2569:28871 · 2569:28930', 'design-requests Q336'],
+  },
+  async ({ page, step }) => {
+    resetTicketStore();
+    addCanceledTickets();
+    await setMockSession(page, 'loggedIn');
+    await page.goto(TAB);
+    const { canceled, refunded, mixed } = CANCELED_ORDER_UUID;
+    await step('취소된 묶음 셋이 맨 뒤, 섞인 묶음은 앞에 남는다', async () => {
+      const groups = page.getByTestId('ticket-group');
+      await expect(groups.first()).toBeVisible();
+      const ids = await groups.evaluateAll((els) => els.map((el) => el.id));
+      expect(new Set(ids.slice(-3))).toEqual(
+        new Set([canceled, refunded, 'mock-order-tickets-e'].map((key) => `group-${key}`)),
+      );
+      expect(ids.slice(0, -3)).toContain(`group-${mixed}`);
+    });
+    const group = await center(page, canceled);
+    await step('취소 카드 — 칩 "취소티켓" · 안내 문구 없음 · [주문상세]', async () => {
+      await expect(group.getByTestId('state-chip')).toHaveText('취소티켓');
+      await expect(page.getByText('탭하여 입장 QR 보기')).toHaveCount(0);
+      await expect(
+        page.getByTestId('ticket-info').getByRole('link', { name: '주문상세' }),
+      ).toBeVisible();
+    });
+    await step(
+      '누르면 (1/1) · 회색 티켓번호 · "주문이 취소된 티켓" · 꺼진 선물 버튼',
+      async () => {
+        const layer = await openQr(page, canceled, / 티켓/);
+        await expect(layer.getByText('(1/1)')).toBeVisible();
+        await expect(layer.getByTestId('qr-notice')).toHaveText('주문이 취소된 티켓');
+        await expect(layer.getByTestId('qr-value')).toHaveCount(0);
+        await expect(layer.getByRole('button', { name: '선물하기' })).toBeDisabled();
+        await expect(layer.getByText('바깥을 탭하여 QR 끄기')).toBeVisible();
+      },
+      { fullPage: false },
+    );
+    resetTicketStore();
   },
 );

@@ -17,7 +17,7 @@ import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
-import { cardTarget } from '../model/my-ticket-state';
+import { cardTarget, isCanceledTicketState } from '../model/my-ticket-state';
 import { pagerLabel, type TicketGroupView } from '../model/ticket-groups';
 import { type TicketDetailView, useTicketDetail } from '../model/useTicketDetail';
 import { EventInfo } from './EventInfo';
@@ -205,13 +205,15 @@ const GIFT_CHIP: Partial<Record<MyTicketState, string>> = {
   GIFT_SENT: 'GIFT ACCEPTED',
 };
 
-/** 안내 문장 대신 쓰는 굵은 제목 — 선물중(`2301:72372`) · 선물완료(`2569:20226`) */
-const GIFT_TITLE: Partial<Record<MyTicketState, string>> = {
-  GIFT_PENDING: '선물중인 티켓',
-  GIFT_SENT: '선물완료 티켓',
-};
+/** 굵은 제목으로 쓰는 안내 — 선물중(`2301:72372`) · 선물완료(`2569:20226`) · 취소된 티켓(`2569:28966`). 나머지는 안내 문장 */
+function noticeTitle({ detail, entryQr }: TicketDetailView): string | null {
+  if (detail.state === 'GIFT_PENDING') return '선물중인 티켓';
+  if (detail.state === 'GIFT_SENT') return '선물완료 티켓';
+  if (entryQr.kind === 'notice' && entryQr.reason === 'CANCELED') return entryQr.message;
+  return null;
+}
 
-/** 카드 뒷면 — QR(`2313:1689`) · 선물중(`2301:72366`) · 선물완료(`2569:20220`) · 입장 완료(`2301:72700`) · 그 밖 안내(2026-12-12 Ready) */
+/** 카드 뒷면 — QR(`2313:1689`) · 선물중(`2301:72366`) · 선물완료(`2569:20220`) · 입장 완료(`2301:72700`) · 취소된 티켓(`2569:28961`) · 그 밖 안내(2026-12-12 Ready) */
 function BackFace({
   view,
   ticket,
@@ -245,7 +247,10 @@ function BackFace({
           )}
           <BackArt view={view} />
           {chipText && (
-            <span className={s.ticketNo} data-dim={state === 'ENTERED'}>
+            <span
+              className={s.ticketNo}
+              data-dim={state === 'ENTERED' || isCanceledTicketState(state)}
+            >
               <Txt typography="labelMd" color={colors.white}>
                 {chipText}
               </Txt>
@@ -267,7 +272,7 @@ function BackArt({ view }: { view: TicketDetailView }) {
     detail.state === 'GIFT_PENDING' ||
     detail.state === 'GIFT_EXPIRED' ||
     detail.state === 'GIFT_SENT';
-  // 그림은 170(GUI 선물중 `2301:72417` · 입장완료 `2301:72703`) — QR 220보다 작다
+  // 그림은 170(GUI 선물중 `2301:72417` · 입장완료 `2301:72703` · 취소 `2569:28963`) — QR 220보다 작다
   return (
     <span className={s.backArt} data-art="illustration">
       <Illustration name={gift ? 'gift' : 'no-ticket'} />
@@ -283,13 +288,13 @@ function BackMessage({ view }: { view: TicketDetailView }) {
         {detail.state === 'ENTERED' ? '입장 완료 티켓' : '입장 QR을 찍어주세요'}
       </Txt>
     );
-  const giftTitle = GIFT_TITLE[detail.state];
-  // 그 밖(만료·취소·환불·삭제된 공연)은 GUI가 없어 P8-L 안내 문구
+  const title = noticeTitle(view);
+  // 그 밖(선물 만료 · 삭제된 공연)은 GUI가 없어 P8-L 안내 문구
   return (
     <p data-testid="qr-notice" data-reason={entryQr.reason}>
-      {giftTitle ? (
+      {title ? (
         <Txt typography="headingMd2Emphasized" color={colors.textPrimary}>
-          {giftTitle}
+          {title}
         </Txt>
       ) : (
         <Txt typography="bodyMd" color={colors.textSecondary}>

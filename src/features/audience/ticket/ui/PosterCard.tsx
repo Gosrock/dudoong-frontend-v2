@@ -11,12 +11,14 @@ import * as s from './TicketTab.css';
 /**
  * 묶음(주문) 카드 앞면 — 공연 포스터(`2301:69515` "image 182-1" 294×416 · 모서리 16) + 오른쪽 위 상태 칩.
  * 한 주문에 티켓이 2장 이상이면 뒤에 기운 카드를 하나 겹친다(`2301:69515` — 회전 · 포스터 위 검정 40%).
+ * 취소된 티켓은 포스터를 어둡게(`2569:28886` — 검정 30%, #697).
  * 포스터가 없거나 못 읽으면 빈 상자(`surface.imageBg` — Q26 기본안, 공연홈 ConcertCard와 같다).
  */
 export function PosterCard({
   group,
   chip,
   stacked,
+  canceled,
   label,
   onPress,
 }: {
@@ -25,6 +27,8 @@ export function PosterCard({
   chip: CardChip | null;
   /** 여러 장이면 뒤에 기운 카드를 겹친다. 입장 QR 층이 열리면 끈다(GUI `2301:70430` 숨김 — 층 밖으로 비치지 않게) */
   stacked: boolean;
+  /** 지금 페이저로 보는 티켓이 취소됨 — 칩과 같은 기준. 옆 카드여도 어둡다 */
+  canceled: boolean;
   label: string;
   onPress: (el: HTMLElement) => void;
 }) {
@@ -39,7 +43,7 @@ export function PosterCard({
           <Poster key={poster ?? ''} src={poster} />
         </span>
       )}
-      <span className={s.card}>
+      <span className={s.card} data-canceled={canceled}>
         <Poster key={poster ?? ''} src={poster} />
         <TicketStateChip chip={chip} />
       </span>

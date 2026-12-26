@@ -307,6 +307,40 @@ export function resetTicketStore() {
   store = seed();
 }
 
+/** 취소된 티켓 주문(`addCanceledTickets`) */
+export const CANCELED_ORDER_UUID = {
+  /** 101 취소 — 서버 순서로는 맨 앞 무리지만 화면에서는 뒤로 간다 */
+  canceled: 'mock-order-tickets-x1',
+  /** 103 환불 완료 */
+  refunded: 'mock-order-tickets-x2',
+  /** 101 취소 1장 + 정상 1장 — 뒤로 가지 않는다 */
+  mixed: 'mock-order-tickets-x3',
+} as const;
+
+/** 취소 · 환불 완료 · 섞인 묶음을 더한다(환불 요청은 시드에 있다). `resetTicketStore()`로 되돌린다 */
+export function addCanceledTickets() {
+  const { canceled, refunded, mixed } = CANCELED_ORDER_UUID;
+  if (store.orders.some((o) => o.orderUuid === canceled)) return;
+  const canceledTicket = (id: number, orderUuid: string): MockTicket => ({
+    ...ticket(id, `mock-ticket-x${id}`, orderUuid, 'me', 15000),
+    status: 'CANCELED',
+  });
+  store.orders.push(
+    order(canceled, 'R1000201', 'me', 'CANCELED', 101, '일반 예매', 1),
+    {
+      ...order(refunded, 'R1000202', 'me', 'REFUNDED', 103, '일반 예매', 1),
+      refundStatus: 'COMPLETED',
+    },
+    order(mixed, 'R1000203', 'me', 'APPROVED', 101, '일반 예매', 2),
+  );
+  store.tickets.push(
+    canceledTicket(21, canceled),
+    canceledTicket(22, refunded),
+    canceledTicket(23, mixed),
+    ticket(24, 'mock-ticket-x24', mixed, 'me', 15000),
+  );
+}
+
 // ─── 판정 ────────────────────────────────────────────────────
 
 const eventOf = (eventId: number) => findPublicEvent(eventId) ?? null;

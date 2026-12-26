@@ -181,6 +181,13 @@ export const card = style({
   background: vars.color.surface.imageBg,
   boxShadow: vars.shadow.drop,
   selectors: {
+    // 취소된 티켓 — 포스터 위 검정 30%(`2569:28886`). 칩보다 앞선 요소라 칩은 어두워지지 않는다
+    '&[data-canceled="true"]::before': {
+      content: '""',
+      position: 'absolute',
+      inset: 0,
+      background: `color-mix(in srgb, ${vars.color.background.dark} 30%, transparent)`,
+    },
     [`${cardFrame}:focus-visible > &`]: {
       outline: `2px solid ${vars.color.brand.primary}`,
       outlineOffset: 2,
@@ -330,13 +337,13 @@ export const backBody = style({
 export const backArt = style({
   width: '100%',
   aspectRatio: '1 / 1',
-  // 그림(선물중 · 입장 완료)은 170 = QR 220의 170/220
+  // 그림(선물중 · 입장 완료 · 취소)은 170 = QR 220의 170/220
   selectors: { '&[data-art="illustration"]': { width: `${(170 / 220) * 100}%` } },
 });
 
 globalStyle(`${backArt} > img`, { width: '100%', height: '100%' });
 
-/** 티켓 번호(`2301:70415` — 120×30 · 모서리 8 검정, 입장 완료는 #DDDCDA `2301:72670`) */
+/** 티켓 번호(`2301:70415` — 120×30 · 모서리 8 검정, 입장 완료 `2301:72670` · 취소된 티켓 `2569:28964`은 #DDDCDA) */
 export const ticketNo = style({
   display: 'inline-flex',
   alignItems: 'center',
