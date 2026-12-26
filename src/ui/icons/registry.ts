@@ -16,6 +16,7 @@ export type IconName =
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'
+  | 'chevron-right-narrow'
   | 'chevron-up'
   | 'circle-check'
   | 'circle-check-v2'
@@ -193,6 +194,11 @@ export type IconSpec =
       size?: 12 | 16 | 20 | 24;
     }
   | {
+      name: 'chevron-right-narrow';
+      variant?: 'outline';
+      size: 20;
+    }
+  | {
       name: 'information';
       variant?: 'outline';
       size: 16;
@@ -319,6 +325,10 @@ export const icons: Record<string, IconEntry> = {
   'chevron-left/outline/24': {
     viewBox: '0 0 24 24',
     body: '<path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  },
+  'chevron-right-narrow/outline/20': {
+    viewBox: '0 0 20 20',
+    body: '<path d="M8 5L12 10L8 15" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>',
   },
   'chevron-right/outline/12': {
     viewBox: '0 0 12 12',
@@ -704,6 +714,7 @@ export const iconList = [
   { name: 'chevron-left', variant: 'outline', size: 16 },
   { name: 'chevron-left', variant: 'outline', size: 20 },
   { name: 'chevron-left', variant: 'outline', size: 24 },
+  { name: 'chevron-right-narrow', variant: 'outline', size: 20 },
   { name: 'chevron-right', variant: 'outline', size: 12 },
   { name: 'chevron-right', variant: 'outline', size: 16 },
   { name: 'chevron-right', variant: 'outline', size: 20 },

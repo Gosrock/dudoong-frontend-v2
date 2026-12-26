@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { fabBottom, fabClearance } from '@/ui/components/Fab/Fab.css';
+import { fabClearance, fabCorner } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -62,8 +62,7 @@ export const skeletonPoster = style({ width: '100%', aspectRatio: '163 / 231' })
 /** 오른쪽 아래 [+] — 호스트 홈과 같은 자리. PC는 제목 줄의 [공연 추가하기](`1496:12596`) */
 export const fab = style({
   position: 'fixed',
-  right: vars.space[5],
-  bottom: fabBottom,
+  ...fabCorner,
   zIndex: vars.zIndex.header,
   textDecoration: 'none',
   '@media': { [media.desktop]: { display: 'none' } },
