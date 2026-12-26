@@ -80,6 +80,119 @@ describe('체크아웃 폼 — 빈 제출 포커스', () => {
   });
 });
 
+describe('체크아웃 폼 — 접힌 자리의 첫 오류로 첫 클릭에 이동', () => {
+  const ticketRow = (n: number) => screen.getByRole('button', { name: new RegExp(`\\(${n}/2\\)`) });
+
+  /** 2매 · 개별 옵션으로 바꿔 두 티켓이 모두 펼쳐진 상태 */
+  async function openIndividual() {
+    const view = renderWithProviders(
+      <CheckoutView
+        eventId={101}
+        params={{ ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 2 }}
+      />,
+    );
+    await view.user.click(
+      await screen.findByRole('checkbox', { name: '모든 티켓에 동일 옵션 적용' }),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByRole('radiogroup', { name: '뒤풀이 참석' })).toHaveLength(2),
+    );
+    return view;
+  }
+
+  it('티켓을 모두 접고 내면 1번 티켓이 펼쳐지고 그 첫 빈 옵션으로 간다', async () => {
+    const { user } = await openIndividual();
+    await user.click(ticketRow(1));
+    await user.click(ticketRow(2));
+    expect(screen.queryByRole('radiogroup', { name: '뒤풀이 참석' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+
+    const group = await screen.findByRole('radiogroup', { name: '뒤풀이 참석' });
+    await waitFor(() => expect(group.contains(document.activeElement)).toBe(true));
+    expect(ticketRow(1)).toHaveAttribute('aria-expanded', 'true');
+    expect(ticketRow(2)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('2번 티켓만 비었으면 접힌 2번 티켓이 펼쳐지고 그 빈 옵션으로 간다', async () => {
+    const { user } = await openIndividual();
+    const [first] = screen.getAllByRole('radiogroup', { name: '뒤풀이 참석' });
+    await user.click(within(first!).getByRole('radio', { name: '아니오' }));
+    await user.type(screen.getAllByRole('textbox', { name: '응원하는 멤버' })[0]!, '드럼');
+    await user.click(ticketRow(1));
+    await user.click(ticketRow(2));
+
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+
+    const group = await screen.findByRole('radiogroup', { name: '뒤풀이 참석' });
+    await waitFor(() => expect(group.contains(document.activeElement)).toBe(true));
+    expect(ticketRow(1)).toHaveAttribute('aria-expanded', 'false');
+    expect(ticketRow(2)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('동일 옵션에서 1번 티켓을 접고 내도 펼쳐지고 첫 빈 옵션으로 간다', async () => {
+    const { user } = renderWithProviders(
+      <CheckoutView
+        eventId={101}
+        params={{ ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 2 }}
+      />,
+    );
+    await user.click(await screen.findByRole('button', { name: /\(1\/2\)/ }));
+    expect(screen.queryByRole('radiogroup', { name: '뒤풀이 참석' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
+
+    const group = await screen.findByRole('radiogroup', { name: '뒤풀이 참석' });
+    await waitFor(() => expect(group.contains(document.activeElement)).toBe(true));
+  });
+
+  it('무옵션이면 결제방식으로 간다', async () => {
+    const { user } = renderWithProviders(
+      <CheckoutView
+        eventId={101}
+        params={{ ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 2 }}
+      />,
+    );
+    await user.click(await screen.findByRole('button', { name: '결제하기' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: '토스간편송금' })).toHaveFocus());
+  });
+
+  it('PC에서 판매정보 패널을 접고 내면 패널이 펼쳐지고 첫 동의 칸으로 간다', async () => {
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: /min-width/.test(query),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const { user } = renderWithProviders(
+        <CheckoutView
+          eventId={101}
+          params={{ ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }}
+        />,
+      );
+      await user.click(await screen.findByRole('radio', { name: '계좌이체' }));
+      const head = screen.getByRole('button', { name: '판매정보' });
+      await user.click(head);
+      expect(head).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(screen.getByRole('button', { name: '결제하기' }));
+
+      await waitFor(() => expect(head).toHaveAttribute('aria-expanded', 'true'));
+      await waitFor(() =>
+        expect(
+          screen.getByRole('checkbox', { name: /호스트에게 개인정보 제공 동의/ }),
+        ).toHaveFocus(),
+      );
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
+  });
+});
+
 describe('체크아웃 폼 — 예매정보(Design Sync #694 · #695 · #696)', () => {
   const ticketButtons = () => screen.queryAllByRole('button', { name: /\(\d\/2\)/ });
 

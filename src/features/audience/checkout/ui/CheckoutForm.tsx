@@ -73,12 +73,17 @@ export function CheckoutForm({
   const formRef = useRef<HTMLFormElement>(null);
 
   const focusFirstError = () => {
-    const { hostProvisionAgreed, agreeRefundPolicy } = c.form.formState.errors;
-    if (hostProvisionAgreed || agreeRefundPolicy) setSaleOpen(true);
+    // 방금 검사한 오류는 `getFieldState`로 읽는다 — `formState`는 다시 그려진 뒤에야 바뀌어 첫 클릭에는 비어 있다
+    const errorOf = (
+      name: 'options' | 'options.tickets' | 'hostProvisionAgreed' | 'agreeRefundPolicy',
+    ) => c.form.getFieldState(name).error;
+    if (errorOf('hostProvisionAgreed') || errorOf('agreeRefundPolicy')) setSaleOpen(true);
     // 첫 오류 티켓의 아코디언을 열고(tech-decisions §18) 다음 프레임에 포커스 — 닫힌 Collapsible 안 칸은 그려져 있지 않다
     const ticket =
-      c.options.mode === 'individual' ? firstInvalidTicket(c.form.formState.errors) : null;
-    const target = ticket ?? (c.form.formState.errors.options ? 0 : null);
+      c.options.mode === 'individual'
+        ? firstInvalidTicket({ options: { tickets: errorOf('options.tickets') } })
+        : null;
+    const target = ticket ?? (errorOf('options') ? 0 : null);
     if (target !== null) setTicketOpen(target, true);
     // 다음 틱에(펼친 칸이 그려진 뒤) **화면 순서로** 첫 오류 칸에 포커스한다. RHF의 `shouldFocus`는 칸이 등록된 순서를 따르는데,
     // 주관식(`register`)이 예/아니오(`Controller`)보다 먼저 등록되고 개별 옵션 칸은 모드를 바꿀 때 결제방식보다 늦게 등록돼
