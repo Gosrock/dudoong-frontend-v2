@@ -112,8 +112,8 @@ export const item = style({
 /**
  * 행 전체가 눌린다(링크 또는 버튼). 위아래 16 + 구분선 묶음 4(아래는 선 1 포함 — `2371:43481` 높이 8 안에 선). 첫 행은 위에 선이 없어 16.
  * 읽은 행(#535 — "회색 배경, 회색 글자로 읽음 처리"): 글자 · 아이콘 `interaction/inactive`(#B8B7B3), 모바일은 바탕 `surface/container`
- * (gui `2371:43492` #F7F7F6). PC 카드(`2394:2202` "알림 카드 - 읽음")는 바탕 없이 머리 줄(`2394:2203`) · 본문(`2394:2208`)이
- * 불투명도 40%다(아래 `head` · `text`). 테두리 · 포커스 링은 흐려지지 않는다
+ * (gui `2371:43492` #F7F7F6). PC 카드(`2394:2202` "알림 카드 - 읽음")는 바탕 없이 머리 · 본문이 불투명도 40%인데, 시간 글자가 1.29:1까지
+ * 떨어져(접근성 검사 실패) 모바일과 같은 회색 토큰으로 둔다(🤖 — 디자인 판단 필요)
  */
 export const row = style({
   display: 'flex',
@@ -142,19 +142,11 @@ export const row = style({
       height: '100%',
       selectors: {
         'li:first-child > &': { paddingTop: vars.space[5] },
-        '[data-new="false"] > &': { color: vars.color.text.primaryLabel },
         '[data-new="false"] > &:not(:hover)': { background: 'none' },
       },
     },
   },
 });
-
-/** FIGMA-CUSTOM: PC 읽은 카드의 글자 · 아이콘 불투명도 40%(`2394:2203` · `2394:2208`) */
-const readOnDesktop = {
-  '@media': {
-    [media.desktop]: { selectors: { '[data-new="false"] &': { opacity: 0.4 } } },
-  },
-};
 
 /** 아이콘 · 이름 … 시간(GUI `Frame 1707480420` — 간격 11, 높이 24) */
 export const head = style({
@@ -163,7 +155,6 @@ export const head = style({
   justifyContent: 'space-between',
   gap: vars.space[3],
   minHeight: 24,
-  ...readOnDesktop,
 });
 
 /** 아이콘 24 + 간격 8 + 이름 */
@@ -180,7 +171,7 @@ export const label = style({ overflowWrap: 'anywhere' });
 
 export const time = style({ flexShrink: 0, whiteSpace: 'nowrap' });
 
-export const text = style({ overflowWrap: 'anywhere', ...readOnDesktop });
+export const text = style({ overflowWrap: 'anywhere' });
 
 /**
  * FIGMA-CUSTOM: 빈 창 — 창 줄 아래 153에 묶음(`2370:1632`, 위 안쪽 40)이 온다. PC는 프레임이 없어 토큰 값으로 둔다(🤖)

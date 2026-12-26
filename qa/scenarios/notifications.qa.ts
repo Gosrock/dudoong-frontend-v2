@@ -145,7 +145,6 @@ scenario(
         const el = li.firstElementChild as HTMLElement;
         return {
           color: getComputedStyle(el).color,
-          opacity: getComputedStyle(el.firstElementChild!).opacity,
           background: getComputedStyle(el).backgroundColor,
         };
       });
@@ -165,10 +164,7 @@ scenario(
         const old = await style('모르는 대상으로 온 알림이에요.');
         await note(`새 알림 ${JSON.stringify(fresh)} · 읽은 알림 ${JSON.stringify(old)}`);
         expect(fresh.color).toBe('rgb(20, 20, 19)');
-        // 모바일은 글자색 #B8B7B3, PC 카드는 글자색 그대로 40%(GUI 2394:2203)
-        expect(old.color).toBe(isMobile ? 'rgb(184, 183, 179)' : 'rgb(20, 20, 19)');
-        expect(old.opacity).toBe(isMobile ? '1' : '0.4');
-        expect(fresh.opacity).toBe('1');
+        expect(old.color).toBe('rgb(184, 183, 179)');
         // 모바일은 회색 바탕(#F7F7F6), PC 프레임은 바탕 없음
         expect(old.background).toBe(isMobile ? 'rgb(247, 247, 246)' : 'rgba(0, 0, 0, 0)');
       },
@@ -178,9 +174,7 @@ scenario(
       await page.getByRole('button', { name: '모두 읽음' }).click();
       expect(await body).toEqual({ readAll: true, box: 'AUDIENCE' });
       await expect(page.locator('[data-testid=notification][data-new=true]')).toHaveCount(0);
-      const read = await style('공연이 1시간 뒤에 시작됩니다!');
-      expect(read.color).toBe(isMobile ? 'rgb(184, 183, 179)' : 'rgb(20, 20, 19)');
-      expect(read.opacity).toBe(isMobile ? '1' : '0.4');
+      expect((await style('공연이 1시간 뒤에 시작됩니다!')).color).toBe('rgb(184, 183, 179)');
       await expect(page.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
     });
     await step('다시 들어와도 관객 창은 모두 회색, 호스트 탭 빨간 점은 그대로', async () => {
@@ -373,7 +367,7 @@ scenario(
 for (const width of [1440, 1024]) {
   scenario(
     `NOTI-PC-${width}`,
-    `PC ${width} — 제목 24 · 탭 줄 · 알림 카드 2열(테두리 · 모서리 16), 읽은 카드는 바탕 없이 40%로 흐리게`,
+    `PC ${width} — 제목 24 · 탭 줄 · 알림 카드 2열(테두리 · 모서리 16), 읽은 카드는 바탕 없이 회색 글자`,
     {
       kind: '반응형',
       summary:
@@ -404,17 +398,15 @@ for (const width of [1440, 1024]) {
         await page.mouse.wheel(0, 1500);
         await expect(page.getByRole('button', { name: '맨 위로' })).toBeVisible();
       });
-      await step('읽은 카드는 바탕 없이 40%로 흐리게', async () => {
+      await step('읽은 카드는 바탕 없이 회색 글자', async () => {
         const old = await row(page, '모르는 대상으로 온 알림이에요.').evaluate((li) => {
           const el = li.firstElementChild as HTMLElement;
           return {
             color: getComputedStyle(el).color,
-            opacity: getComputedStyle(el.firstElementChild!).opacity,
             background: getComputedStyle(el).backgroundColor,
           };
         });
-        expect(old.color).toBe('rgb(20, 20, 19)');
-        expect(old.opacity).toBe('0.4');
+        expect(old.color).toBe('rgb(184, 183, 179)');
         expect(old.background).toBe('rgba(0, 0, 0, 0)');
       });
     },
