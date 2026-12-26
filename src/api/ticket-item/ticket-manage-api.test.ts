@@ -11,6 +11,7 @@ import {
   saveTicket,
   setTicketAgreementEnforced,
   setTicketPendingOrders,
+  setTicketSold,
   storedTicket,
 } from '../__mocks__/ticket-store';
 import { ApiError } from '../errors';
@@ -192,6 +193,11 @@ describe('T-2 만들기', () => {
     ['두둥인데 0원', dudoong({ price: 0 }), [400, 'Ticket_Item_400_3']],
     ['두둥인데 계좌 없음', dudoong({ account: undefined }), [400, 'Ticket_Item_400_8']],
     [
+      '계좌번호 형식(#1074)',
+      dudoong({ account: { bankCode: '088', accountHolder: 'a', accountNumber: '110 123' } }),
+      [400, 'Ticket_Item_400_17'],
+    ],
+    [
       '모르는 은행 코드',
       dudoong({ account: { bankCode: '999', accountHolder: 'a', accountNumber: '1' } }),
       [400, 'BAD_REQUEST'],
@@ -270,6 +276,21 @@ describe('T-3 부분 수정', () => {
       await codeOf(update(PREPARING, t.ticketItemId, { supplyCount: 10, clear: ['SUPPLY_COUNT'] })),
     ).toEqual([400, 'Ticket_Item_400_15']);
     expect(UpdateTicketItemRequestSchema.safeParse({ supplyCount: null }).success).toBe(false);
+  });
+
+  it('형식이 틀린 채 저장된 계좌번호: 같은 값이면 통과, 틀린 값으로 바꾸면 잠긴 티켓이어도 형식 오류가 먼저(#1074)', async () => {
+    const t = await create(PREPARING, dudoong());
+    const saved = storedTicket(t.ticketItemId)!;
+    saveTicket({ ...saved, account: { ...saved.account!, accountNumber: '110 123' } });
+    const account = { bankCode: '088', accountHolder: '두둥', accountNumber: '110 123' };
+    await expect(update(PREPARING, t.ticketItemId, { account })).resolves.toMatchObject({
+      account,
+    });
+    setTicketSold(t.ticketItemId, 1);
+    const change = (accountNumber: string) =>
+      codeOf(update(PREPARING, t.ticketItemId, { account: { ...account, accountNumber } }));
+    expect(await change('110 124')).toEqual([400, 'Ticket_Item_400_17']);
+    expect(await change('110-124')).toEqual([400, 'Ticket_Item_400_14']);
   });
 
   it('무료 → 두둥: 가격·계좌를 같이 보낸다. 강제가 켜지면 동의 없이는 Agreement_400_1(#873), 이미 두둥인 티켓 수정에는 묻지 않는다', async () => {

@@ -325,7 +325,7 @@ function RegisteredDashboard({ d, eventId }: { d: Dashboard; eventId: string }) 
       <div data-testid="dashboard-registered" className={s.registered}>
         <RegisteredStats d={d} eventId={eventId} />
         <RegisteredNotice />
-        <EventCancelSection cancel={cancel} orders={d.stats?.dashboard.orders ?? null} />
+        <EventCancelSection cancel={cancel} dashboard={d.stats?.dashboard ?? null} />
       </div>
     </DashboardPage>
   );

@@ -105,7 +105,7 @@ const LOCKED_FIELDS = [
  *   티켓 목록으로 `replace`
  * - 동의(#840·#873): 두둥 만들기 · 무료 → 두둥 수정에서 사용자가 체크한 `refundObligationAgreed`만 싣는다. 체크 칸은 2026-11-01
  *   붙였다(`agreement.field` true — 위치는 Q42 답 전 잠정). 동의 전 저장을 막는다
- * - 에러(patterns §24 P12): `Ticket_Item_400_3` 가격 · `400_8` 계좌 · `400_13` 판매 기간 · `400_2` 수량 → 칸 오류(`setError('root.<칸>')`, 고치면 지운다).
+ * - 에러(patterns §24 P12): `Ticket_Item_400_3` 가격 · `400_8` 계좌 · `400_17` 계좌번호 형식 · `400_13` 판매 기간 · `400_2` 수량 → 칸 오류(`setError('root.<칸>')`, 고치면 지운다).
  *   `400_12` 티켓 없음 공연 · `Event_400_17` → 폼 오류 + GE-3 다시 읽기, `400_14` 잠긴 필드 · 404 → 폼 오류 + 목록 다시 읽기,
  *   `400_15` · `400_11` · `Item_Option_Group_400_4` · `Agreement_400_1` → 폼 오류. 그 밖은 공용 토스트(handleError)
  */
@@ -229,6 +229,7 @@ export function useTicketForm(
     return {
       Ticket_Item_400_3: field('Ticket_Item_400_3'),
       Ticket_Item_400_8: field('Ticket_Item_400_8'),
+      Ticket_Item_400_17: field('Ticket_Item_400_17'),
       Ticket_Item_400_13: field('Ticket_Item_400_13'),
       Ticket_Item_400_2: field('Ticket_Item_400_2'),
       Ticket_Item_400_12: formOnly('Ticket_Item_400_12', reloadScope),

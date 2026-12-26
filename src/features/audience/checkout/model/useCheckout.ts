@@ -9,7 +9,11 @@ import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-for
 import { getErrorCode, isNotFound, isSessionLost } from '@/api/errors';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { meQuery } from '@/api/me/queries';
-import { createOrderMutation, newIdempotencyKey } from '@/api/order/mutations';
+import {
+  type CreateOrderInput,
+  createOrderMutation,
+  newIdempotencyKey,
+} from '@/api/order/mutations';
 import { orderTotalAmount, ticketAdditionalAmounts } from '@/api/order/price';
 import { checkoutQuery, MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order/queries';
 import type { Checkout, CreateOrderRequest } from '@/api/order/schema';
@@ -20,6 +24,7 @@ import { toast } from '@/ui/components/Toast/Toast';
 import { formatWon } from '@/utils/money';
 
 import {
+  AMOUNT_REREAD_FAILED,
   CHECKOUT_ERROR_TABLE,
   type CheckoutErrorOutcome,
   classifyCheckoutError,
@@ -151,7 +156,8 @@ const AMOUNT_TOAST_MS = 10_000;
  *   그동안 `locked`. 주문이 생기지 않은 게 확실한 실패(4xx 업무 규칙)면 버린다.
  *   성공하면 응답을 G11/O-3 키에 넣고 `/orders/[orderUuid]?created=1`로 `replace`(뒤로가기로 체크아웃에 돌아와 다시 내지 못하게)
  * - 에러: patterns §24 P7 행(`checkout-errors.ts`). `Agreement_400_1`(동의 강제)은 주문 동의 칸을 풀고 폼 상단 안내 — 다시 체크받는다. 재고 계열(`Ticket_Item_400_1`·`Ticket_Item_400_6`·`Order_400_15`)은 GP-5와 O-0을
- *   다시 읽어 상한을 갱신한다. 무료 선착순 확정 실패는 표에 없는 에러로 와도 "다시 시도" 안내(`FREE_FCFS_FAILED`)
+ *   다시 읽어 상한을 갱신한다. 금액이 바뀜(`Order_400_31`)은 O-0을 **다 읽을 때까지 요청 중으로 두고**, 새 금액을 그리면서 안내한다(입력은
+ *   그대로, 다시 보내는 것은 사용자). 무료 선착순 확정 실패는 표에 없는 에러로 와도 "다시 시도" 안내(`FREE_FCFS_FAILED`)
  */
 export function useCheckout({
   eventId,
@@ -276,14 +282,16 @@ export function useCheckout({
     void queryClient
       .fetchQuery({ ...eventTicketItemsQuery(eventId), staleTime: 0 })
       .catch(() => undefined);
-    void queryClient
-      .fetchQuery({ ...checkoutQuery(eventId, ticketItemId), staleTime: 0 })
-      .catch(() => undefined);
+    // O-0을 읽었는지 돌려준다(금액이 바뀐 때만 기다린다)
+    return queryClient.fetchQuery({ ...checkoutQuery(eventId, ticketItemId), staleTime: 0 }).then(
+      () => true,
+      () => false,
+    );
   }, [queryClient, eventId, ticketItemId]);
 
   const onKnownError = useCallback(
     (outcome: CheckoutErrorOutcome, code: string) => {
-      if (outcome.refetchTickets) refetchTickets();
+      if (outcome.refetchTickets) void refetchTickets();
       if (outcome.kind === 'AGREEMENT') {
         // 서버가 동의를 거절 — 체크해 둔 주문 동의를 풀고 지금 보이는 문구로 다시 체크받는다
         form.setValue('hostProvisionAgreed', false);
@@ -300,9 +308,19 @@ export function useCheckout({
     [refetchTickets, router, eventId, form],
   );
 
+  /** `Order_400_31` 뒤 O-0을 다시 읽었는지 */
+  const amountReread = useRef(true);
   // 주문 캐시 반영은 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
-    ...createOrderMutation(),
+    // 금액이 바뀌었으면 O-0을 다 읽고 나서 실패한다 — 그동안 `isPending`이라 확인 창 · 폼이 잠긴 채고, 풀릴 때는 새 금액이 그려져 있다
+    mutationFn: async (input: CreateOrderInput, context) => {
+      try {
+        return await createOrderMutation().mutationFn!(input, context);
+      } catch (e) {
+        if (getErrorCode(e) === 'Order_400_31') amountReread.current = await refetchTickets();
+        throw e;
+      }
+    },
     // 응답을 못 받으면 이 화면이 맡는다(`ORDER_UNCERTAIN` — 같은 키로 사람이 다시). 공통 다시 읽기를 하면 방금 만든 주문이 마지막 재고였을 때
     // O-0이 404가 되어 안내와 함께 폼이 사라진다
     meta: { rereadOnLost: false },
@@ -330,7 +348,7 @@ export function useCheckout({
       if (!valid || inflight.current) return;
       next = {
         idempotencyKey: newIdempotencyKey(),
-        body: toOrderBody(valid, { eventId, ticket, quantity, depositorName }),
+        body: toOrderBody(valid, { eventId, ticket, quantity, depositorName, amount }),
         checkout,
         depositorName,
         amount,
@@ -344,7 +362,7 @@ export function useCheckout({
       const order = await mutation.mutateAsync({ body, idempotencyKey });
       const total = order.payment?.totalAmount ?? 0;
       if (total !== next.amount) {
-        // 체크아웃을 연 뒤 가격이 바뀌었다(보안 L3). 옛 금액으로 입금하지 않게 — 🤖 문구(디자인 없음)
+        // 서버가 금액을 먼저 대조하지만(`Order_400_31`), 중복으로 본 앞 주문 · 2.5.30 전 서버는 대조하지 않는다. 옛 금액으로 입금하지 않게(보안 L3) — 🤖 문구(디자인 없음)
         toast(
           `주문 금액이 화면과 달라요. 입금할 금액은 ${formatWon(total)}이에요. 주문내역에서 확인해 주세요.`,
           { id: 'checkout:amount', duration: AMOUNT_TOAST_MS },
@@ -365,7 +383,12 @@ export function useCheckout({
       if (!classifyCheckoutError(getErrorCode(e))?.navigate) onHoldChange?.(null);
       handleError(
         e,
-        handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),
+        {
+          ...handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),
+          ...(!amountReread.current && {
+            Order_400_31: () => setSubmitError(AMOUNT_REREAD_FAILED),
+          }),
+        },
         // 무료 선착순은 표에 없는 실패도 화면이 맡는다(공용 토스트 대신 재시도 안내)
         kind === 'FREE_FCFS' ? { otherwise: () => setSubmitError(FREE_FCFS_FAILED) } : {},
       );

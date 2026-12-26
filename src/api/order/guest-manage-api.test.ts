@@ -1,3 +1,4 @@
+import { omit } from 'es-toolkit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installLoggedInFetch } from '@/test/login-fetch';
@@ -437,13 +438,23 @@ describe('GR-6 · GI-3 엑셀', () => {
 describe('GD-1 대시보드', () => {
   it('건수·판매금액·입장 현황(분모 = 발급 수) + openedAt', async () => {
     const d = DashboardSchema.parse(await get(eventDashboardQuery(EVENT)));
-    expect(d.orders).toEqual({ pendingApprove: 2, approved: 2, refused: 3, refundRequested: 3 });
+    expect(d.orders).toEqual({
+      pendingApprove: 2,
+      approved: 2,
+      refused: 3,
+      refundRequested: 3,
+      approvedPaid: 1,
+      pendingApprovePaid: 2,
+    });
+    // #669 배포 전 서버에는 두 값이 없다
+    const orders = omit(d.orders, ['approvedPaid', 'pendingApprovePaid']);
+    expect(DashboardSchema.parse({ ...d, orders }).orders).toEqual(orders);
     expect(d.salesAmount).toBe(30000);
     expect(d.entranceStats).toMatchObject({ issuedCount: 3, enteredCount: 1 });
     expect(d.tickets.items.map((i) => [i.ticketItemId, i.soldCount, i.supplyCount])).toEqual([
       [501, 58, 100],
       [502, 50, 50],
-      [503, 0, null],
+      [503, 1, null],
     ]);
     expect(d.tickets.totalSupplyCount).toBeNull();
     expect(d.openedAt).toBeNull();

@@ -20,7 +20,9 @@ import { Flex } from '@/ui/primitives/Flex';
 import { Spacing } from '@/ui/primitives/Spacing';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { formatWon } from '@/utils/money';
 
+import { CHECKOUT_ERROR_TABLE } from '../model/checkout-errors';
 import { firstInvalidTicket } from '../model/option-form';
 import { type CheckoutHold, type CheckoutState, useCheckout } from '../model/useCheckout';
 import { collapseTopLine } from './checkout.css';
@@ -123,6 +125,18 @@ export function CheckoutForm({
     return () => window.clearTimeout(timer);
   }, [awaitingRetry]);
 
+  // 금액이 바뀌면 [결제하기] 자리에서는 안내도 새 금액도 안 보인다 — 맨 위 안내로 올린다
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const amountChanged = !confirming && c.submission.error?.kind === 'AMOUNT_CHANGED';
+  useEffect(() => {
+    if (!amountChanged) return;
+    const timer = window.setTimeout(
+      () => bannerRef.current?.scrollIntoView?.({ block: 'center' }),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [amountChanged]);
+
   const isTransfer = c.kind === 'TRANSFER';
 
   // PC(1024~)는 두 열(GUI `[WEB] 공연결제` `1999:2832` — #363): 왼쪽 본문 · 오른쪽 최종 결제정보 + 판매정보 패널.
@@ -132,7 +146,7 @@ export function CheckoutForm({
   const main = (
     <>
       {summary}
-      <SubmitBanners c={c} retryRef={retryRef} />
+      <SubmitBanners c={c} bannerRef={bannerRef} retryRef={retryRef} />
       {c.options.canChooseMode && <OptionModeSection c={c} onIndividual={openAllTickets} />}
       <TicketsSection c={c} openTickets={openTickets} setTicketOpen={setTicketOpen} />
 
@@ -214,19 +228,27 @@ export function CheckoutForm({
 /** 폼 위 안내 — 제출 실패(+ 결과를 모르면 [다시 시도] · [주문내역 확인]) · 수량을 줄였다는 알림 */
 function SubmitBanners({
   c,
+  bannerRef,
   retryRef,
 }: {
   c: CheckoutState;
+  bannerRef: RefObject<HTMLDivElement | null>;
   retryRef: RefObject<HTMLButtonElement | null>;
 }) {
   const error = c.submission.error;
   return (
     <>
       {error && (
-        <div className={s.errorBanner} role="alert">
+        <div ref={bannerRef} className={s.errorBanner} role="alert">
           <Txt typography="labelMd" color={colors.textDangerLabel}>
             {error.message}
           </Txt>
+          {/* 🤖 안내와 새 금액을 한자리에(디자인 없음 — 결제금액 칸은 화면 아래) */}
+          {error === CHECKOUT_ERROR_TABLE.Order_400_31 && (
+            <Txt as="p" typography="labelMdEmphasized">
+              총 결제금액 {formatWon(c.amount)}
+            </Txt>
+          )}
           {/* 주문이 생겼는지 모르는 실패(이슈 #92-4 · #914) — [다시 시도]는 같은 Idempotency-Key로 보내 서버가 앞 주문을 돌려준다(#923).
               FIGMA-CUSTOM: 디자인 없음 — DS Button 둘(다시 시도 · 주문내역 확인). 🤖 Claude 판단(2026-11-02), design-requests Q98. Figma 코멘트 2026-11-02 */}
           {error.retrySameKey && (

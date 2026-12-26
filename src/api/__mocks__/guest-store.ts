@@ -1162,7 +1162,13 @@ export function dashboardOf(eventId: number): Dashboard | null {
       ticketItemId: t.ticketItemId,
       name: t.name,
       payType: t.payType,
-      soldCount: t.supplyCount - t.quantity,
+      // 시드 주문은 재고를 줄이지 않아(초대권 503) 승인 주문이 있어도 0일 수 있다 — 서버처럼 승인 매수보다 작지 않게
+      soldCount: Math.max(
+        t.supplyCount - t.quantity,
+        list
+          .filter((o) => o.status === 'APPROVED' && o.ticketItemId === t.ticketItemId)
+          .reduce((acc, o) => acc + o.quantity, 0),
+      ),
       supplyCount: isUnlimited(t) ? null : t.supplyCount,
       pendingApproveCount: list
         .filter((o) => o.status === 'PENDING_APPROVE' && o.ticketItemId === t.ticketItemId)
@@ -1174,6 +1180,10 @@ export function dashboardOf(eventId: number): Dashboard | null {
       approved: counts.approved,
       refused: counts.refused,
       refundRequested: list.filter((o) => o.refundStatus === 'REQUESTED').length,
+      // 이슈 #669(백엔드 PR #1102)
+      approvedPaid: list.filter((o) => o.status === 'APPROVED' && o.totalAmount > 0).length,
+      pendingApprovePaid: list.filter((o) => o.status === 'PENDING_APPROVE' && o.totalAmount > 0)
+        .length,
     },
     tickets: {
       totalSoldCount: items.reduce((acc, i) => acc + i.soldCount, 0),

@@ -4,7 +4,7 @@ import { http } from 'msw';
 import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { orderHandlers } from '@/api/__mocks__/order.handlers';
+import { orderHandlers, resetOrderStore } from '@/api/__mocks__/order.handlers';
 import { errors } from '@/api/__mocks__/respond';
 import { AGREEMENT_VERSION } from '@/api/shared/agreement';
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
@@ -269,6 +269,40 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
     await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
+  });
+
+  test('금액이 바뀌었으면(Order_400_31) 새 금액과 안내가 보이고 입력은 남는다 — 다시 내면 새 금액으로 주문', async ({
+    page,
+    mockApi,
+  }) => {
+    // 앞 테스트의 같은 주문이 10초 안에 있으면 중복으로 보아 금액을 대조하지 않는다
+    resetOrderStore();
+    // 화면을 연 때는 1,000원 — 그 뒤 실제 가격으로 바뀐다(옵션 +10,000원)
+    mockApi.use(...orderHandlers.checkoutWith({ price: 1000 }));
+    const bodies: { expectedTotalAmount: number }[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/api/v2/me/orders'))
+        bodies.push(r.postDataJSON() as { expectedTotalAmount: number });
+    });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(one);
+    await fillAll(page);
+    mockApi.use(...orderHandlers.checkoutWith({}));
+    await order(page);
+
+    const alert = page.getByRole('alert').filter({ hasText: '티켓 금액이 바뀌었어요.' });
+    await expect(alert).toBeInViewport();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: '응원하는 멤버' })).toHaveValue('드럼');
+    await expect(page.getByRole('checkbox', { name: /환불\/취소 규정/ })).toBeChecked();
+    expect(bodies).toHaveLength(1);
+
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await page.getByRole('button', { name: '입금완료' }).click();
+    await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
+    expect(bodies[0]!.expectedTotalAmount).toBe(11_000);
+    expect(bodies[1]!.expectedTotalAmount).toBeGreaterThan(11_000);
+    await expect(alert).toHaveCount(0);
   });
 
   test('주문하는 순간 매진이면 공연 상세로 가고 안내가 토스트로 남는다', async ({

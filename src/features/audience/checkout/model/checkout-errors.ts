@@ -28,6 +28,8 @@ export type CheckoutErrorKind =
   | 'FREE_FCFS_FAILED'
   /** 주문이 생겼는지 모름(응답 없음 · 해석 실패 · 5xx 등 `orderMayExist`) — 서버가 주문을 만들었을 수 있다. 같은 키로 다시 보내면 그 주문이 돌아온다 */
   | 'ORDER_UNCERTAIN'
+  /** 화면 총액과 서버 총액이 다름(`Order_400_31`) — 주문은 없다. O-0을 다시 읽어 새 금액을 그린 뒤 안내, 사용자가 다시 낸다 */
+  | 'AMOUNT_CHANGED'
   /** 서버가 동의를 거절(`Agreement_400_1` — 동의 강제, #840). 동의 칸을 풀고 지금 보이는 문구로 다시 동의받는다 */
   | 'AGREEMENT';
 
@@ -88,12 +90,23 @@ export const CHECKOUT_ERROR_TABLE = {
     '입금자명이 올바르지 않아요. 프로필에서 닉네임을 확인해 주세요.',
   ),
   Order_400_23: row('OPTION_ANSWERS', '옵션 답변을 확인해 주세요.'),
+  // 다시 읽기는 훅이 안내 전에 기다려서 한다(`useCheckout`의 `mutationFn`) — `refetchTickets`를 켜면 두 번 읽는다
+  Order_400_31: row(
+    'AMOUNT_CHANGED',
+    '티켓 금액이 바뀌었어요. 바뀐 금액을 확인하고 다시 주문해 주세요.',
+  ),
   Agreement_400_1: row('AGREEMENT', AGREEMENT_REJECTED_MESSAGE),
   Order_400_26: DUPLICATE_IN_PROGRESS,
   Redisson_500_1: DUPLICATE_IN_PROGRESS,
 } as const satisfies Record<string, CheckoutErrorOutcome>;
 
 export type CheckoutErrorCode = keyof typeof CHECKOUT_ERROR_TABLE;
+
+/** 금액이 바뀌었는데 O-0도 읽지 못했다 — 화면은 옛 금액 그대로다. 다시 내면 서버가 또 막고 다시 읽는다 */
+export const AMOUNT_REREAD_FAILED: CheckoutErrorOutcome = row(
+  'AMOUNT_CHANGED',
+  '티켓 금액이 바뀌었는데 새 금액을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+);
 
 /**
  * 무료 선착순 확정 실패. 서버는 주문을 FAILED로 바꾸고 원래 에러를 돌려준다(FAILED 주문은 사용자에게 보이지 않는다) —

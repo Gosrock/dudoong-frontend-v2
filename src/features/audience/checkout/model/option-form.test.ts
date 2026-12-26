@@ -66,6 +66,7 @@ const ctx = (t: PublicTicketItem, quantity: number) => ({
   ticket: t,
   quantity,
   depositorName: '두둥이',
+  amount: 30_000,
 });
 
 describe('초기값 · 모드', () => {
@@ -290,6 +291,7 @@ describe('제출 본문 — 2모드가 요청 스키마를 통과', () => {
       hostProvisionAgreed: true,
       dudoongTicketNoticeConfirmed: true,
       agreementVersion: AGREEMENT_VERSION,
+      expectedTotalAmount: 30_000,
     });
     expect(CreateOrderRequestSchema.safeParse(body).success).toBe(true);
   });

@@ -85,6 +85,7 @@
   - 헤더 없음: 10초 안의 같은 요청(같은 사용자·티켓·수량·옵션 답·결제 방식·입금자명)에 앞 주문을 돌려준다(2.5.3까지 이것뿐).
   - 선택 헤더 **`Idempotency-Key`**(영문·숫자·`_`·`-` 8~64자, 틀리면 400 `BAD_REQUEST`): 같은 사용자·같은 티켓·같은 키면 **시간·본문과 상관없이(24시간)** 앞 주문(O-3 — 거절·취소된 주문 포함)을 돌려준다. 키 조회는 판매 조건 검증보다 먼저다. 앞 주문이 FAILED이거나 저장되지 않았으면 새로 만든다. 앞 요청이 처리 중이면 같은 티켓 락에서 최대 10초 기다리고, 못 잡으면 500 `Redisson_500_1`(주문은 생기지 않음 — 같은 키로 다시). 무료 선착순 확정 중이면 `Order_400_26`(잠시 뒤 같은 키로 다시). 중복 반환이면 동의를 다시 기록하지 않는다.
   - **FE 규칙**: [주문 완료하기] 한 번 = 새 키(`crypto.randomUUID()`), **재시도에만 같은 키**. 주문이 생겼는지 모르는 실패(응답 없음 · 5xx · 해석하지 못한 응답 · 408 · 429 · `Order_400_26`)는 키와 본문을 남겨 [다시 시도]가 그대로 보내고, 주문이 없다고 확실한 4xx만 버린다(`checkout-errors.ts` `orderMayExist`). 키는 로그에 남기지 않는다.
+- **주문 금액 확인 `expectedTotalAmount`**(P11/O-1, **Api 2.5.30**, 백엔드 #1069 2번 · PR #1073): 화면에 보인 총액(원, 0 이상 정수 — 옵션 추가금 · 수량 포함, 응답 `payment.totalAmount`와 같은 금액, 무료 0). 서버가 저장 직전에(재고 · 1인 제한 뒤) 대조해 다르면 400 `Order_400_31`이고 아무것도 남지 않는다. 중복으로 본 요청(같은 키 · 10초 안 같은 요청)은 대조하지 않고 앞 주문을 돌려준다. **FE는 유료 · 무료 모두 늘 보낸다.** `Order_400_31` 뒤 다시 내면 새 키다(주문이 없는 게 확실한 4xx).
 
 ### 이미지 업로드
 
@@ -191,7 +192,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 호스트 | 이름 1~15자, 소개글 255자(Figma의 100자는 수정 요청 중), 연락처 1~10개(값 200자, `PHONE`은 15자) |
 | 공연 | 이름 1~25자. 간편 생성의 시작 일시는 현재 이후(`@Future`), 종료 > 시작. 장소 `{name, address, latitude, longitude}` 필수(이름·주소 255자) + `detailAddress`(선택, 255자). 태그 10개 이하. 공연 문의처 0~10개(값 200자) |
 | 섹션 | 1~10개, 제목 1~20자, 본문 20,000자(어기면 `Event_400_21`) |
-| 티켓 | 이름 12자, 설명 30자. 가격은 두둥 티켓 1원~1,000만 원, 무료 티켓 0원(어기면 `Ticket_Item_400_3`). 수량 1~999,999 또는 무제한. 티켓당 옵션 10개 이하. 계좌의 은행명·예금주 30자, 계좌번호 50자(형식 검사 없음). 은행은 `bankCode`(선택, `GET /banks`의 `code`)를 보내면 우선하고 `bankName`은 무시된다(서버가 표시 이름으로 채움). `bankCode`가 없으면 `bankName` 필수(자유 입력). 모르는 코드·둘 다 없음은 400(#804, `V2TicketAccountRequest` @432cce4) |
+| 티켓 | 이름 12자, 설명 30자. 가격은 두둥 티켓 1원~1,000만 원, 무료 티켓 0원(어기면 `Ticket_Item_400_3`). 수량 1~999,999 또는 무제한. 티켓당 옵션 10개 이하. 계좌의 은행명·예금주 30자, 계좌번호 50자 · 숫자와 하이픈만(앞뒤 공백을 뺀 값 `^[0-9][0-9-]*[0-9]$`, **2.5.30** #1069 8번 — 어기면 `Ticket_Item_400_17`, 저장된 값 그대로면 통과. 환불 계좌와 달리 가운데 공백도 안 된다). 은행은 `bankCode`(선택, `GET /banks`의 `code`)를 보내면 우선하고 `bankName`은 무시된다(서버가 표시 이름으로 채움). `bankCode`가 없으면 `bankName` 필수(자유 입력). 모르는 코드·둘 다 없음은 400(#804, `V2TicketAccountRequest` @432cce4) |
 | 옵션 | 이름 20자, 설명 50자(**필수**). 네/아니오 추가금 0~1,000만 원. 응답 형식은 만든 뒤 못 바꾼다 |
 | 주문 | 수량 1~100(`perTicketOptions`도 100개 이하), 입금자명 1~20자, 거절 `reasonText` 20자, 호스트 취소 사유 100자 |
 | 환불 계좌 | 은행명 20자, 예금주 20자, 계좌번호 30자. 계좌번호는 숫자·하이픈·공백만(`^[0-9][0-9 -]*[0-9]$`), 저장 때 공백을 지운다. 티켓 계좌와 제한이 다르다. `bankCode` 규칙은 티켓 계좌와 같다(#804, `V2RefundAccountRequest` @432cce4) |
@@ -501,7 +502,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
   - 상태 분류: 사용자 취소·환불(v1 `REFUND`)은 호스트 화면에서 `CANCELED`다(사용자 화면은 환불 여부로 `CANCELED`·`REFUNDED`). 거절 사유 문구는 종류 라벨(`입금 미확인`·`결제 금액 오류`·`티켓 매진`, 기타는 입력값)이 `refuseReason`으로 온다.
   - **주문 방식 `orderMethod`(GR-1 행·GR-2 `order`, #888 @78b1b6e7 — `V2OrderElement`, `V2OrderMethod`)**: `APPROVAL` = 승인형(유료면 두둥티켓 — 호스트가 직접 환불, 무료면 승인형 무료) / `PAYMENT` = 결제형(v1 PG 결제·선착순 무료). **v1 주문도 값이 있다**(`paymentChannel`은 v1 주문 null). 서버 타입은 nullable(도메인 값이 없을 때만 null). 거절·승인 후 취소 확인의 직접 환불 안내(legal-copy C-3·C-4)는 `orderMethod == APPROVAL && totalAmount > 0`(B19 — FE `isDudoongOrder`. `orderMethod`가 null·모르는 값일 때만 예전 판정 `paymentChannel` 계좌이체·null + 금액 > 0).
   - PR-3 검사 순서: 공연 소속(404) → PG 주문 `Order_400_7` → 승인 대기 아님 `Order_400_3` → 공연 OPEN `Event_400_5` → 시작 전 `Event_400_6` → 재고 `Ticket_Item_400_1` → 1인 제한(발급 + 이번 수량) `Ticket_Item_400_6` → 옵션 변경 `Order_400_13` → 탈퇴 `Order_400_14`. PR-4: 본문 `@Valid` → 권한 → **사유(`Order_400_18`)가 주문 조회보다 먼저** → 404 → 시작 후 `Order_400_9`(`RefundInfoVo` — 지금이 시작 전인지) → 승인 대기 아님 `Order_400_5` → OPEN `Event_400_5`. PR-5: 권한 → 404 → `Order_400_9` → 승인 완료 아님 `Order_400_5` → `Event_400_5`, 본문은 선택(`reason` 100자, 공백만이면 null). PF-2: 404 → 완료면 그대로 200 → NONE이면 `Order_400_17`. 처리 응답은 언제나 원본 연락처·환불 계좌(변경 API는 매니저 이상).
-  - GD-1: `orders`는 GR-1과 같은 분류의 건수(`refundRequested`는 환불 요청 상태 주문 수), `tickets.items[].soldCount` = 공급량 − 재고(무제한이면 `supplyCount: null`, 하나라도 무제한이면 `totalSupplyCount: null`), `salesAmount` = 승인·결제 완료 주문 결제금액 합, `entranceStats`는 유효 티켓 기준(발급 0이면 입장률 0), `dDay`는 UPCOMING일 때만. **Api 2.5.15**(백엔드 #955 — 이슈 #274 §1-1): `canceledAt`(취소 안 됐으면 null, `dDay` · `displayStatus`는 취소돼도 그대로).
+  - GD-1: `orders`는 GR-1과 같은 분류의 건수(`refundRequested`는 환불 요청 상태 주문 수). **예정**(이슈 #669 — 백엔드 PR #1102, 2026-12-26 현재 머지 · 배포 전): `approvedPaid` · `pendingApprovePaid` = `approved` · `pendingApprove` 중 결제금액이 0원보다 큰 주문 수. 공연을 취소하면 생기는 환불 요청 수 = 두 값의 합. 배포 전 서버에는 없어 FE는 선택 값으로 받고, 지금은 `approvedPaid`만 쓴다(Q247). 이어서 `tickets.items[].soldCount` = 공급량 − 재고(무제한이면 `supplyCount: null`, 하나라도 무제한이면 `totalSupplyCount: null`), `salesAmount` = 승인·결제 완료 주문 결제금액 합, `entranceStats`는 유효 티켓 기준(발급 0이면 입장률 0), `dDay`는 UPCOMING일 때만. **Api 2.5.15**(백엔드 #955 — 이슈 #274 §1-1): `canceledAt`(취소 안 됐으면 null, `dDay` · `displayStatus`는 취소돼도 그대로).
 
 ### 마이페이지 · 알림 (F10 · F11)
 

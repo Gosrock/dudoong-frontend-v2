@@ -25,7 +25,7 @@ import { recordRequests } from '@/test/requests';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import { orderTossLink } from '../ui/TossTransfer';
-import { orderMayExist } from './checkout-errors';
+import { AMOUNT_REREAD_FAILED, orderMayExist } from './checkout-errors';
 import type { AnswerValue } from './option-form';
 import { useCheckout, useCheckoutData, type UseCheckoutInput } from './useCheckout';
 
@@ -210,6 +210,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
     expect(post?.body).toEqual({
       eventId: 101,
       ticketItemId: 501,
+      expectedTotalAmount: 50_000,
       quantity: 2,
       options: {
         applyToAll: true,
@@ -257,6 +258,7 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
     expect(post?.body).toEqual({
       eventId: 101,
       ticketItemId: 505,
+      expectedTotalAmount: 0,
       quantity: 1,
       options: { applyToAll: true, answers: [{ optionId: 702, answer: '드럼' }] },
       paymentChannel: 'FREE',
@@ -890,6 +892,87 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
       expect.anything(),
     );
     expect(created()).toBe(order.orderUuid);
+  });
+});
+
+describe('금액이 바뀜(Order_400_31 — 백엔드 #1073)', () => {
+  /** 화면이 옛 가격(실제보다 3,000원 싼 값)을 보고 있다 */
+  async function openStale() {
+    resetOrderStore();
+    const { price } = (
+      await createTestQueryClient().fetchQuery(
+        checkoutQuery(EVENT_ID, CHECKOUT_TICKET.paidWithOptions),
+      )
+    ).ticket;
+    server.use(...orderHandlers.checkoutWith({ price: price - 3_000 }));
+    const r = await openCheckout(CHECKOUT_TICKET.paidWithOptions, 2);
+    fill(r.result, { same: answers('YES', '드럼') });
+    server.resetHandlers();
+    return { ...r, real: (price + 10_000) * 2 };
+  }
+
+  it.each([
+    ['유료(옵션 · 수량 포함)', CHECKOUT_TICKET.paidWithOptions, 2],
+    ['무료는 0', CHECKOUT_TICKET.freeFcfs, 1],
+  ])('화면 총액을 그대로 보낸다 — %s', async (_, id, quantity) => {
+    const r = await openCheckout(id, quantity);
+    fill(r.result, id === CHECKOUT_TICKET.paidWithOptions ? { same: answers('YES', 'a') } : {});
+    const sent = recordRequests();
+    await submitAndWait(r.result);
+    const body = (await posted(sent))[0]!.body as { expectedTotalAmount: number };
+    expect(body.expectedTotalAmount).toBe(r.result.current.amount);
+    if (id === CHECKOUT_TICKET.freeFcfs) expect(body.expectedTotalAmount).toBe(0);
+    expect(created()).not.toBeNull();
+  });
+
+  it('주문 없이 새 금액을 그리고 안내한다 — 입력은 그대로, 다시 보내지 않고, 다음 제출은 새 금액 · 새 키', async () => {
+    const { result, real } = await openStale();
+    const before = mockOrderCount();
+    const values = structuredClone(result.current.form.getValues());
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post('*/api/v2/me/orders', ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'));
+        return undefined;
+      }),
+    );
+    expect(result.current.amount).toBe(real - 6_000);
+    await submitAndWait(result);
+
+    expect(result.current.submission.error?.kind).toBe('AMOUNT_CHANGED');
+    // 안내가 나온 때 이미 새 금액이다
+    expect(result.current.amount).toBe(real);
+    expect(result.current.locked).toBe(false);
+    expect(result.current.submission.pending).toBe(false);
+    expect(result.current.form.getValues()).toEqual(values);
+    expect(mockOrderCount()).toBe(before);
+    expect(keys).toHaveLength(1);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(errorToast).not.toHaveBeenCalled();
+
+    await submitAndWait(result);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(readMockOrder(created()!)!.payment?.totalAmount).toBe(real);
+  });
+
+  it('새 금액을 못 읽으면 바뀐 금액을 보라고 하지 않는다 — 다시 내면 또 읽는다', async () => {
+    const { result, real } = await openStale();
+    server.use(
+      http.get(
+        '*/api/v2/events/:eventId/ticket-items/:ticketItemId/checkout',
+        ({ request }) => fail(request, 400, 'X_1', ''),
+        { once: true },
+      ),
+    );
+    await submitAndWait(result);
+    expect(result.current.submission.error).toBe(AMOUNT_REREAD_FAILED);
+    expect(result.current.amount).toBe(real - 6_000);
+
+    await submitAndWait(result);
+    expect(result.current.submission.error?.kind).toBe('AMOUNT_CHANGED');
+    expect(result.current.submission.error).not.toBe(AMOUNT_REREAD_FAILED);
+    expect(result.current.amount).toBe(real);
   });
 });
 

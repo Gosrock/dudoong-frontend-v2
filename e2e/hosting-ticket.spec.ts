@@ -103,6 +103,14 @@ test.describe('새 티켓 만들기', () => {
     await expect(page.getByRole('switch', { name: '관리자 승인 여부' })).toBeDisabled();
 
     await fillDudoongForm(page, '일반 예매');
+    // 계좌번호는 숫자와 하이픈만(Ticket_Item_400_17 — 가운데 공백도 안 된다)
+    await page.getByLabel('계좌번호').fill('110 123 456789');
+    await page.getByRole('button', { name: '티켓 만들기' }).click();
+    const formatError = page.getByText('계좌번호는 숫자와 하이픈(-)만 입력해 주세요');
+    await expect(formatError).toBeVisible();
+    expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+    await page.getByLabel('계좌번호').fill('110-123-456789');
+    await expect(formatError).toHaveCount(0);
     const post = page.waitForRequest(
       (r) => r.method() === 'POST' && r.url().endsWith('/api/v2/events/140/ticket-items'),
     );

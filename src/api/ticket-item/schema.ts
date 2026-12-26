@@ -77,7 +77,7 @@ export const TICKET_PRICE_MAX = 10_000_000;
 export const TICKET_COUNT_MAX = 999_999;
 /** 티켓당 옵션 10개(`MAX_OPTION_COUNT` — 넘으면 O-6 `Item_Option_Group_400_5`) */
 export const TICKET_OPTIONS_MAX = 10;
-/** 계좌 은행명·예금주 30자, 계좌번호 50자(형식 검사 없음, `V2TicketAccountRequest`) */
+/** 계좌 은행명·예금주 30자, 계좌번호 50자(`V2TicketAccountRequest`). 계좌번호 형식은 `TICKET_ACCOUNT_NUMBER_PATTERN`(숫자 · 하이픈만) */
 export const TICKET_BANK_NAME_MAX = 30;
 export const TICKET_ACCOUNT_HOLDER_MAX = 30;
 export const TICKET_ACCOUNT_NUMBER_MAX = 50;
@@ -148,6 +148,12 @@ export type TicketItemManage = z.infer<typeof TicketItemManageSchema>;
 /** v2에서 만들고 고칠 수 있는 결제 방식(PRICE는 400 `Ticket_Item_400_11`) */
 export const EDITABLE_TICKET_PAY_TYPES = ['DUDOONG', 'FREE'] as const;
 export type EditableTicketPayType = (typeof EDITABLE_TICKET_PAY_TYPES)[number];
+
+/**
+ * 계좌번호 형식(Api 2.5.30, 백엔드 #1074 — 앞뒤 공백을 뺀 값). 어기면 `Ticket_Item_400_17`. 환불 계좌(`REFUND_ACCOUNT_NUMBER_PATTERN`)와 달리
+ * 가운데 공백도 안 된다. 저장된 값과 같으면 서버가 검사하지 않으므로 요청 스키마가 아니라 폼에서 본다
+ */
+export const TICKET_ACCOUNT_NUMBER_PATTERN = /^[0-9][0-9-]*[0-9]$/;
 
 /**
  * 요청 계좌. **은행은 목록 `GET /api/v2/banks`의 `code`만 보낸다** — `bankName`은 보내지 않는다(서버가 표시 이름으로 채운다,

@@ -5,6 +5,7 @@ import {
   type EditableTicketPayType,
   TICKET_ACCOUNT_HOLDER_MAX,
   TICKET_ACCOUNT_NUMBER_MAX,
+  TICKET_ACCOUNT_NUMBER_PATTERN,
   TICKET_COUNT_MAX,
   TICKET_DESCRIPTION_MAX,
   TICKET_NAME_MAX,
@@ -230,6 +231,7 @@ export const TICKET_FORM_MESSAGE = {
   bank: '은행을 골라 주세요',
   accountHolder: `예금주를 입력해 주세요(${TICKET_ACCOUNT_HOLDER_MAX}자까지)`,
   accountNumber: `계좌번호를 입력해 주세요(${TICKET_ACCOUNT_NUMBER_MAX}자까지)`,
+  accountNumberFormat: '계좌번호는 숫자와 하이픈(-)만 입력해 주세요',
   dateTime: '날짜와 시각을 입력해 주세요',
   startAfterEnd: '판매 시작은 판매 종료보다 빨라야 해요',
   startAfterEvent: '판매 시작은 공연 시작보다 빨라야 해요',
@@ -279,6 +281,12 @@ export function validateTicketForm(v: TicketFormValues, ctx: TicketFormContext):
       const number = v.accountNumber.trim();
       if (!number || number.length > TICKET_ACCOUNT_NUMBER_MAX) {
         errors.accountNumber = TICKET_FORM_MESSAGE.accountNumber;
+      } else if (
+        // 저장된 값 그대로면 서버도 형식을 보지 않는다 — 은행 · 예금주만 고칠 수 있게
+        base?.accountNumber.trim() !== number &&
+        !TICKET_ACCOUNT_NUMBER_PATTERN.test(number)
+      ) {
+        errors.accountNumber = TICKET_FORM_MESSAGE.accountNumberFormat;
       }
     }
   }
@@ -481,6 +489,7 @@ export const isTicketFormDirty = (
 export const TICKET_FIELD_ERRORS = {
   Ticket_Item_400_3: { field: 'price', message: '가격을 확인해 주세요(두둥 티켓은 1원 이상)' },
   Ticket_Item_400_8: { field: 'bankCode', message: '입금 계좌를 입력해 주세요' },
+  Ticket_Item_400_17: { field: 'accountNumber', message: TICKET_FORM_MESSAGE.accountNumberFormat },
   Ticket_Item_400_13: { field: 'saleEnd', message: '판매 기간을 확인해 주세요' },
   Ticket_Item_400_2: { field: 'supplyCount', message: TICKET_FORM_MESSAGE.count },
 } as const satisfies Record<string, { field: TicketFormField; message: string }>;
