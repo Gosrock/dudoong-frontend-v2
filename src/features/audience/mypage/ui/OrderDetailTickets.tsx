@@ -152,6 +152,10 @@ function OptionAnswers({ answers }: { answers: readonly Answer[] }) {
                     ({formatOptionAmount(a.additionalPrice).replace(/\s/g, '')})
                   </Txt>
                 )}
+                {/* GUI `2360:8336` 빨간 별표 — 옵션은 모두 필수다(서버 — checkout `model/option-form.ts`) */}
+                <Txt as="span" typography="labelMd" color={colors.textDangerLabel} aria-hidden>
+                  *
+                </Txt>
               </Txt>
               {a.description && (
                 <Txt typography="labelMd" color={colors.textTertiaryLabel}>

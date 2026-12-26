@@ -5,7 +5,7 @@ import { insideBorder } from '@/ui/theme/inset';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 정렬 라벨 줄(gui `1175:20349` — 위아래 10 · 좌우 24) + 구분선 묶음(`1175:21185`)의 위 4(선 1 포함).
+ * 정렬 라벨 줄(gui `1175:20349` — 위아래 10 · 좌우 24) + 구분선 묶음(`1175:21185`)의 위 4(선 1 포함) · 아래 4.
  * FIGMA-CUSTOM: 10은 토큰에 없는 Figma 값 그대로
  */
 export const sortBar = style({
@@ -13,14 +13,9 @@ export const sortBar = style({
   justifyContent: 'flex-end',
   padding: `10px ${vars.space[5]} calc(10px + ${insideBorder(vars.space[1])})`,
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
+  marginBottom: vars.space[1],
   // PC(`2407:2359` "정렬" — 선 · 안쪽 여백 없이 오른쪽 끝)
-  '@media': { [media.desktop]: { padding: 0, borderBottom: 'none' } },
-});
-
-/** 목록 위 여백 — 구분선 묶음(`Frame 1707480423` 8)의 아래 4. PC는 정렬 ↔ 목록 24(`widePage` gap) */
-export const hostList = style({
-  paddingTop: vars.space[1],
-  '@media': { [media.desktop]: { paddingTop: 0 } },
+  '@media': { [media.desktop]: { padding: 0, borderBottom: 'none', marginBottom: 0 } },
 });
 
 /** 호스트 행(gui `1175:21257` — 위아래 16 · 좌우 24). ♥가 아바타 기준으로 겹치도록 기준 상자 */
