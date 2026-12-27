@@ -251,7 +251,7 @@ function TicketTabContent() {
             <div
               ref={carouselRef}
               className={s.carousel}
-              data-qr-open={openGroup ? '' : undefined}
+              data-qr-open={openGroup && openGroup.total > 1 ? '' : undefined}
               aria-label="내 티켓 묶음"
             >
               {tab.groups.map((g, i) => {

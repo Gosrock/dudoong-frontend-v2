@@ -138,6 +138,7 @@ export const item = style({
     '&:last-child': { marginRight: 0 },
     '&[data-active="true"]': { transform: 'scale(1)' },
     // 입장 QR 층이 열리면 옆 묶음의 포스터를 감춘다 — 층의 딤(85%) 뒤로 비친다(GUI `2301:70415` · `2322:89404`에는 없음)
+    // 티켓이 한 장뿐인 묶음은 감추지 않는다 — 옆 포스터가 어둡게 비친다(`2569:28930` `(1/1)`)
     [`${carousel}[data-qr-open] > &[data-active="false"]`]: { visibility: 'hidden' },
   },
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
