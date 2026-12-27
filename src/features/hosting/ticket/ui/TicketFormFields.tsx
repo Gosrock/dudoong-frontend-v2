@@ -119,13 +119,10 @@ export function PriceSupplySection({ form, readOnly, err }: TicketSectionProps) 
               placeholder="0"
               trailing="장"
               value={v.unlimited ? '' : v.supplyCount}
-              // 무제한이어도 흰 칸(GUI `767:46664` · `821:25649`) — 숫자를 쓰면 '수량 지정'으로 바뀐다 🤖. 판매된 무제한 티켓은 바꿀 수 없어 막는다
-              disabled={v.unlimited && supplyDisabled}
+              // 무제한이면 막힌 칸(GUI `2448:9449`, Design Sync #755) — '수량 지정'을 고르면 열린다
+              disabled={v.unlimited}
               readOnly={readOnly}
-              onChange={(e) => {
-                if (v.unlimited) form.set.unlimited(false);
-                form.set.supplyCount(e.target.value);
-              }}
+              onChange={(e) => form.set.supplyCount(e.target.value)}
             />
           </span>
         </RadioGroup>
