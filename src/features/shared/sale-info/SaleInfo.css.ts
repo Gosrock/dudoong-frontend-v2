@@ -12,15 +12,15 @@ export const body = style({
 /** 묶음 하나 — 제목 · 문단 사이 8(GUI `2556:3898`) */
 export const group = style({ display: 'flex', flexDirection: 'column', gap: vars.space[2] });
 
-// FIGMA-CUSTOM: 연보라 상자(gui 2555:3886 "판매정보 카드") 커스텀 → 커스텀 SaleInfo.css.ts. DS 후보(design-system §3)
-/** 연보라 #f2eeff · 모서리 16 · 안쪽 16 · 묶음 사이 24 */
+// FIGMA-CUSTOM: 옅은 회색 상자(gui 2555:3886 "판매정보 카드") 커스텀 → 커스텀 SaleInfo.css.ts. DS 후보(design-system §3)
+/** 바탕 neutral 50(#f7f7f6, #761) · 모서리 16 · 안쪽 16 · 묶음 사이 24 */
 export const card = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[5],
   padding: vars.space[4],
   borderRadius: vars.radius[5],
-  background: vars.color.brand.secondary,
+  background: vars.color.surface.container,
 });
 
 export const list = style({

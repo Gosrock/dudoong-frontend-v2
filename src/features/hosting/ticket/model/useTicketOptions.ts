@@ -116,7 +116,7 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     }
   };
 
-  /** 고른 예시 질문(이름)을 한 번에 추가한다(시트 "n개 추가하기" — GUI `931:1356`, #50). 이미 붙은 것은 뺀다 */
+  /** 고른 예시 질문(이름)을 한 번에 추가한다(시트 [추가하기] — GUI `931:1356`, #50). 이미 붙은 것은 뺀다 */
   const addExamples = (names: readonly string[]) =>
     add(examples.filter((o) => names.includes(o.name)));
 

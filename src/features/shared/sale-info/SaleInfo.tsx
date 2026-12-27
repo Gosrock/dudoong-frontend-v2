@@ -115,7 +115,7 @@ export function SaleInfoContent() {
 }
 
 /**
- * 관객이 보는 판매정보 — 본문을 연보라 상자(GUI `2555:3886`, #676)에 담는다. 공연 상세와 호스팅 [미리보기]가 쓴다.
+ * 관객이 보는 판매정보 — 본문을 옅은 회색 상자(GUI `2555:3886`, #676 · #761)에 담는다. 공연 상세와 호스팅 [미리보기]가 쓴다.
  * 호스팅 편집 화면의 고정 탭은 자기 회색 상자(`2517:1044`)가 있어 `SaleInfoContent`만 쓴다. `children`은 본문 아래 묶음.
  */
 export function SaleInfoCard({ children }: { children?: ReactNode }) {

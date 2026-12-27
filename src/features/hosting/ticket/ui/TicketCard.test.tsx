@@ -141,7 +141,7 @@ describe('옵션을 추가하는 사이 티켓이 잠김(전수 리뷰 7-7)', ()
     const dialog = screen.getByRole('dialog', { name: '티켓 옵션 추가하기' });
     await user.click(within(dialog).getAllByRole('checkbox', { checked: false })[0]!);
     setTicketPendingOrders(INVITE, 1);
-    await user.click(within(dialog).getByRole('button', { name: '1개 추가하기' }));
+    await user.click(within(dialog).getByRole('button', { name: '추가하기' }));
     expect(
       await within(dialog).findByText(
         '판매되었거나 승인 대기 주문이 있는 티켓은 옵션을 바꿀 수 없어요',
