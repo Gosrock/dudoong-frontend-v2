@@ -38,6 +38,7 @@ import {
   TabMenuIcon,
   TabNameField,
 } from './ui/SectionTabMenu';
+import { useTabScroll } from './ui/useTabScroll';
 
 type Form = ReturnType<typeof useEventSections>;
 
@@ -110,6 +111,10 @@ function EventDetail({ eventId }: { eventId: string }) {
   const pressedSelected = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const tabListRef = useTabScroll<HTMLDivElement>(
+    selectedKey,
+    [...form.sections.map((x) => x.key), selectedKey, renaming].join('|'),
+  );
 
   const tabEl = (key: string) =>
     document.querySelector<HTMLElement>(`[data-section-key="${CSS.escape(key)}"]`);
@@ -131,10 +136,8 @@ function EventDetail({ eventId }: { eventId: string }) {
       intent: 'delete',
     }).then((ok) => {
       if (!ok) return;
-      const tabList = tabEl(key)?.closest('[role="tablist"]');
+      // 첫 탭을 고르므로 탭 줄도 처음으로 간다(GUI `1336:1131`) — `useTabScroll`이 옮긴다
       tabs.remove(key);
-      // 첫 탭을 고르므로 탭 줄(가로 스크롤 상자)도 처음으로 — 뒤로 밀린 채면 고른 탭이 가려진다(GUI `1336:1131`)
-      if (tabList) tabList.scrollLeft = 0;
       toast('탭을 삭제했어요.');
     });
 
@@ -215,7 +218,12 @@ function EventDetail({ eventId }: { eventId: string }) {
           {current && (
             <Tabs value={selectedKey} onValueChange={setActive}>
               <div className={s.tabRow}>
-                <TabList size="responsive" aria-label="상세 정보 탭" className={s.tabList}>
+                <TabList
+                  ref={tabListRef}
+                  size="responsive"
+                  aria-label="상세 정보 탭"
+                  className={s.editTabList}
+                >
                   {form.sections.map((sec) => {
                     const error = status.attempted ? form.errors[sec.key] : undefined;
                     const title = sec.title || '새 탭';
