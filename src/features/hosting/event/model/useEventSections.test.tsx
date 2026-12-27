@@ -1,13 +1,16 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { http } from 'msw';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
+import { v1RichContent } from '@/api/__mocks__/fixtures/v1-sections';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import {
   eventChecklistQuery,
@@ -15,7 +18,7 @@ import {
   eventSectionsManageQuery,
   eventSectionsQuery,
 } from '@/api/event/queries';
-import { UpdateEventSectionsRequestSchema } from '@/api/event/schema';
+import { type EventSection, UpdateEventSectionsRequestSchema } from '@/api/event/schema';
 import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
@@ -260,5 +263,130 @@ describe('상세 정보 — 저장(전수 리뷰 5-3 · 5-5)', () => {
     expect(await save(result)).toBe(true);
     expect(storedEvent(140)!.sections!.map((s) => s.content)[0]).toBe('<p>처음 글 이어서</p>');
     expect(result.current.status.dirty).toBe(false);
+  });
+});
+
+describe('상세 정보 — v1(MARKDOWN) 본문은 원문 그대로(Backend #1111)', () => {
+  const v1 = (over: Partial<EventSection> = {}): EventSection => ({
+    sectionId: 1,
+    title: '공연소개',
+    content: v1RichContent,
+    contentFormat: 'MARKDOWN',
+    sortOrder: 0,
+    ...over,
+  });
+  const html = (over: Partial<EventSection> = {}): EventSection => ({
+    sectionId: 2,
+    title: '예매안내',
+    content: '<p>안내</p>',
+    contentFormat: 'HTML',
+    sortOrder: 1,
+    ...over,
+  });
+  const store = (sections: EventSection[]) => saveStoredEvent({ ...storedEvent(140)!, sections });
+  const stored = () =>
+    storedEvent(140)!.sections!.map((s) => [s.title, s.contentFormat, s.content]);
+  const KEPT = ['공연소개', 'MARKDOWN', v1RichContent];
+
+  async function open(sections: EventSection[]) {
+    store(sections);
+    const hook = setup('140');
+    await loaded(hook.result);
+    expect(hook.result.current.status.dirty).toBe(false);
+    return hook;
+  }
+  const keyOf = (result: Hook, title: string) =>
+    result.current.sections.find((s) => s.title === title)!.key;
+
+  it('다른 섹션을 고쳐 저장해도 원문 · 형식이 남고, 저장 뒤 다시 고쳐도 그대로다', async () => {
+    const { result } = await open([v1(), html()]);
+    for (const text of ['<p>한 번</p>', '<p>두 번</p>']) {
+      act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), text));
+      expect(await save(result)).toBe(true);
+      expect(stored()).toEqual([KEPT, ['예매안내', 'HTML', text]]);
+      expect(result.current.status.dirty).toBe(false);
+    }
+  });
+
+  it('제목 · 순서 바꾸기, 새 섹션, 다른 섹션 삭제에도 원문이 남는다', async () => {
+    const { result } = await open([v1(), html(), html({ sectionId: 3, title: '뺄 것' })]);
+    act(() => result.current.tabs.setTitle(keyOf(result, '공연소개'), '소개'));
+    act(() => result.current.tabs.move(keyOf(result, '소개'), 1));
+    act(() => result.current.tabs.remove(keyOf(result, '뺄 것')));
+    act(() => result.current.tabs.add());
+    expect(await save(result)).toBe(true);
+    expect(stored()).toEqual([
+      ['예매안내', 'HTML', '<p>안내</p>'],
+      ['소개', 'MARKDOWN', v1RichContent],
+      ['새 탭', 'HTML', null],
+    ]);
+  });
+
+  it('고친 v1 본문은 HTML로 저장된다', async () => {
+    const { result } = await open([v1(), html()]);
+    act(() => result.current.tabs.setContent(keyOf(result, '공연소개'), '<p>새로 씀</p>'));
+    expect(await save(result)).toBe(true);
+    expect(stored()[0]).toEqual(['공연소개', 'HTML', '<p>새로 씀</p>']);
+  });
+
+  it('저장 중에 이어 써도, 고치지 않은 섹션의 원문은 서버가 정리한 응답 값이 된다', async () => {
+    const { result } = await open([v1(), html()]);
+    act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>글</p>'));
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let arrived = false;
+    server.use(
+      http.put('*/api/v2/events/140/sections', async () => {
+        arrived = true;
+        await gate;
+        return ok([v1({ content: '<p>정리됨</p>' }), html({ content: '<p>글</p>' })]);
+      }),
+    );
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => void (saving = result.current.save()));
+    await waitFor(() => expect(arrived).toBe(true));
+    act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>글 이어서</p>'));
+    release();
+    await act(() => saving);
+    expect(result.current.sections).toMatchObject([
+      { source: { content: '<p>정리됨</p>' } },
+      { content: '<p>글 이어서</p>', source: null },
+    ]);
+    expect(result.current.status.dirty).toBe(true);
+  });
+
+  it('Event_400_32(그새 다른 사람이 바꿈): 서버 문구 토스트, 그 본문만 최신으로 — 쓰던 글은 남고 다시 저장된다', async () => {
+    const { result } = await open([v1(), html()]);
+    act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
+    store([v1({ content: '<p>다른 매니저</p>', contentFormat: 'HTML' }), html()]);
+    const revision = result.current.revision;
+    expect(await save(result)).toBe(false);
+    expectErrorToast('Event_400_32', EVENT_ERROR_REASONS.Event_400_32);
+    await waitFor(() => expect(result.current.revision).toBe(revision + 1));
+    expect(result.current.sections).toMatchObject([
+      { title: '공연소개', content: '<p>다른 매니저</p>', source: null },
+      { title: '예매안내', content: '<p>쓰던 글</p>' },
+    ]);
+    expect(result.current.status.dirty).toBe(true);
+    expect(await save(result)).toBe(true);
+    expect(stored()).toEqual([
+      ['공연소개', 'HTML', '<p>다른 매니저</p>'],
+      ['예매안내', 'HTML', '<p>쓰던 글</p>'],
+    ]);
+  });
+
+  it('Event_400_32인데 그 섹션이 서버에서 사라졌으면 보이던 HTML로 남아 다시 저장된다', async () => {
+    const { result } = await open([v1({ content: '**굵게**' }), html()]);
+    act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
+    store([html()]);
+    const revision = result.current.revision;
+    expect(await save(result)).toBe(false);
+    await waitFor(() => expect(result.current.revision).toBe(revision + 1));
+    expect(await save(result)).toBe(true);
+    expect(stored()[0]).toEqual([
+      '공연소개',
+      'HTML',
+      expect.stringContaining('<strong>굵게</strong>'),
+    ]);
   });
 });
