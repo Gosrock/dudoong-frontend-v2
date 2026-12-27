@@ -146,7 +146,8 @@ scenario(
           await expect(
             sale.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }),
           ).toBeVisible();
-          await expect(summary.getByText('#정기공연 #락밴드 #서울 #대학 동아리')).toBeVisible();
+          // 태그는 공연 상세와 같은 표기(낱말 안 공백 없음)
+          await expect(summary.getByText('#정기공연 #락밴드 #서울 #대학동아리')).toBeVisible();
         }
       },
     );

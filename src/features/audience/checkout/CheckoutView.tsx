@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { isSessionLost } from '@/api/errors';
@@ -41,11 +41,44 @@ export function CheckoutView({
   eventId: number;
   params: CheckoutParams | null;
 }) {
-  // 공연 이름(헤더 제목). 공개 GP-3 — 상세에서 왔으면 캐시가 있다. 실패해도 체크아웃은 그린다
+  // 모달 · 완료 안내에 쓰는 이름 · 시작 시각. `CheckoutFrame`과 같은 조회다
   const event = useQuery(eventDetailQuery(eventId));
-  const eventName = event.data?.name ?? '';
-  const eventStartAt = event.data?.startAt ?? null;
   const { bfcacheId } = useRouter();
+  return (
+    <CheckoutFrame eventId={eventId}>
+      <AsyncBoundary holdOn={isSessionLost}>
+        <CheckoutContent
+          // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 남은 폼은 옛 매수 · 제출 완료 상태라 결제가 막힌다
+          key={bfcacheId}
+          eventId={eventId}
+          params={params}
+          eventName={event.data?.name ?? ''}
+          eventStartAt={event.data?.startAt ?? null}
+        />
+      </AsyncBoundary>
+    </CheckoutFrame>
+  );
+}
+
+/**
+ * 라우트를 기다리는 동안의 화면(페이지 `<Suspense>`의 fallback). 상세에서 넘어올 때 본문이 비었다가 나타나지 않게
+ * 소제목 · 공연 요약을 먼저 그린다. 주소의 공연 id만 읽는다.
+ */
+export function CheckoutPending() {
+  const { eventId } = useParams<{ eventId: string }>();
+  return (
+    <CheckoutFrame eventId={Number(eventId)}>
+      <ScreenLoader />
+    </CheckoutFrame>
+  );
+}
+
+function CheckoutFrame({ eventId, children }: { eventId: number; children: ReactNode }) {
+  // 공개 GP-3 — 상세에서 왔으면 캐시가 있다. 실패해도 체크아웃은 그린다
+  const event = useQuery({
+    ...eventDetailQuery(eventId),
+    enabled: Number.isSafeInteger(eventId) && eventId > 0,
+  });
   return (
     <>
       {/* 페이지 소제목 "주문/결제"(GUI `1952:49926` Top app bar — Design Sync #349). 공연 이름은 아래 요약이 보인다 */}
@@ -54,37 +87,27 @@ export function CheckoutView({
         <Txt as="h1" typography="headingMdEmphasized" className={s.title}>
           {PAGE_TITLE}
         </Txt>
-        <AsyncBoundary holdOn={isSessionLost}>
-          <CheckoutContent
-            // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 남은 폼은 옛 매수 · 제출 완료 상태라 결제가 막힌다
-            key={bfcacheId}
-            summary={
-              event.data && (
-                <>
-                  <CheckoutEventSummary event={event.data} />
-                  <Divider variant="section" />
-                </>
-              )
-            }
-            eventId={eventId}
-            params={params}
-            eventName={eventName}
-            eventStartAt={eventStartAt}
-          />
-        </AsyncBoundary>
+        <div className={s.layout}>
+          {/* 폼 조회를 기다리지 않는다 — 상세에서 왔으면 바로 보인다 */}
+          {event.data && (
+            <div className={s.summary}>
+              <CheckoutEventSummary event={event.data} />
+              <Divider variant="section" />
+            </div>
+          )}
+          {children}
+        </div>
       </main>
     </>
   );
 }
 
 function CheckoutContent({
-  summary,
   eventId,
   params,
   eventName,
   eventStartAt,
 }: {
-  summary: ReactNode;
   eventId: number;
   params: CheckoutParams | null;
   eventName: string;
@@ -119,7 +142,6 @@ function CheckoutContent({
   }
   return (
     <CheckoutForm
-      summary={summary}
       eventId={eventId}
       checkout={state.checkout}
       depositorName={state.depositorName}
