@@ -150,6 +150,14 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
       '남은 주문 12건이 모두 거절·취소돼요. 취소하면 다시 되돌릴 수 없어요.',
     ],
     [
+      { pendingApprove: 3, approved: 0, paid: 2 },
+      '남은 주문 3건이 모두 거절되고, 결제한 주문 2건은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
+    [
+      { pendingApprove: 3, approved: 0, paid: null },
+      '남은 주문 3건이 모두 거절되고, 결제한 주문은 환불 요청이 생겨요. 취소하면 다시 되돌릴 수 없어요.',
+    ],
+    [
       { pendingApprove: 3, approved: 0, paid: 0 },
       '남은 주문 3건이 모두 거절돼요. 취소하면 다시 되돌릴 수 없어요.',
     ],
@@ -185,7 +193,7 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
       null,
     ],
     ['v1 카드 결제 티켓은 단정하지 않는다', 5, 30_000, [['PRICE', 5]], null],
-  ] as const)('유료 주문 수를 통계로: %s', (_, approved, salesAmount, sold, paid) => {
+  ] as const)('승인 완료 중 유료를 통계로: %s', (_, approved, salesAmount, sold, paid) => {
     const items = sold.map(([payType, soldCount], i) => ({
       ticketItemId: i,
       name: null,
@@ -199,14 +207,40 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
         orders: { pendingApprove: 0, approved, refused: 0, refundRequested: 0 },
         tickets: { totalSoldCount: 0, totalSupplyCount: null, items },
         salesAmount,
-      }),
+      }).approved,
     ).toBe(paid);
   });
 
   it.each([
-    ['서버 값이 있으면 그 값(통계 추론보다 먼저)', { approvedPaid: 2, pendingApprovePaid: 1 }, 2],
-    ['서버 값 0', { approvedPaid: 0, pendingApprovePaid: 1 }, 0],
-    ['옛 서버 — 통계로', {}, 5],
+    ['승인 대기 없음', 0, [], 0],
+    ['무료뿐', 2, ['FREE'], 0],
+    ['두둥뿐', 2, ['DUDOONG'], 2],
+    ['섞임', 2, ['DUDOONG', 'FREE'], null],
+    ['v1 카드 결제 티켓은 단정하지 않는다', 2, ['PRICE'], null],
+    ['티켓을 모름', 2, [], null],
+  ] as const)('승인 대기 중 유료를 통계로: %s', (_, pendingApprove, waiting, paid) => {
+    const items = waiting.map((payType, i) => ({
+      ticketItemId: i,
+      name: null,
+      payType,
+      soldCount: 0,
+      supplyCount: null,
+      pendingApproveCount: 1,
+    }));
+    expect(
+      paidOrdersFromStats({
+        orders: { pendingApprove, approved: 0, refused: 0, refundRequested: 0 },
+        tickets: { totalSoldCount: 0, totalSupplyCount: null, items },
+        salesAmount: 0,
+      }).pendingApprove,
+    ).toBe(paid);
+  });
+
+  it.each([
+    ['서버 값 둘의 합(통계 추론보다 먼저)', { approvedPaid: 2, pendingApprovePaid: 1 }, 3],
+    ['승인 완료 유료 0 · 승인 대기 유료 1', { approvedPaid: 0, pendingApprovePaid: 1 }, 1],
+    ['둘 다 0', { approvedPaid: 0, pendingApprovePaid: 0 }, 0],
+    ['옛 서버 — 통계로(승인 완료 5 + 승인 대기 3)', {}, 8],
   ])('확인 창의 주문 수: %s', (_, added, paid) => {
     const items = [
       {
@@ -215,7 +249,7 @@ describe('취소 확인 · 안내 문구(GUI 1912:3581 · 1912:3661 · 1912:4037
         payType: 'DUDOONG' as const,
         soldCount: 5,
         supplyCount: null,
-        pendingApproveCount: 0,
+        pendingApproveCount: 3,
       },
     ];
     expect(

@@ -47,7 +47,7 @@ async function submitHeld() {
   return { user, dialog, gate };
 }
 
-describe('확인 창의 주문 수(Q247)', () => {
+describe('확인 창의 주문 수(Q247 · #739)', () => {
   /** 공연 101 — 승인 완료 2건(유료 1 · 무료 초대권 1) */
   const noticeWith = async (dashboard: Dashboard) => {
     const Stats = () => <EventCancelSection cancel={useEventCancel('101')} dashboard={dashboard} />;
@@ -56,9 +56,9 @@ describe('확인 창의 주문 수(Q247)', () => {
     return screen.findByRole('dialog', { name: '공연을 취소할까요?' });
   };
 
-  it('서버가 준 유료 수(`approvedPaid`)를 쓴다 — 무료 · 유료가 섞여도 창을 열자마자', async () => {
+  it('서버가 준 유료 수(승인 완료 1 + 승인 대기 2)를 쓴다 — 무료 · 유료가 섞여도 창을 열자마자', async () => {
     expect(await noticeWith(dashboardOf(101)!)).toHaveTextContent(
-      '남은 주문 4건이 모두 거절·취소되고, 결제한 주문 1건은 환불 요청이 생겨요.',
+      '남은 주문 4건이 모두 거절·취소되고, 결제한 주문 3건은 환불 요청이 생겨요.',
     );
   });
 

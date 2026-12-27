@@ -69,31 +69,48 @@ export const cancelLeftoverMessage = (count: number | null) =>
 export const CANCEL_SECTION_NOTICE =
   '시작 전 공연만 취소할 수 있어요. 취소하면 남은 주문이 모두 거절·취소되고, 결제한 주문은 환불 요청이 생겨요.';
 
-/** 확인 창 안내의 주문 수. `paid` = 승인 완료 중 유료 주문, 모르면 null */
+/** 확인 창 안내의 주문 수. `paid` = 승인 대기 · 승인 완료 중 유료 주문(취소하면 환불 요청이 생긴다), 모르면 null */
 export type CancelOrderCounts = { pendingApprove: number; approved: number; paid: number | null };
 
 /**
- * `approvedPaid`가 없는 옛 서버에서 승인 완료 중 유료 주문 수를 다른 통계로 — 확실할 때만, 아니면 null.
- * - 판매금액(승인 완료 주문의 결제금액 합)이 0이면 유료 0
- * - 팔린 티켓이 두둥뿐이면 모두 유료. 카드 결제(`PRICE`, v1) 티켓은 쿠폰으로 0원일 수 있어 단정하지 않는다
+ * 유료 주문 수를 안 주는 옛 서버에서 다른 통계로 — 확실할 때만, 아니면 null. 승인 완료와 승인 대기를 따로 본다.
+ * - 승인 완료: 판매금액(승인 완료 주문의 결제금액 합)이 0이면 유료 0
+ * - 티켓이 두둥뿐이면 모두 유료. 카드 결제(`PRICE`, v1) 티켓은 쿠폰으로 0원일 수 있어 단정하지 않는다
+ * - 승인 대기: 티켓이 무료뿐이면 유료 0
  */
 export function paidOrdersFromStats(d: Pick<Dashboard, 'orders' | 'tickets' | 'salesAmount'>) {
-  if (d.orders.approved === 0 || d.salesAmount === 0) return 0;
-  const sold = d.tickets.items.filter((i) => i.soldCount > 0);
-  return sold.length > 0 && sold.every((i) => i.payType === 'DUDOONG') ? d.orders.approved : null;
+  const { items } = d.tickets;
+  const allDudoong = (list: typeof items) =>
+    list.length > 0 && list.every((i) => i.payType === 'DUDOONG');
+
+  const approvedPaid = () => {
+    if (d.orders.approved === 0 || d.salesAmount === 0) return 0;
+    return allDudoong(items.filter((i) => i.soldCount > 0)) ? d.orders.approved : null;
+  };
+  const pendingPaid = () => {
+    if (d.orders.pendingApprove === 0) return 0;
+    const waiting = items.filter((i) => i.pendingApproveCount > 0);
+    if (allDudoong(waiting)) return d.orders.pendingApprove;
+    return waiting.length > 0 && waiting.every((i) => i.payType === 'FREE') ? 0 : null;
+  };
+  return { approved: approvedPaid(), pendingApprove: pendingPaid() };
 }
 
-/** 확인 창 안내의 주문 수. 유료는 서버가 센 `approvedPaid`(#669), 없는 옛 서버면 통계로 추론하고 그래도 모르면 null */
+/** 확인 창 안내의 주문 수. 유료는 서버가 센 값의 합(#669), 없는 옛 서버면 통계로 추론하고 그래도 모르면 null */
 export function cancelOrderCounts(
   d: Pick<Dashboard, 'orders' | 'tickets' | 'salesAmount'>,
 ): CancelOrderCounts {
-  const { pendingApprove, approved, approvedPaid } = d.orders;
-  return { pendingApprove, approved, paid: approvedPaid ?? paidOrdersFromStats(d) };
+  const { pendingApprove, approved, approvedPaid, pendingApprovePaid } = d.orders;
+  const guess = paidOrdersFromStats(d);
+  const a = approvedPaid ?? guess.approved;
+  const p = pendingApprovePaid ?? guess.pendingApprove;
+  return { pendingApprove, approved, paid: a === null || p === null ? null : a + p };
 }
 
 /**
- * 취소 확인 창 안내 — GUI `대시보드_공연 취소 확인_체크 전`(`1912:3581` · `1912:4413`). "결제한 주문"은 승인 완료 중 유료 주문만
- * (디자이너 답 2026-12-26 `2018256084`, Q247 — 0건일 때 문구도 그 답 그대로). 서버도 결제 금액이 0보다 큰 주문에만 환불 요청을 만든다.
+ * 취소 확인 창 안내 — GUI `가이드_공연 취소 안내 문구`(`2638:7187`, Design Sync #739 · Q247). 창은 `1912:3581` · `1912:4413`.
+ * - 앞부분: 승인 완료가 있으면 "거절·취소", 없으면 "거절"(승인 대기는 거절, 승인 완료는 취소된다)
+ * - 뒷부분: 결제한 주문이 있으면 "…되고, 결제한 주문 m건은 환불 요청이 생겨요.", 0건이면 앞부분에서 "…돼요."로 끝낸다
  * 유료 수를 모르면(`paid` null) 그 수만 빼고, 통계가 없으면 수 없이 안내한다
  */
 export function cancelConfirmNotice(orders: CancelOrderCounts | null): string {
@@ -103,10 +120,10 @@ export function cancelConfirmNotice(orders: CancelOrderCounts | null): string {
   }
   const left = orders.pendingApprove + orders.approved;
   if (left === 0) return `처리할 주문은 없어요. ${tail}`;
-  if (orders.approved === 0) return `남은 주문 ${left}건이 모두 거절돼요. ${tail}`;
-  if (orders.paid === 0) return `남은 주문 ${left}건이 모두 거절·취소돼요. ${tail}`;
+  const head = `남은 주문 ${left}건이 모두 ${orders.approved > 0 ? '거절·취소' : '거절'}`;
+  if (orders.paid === 0) return `${head}돼요. ${tail}`;
   const paid = orders.paid === null ? '결제한 주문은' : `결제한 주문 ${orders.paid}건은`;
-  return `남은 주문 ${left}건이 모두 거절·취소되고, ${paid} 환불 요청이 생겨요. ${tail}`;
+  return `${head}되고, ${paid} 환불 요청이 생겨요. ${tail}`;
 }
 
 /** 확인 체크(GUI `확인 체크`) — 체크해야 [취소하기]를 누를 수 있다 */
