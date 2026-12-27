@@ -176,7 +176,7 @@ scenario(
 
 scenario(
   'HT-4',
-  '옵션 추가 시트 — 고르면 "1개 추가하기" → 토스트 · 카드에 ✕ 옵션 행',
+  '옵션 추가 시트 — 고르면 [추가하기]가 켜짐 → 토스트 · 카드에 ✕ 옵션 행',
   {
     kind: '정상',
     summary:
@@ -198,12 +198,12 @@ scenario(
       await expect(sheet.getByRole('checkbox')).toHaveCount(5);
       await expect(sheet.getByRole('button', { name: '추가하기' })).toBeDisabled();
     });
-    await step('옵션을 고르면 "1개 추가하기"', async () => {
+    await step('옵션을 고르면 [추가하기]가 켜진다(개수는 없다)', async () => {
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
-      await expect(sheet.getByRole('button', { name: '1개 추가하기' })).toBeEnabled();
+      await expect(sheet.getByRole('button', { name: '추가하기' })).toBeEnabled();
     });
     await step('누르면 토스트와 함께 카드에 ✕ 옵션 행이 생긴다', async () => {
-      await sheet.getByRole('button', { name: '1개 추가하기' }).click();
+      await sheet.getByRole('button', { name: '추가하기' }).click();
       await expect(page.getByText('옵션을 추가했어요.')).toBeVisible();
       await expect(
         card(page, '초대권').getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
@@ -658,7 +658,7 @@ scenario(
       await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
       const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
-      await sheet.getByRole('button', { name: '1개 추가하기' }).click();
+      await sheet.getByRole('button', { name: '추가하기' }).click();
       await expect(
         free.getByRole('button', { name: '뒤풀이에 참여하시겠어요? 옵션 삭제' }),
       ).toBeVisible();
@@ -678,7 +678,7 @@ scenario(
       await free.getByRole('button', { name: '티켓 옵션 추가' }).click();
       const sheet = page.getByRole('dialog', { name: '티켓 옵션 추가하기' });
       await sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' }).click();
-      await sheet.getByRole('button', { name: '1개 추가하기' }).click();
+      await sheet.getByRole('button', { name: '추가하기' }).click();
       await free.getByRole('button', { name: /^뒤풀이에 참여하시겠어요\? .*옵션 상세$/ }).click();
       await expect(page.getByRole('button', { name: '옵션 삭제', exact: true })).toBeEnabled();
     });
