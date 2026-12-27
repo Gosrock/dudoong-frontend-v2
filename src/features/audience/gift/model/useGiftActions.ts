@@ -16,7 +16,12 @@ import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
 
 import { refreshAfterGiftChange } from './gift-cache';
-import { GIFT_ERROR_TABLE, type GiftAction, type GiftErrorOutcome } from './gift-errors';
+import {
+  GIFT_ERROR_TABLE,
+  type GiftAction,
+  type GiftErrorOutcome,
+  giftErrorOutcome,
+} from './gift-errors';
 import { changeMemoBody, createGiftBody, giftMemoError } from './gift-memo';
 import { type GiftRefetchContext, refetchForGift } from './gift-refetch';
 import { giftShare } from './gift-share';
@@ -143,8 +148,9 @@ export function useSendGift(ticketUuid: string) {
         return true;
       } catch (e) {
         handleError(e, codes);
-        const code = getErrorCode(e) ?? '';
-        return Object.hasOwn(codes, code) && code !== 'Gift_400_9' ? 'reread' : false;
+        const outcome = giftErrorOutcome('send', getErrorCode(e));
+        // 메모 칸 오류는 이 시트에서 고친다. 이미 선물 중이면 다시 읽은 기존 링크가 올 때까지 열어 둔다(`link`가 링크 화면으로 바꾼다)
+        return outcome && !outcome.memoError && !outcome.showExistingLink ? 'reread' : false;
       } finally {
         busy.current = false;
       }

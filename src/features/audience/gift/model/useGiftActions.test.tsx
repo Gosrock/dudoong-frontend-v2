@@ -92,11 +92,15 @@ describe('선물 보내기 — useSendGift(PG-1)', () => {
     expect(await writes(sent)).toEqual([]);
   });
 
-  it('Gift_400_2(이미 선물 중) → T-2를 다시 읽어 기존 링크 화면 + 서버 문구 토스트', async () => {
+  it('Gift_400_2(이미 선물 중) → T-2를 다시 읽어 기존 링크 화면 + 서버 문구 토스트, 그때까지 시트는 열린 채(false)', async () => {
     const sent = recordRequests();
     const { wrapper } = setup();
     const { result } = renderHook(() => useSendGift(TICKET_UUID.giftPending), { wrapper });
-    await act(() => result.current.send());
+    let outcome: GiftActionResult = true;
+    await act(async () => {
+      outcome = await result.current.send();
+    });
+    expect(outcome).toBe(false);
     await waitFor(() => expect(result.current.link).not.toBeNull());
     expect(result.current.link).toEqual({
       giftId: PENDING_GIFT_ID,

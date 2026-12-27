@@ -439,7 +439,6 @@ export function useEventBasicInfo(
     errors,
     /** 칸에 붙은 서버 오류(`schedule`·`contacts`·`tags`·`poster`·`hasTicket`) — 그 칸을 고치면 지운다 */
     serverErrors,
-    /** 화면 전체 오류(`Event_400_17`) */
     status: {
       /** [저장]을 한 번이라도 눌렀는지(`formState.isSubmitted`) */
       attempted: isSubmitted,

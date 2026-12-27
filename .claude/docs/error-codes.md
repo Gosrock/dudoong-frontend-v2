@@ -121,7 +121,7 @@
 | `Event_400_27` | 400 | 입장 처리를 할 수 없는 공연 상태입니다. | `CANNOT_CHECK_IN_EVENT_STATUS` |
 | `Event_400_28` | 400 | 준비중인 공연은 취소 대신 삭제해 주세요. | `CANNOT_CANCEL_PREPARING_EVENT` — E-11(Api 2.5.8, #932) |
 | `Event_400_29` | 400 | 이미 시작했거나 끝난 공연은 취소할 수 없습니다. | `CANNOT_CANCEL_STARTED_EVENT` — E-11 |
-| `Event_400_30` | 400 | 취소된 공연입니다. | `EVENT_CANCELED` — 취소된 공연에 주문 · 장바구니 · 승인 · 결제 확정 · 선물(v1 · v2 공통). 체크아웃 `CHECKOUT_ERROR_TABLE` |
+| `Event_400_30` | 400 | 취소된 공연입니다. | `EVENT_CANCELED` — 취소된 공연에 주문 · 장바구니 · 승인 · 결제 확정 · 선물(v1 · v2 공통). 체크아웃 `CHECKOUT_ERROR_ACTIONS` |
 | `Event_400_31` | 400 | 취소 사유는 1~100자로 입력해 주세요. | `INVALID_EVENT_CANCEL_REASON` — E-11 |
 | `Event_400_8` | 400 | 잘못된 접근입니다. | `USE_OTHER_API` |
 
@@ -215,7 +215,7 @@
 | `Order_400_23` | 400 | 옵션 답변이 올바르지 않습니다. | `V2_INVALID_OPTION_ANSWERS` |
 | `Order_400_24` | 400 | 취소할 수 없는 주문입니다. | `V2_ORDER_CANNOT_CANCEL_BY_USER` |
 | `Order_400_25` | 400 | 환불 받을 계좌를 입력해 주세요. | `V2_REFUND_ACCOUNT_REQUIRED` |
-| `Order_400_26` | 400 | 같은 주문을 처리하고 있습니다. 잠시 후 주문내역을 확인해 주세요. (FE: 같은 키로 [다시 시도] — #923) | `V2_DUPLICATE_ORDER_IN_PROGRESS` |
+| `Order_400_26` | 400 | 같은 주문을 처리하고 있습니다. 잠시 후 주문내역을 확인해 주세요. (FE: 원래 버튼을 다시 누르면 같은 키로 — #923) | `V2_DUPLICATE_ORDER_IN_PROGRESS` |
 | `Order_400_27` | 400 | 환불 계좌를 입력할 수 없는 주문입니다. | `V2_REFUND_ACCOUNT_NOT_ALLOWED` |
 | `Order_400_28` | 400 | 이미 환불이 완료된 주문입니다. | `V2_REFUND_ALREADY_COMPLETED` |
 | `Order_400_30` | 400 | 입장했거나 선물한 티켓이 있는 주문은 취소할 수 없습니다. | `V2_ORDER_CANNOT_CANCEL_BY_HOST` — PR-5(#929, 2.5.7). FE: 안내 + GR-2 다시 읽기 |

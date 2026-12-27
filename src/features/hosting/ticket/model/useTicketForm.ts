@@ -212,7 +212,7 @@ export function useTicketForm(
       form.setError(`root.${f}`, { message });
     };
     /** 서버 문구를 알리고 이어서 할 일 */
-    const then = (after: () => void) => (error: unknown) => {
+    const toastThen = (after: () => void) => (error: unknown) => {
       toastError(error);
       after();
     };
@@ -224,12 +224,12 @@ export function useTicketForm(
       Ticket_Item_400_17: field('Ticket_Item_400_17'),
       Ticket_Item_400_13: field('Ticket_Item_400_13'),
       Ticket_Item_400_2: field('Ticket_Item_400_2'),
-      Ticket_Item_400_12: then(reloadScope),
-      Event_400_17: then(reloadScope),
-      Ticket_Item_400_14: then(reloadList),
-      Ticket_Item_404_1: then(reloadList),
+      Ticket_Item_400_12: toastThen(reloadScope),
+      Event_400_17: toastThen(reloadScope),
+      Ticket_Item_400_14: toastThen(reloadList),
+      Ticket_Item_404_1: toastThen(reloadList),
       // 서버가 동의를 거절 — 체크를 풀고 지금 보이는 문구로 다시 체크받는다(저장 버튼이 다시 막힌다)
-      Agreement_400_1: then(() => setAgreed(false)),
+      Agreement_400_1: toastThen(() => setAgreed(false)),
     };
   })();
 
