@@ -97,8 +97,20 @@ export function EventDetailView({ eventId }: { eventId: string }) {
 
   const { checkoutHref } = tickets;
   // 티켓을 고르면 결제 화면의 뼈대(공연 요약)를 미리 받아 둔다 — 안 받으면 누른 뒤 본문이 300ms쯤 비었다 나타난다
+  // (받아 둔 것은 5분 뒤 만료된다 — 고르고 오래 읽어도 남게 만료되면 다시 받는다)
   useEffect(() => {
-    if (checkoutHref) router.prefetch(checkoutHref);
+    if (!checkoutHref) return;
+    let active = true;
+    const prefetch = () => {
+      if (!active) return;
+      // 타입은 `kind`가 필수라 하지만 문서(`prefetching.md`)대로 생략한다 — 값은 next 안쪽 경로에만 있다
+      const options = { onInvalidate: prefetch } as Parameters<typeof router.prefetch>[1];
+      router.prefetch(checkoutHref, options);
+    };
+    prefetch();
+    return () => {
+      active = false;
+    };
   }, [checkoutHref, router]);
   const goCheckout = () => checkoutHref && router.push(checkoutHref);
   // 모바일 하단 [티켓 구매하기] — 고른 티켓이 있으면 결제로(#347), 없으면 시트를 연다(#343)
