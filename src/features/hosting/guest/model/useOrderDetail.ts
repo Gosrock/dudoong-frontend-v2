@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { FALLBACK_ERROR_MESSAGE, notifyError } from '@/api/error-toast';
-import { getErrorCode } from '@/api/errors';
+import { toastError } from '@/api/error-toast';
+import { type ApiError, getErrorCode } from '@/api/errors';
 import { isEventCanceled } from '@/api/event/schema';
 import { type ErrorCodeHandlers, handleError } from '@/api/handle-error';
 import {
@@ -24,7 +24,6 @@ import { type Result, tryCatch } from '@/utils/try-catch';
 
 import { applyChangedOrder, invalidateGuestLists, refetchOrder } from './guest-cache';
 import {
-  APPROVE_ERROR_MESSAGE,
   CANCEL_CONFIRM,
   CANCEL_REASON_ERROR,
   CANCEL_REASON_MAX,
@@ -38,14 +37,13 @@ import {
   ORDER_ACTION_BLOCK_MESSAGE,
   type OrderActionKey,
   orderActionsOf,
-  REFUND_ERROR_MESSAGE,
   REFUSE_CONFIRM,
+  REFUSE_REASON_INVALID_MESSAGE,
   type RefuseForm,
   type RefuseReasonKey,
   toCancelBody,
   toRefuseBody,
   validateRefuse,
-  WITHDRAW_ERROR_MESSAGE,
 } from './guest-rules';
 import { readProcessedOrder } from './lost-order';
 import { useMissingDetail } from './useMissingDetail';
@@ -57,19 +55,6 @@ const EVENT_CHANGED_CODES: ReadonlySet<string> = new Set([
   'Order_400_9',
 ]);
 
-const ACTION_ERROR_MESSAGE: Record<OrderActionKey, Record<string, string>> = {
-  approve: APPROVE_ERROR_MESSAGE,
-  refuse: WITHDRAW_ERROR_MESSAGE,
-  cancel: WITHDRAW_ERROR_MESSAGE,
-  completeRefund: REFUND_ERROR_MESSAGE,
-};
-
-/** 열려 있지 않은 주문의 처리 실패 문구 — 상세 안에 보이는 것과 같은 표 */
-function elsewhereMessage(key: OrderActionKey, code: string): string {
-  if (code === 'Order_404_1') return DETAIL_MISSING_MESSAGE;
-  return ACTION_ERROR_MESSAGE[key][code] ?? FALLBACK_ERROR_MESSAGE;
-}
-
 const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
 
 /**
@@ -78,12 +63,12 @@ const INITIAL_REFUSE: RefuseForm = { reasonType: null, reasonText: '' };
  *
  * - 버튼: `actions`(매니저 이상, 상태별, 공연 시작 후 비활성 — `orderActionsOf`). 일반 멤버는 빈 목록
  * - 처리 성공: 응답을 GR-2에 넣고 GR-1(`counts`)·GF-1·GI-1·GD-1을 다시 읽는다(승인·취소는 T-1·GP-5도 — 재고)
- * - 승인 실패(재고·1인 제한·탈퇴): 안내 + 주문은 승인 대기로 남는다(거절로 정리). 이미 처리됨·공연 OPEN 아님·시작 후:
- *   안내 + GR-2·GE-3 다시 읽기(운영자 대리 처리 #828도 이 길로 흡수)
+ * - 처리 실패는 서버 문구 토스트. 승인 실패(재고·1인 제한·탈퇴)는 주문이 승인 대기로 남는다(거절로 정리). 이미 처리됨·공연 OPEN 아님·시작 후:
+ *   GR-2·GE-3 다시 읽기(운영자 대리 처리 #828도 이 길로 흡수)
  * - 거절: 사유 4종, 기타는 문구 1~100자(`Order_400_18`은 칸 오류, #921). 입금 미확인은 환불 요청이 생기지 않는다는 안내(#929 B35).
- *   승인 후 취소: 사유 선택 100자. 입장·선물한 티켓이 있으면 막고, 서버가 `Order_400_30`이면 안내 + 다시 읽기
- * - 처리하는 사이 상세를 닫거나 다른 주문을 열었으면 안내를 그 상세에 붙이지 않고 토스트로 알린다(전수 리뷰 6-6)
- * - 404 `Order_404_1`(다른 공연·없는 주문 — 조회·처리 모두): 공용 404가 아니라 `onMissing()`(닫기) + 목록 다시 읽기 + `missingNotice`
+ *   승인 후 취소: 사유 선택 100자. 입장·선물한 티켓이 있으면 막고, 서버가 `Order_400_30`이면 다시 읽기
+ * - 처리하는 사이 상세를 닫거나 다른 주문을 열었으면 지금 상세를 건드리지 않는다(전수 리뷰 6-6)
+ * - 404 `Order_404_1`(다른 공연·없는 주문 — 조회·처리 모두): 공용 404가 아니라 `onMissing()`(닫기) + 목록 다시 읽기. 조회면 `missingNotice`, 처리면 토스트
  * - 약관 안내(legal-copy C-2~C-4): 두둥 주문이면 거절·취소 확인에 직접 환불 안내 줄(`refuseConfirm`·`cancelConfirm`)
  */
 export function useOrderDetail(
@@ -99,7 +84,6 @@ export function useOrderDetail(
   });
   const detail: HostOrderDetail | null = orderUuid !== null ? (query.data ?? null) : null;
 
-  const [actionError, setActionError] = useState<string | null>(null);
   const [missingNotice, setMissingNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<OrderActionKey | null>(null);
   // `pending`(state)은 다시 그린 뒤에야 바뀐다 — [승인]을 두 번 빨리 누르면 둘째 요청이 갔다(직접 써 보기 2026-12-19). ref로 막는다
@@ -114,7 +98,6 @@ export function useOrderDetail(
   const [seenUuid, setSeenUuid] = useState(orderUuid);
   if (seenUuid !== orderUuid) {
     setSeenUuid(orderUuid);
-    setActionError(null);
     setRefuse(INITIAL_REFUSE);
     setRefuseAttempted(false);
     setRefuseServerError(null);
@@ -131,11 +114,15 @@ export function useOrderDetail(
     };
   }, [orderUuid]);
 
-  const missing = useCallback(() => {
-    setMissingNotice(DETAIL_MISSING_MESSAGE);
-    void invalidateGuestLists(queryClient, eventId);
-    onMissing();
-  }, [eventId, onMissing, queryClient]);
+  /** 처리 404 — 서버 문구를 알리고 닫은 뒤 목록을 다시 읽는다 */
+  const missing = useCallback(
+    (error: unknown) => {
+      toastError(error);
+      void invalidateGuestLists(queryClient, eventId);
+      onMissing();
+    },
+    [eventId, onMissing, queryClient],
+  );
 
   // 조회 404 → 닫고 목록 다시 읽기. 안내는 렌더 중에, 닫기·무효화는 이펙트에서(`useMissingDetail`)
   const notFound = useMissingDetail({
@@ -149,12 +136,12 @@ export function useOrderDetail(
     },
   });
 
-  /** 안내 + 상세·목록 다시 읽기. `EVENT_CHANGED_CODES`면 GE-3도 */
+  /** 서버 문구 토스트 + 상세·목록 다시 읽기. `EVENT_CHANGED_CODES`면 GE-3도 */
   const reread = useCallback(
-    (message: string, code: string) => {
-      setActionError(message);
+    (error: ApiError) => {
+      toastError(error);
       if (orderUuid) void refetchOrder(queryClient, eventId, orderUuid);
-      if (EVENT_CHANGED_CODES.has(code)) {
+      if (EVENT_CHANGED_CODES.has(error.code)) {
         void invalidateEventStatus(queryClient, eventId);
       }
     },
@@ -163,23 +150,20 @@ export function useOrderDetail(
 
   const approveCodes = useMemo<ErrorCodeHandlers>(
     () => ({
-      Ticket_Item_400_1: () => setActionError(APPROVE_ERROR_MESSAGE.Ticket_Item_400_1),
-      Ticket_Item_400_6: () => setActionError(APPROVE_ERROR_MESSAGE.Ticket_Item_400_6),
-      Order_400_14: () => setActionError(APPROVE_ERROR_MESSAGE.Order_400_14),
-      Order_400_3: () => reread(APPROVE_ERROR_MESSAGE.Order_400_3, 'Order_400_3'),
-      Event_400_5: () => reread(APPROVE_ERROR_MESSAGE.Event_400_5, 'Event_400_5'),
-      Event_400_6: () => reread(APPROVE_ERROR_MESSAGE.Event_400_6, 'Event_400_6'),
+      Order_400_3: reread,
+      Event_400_5: reread,
+      Event_400_6: reread,
       Order_404_1: missing,
     }),
     [missing, reread],
   );
   const withdrawCodes = useMemo<ErrorCodeHandlers>(
     () => ({
-      Order_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_5, 'Order_400_5'),
-      Order_400_30: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_30, 'Order_400_30'),
-      Order_400_9: () => reread(WITHDRAW_ERROR_MESSAGE.Order_400_9, 'Order_400_9'),
-      Event_400_5: () => reread(WITHDRAW_ERROR_MESSAGE.Event_400_5, 'Event_400_5'),
-      Order_400_18: () => setRefuseServerError(WITHDRAW_ERROR_MESSAGE.Order_400_18),
+      Order_400_5: reread,
+      Order_400_30: reread,
+      Order_400_9: reread,
+      Event_400_5: reread,
+      Order_400_18: () => setRefuseServerError(REFUSE_REASON_INVALID_MESSAGE),
       Order_404_1: missing,
     }),
     [missing, reread],
@@ -244,7 +228,6 @@ export function useOrderDetail(
       if (!orderUuid || running.current || !allowed) return false;
       running.current = true;
       setPending(key);
-      setActionError(null);
       let result: Result<unknown>;
       try {
         result = await call(orderUuid);
@@ -254,10 +237,10 @@ export function useOrderDetail(
       }
       const [, error] = result;
       if (!error) return true;
-      // 닫았거나 다른 주문을 열었다 — 그 상세에 남의 안내를 붙이지 않고 토스트로 알린 뒤, 시작한 주문을 다시 읽는다
+      // 닫았거나 다른 주문을 열었다 — 지금 열린 상세를 닫거나 칸 오류를 붙이지 않고, 알린 뒤 시작한 주문을 다시 읽는다
       const code = getErrorCode(error);
       if (openUuid.current !== orderUuid && code !== null && Object.hasOwn(codes, code)) {
-        notifyError(elsewhereMessage(key, code), `mutation:${code}`);
+        toastError(error);
         void refetchOrder(queryClient, eventId, orderUuid);
         void invalidateGuestLists(queryClient, eventId);
         if (EVENT_CHANGED_CODES.has(code)) void invalidateEventStatus(queryClient, eventId);
@@ -296,8 +279,6 @@ export function useOrderDetail(
         ? expiredAnswersNoticeOf(isEventCanceled(scope.event))
         : null,
     pending,
-    actionError,
-    dismissActionError: () => setActionError(null),
     /** 상세 404로 닫았다는 안내(목록 화면에 보인다) */
     missingNotice,
     dismissMissingNotice: () => setMissingNotice(null),
@@ -371,12 +352,12 @@ export function useOrderDetail(
     completeRefund: async (): Promise<boolean | 'reread'> => {
       let result: boolean | 'reread' = false;
       const ok = await run('completeRefund', (uuid) => tryCatch(refundM.mutateAsync(uuid)), {
-        Order_400_17: () => {
-          reread(REFUND_ERROR_MESSAGE.Order_400_17, 'Order_400_17');
+        Order_400_17: (error) => {
+          reread(error);
           result = 'reread';
         },
-        Order_404_1: () => {
-          missing();
+        Order_404_1: (error) => {
+          missing(error);
           result = 'reread';
         },
       });

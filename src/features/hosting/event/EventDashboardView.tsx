@@ -267,13 +267,6 @@ function ChecklistSection({ d }: { d: Dashboard }) {
               공연 등록하기
             </Button>
           )}
-          {d.registerError && (
-            <p role="alert">
-              <Txt typography="bodySm" color={colors.textDangerLabel}>
-                {d.registerError}
-              </Txt>
-            </p>
-          )}
         </div>
       </div>
       <div className={s.notice}>

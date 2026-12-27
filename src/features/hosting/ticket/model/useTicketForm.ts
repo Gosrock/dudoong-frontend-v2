@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { toastError } from '@/api/error-toast';
 import { handleError } from '@/api/handle-error';
 import { formatKstDateTime } from '@/api/shared/date';
 import { createTicketItemMutation, updateTicketItemMutation } from '@/api/ticket-item/mutations';
@@ -18,7 +19,6 @@ import {
   resolverFrom,
   serverErrorOf,
   useClearServerErrors,
-  useFieldChange,
 } from '@/features/hosting/shared/model/rhf-form';
 import {
   applyCreatedTicket,
@@ -35,7 +35,6 @@ import {
   normalizeTicketForm,
   REFUND_OBLIGATION_FIELD,
   TICKET_FIELD_ERRORS,
-  TICKET_FORM_ERRORS,
   ticketFieldLocksOf,
   type TicketFormContext,
   type TicketFormErrors,
@@ -106,8 +105,8 @@ const LOCKED_FIELDS = [
  * - 동의(#840·#873): 두둥 만들기 · 무료 → 두둥 수정에서 사용자가 체크한 `refundObligationAgreed`만 싣는다. 체크 칸은 2026-11-01
  *   붙였다(`agreement.field` true — 위치는 Q42 답 전 잠정). 동의 전 저장을 막는다
  * - 에러(patterns §24 P12): `Ticket_Item_400_3` 가격 · `400_8` 계좌 · `400_17` 계좌번호 형식 · `400_13` 판매 기간 · `400_2` 수량 → 칸 오류(`setError('root.<칸>')`, 고치면 지운다).
- *   `400_12` 티켓 없음 공연 · `Event_400_17` → 폼 오류 + GE-3 다시 읽기, `400_14` 잠긴 필드 · 404 → 폼 오류 + 목록 다시 읽기,
- *   `400_15` · `400_11` · `Item_Option_Group_400_4` · `Agreement_400_1` → 폼 오류. 그 밖은 공용 토스트(handleError)
+ *   그 밖은 서버 문구 토스트이고 동작만 더한다: `400_12` 티켓 없음 공연 · `Event_400_17` → GE-3 다시 읽기, `400_14` 잠긴 필드 · 404 → 목록
+ *   다시 읽기, `Agreement_400_1` → 동의 체크 풀기
  */
 export function useTicketForm(
   eventId: string,
@@ -141,26 +140,18 @@ export function useTicketForm(
   useClearServerErrors(form, SERVER_FIELDS);
 
   const [agreed, setAgreed] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  // 폼 오류는 어느 칸이든 고치면 지운다(전환 전과 같다)
-  const reverting = useRef(false);
-  useFieldChange(form, () => {
-    if (!reverting.current) setFormError(null);
-  });
   const inflight = useRef(false);
 
   const locks = ticketFieldLocksOf(values, ticket);
   // 고치는 사이 티켓이 잠겼으면(첫 주문) 잠긴 칸을 처음 값으로 되돌린다 — 남겨 두면 사용자가 되돌릴 수도 없고, 저장할 때마다
-  // `Ticket_Item_400_14`라 설명 같은 허용되는 변경까지 막힌다(전수 리뷰 7-4). 이유(폼 오류 · 잠김 안내)는 그대로 보인다
+  // `Ticket_Item_400_14`라 설명 같은 허용되는 변경까지 막힌다(전수 리뷰 7-4). 이유는 잠김 안내가 보인다
   const revertLocked = useEffectEvent(() => {
     if (base === null) return;
-    reverting.current = true;
     for (const key of LOCKED_FIELDS) {
       if (form.getValues(key) !== base[key]) {
         form.setValue(key, base[key], { shouldDirty: true });
       }
     }
-    reverting.current = false;
   });
   useEffect(() => {
     if (locks.locked) revertLocked();
@@ -220,9 +211,10 @@ export function useTicketForm(
       const { field: f, message } = TICKET_FIELD_ERRORS[code];
       form.setError(`root.${f}`, { message });
     };
-    const formOnly = (code: keyof typeof TICKET_FORM_ERRORS, after?: () => void) => () => {
-      setFormError(TICKET_FORM_ERRORS[code]);
-      after?.();
+    /** 서버 문구를 알리고 이어서 할 일 */
+    const toastThen = (after: () => void) => (error: unknown) => {
+      toastError(error);
+      after();
     };
     const reloadScope = () => void invalidateEventStatus(queryClient, eventId);
     const reloadList = () => void invalidateTickets(queryClient, eventId);
@@ -232,15 +224,12 @@ export function useTicketForm(
       Ticket_Item_400_17: field('Ticket_Item_400_17'),
       Ticket_Item_400_13: field('Ticket_Item_400_13'),
       Ticket_Item_400_2: field('Ticket_Item_400_2'),
-      Ticket_Item_400_12: formOnly('Ticket_Item_400_12', reloadScope),
-      Event_400_17: formOnly('Event_400_17', reloadScope),
-      Ticket_Item_400_14: formOnly('Ticket_Item_400_14', reloadList),
-      Ticket_Item_404_1: formOnly('Ticket_Item_404_1', reloadList),
-      Ticket_Item_400_15: formOnly('Ticket_Item_400_15'),
-      Ticket_Item_400_11: formOnly('Ticket_Item_400_11'),
-      Item_Option_Group_400_4: formOnly('Item_Option_Group_400_4'),
+      Ticket_Item_400_12: toastThen(reloadScope),
+      Event_400_17: toastThen(reloadScope),
+      Ticket_Item_400_14: toastThen(reloadList),
+      Ticket_Item_404_1: toastThen(reloadList),
       // 서버가 동의를 거절 — 체크를 풀고 지금 보이는 문구로 다시 체크받는다(저장 버튼이 다시 막힌다)
-      Agreement_400_1: formOnly('Agreement_400_1', () => setAgreed(false)),
+      Agreement_400_1: toastThen(() => setAgreed(false)),
     };
   })();
 
@@ -253,7 +242,6 @@ export function useTicketForm(
     const result = await form.handleSubmit(async (valid) => {
       if (!canSave || inflight.current) return;
       inflight.current = true;
-      setFormError(null);
       const agreements = { refundObligationAgreed: agreed };
       try {
         if (base === null || ticket === null) {
@@ -353,8 +341,8 @@ export function useTicketForm(
       agreed,
       setAgreed,
     },
-    /** 칸 오류(`errors` — 지금 값), 칸에 붙은 서버 오류(`server` — 그 칸을 고치면 지운다), 폼 전체 오류(`form` — 서버) */
-    feedback: { errors, server: serverErrors, form: formError },
+    /** 칸 오류(`errors` — 지금 값), 칸에 붙은 서버 오류(`server` — 그 칸을 고치면 지운다) */
+    feedback: { errors, server: serverErrors },
     status: {
       /** [저장]을 한 번이라도 눌렀는지(`formState.isSubmitted`) */
       attempted: isSubmitted,

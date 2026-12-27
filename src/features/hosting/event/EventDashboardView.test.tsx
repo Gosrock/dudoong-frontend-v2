@@ -6,9 +6,10 @@ import { saveStoredEvent, setStoredValidTicket, storedEvent } from '@/api/__mock
 import { dashboardOf } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 
@@ -33,7 +34,7 @@ afterEach(() => {
   resetHostingStore();
 });
 
-it('등록이 Event_400_7로 실패하면 확인 창이 닫히고 이유가 화면에 보인다(전수 리뷰 5-7)', async () => {
+it('등록이 Event_400_7로 실패하면 확인 창이 닫히고 이유가 토스트로 뜬다(전수 리뷰 5-7)', async () => {
   saveStoredEvent({
     ...storedEvent(140)!,
     posterImageKey: 'event/140/poster.png',
@@ -52,7 +53,7 @@ it('등록이 Event_400_7로 실패하면 확인 창이 닫히고 이유가 화�
   const confirm = await screen.findByRole('alertdialog', { name: '공연을 등록할까요?' });
   await user.click(within(confirm).getByRole('button', { name: '등록하기' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  expect(screen.getByRole('alert')).toHaveTextContent('아직 채우지 않은 항목이 있어요');
+  expectErrorToast('Event_400_7', EVENT_ERROR_REASONS.Event_400_7);
 });
 
 it('통계를 기다리는 동안 판매 · 입장 카드는 스켈레톤, 값이 오면 바뀐다(GUI 1887:2127, #629)', async () => {

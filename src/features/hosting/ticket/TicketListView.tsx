@@ -66,13 +66,6 @@ function TicketList({ eventId }: { eventId: string }) {
           </Txt>
         </p>
       )}
-      {list.actionError && (
-        <p role="alert">
-          <Txt typography="bodyMd" color={colors.textDangerLabel}>
-            {list.actionError}
-          </Txt>
-        </p>
-      )}
       {list.status === 'error' && (
         <InlineError layout="row" message="티켓을 불러오지 못했어요" onRetry={list.retry} />
       )}

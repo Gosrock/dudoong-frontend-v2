@@ -140,7 +140,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '탈퇴 문구에 "보낸 선물 중 아직 받지 않은 선물은 취소돼요". USER_400_6이면 이동 없이 팝업 안 안내.',
+      '탈퇴 문구에 "보낸 선물 중 아직 받지 않은 선물은 취소돼요". USER_400_6이면 이동 없이 서버 문구 토스트.',
     basis: ['plan P9 V 범위 탈퇴 확인', 'plan P9 완료 기준 L 탈퇴 USER_400_6', 'patterns §24 P9'],
     mocks: userHandlers.masterBlocked,
   },
@@ -154,9 +154,9 @@ scenario(
         '보낸 선물 중 아직 받지 않은 선물은 취소돼요',
       );
     });
-    await step('[탈퇴하기]가 USER_400_6이면 "마스터를 양도한 뒤 탈퇴해 주세요"', async () => {
+    await step('[탈퇴하기]가 USER_400_6이면 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '탈퇴하기' }).click();
-      await expect(page.getByRole('alertdialog')).toContainText('마스터를 양도한 뒤 탈퇴해 주세요');
+      await expect(page.getByText(/마스터를 양도한 뒤 탈퇴해 주세요/)).toBeVisible();
       await expect(page).toHaveURL(/\/mypage$/);
     });
   },
@@ -736,22 +736,25 @@ scenario(
 
 scenario(
   'MY-13',
-  '취소 에러 — 공연이 이미 시작됐으면 시트 안 안내 + 다시 읽기',
+  '취소 에러 — 공연이 이미 시작됐으면 시트를 닫고 토스트 + 다시 읽기',
   {
     kind: '에러',
-    summary: 'patterns §24 P9 — Order_400_5 등은 O-3을 다시 읽고 시트에 안내(토스트 없음).',
-    basis: ['patterns §24 P9', 'P9-L CANCEL_ERROR_TABLE'],
+    summary: 'patterns §24 P9 — Order_400_5 등은 O-3을 다시 읽고 시트를 닫은 뒤 서버 문구 토스트.',
+    basis: ['patterns §24 P9', 'order-errors.ts CANCEL_STALE_CODES'],
     mocks: orderHandlers.cancelFails('Event_400_5'),
   },
   async ({ page, step }) => {
     reset();
     await setMockSession(page, 'loggedIn');
     await page.goto(detail(P9_ORDER.approvedPaid));
-    await step('계좌를 채우고 취소하면 시트 안에 실패 안내가 남는다', async () => {
+    await step('계좌를 채우고 취소하면 시트가 닫히고 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '주문취소' }).click();
       await fillAccount(page);
       await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
-      await expect(dialog(page).getByRole('alert').last()).toBeVisible();
+      await expect(
+        page.getByText('아직 오픈되지 않은 이벤트에는 접근할 수 없습니다.'),
+      ).toBeVisible();
+      await expect(dialog(page)).toHaveCount(0);
     });
   },
 );

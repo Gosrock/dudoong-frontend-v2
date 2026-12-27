@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { handleError } from '@/api/handle-error';
 import { deleteHostMutation } from '@/api/host/mutations';
 import { hostViewerQuery } from '@/api/host/queries';
@@ -26,7 +27,7 @@ export type DeleteHostResult = boolean | 'blocked';
  *   다시 읽으면 404가 먼저 보인다
  * - `leave()` 공연 준비 홈 호스트 탭으로 `replace`(지운 호스트로 돌아가지 않게). **확인 창이 닫힌 뒤에** 부른다 — 창은 닫힐 때 자기
  *   history 항목을 소비하므로(`openConfirm`이 `true`로 resolve된 뒤) 그 전에 옮기면 `history.back()`이 이동을 되돌린다
- * - `HOST_400_22`(확인 창 사이에 공연이 등록됨 등): viewer를 다시 읽고 `'blocked'`(창은 닫고 영역에 사유). 그 밖은 공용 토스트 + `false`
+ * - `HOST_400_22`(확인 창 사이에 공연이 등록됨 등): 서버 문구 토스트 + viewer를 다시 읽고 `'blocked'`(창은 닫고 영역은 막힌 상태로). 그 밖은 공용 토스트 + `false`
  */
 export function useDeleteHost(hostId: string) {
   const router = useRouter();
@@ -49,7 +50,8 @@ export function useDeleteHost(hostId: string) {
     } catch (e) {
       let result: DeleteHostResult = false;
       handleError(e, {
-        HOST_400_22: () => {
+        HOST_400_22: (error) => {
+          toastError(error);
           result = 'blocked';
           setRaceBlocked(true);
           void refetch();

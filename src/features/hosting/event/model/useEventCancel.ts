@@ -3,7 +3,8 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { isForbidden, isNotFound, isUncertainChange } from '@/api/errors';
+import { notifyError, toastError } from '@/api/error-toast';
+import { getErrorCode, isForbidden, isNotFound, isUncertainChange } from '@/api/errors';
 import { cancelEventMutation } from '@/api/event/mutations';
 import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
 import { type EventCancelResult, type EventManage, isEventCanceled } from '@/api/event/schema';
@@ -15,11 +16,9 @@ import { can } from '@/features/shared/permission/model/can';
 
 import {
   canCancelEvent,
-  CANCEL_EVENT_ERROR_MESSAGE,
-  CANCEL_EVENT_FORBIDDEN_MESSAGE,
   CANCEL_EVENT_UNCERTAIN_MESSAGE,
   CANCEL_EVENT_UNSUPPORTED_MESSAGE,
-  type CancelEventErrorCode,
+  CANCEL_REASON_INVALID_MESSAGE,
   cancelLeftCount,
   cancelProcessedMessage,
   cancelReasonError,
@@ -86,6 +85,9 @@ async function readCancelResult(
   };
 }
 
+/** 확인 창 결과 — 처리함 `true` · 더는 취소할 수 없음(안내 + GE-3 다시 읽기) `'reread'` · 그 밖 실패 · 결과 모름 `false` */
+export type CancelEventActionResult = boolean | 'reread';
+
 /**
  * 공연 취소(E-11, plan 이슈 #136 §7) — 공연 대시보드(등록 후) 아래 "공연 취소" 자리. 값 · 상태 · 동작만 돌려준다(오버레이 · 토스트는 V).
  *
@@ -95,11 +97,11 @@ async function readCancelResult(
  *   남은 주문이 있을 때만 [주문 처리하기], 다시 불러도 안 되면(`false`) 버튼 대신 고객센터 안내(`contact`), 0이면 숨김.
  *   서버 값이 없으면(운영 2.5.3) 예전처럼 마스터에게 늘 보이고, 이 화면에서 처리한 결과가 "남은 주문 없음"이면 숨긴다
  * - E-11 응답 뒤에는 GE-3을 다시 읽는다(`applyEventCanceled`의 `['events', id]` 접두 무효화) — 처리 중에 연 값은 중간 값이라
- * - 에러(patterns §4-5 · §11): 403(마스터 아님) → GE-3 다시 읽기 + 안내, `Event_400_28`·`_29` → GE-3 다시 읽기 + 안내,
- *   `Event_400_31` → 사유 칸 오류, 404(운영 2.5.3 — API 없음) → 안내, 응답 없음(TIMEOUT · NETWORK) → 처리됐을 수 있어 GE-3으로
- *   확인하고(`readCancelResult`), 취소됐으면 성공과 같게, 아니면 창을 연 채 안내(같은 API가 멱등). 그 밖은 공용 토스트
+ * - 에러(patterns §4-5 · §11): 문구는 토스트(서버 `reason`). 403(마스터 아님) · `Event_400_28`·`_29` → GE-3 다시 읽기 + `'reread'`(창 닫기),
+ *   `Event_400_31` → 사유 칸 오류, 404(운영 2.5.3 — API 없음) → 우리 문구, 응답 없음(TIMEOUT · NETWORK) → 처리됐을 수 있어 GE-3으로
+ *   확인하고(`readCancelResult`), 취소됐으면 성공과 같게, 아니면 창을 연 채 우리 문구(같은 API가 멱등). 그 밖은 공용 토스트
  *
- * 동작은 모두 `Promise<boolean>`(확인 창 계약 — 실패면 열린 채, patterns §6).
+ * 동작은 모두 `CancelEventActionResult`.
  */
 export function useEventCancel(eventId: string) {
   const queryClient = useQueryClient();
@@ -110,7 +112,6 @@ export function useEventCancel(eventId: string) {
 
   const [reason, setReasonState] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EventCancelResult | null>(null);
   const [uncertain, setUncertain] = useState<'cancel' | 'retry' | null>(null);
 
@@ -140,58 +141,54 @@ export function useEventCancel(eventId: string) {
   }, []);
 
   const run = useCallback(
-    async (body: { reason: string }): Promise<boolean> => {
+    async (body: { reason: string }): Promise<CancelEventActionResult> => {
       if (mutation.isPending) return false;
-      setError(null);
       setUncertain(null);
       try {
         setResult(await mutation.mutateAsync(body));
         return true;
       } catch (e) {
-        const onCode = (code: CancelEventErrorCode) => () => {
-          if (code === 'Event_400_31') {
-            setReasonError(CANCEL_EVENT_ERROR_MESSAGE[code]);
-            return;
-          }
-          setError(CANCEL_EVENT_ERROR_MESSAGE[code]);
+        let outcome: CancelEventActionResult = false;
+        const reread = (err: unknown) => {
+          toastError(err);
           refetchEvent();
+          outcome = 'reread';
         };
         handleError(
           e,
           {
-            Event_400_28: onCode('Event_400_28'),
-            Event_400_29: onCode('Event_400_29'),
-            Event_400_31: onCode('Event_400_31'),
+            Event_400_28: reread,
+            Event_400_29: reread,
+            Event_400_31: () => setReasonError(CANCEL_REASON_INVALID_MESSAGE),
           },
           {
             otherwise: (err) => {
               if (isForbidden(err)) {
-                setError(CANCEL_EVENT_FORBIDDEN_MESSAGE);
-                refetchEvent();
-              } else if (isNotFound(err)) {
-                setError(CANCEL_EVENT_UNSUPPORTED_MESSAGE);
+                reread(err);
+              } else if (isNotFound(err) && getErrorCode(err) !== 'Event_404_1') {
+                notifyError(CANCEL_EVENT_UNSUPPORTED_MESSAGE, 'event-cancel:unsupported');
               } else if (isUncertainChange(err)) {
                 // 확인해도 모른다 — 더 늦게 반영될 수 있어 GE-3을 다시 읽어 두고, 같은 API로 이어 간다
                 setUncertain(canceled ? 'retry' : 'cancel');
-                setError(CANCEL_EVENT_UNCERTAIN_MESSAGE);
+                notifyError(CANCEL_EVENT_UNCERTAIN_MESSAGE, 'event-cancel:uncertain');
                 refetchEvent();
               } else {
-                handleError(err);
+                toastError(err);
               }
             },
           },
         );
-        return false;
+        return outcome;
       }
     },
     [canceled, mutation, refetchEvent],
   );
 
   /**
-   * [공연 취소] — 사유를 검사하고 보낸다. 취소했으면(끊겼다가 확인된 것 포함) `true`(오버레이를 닫는다), 실패 · 확인하지
-   * 못함은 `false`(열린 채 — patterns §6 확인 창 계약)
+   * [공연 취소] — 사유를 검사하고 보낸다. 결과는 `CancelEventActionResult`(patterns §6 확인 창 계약 — `false`에만
+   * 열린 채)
    */
-  const cancel = useCallback(async (): Promise<boolean> => {
+  const cancel = useCallback(async (): Promise<CancelEventActionResult> => {
     if (!canCancelEvent(event, role)) return false;
     const invalid = cancelReasonError(reason);
     if (invalid) {
@@ -200,7 +197,7 @@ export function useEventCancel(eventId: string) {
     }
     sentReason.current = reason.trim();
     const ok = await run({ reason: sentReason.current });
-    if (ok) setReasonState('');
+    if (ok === true) setReasonState('');
     return ok;
   }, [event, reason, role, run]);
 
@@ -212,7 +209,7 @@ export function useEventCancel(eventId: string) {
     const ok = await run({
       reason: event.cancelReason ?? result?.cancelReason ?? (reason.trim() || sentReason.current),
     });
-    if (ok) setReasonState('');
+    if (ok === true) setReasonState('');
     return ok;
   }, [event.cancelReason, reason, result?.cancelReason, run]);
 
@@ -245,9 +242,6 @@ export function useEventCancel(eventId: string) {
     reason,
     setReason,
     reasonError,
-    /** 칸 밖 안내(코드 문구). 취소가 확인되지 않았다는 안내는 뒤늦게 취소가 보이면 지운다 */
-    error: uncertain === 'cancel' && canceled ? null : error,
-    dismissError: () => setError(null),
     pending: mutation.isPending,
     cancel,
     retry,

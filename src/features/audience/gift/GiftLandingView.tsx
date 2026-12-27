@@ -20,6 +20,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { GIFT_CANCELED_DESCRIPTION, type GiftLandingScreen } from './model/gift-landing-state';
+import type { GiftActionResult } from './model/useGiftActions';
 import { useGiftLanding } from './model/useGiftLanding';
 import * as s from './ui/GiftLanding.css';
 import { GiftResult } from './ui/GiftResult';
@@ -37,7 +38,7 @@ type Landing = ReturnType<typeof useGiftLanding>;
 export function GiftLandingView({ giftToken }: { giftToken: string }) {
   const landing = useGiftLanding(giftToken);
   const { state } = landing;
-  /** 이 화면에서 거절·취소를 확인했는지 — 다시 읽은 상태가 REJECTED·CANCELED이고 에러가 없으면 "완료" 화면으로 */
+  /** 이 화면에서 거절·취소를 확인했는지 — 상태가 REJECTED·CANCELED면 "완료" 화면으로 */
   const [did, setDid] = useState<'reject' | 'cancel' | null>(null);
 
   if (state.status === 'notFound') {
@@ -68,13 +69,13 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
 
   const { screen } = state;
   const region = { 'aria-label': '선물 상태', 'data-view-state': screen.viewState } as const;
-  const error = landing.actionError && (
-    <p role="alert">
-      <Txt typography="bodyMd" color={colors.textDangerLabel} align="center">
-        {landing.actionError}
-      </Txt>
-    </p>
-  );
+  /** 확인에서 부른다 — 이 화면에서 끝냈을 때만 "완료" 화면이다(다른 곳에서 이미 처리됐으면 그 상태 화면 + 토스트) */
+  const finish = async (kind: 'reject' | 'cancel', action: () => Promise<GiftActionResult>) => {
+    setDid(kind);
+    const result = await action();
+    if (result !== true) setDid(null);
+    return result !== false;
+  };
 
   // 보낸 사람 — GUI `2301:71797` · `2301:71853` "네민 님이 보낸 티켓 선물"(Heading/sm, 가운데, 포스터 위 24 — #202 · #203 · #204).
   // 이름은 서버가 가린 값(GG-3 `senderName`). 없으면 줄을 그리지 않는다
@@ -110,7 +111,6 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
           <Flex direction="column" align="center" gap={5}>
             {senderLine}
             <Summary landing={landing} approvedChip />
-            {error}
             <div className={s.actions}>
               <Button
                 variant="secondary"
@@ -127,10 +127,7 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
                     description: '확인을 누르시면 해당 티켓 선물이 반환돼요.',
                     cancelLabel: '아니오',
                     confirmLabel: '예',
-                    onConfirm: () => {
-                      setDid('reject');
-                      return landing.reject();
-                    },
+                    onConfirm: () => finish('reject', landing.reject),
                   })
                 }
               >
@@ -175,7 +172,6 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
                 </Txt>
               )}
             </Flex>
-            {error}
             <div className={s.actions}>
               {screen.actions.includes('CANCEL_GIFT') && (
                 <Button
@@ -192,10 +188,7 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
                       description: `확인을 누르시면 해당 티켓 선물이 ${verb}돼요.`,
                       cancelLabel: '아니요',
                       confirmLabel: `선물 ${verb}하기`,
-                      onConfirm: () => {
-                        setDid('cancel');
-                        return landing.cancelGift();
-                      },
+                      onConfirm: () => finish('cancel', landing.cancelGift),
                     })
                   }
                 >
@@ -215,7 +208,7 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
     );
   }
 
-  const result = resultScreen(screen, landing.actionError ? null : did);
+  const result = resultScreen(screen, did);
   return (
     <main className={s.fill}>
       <GiftResult
@@ -239,9 +232,7 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
             )}
           </>
         }
-      >
-        {error}
-      </GiftResult>
+      />
     </main>
   );
 }

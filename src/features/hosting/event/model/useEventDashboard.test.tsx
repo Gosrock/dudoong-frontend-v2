@@ -8,10 +8,10 @@ import { HOST_GOSROCK } from '@/api/__mocks__/fixtures/event';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventChecklistQuery, eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -167,40 +167,30 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
   });
 
   it.each([
-    ['Event_400_7', '아직 채우지 않은 항목이 있어요', ['checklist']],
-    ['Event_400_8', '이미 등록된 공연이에요', ['manage']],
-    [
-      'Event_400_15',
-      '공연 시작 시각이 지나 등록할 수 없어요. 일정을 바꿔 주세요',
-      ['checklist', 'manage'],
-    ],
-  ] as const)(
-    '에러 분기 %s → "%s", 다시 읽기 %o, 토스트 없음',
-    async (code, message, refetched) => {
-      const id = arrangeEvent({ filled: true });
-      server.use(...hostingEventSets.openFails(Number(id), code));
-      const { result, queryClient } = setup(id);
-      await checklistLoaded(result);
-      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-      let ok: unknown = true;
-      await act(async () => {
-        ok = await result.current.register();
-      });
-      // `false`면 확인 창이 열린 채 이유를 가리고 같은 요청을 되풀이한다 — 표의 코드는 창을 닫는다(5-7, patterns §6)
-      expect(ok).toBe('reread');
-      expect(result.current.registerError).toBe(message);
-      const keys = {
-        checklist: eventChecklistQuery(id).queryKey,
-        manage: eventManageQuery(id).queryKey,
-      };
-      expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual(
-        refetched.map((k) => keys[k]),
-      );
-      expect(errorToast).not.toHaveBeenCalled();
-    },
-  );
+    ['Event_400_7', ['checklist']],
+    ['Event_400_8', ['manage']],
+    ['Event_400_15', ['checklist', 'manage']],
+  ] as const)('에러 분기 %s → 서버 문구 토스트, 다시 읽기 %o', async (code, refetched) => {
+    const id = arrangeEvent({ filled: true });
+    server.use(...hostingEventSets.openFails(Number(id), code));
+    const { result, queryClient } = setup(id);
+    await checklistLoaded(result);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    let ok: unknown = true;
+    await act(async () => {
+      ok = await result.current.register();
+    });
+    // `false`면 확인 창이 열린 채 이유를 가리고 같은 요청을 되풀이한다 — 표의 코드는 창을 닫는다(5-7, patterns §6)
+    expect(ok).toBe('reread');
+    expectErrorToast(code, EVENT_ERROR_REASONS[code]);
+    const keys = {
+      checklist: eventChecklistQuery(id).queryKey,
+      manage: eventManageQuery(id).queryKey,
+    };
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual(refetched.map((k) => keys[k]));
+  });
 
-  it('Event_400_15인데 다시 읽은 GE-3이 이미 등록(OPEN)이면 시작 시각 문구 대신 "이미 등록된 공연"', async () => {
+  it('Event_400_15인데 다시 읽은 GE-3이 이미 등록(OPEN)이면 등록된 화면으로 바뀐다', async () => {
     // 서버 Event.open()은 시작 시각을 이미 오픈 검사보다 먼저 본다 — 다른 멤버가 먼저 등록했고 시작이 지난 공연
     const id = arrangeEvent({ filled: true });
     server.use(...hostingEventSets.openFails(Number(id), 'Event_400_15'));
@@ -211,7 +201,6 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
       await result.current.register();
     });
     await waitFor(() => expect(result.current.mode).toBe('registered'));
-    expect(result.current.registerError).toBe('이미 등록된 공연이에요');
   });
 });
 

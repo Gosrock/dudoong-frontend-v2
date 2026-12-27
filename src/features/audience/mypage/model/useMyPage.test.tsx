@@ -5,7 +5,12 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
-import { meHandlers, resetMeStore, userError } from '@/api/__mocks__/me.handlers';
+import {
+  meHandlers,
+  resetMeStore,
+  USER_ERROR_REASONS,
+  userError,
+} from '@/api/__mocks__/me.handlers';
 import { errors, MOCK_IMAGE_ORIGIN } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { fileError } from '@/api/__mocks__/upload-handlers';
@@ -25,7 +30,7 @@ import { useArchive } from './useArchive';
 import { FOLLOWING_SORT, useFollowingHosts } from './useFollowingHosts';
 import { useMarketingSetting } from './useMarketingSetting';
 import { useProfileEdit } from './useProfileEdit';
-import { useWithdraw, WITHDRAW_MASTER_MESSAGE } from './useWithdraw';
+import { useWithdraw } from './useWithdraw';
 
 let restore: () => void;
 beforeEach(() => {
@@ -450,15 +455,17 @@ describe('회원 탈퇴 — useWithdraw(v1 DELETE /api/v1/auth/me)', () => {
     expect(queryClient.getQueryData(meQuery().queryKey)).toBeUndefined();
   });
 
-  it('에러 분기 USER_400_6 → "마스터를 양도한 뒤 탈퇴해 주세요", 이동 없음, 토스트 없음', async () => {
+  it('에러 분기 USER_400_6 → 서버 문구 토스트, 이동 없음', async () => {
     server.use(...userHandlers.masterBlocked);
     const assign = vi.spyOn(browserLocation, 'assign').mockImplementation(() => {});
     const { wrapper } = setup();
     const { result } = renderHook(() => useWithdraw(), { wrapper });
     await act(() => result.current.withdraw());
-    expect(result.current.error).toBe(WITHDRAW_MASTER_MESSAGE);
+    expect(errorToast).toHaveBeenCalledWith(
+      USER_ERROR_REASONS.USER_400_6[1],
+      'mutation:USER_400_6',
+    );
     expect(assign).not.toHaveBeenCalled();
-    expect(errorToast).not.toHaveBeenCalled();
   });
 });
 

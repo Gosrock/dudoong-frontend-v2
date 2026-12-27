@@ -115,10 +115,11 @@ scenario(
 
 scenario(
   'GIFT-2',
-  '보내기가 Gift_400_1이면 시트 안에 안내',
+  '보내기가 Gift_400_1이면 시트가 닫히고 서버 문구 토스트',
   {
     kind: '에러',
-    summary: 'patterns §24 P8b — 지금은 선물할 수 없는 티켓. T-2를 다시 읽고 시트에 안내한다.',
+    summary:
+      'patterns §24 P8b — 지금은 선물할 수 없는 티켓. T-2를 다시 읽고 시트를 닫은 뒤 서버 문구를 토스트로.',
     basis: ['patterns §24 P8b', 'gift-errors.ts send'],
     viewports: ['mobile'],
     mocks: giftHandlers.fails('create', 'Gift_400_1'),
@@ -131,9 +132,10 @@ scenario(
     await layer.getByRole('button', { name: '선물하기' }).click();
     const sheet = page.getByRole('dialog', { name: '티켓을 선물할까요?' });
     await sheet.getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항 확인' }).check();
-    await step('[티켓 선물하기] → "지금은 선물할 수 없는 티켓이에요"', async () => {
+    await step('[티켓 선물하기] → 토스트 "선물할 수 없는 티켓입니다."', async () => {
       await sheet.getByRole('button', { name: '티켓 선물하기' }).click();
-      await expect(sheet.getByRole('alert')).toHaveText('지금은 선물할 수 없는 티켓이에요');
+      await expect(page.getByText('선물할 수 없는 티켓입니다.')).toBeVisible();
+      await expect(sheet).toHaveCount(0);
     });
   },
 );
@@ -392,10 +394,10 @@ scenario(
 
 scenario(
   'GIFT-9',
-  '수락이 Gift_400_3(이미 처리됨)이면 상태 화면 + 안내',
+  '수락이 Gift_400_3(이미 처리됨)이면 상태 화면 + 토스트',
   {
     kind: '에러',
-    summary: 'patterns §24 P8b — 랜딩을 다시 읽어 상태 화면으로, "이미 처리된 선물이에요".',
+    summary: 'patterns §24 P8b — 랜딩을 다시 읽어 상태 화면으로, 서버 문구 토스트.',
     basis: ['patterns §24 P8b', 'plan P8b 완료 기준 L Gift_400_3'],
     mocks: giftHandlers.fails('accept', 'Gift_400_3'),
   },
@@ -403,9 +405,9 @@ scenario(
     resetTicketStore();
     await setMockSession(page, 'loggedIn');
     await page.goto(landing(GIFT_TOKEN.forMe));
-    await step('[선물받기] → 안내가 상태 영역에 보인다', async () => {
+    await step('[선물받기] → 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '선물받기' }).click();
-      await expect(statusArea(page).getByRole('alert')).toHaveText('이미 처리된 선물이에요');
+      await expect(page.getByText('이미 처리된 선물입니다.')).toBeVisible();
     });
   },
 );

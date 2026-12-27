@@ -13,25 +13,22 @@ import {
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
+import { GUEST_ERROR_REASONS, hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
 import { server } from '@/api/__mocks__/server';
 import { setTicketSold } from '@/api/__mocks__/ticket-store';
 import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
-import { errorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, holdResponse, loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import {
-  APPROVE_ERROR_MESSAGE,
   DETAIL_MISSING_MESSAGE,
   ORDER_ACTION_BLOCK_MESSAGE,
-  REFUND_ERROR_MESSAGE,
   REFUSE_CONFIRM,
   REFUSE_ERRORS,
-  WITHDRAW_ERROR_MESSAGE,
 } from './guest-rules';
 import { useOrderDetail } from './useOrderDetail';
 import { useOrderList } from './useOrderList';
@@ -97,6 +94,13 @@ const actionKeys = (result: Result) =>
 const startEvent = () =>
   saveStoredEvent({ ...storedEvent(Number(EVENT))!, displayStatus: 'ONGOING' });
 
+/** 서버 문구 토스트 — 재고 부족만 `REASON_OVERRIDES`가 덮어쓴다 */
+const expectReasonToast = (code: keyof typeof GUEST_ERROR_REASONS) =>
+  expectErrorToast(
+    code,
+    code === 'Ticket_Item_400_1' ? '남은 티켓이 부족해요.' : GUEST_ERROR_REASONS[code][1],
+  );
+
 describe('주문 상세(GR-2) · 승인(PR-3)', () => {
   it('승인 → 상세가 APPROVED + 발급 티켓, 상태 탭 counts가 갱신된다(승인 대기 2 → 1)', async () => {
     const { result } = setup(GUEST_ORDER.pendingTransfer);
@@ -151,7 +155,7 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
       'Order_400_14',
     ],
   ] as const)(
-    '승인 실패(%s) → 안내 후 주문은 승인 대기로 남고 거절할 수 있다(공용 토스트 없음)',
+    '승인 실패(%s) → 토스트, 주문은 승인 대기로 남고 거절할 수 있다',
     async (_, arrange, uuid, code) => {
       arrange();
       const { result } = setup(uuid);
@@ -161,11 +165,10 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
         ok = await result.current.detail.approve();
       });
       expect(ok).toBe(false);
-      expect(result.current.detail.actionError).toBe(APPROVE_ERROR_MESSAGE[code]);
+      expectReasonToast(code);
       expect(result.current.detail.detail?.order.status).toBe('PENDING_APPROVE');
       expect(storedGuestOrder(uuid)!.status).toBe('PENDING_APPROVE');
       expect(actionKeys(result)).toEqual(['approve:on', 'refuse:on']);
-      expect(errorToast).not.toHaveBeenCalled();
     },
   );
 
@@ -190,12 +193,11 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
     await act(async () => {
       await result.current.detail.approve();
     });
-    expect(result.current.detail.actionError).toBe(APPROVE_ERROR_MESSAGE.Event_400_6);
+    expectReasonToast('Event_400_6');
     await waitFor(() => expect(actionKeys(result)).toEqual(['approve:off', 'refuse:off']));
     const lines = await sent.lines();
     expect(lines).toContain(`GET /api/v2/events/101/orders/${GUEST_ORDER.pendingTransfer}`);
     expect(lines).toContain('GET /api/v2/events/101/manage');
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('운영자가 먼저 승인함(#828) — Order_400_3 → 다시 읽어 승인 완료로', async () => {
@@ -208,7 +210,7 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
     await act(async () => {
       await result.current.detail.approve();
     });
-    expect(result.current.detail.actionError).toBe(APPROVE_ERROR_MESSAGE.Order_400_3);
+    expectReasonToast('Order_400_3');
     await waitFor(() => expect(result.current.detail.detail?.order.status).toBe('APPROVED'));
   });
 });
@@ -272,10 +274,9 @@ describe('거절(PR-4) · 승인 후 취소(PR-5) · 환불 완료(PF-2)', () =>
     await act(async () => {
       await result.current.detail.cancel();
     });
-    expect(result.current.detail.actionError).toBe(WITHDRAW_ERROR_MESSAGE.Order_400_9);
+    expectReasonToast('Order_400_9');
     await waitFor(() => expect(actionKeys(result)).toEqual(['cancel:off']));
     expect(await sent.lines()).toContain(`GET /api/v2/events/101/orders/${GUEST_ORDER.approved}`);
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('승인 후 취소(사유 선택) → 발급 티켓 취소, 유료면 환불 탭에 REQUESTED로 나타난다', async () => {
@@ -346,7 +347,7 @@ describe('거절(PR-4) · 승인 후 취소(PR-5) · 환불 완료(PF-2)', () =>
       r = await result.current.detail.completeRefund();
     });
     expect(r).toBe('reread');
-    expect(result.current.detail.actionError).toBe(REFUND_ERROR_MESSAGE.Order_400_17);
+    expectReasonToast('Order_400_17');
     await waitFor(() => expect(result.current.detail.detail?.order.refundStatus).toBe('NONE'));
   });
 });
@@ -387,7 +388,8 @@ describe('404 · 권한', () => {
       await result.current.detail.approve();
     });
     expect(onMissing).toHaveBeenCalledTimes(1);
-    expect(result.current.detail.missingNotice).toBe(DETAIL_MISSING_MESSAGE);
+    expectReasonToast('Order_404_1');
+    expect(result.current.detail.missingNotice).toBeNull();
   });
 });
 
@@ -475,27 +477,22 @@ describe('닫은 주문의 늦은 실패(전수 리뷰 6-6)', () => {
     return hook;
   }
 
-  it('A 승인 → 응답 전에 B를 엶 → A 실패: B에는 안내가 없고 토스트로 알린다', async () => {
-    const { result } = await approveThenMove('Ticket_Item_400_1', B);
-    expect(result.current.detail.actionError).toBeNull();
-    expect(errorToast).toHaveBeenCalledWith(
-      APPROVE_ERROR_MESSAGE.Ticket_Item_400_1,
-      'mutation:Ticket_Item_400_1',
-    );
+  it('A 승인 → 응답 전에 B를 엶 → A 실패: B는 그대로고 토스트로 알린다', async () => {
+    const { result, onMissing } = await approveThenMove('Ticket_Item_400_1', B);
+    expect(onMissing).not.toHaveBeenCalled();
+    expect(result.current.detail.detail?.order.orderUuid).toBe(B);
+    expectReasonToast('Ticket_Item_400_1');
   });
 
   it('A를 닫기만 했어도 토스트로 알린다', async () => {
     await approveThenMove('Ticket_Item_400_1', null);
-    expect(errorToast).toHaveBeenCalledWith(
-      APPROVE_ERROR_MESSAGE.Ticket_Item_400_1,
-      'mutation:Ticket_Item_400_1',
-    );
+    expectReasonToast('Ticket_Item_400_1');
   });
 
   it('A가 없는 주문이어도 열려 있는 B를 닫지 않는다', async () => {
     const { onMissing } = await approveThenMove('Order_404_1', B);
     expect(onMissing).not.toHaveBeenCalled();
-    expect(errorToast).toHaveBeenCalledWith(DETAIL_MISSING_MESSAGE, 'mutation:Order_404_1');
+    expectReasonToast('Order_404_1');
   });
 });
 

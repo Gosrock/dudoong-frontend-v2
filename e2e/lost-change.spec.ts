@@ -5,6 +5,7 @@ import { GUEST_ORDER } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
+import { CANCEL_EVENT_UNCERTAIN_MESSAGE } from '@/features/hosting/event/model/event-cancel';
 
 import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
@@ -142,7 +143,8 @@ test('공연 취소가 서버에 닿지 않았으면 — 확인하는 중 안내
   await loseResponse(page, '**/api/v2/events/101/cancel', { applied: false });
   await submit.click();
   await expect(page.getByText(CHECKING)).toBeVisible();
-  await expect(dialog).toContainText('처리 결과를 확인하지 못했어요', { timeout: 25_000 });
+  await expect(page.getByText(CANCEL_EVENT_UNCERTAIN_MESSAGE)).toBeVisible({ timeout: 25_000 });
+  await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: '취소 사유' })).toHaveValue('공연장 사정');
   await expect(submit).toBeEnabled();
 
@@ -165,7 +167,8 @@ test('공연 취소 — 확인하지 못해 열린 창은 뒤늦게 취소가 �
   );
   await loseResponse(page, '**/api/v2/events/101/cancel');
   await submit.click();
-  await expect(dialog).toContainText('처리 결과를 확인하지 못했어요', { timeout: 25_000 });
+  await expect(page.getByText(CANCEL_EVENT_UNCERTAIN_MESSAGE)).toBeVisible({ timeout: 25_000 });
+  await expect(dialog).toBeVisible();
   down = false;
   await expect(dialog).toHaveCount(0, { timeout: 10_000 });
   await expect(page.getByTestId('event-canceled')).toContainText('취소된 공연이에요.');

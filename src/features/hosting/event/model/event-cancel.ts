@@ -142,23 +142,12 @@ export function cancelReasonError(reason: string): string | null {
   return null;
 }
 
-/** 화면이 처리하는 E-11 코드 → 문구(서버 `reason`은 쓰지 않는다 — patterns §11) */
-export const CANCEL_EVENT_ERROR_MESSAGE = {
-  /** 준비중 공연 — 취소 대신 삭제 */
-  Event_400_28: '준비중인 공연은 취소 대신 공연준비 홈에서 삭제해 주세요.',
-  /** 시작했거나 정산중 · 지난 공연 */
-  Event_400_29: '이미 시작했거나 끝난 공연은 취소할 수 없어요.',
-  /** 사유 형식 — 칸 오류로 */
-  Event_400_31: '취소 사유는 1~100자로 입력해 주세요.',
-} as const;
-export type CancelEventErrorCode = keyof typeof CANCEL_EVENT_ERROR_MESSAGE;
-
-/** 마스터가 아님(403 `HOST_400_4` — 그사이 역할이 바뀜) */
-export const CANCEL_EVENT_FORBIDDEN_MESSAGE = '공연 취소는 호스트 마스터만 할 수 있어요.';
-/** E-11이 없다(404 — 운영 2.5.3, 컷오버 전) */
+/** 사유 형식(`Event_400_31`) — 사유 칸 아래 오류. 그 밖 실패는 서버 문구 토스트 */
+export const CANCEL_REASON_INVALID_MESSAGE = '취소 사유는 1~100자로 입력해 주세요.';
+/** E-11이 없다(404 — 운영 2.5.3, 컷오버 전). 라우트가 없는 것이라 서버의 업무 문구가 없다 */
 export const CANCEL_EVENT_UNSUPPORTED_MESSAGE =
   '지금은 공연을 취소할 수 없어요. 잠시 후 다시 시도해 주세요.';
-/** 응답을 받지 못함(TIMEOUT · NETWORK) — 서버가 처리했을 수 있다. 같은 API가 멱등이라 다시 눌러 이어 간다. 확인 창과 대시보드 안내가 같이 쓴다 */
+/** 응답을 받지 못함(TIMEOUT · NETWORK) — 서버가 처리했을 수 있다. 같은 API가 멱등이라 다시 눌러 이어 간다. 토스트 */
 export const CANCEL_EVENT_UNCERTAIN_MESSAGE =
   '처리 결과를 확인하지 못했어요. 다시 누르면 남은 주문만 이어서 처리해요.';
 

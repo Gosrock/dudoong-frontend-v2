@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { isApiError } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import { cancelHostInvitationMutation } from '@/api/host-invitation/mutations';
@@ -11,11 +12,7 @@ import { queryStatus, type QueryViewStatus } from '@/api/shared/query-status';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 import { tryCatch } from '@/utils/try-catch';
 
-import {
-  hasPendingInvitation,
-  INVITATION_GONE_MESSAGE,
-  invitationRowsOf,
-} from './invitation-rules';
+import { hasPendingInvitation, invitationRowsOf } from './invitation-rules';
 
 /** 초대 취소 결과 — 성공 `true` · 이미 없는 초대(`HOST_404_3`, 목록을 다시 읽음) `'missing'` · 그 밖 실패 `false` */
 export type CancelInvitationResult = boolean | 'missing';
@@ -29,7 +26,6 @@ export function useHostInvitations(hostId: string, myRole: ActorRole | null) {
   const queryClient = useQueryClient();
   const enabled = can(myRole, 'manageMembers');
   const query = useQuery({ ...hostInvitationsQuery(hostId), enabled });
-  const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const inflight = useRef(false);
   const cancelMutation = useMutation({
@@ -45,16 +41,15 @@ export function useHostInvitations(hostId: string, myRole: ActorRole | null) {
       if (!rows.find((r) => r.invitationId === invitationId)?.cancelable) return false;
       inflight.current = true;
       setPendingId(invitationId);
-      setActionError(null);
       const [, error] = await tryCatch(cancelMutation.mutateAsync(invitationId));
       inflight.current = false;
       setPendingId(null);
       if (!error) return true;
       let result: CancelInvitationResult = false;
       handleError(error, {
-        HOST_404_3: () => {
+        HOST_404_3: (gone) => {
           result = 'missing';
-          setActionError(INVITATION_GONE_MESSAGE);
+          toastError(gone);
           void query.refetch();
         },
       });
@@ -74,8 +69,6 @@ export function useHostInvitations(hostId: string, myRole: ActorRole | null) {
     hasPendingFor: (email: string) => hasPendingInvitation(query.data ?? [], email),
     cancel,
     pendingId,
-    /** 화면이 처리한 실패(`HOST_404_3`). 다음 취소에서 지운다 */
-    actionError,
   };
 }
 

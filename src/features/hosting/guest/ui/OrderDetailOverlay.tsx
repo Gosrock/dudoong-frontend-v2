@@ -57,10 +57,7 @@ export function OrderDetailOverlay({
     setStep('detail');
   }
 
-  const back = () => {
-    state.dismissActionError();
-    setStep('detail');
-  };
+  const back = () => setStep('detail');
   const afterAction = (ok: boolean, message: string) => {
     if (!ok) return;
     toast(message);
@@ -110,13 +107,6 @@ export function OrderDetailOverlay({
         {detail && step === 'detail' && <OrderInfo state={state} detail={detail} />}
         {detail && step === 'refuse' && <RefuseStep state={state} />}
         {detail && step === 'cancel' && <CancelStep state={state} />}
-        {state.actionError && (
-          <p role="alert" className={s.alert}>
-            <Txt typography="bodyMd" color={colors.textDangerLabel}>
-              {state.actionError}
-            </Txt>
-          </p>
-        )}
       </Flex>
     </ResponsiveOverlay>
   );

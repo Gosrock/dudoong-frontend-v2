@@ -8,8 +8,11 @@ import { kakaoProfiles } from '@/api/__mocks__/fixtures/kakao';
 import { errors, EXPIRED_ACCESS_TOKEN, fail, FORGED_ACCESS_TOKEN } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { registerWithKakao } from '@/api/auth/calls';
+import { VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
 import { getErrorCode } from '@/api/errors';
 import { readSessionFlag, resetSessionFlagStateForTest, startSession } from '@/api/session-flag';
+import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -228,7 +231,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
   });
 
-  it('서버가 동의를 거절(Agreement_400_1)하면 동의를 모두 풀고 agreement 오류 — 이동하지 않고, 다시 체크하면 낼 수 있다', async () => {
+  it('서버가 동의를 거절(Agreement_400_1)하면 동의를 모두 풀고 서버 문구 토스트 — 이동하지 않고, 다시 체크하면 낼 수 있다', async () => {
     server.use(
       http.post('*/api/v1/auth/oauth/kakao/register', ({ request }) =>
         errors.agreementRequired(request),
@@ -237,7 +240,8 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     const form = await untilRegister('code=mock-new&state=s1');
     act(() => form().setAllConsents(true));
     await act(() => form().submit());
-    expect(form().error).toBe('agreement');
+    expect(form().error).toBeNull();
+    expectErrorToast('Agreement_400_1', '필수 동의 또는 확인이 필요합니다.');
     expect(form().consents).toEqual({
       ageOver14: false,
       terms: false,
@@ -458,12 +462,13 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
   });
 
-  it('가입이 5xx면 일반 실패를 보이고 다시 낼 수 있다', async () => {
+  it('가입이 5xx면 토스트로 알리고 다시 낼 수 있다', async () => {
     const form = await untilRegister('code=mock-new&state=s1');
     act(() => form().setAllConsents(true));
     server.use(...authHandlers.kakaoRegisterServerError);
     await act(() => form().submit());
-    expect(form().error).toBe('failed');
+    expect(form().error).toBeNull();
+    expect(errorToast).toHaveBeenCalledTimes(1);
     expect(form().submitting).toBe(false);
     expect(form().canSubmit).toBe(true);
     expect(replace).not.toHaveBeenCalled();
@@ -478,7 +483,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     ['BAD_REQUEST', '{"email":"비어 있을 수 없습니다"}'],
     // 백엔드 README가 적은 코드 — 지금은 나지 않지만 같은 분기를 탄다
     ['GLOBAL_400_1', '검증 오류'],
-  ])('가입이 400 %s(검증 실패)면 invalid로 폼에 머문다', async (code, reason) => {
+  ])('가입이 400 %s(검증 실패)면 고정 문구 토스트로 알리고 폼에 머문다', async (code, reason) => {
     const form = await untilRegister('code=mock-new&state=s1');
     act(() => form().setAllConsents(true));
     server.use(
@@ -487,7 +492,8 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
       ),
     );
     await act(() => form().submit());
-    expect(form().error).toBe('invalid');
+    expect(form().error).toBeNull();
+    expectErrorToast(code, VALIDATION_ERROR_MESSAGE);
     expect(form().submitting).toBe(false);
     expect(form().canSubmit).toBe(true);
     expect(replace).not.toHaveBeenCalled();

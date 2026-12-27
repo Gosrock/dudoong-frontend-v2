@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GIFT_VIEW_STATES, GiftCancelReasonSchema, GiftViewStateSchema } from '@/api/gift/schema';
 
-import { GIFT_ERROR_TABLE, giftErrorOutcome } from './gift-errors';
+import { giftErrorOutcome } from './gift-errors';
 import { giftLandingScreen } from './gift-landing-state';
 import { changeMemoBody, createGiftBody, giftMemoError } from './gift-memo';
 import { giftMetadata, parseGiftToken } from './gift-metadata';
@@ -68,7 +68,7 @@ describe('에러 분기 — patterns §24 P8b 행', () => {
   it.each([
     ['send', 'Gift_400_1', ['ticket'], {}],
     ['send', 'Gift_400_2', ['ticket'], { showExistingLink: true }],
-    ['send', 'Gift_400_9', [], { field: 'memo' }],
+    ['send', 'Gift_400_9', [], { memoError: '메모는 50자까지 쓸 수 있어요' }],
     ['send', 'IssuedTicket_404_1', ['tickets'], {}],
     ['accept', 'Gift_400_3', ['landing'], {}],
     ['accept', 'Gift_400_4', ['landing'], {}],
@@ -81,7 +81,7 @@ describe('에러 분기 — patterns §24 P8b 행', () => {
     ['cancel', 'Gift_400_3', ['ticket', 'landing'], {}],
     ['cancel', 'Gift_404_1', ['tickets'], {}],
     ['memo', 'Gift_400_3', ['ticket'], {}],
-    ['memo', 'Gift_400_9', [], { field: 'memo' }],
+    ['memo', 'Gift_400_9', [], { memoError: '메모는 50자까지 쓸 수 있어요' }],
     ['memo', 'Gift_404_1', ['tickets'], {}],
     ['return', 'Gift_400_8', ['tickets'], {}],
     ['return', 'Gift_400_7', ['ticket'], {}],
@@ -96,12 +96,6 @@ describe('에러 분기 — patterns §24 P8b 행', () => {
     ['accept', null],
   ] as const)('%s %s → 표에 없음(전역 reason 토스트)', (action, code) => {
     expect(giftErrorOutcome(action, code)).toBeNull();
-  });
-
-  it('표의 모든 행에 화면 문구가 있다', () => {
-    for (const table of Object.values(GIFT_ERROR_TABLE)) {
-      for (const outcome of Object.values(table)) expect(outcome.message).not.toBe('');
-    }
   });
 });
 

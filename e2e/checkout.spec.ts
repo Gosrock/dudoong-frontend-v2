@@ -248,9 +248,7 @@ test.describe('체크아웃 → 주문 완료', () => {
     await expect(dialog.getByRole('checkbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: '입금완료' }).click();
 
-    await expect(
-      page.getByRole('alert').filter({ hasText: '필수 동의를 다시 확인하고 체크해 주세요.' }),
-    ).toBeVisible();
+    await expect(page.getByText('필수 동의 또는 확인이 필요합니다.')).toBeVisible();
     await expect(dialog).toHaveCount(0);
     await expect(host).not.toBeChecked();
     await expect(refund).not.toBeChecked();
@@ -298,7 +296,7 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
   const one = checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 1 });
   const soldOut = orderHandlers.checkoutWith({ remaining: 0, isSoldOut: true });
 
-  test('응답이 끊기면 칸이 잠기고, 매진으로 바뀐 채 돌아와도 [다시 시도]가 남아 같은 키 · 같은 내용으로 완료한다', async ({
+  test('응답이 끊기면 칸이 잠기고, 매진으로 바뀐 채 돌아와도 [결제하기]를 다시 누르면 확인 창 없이 같은 키 · 같은 내용으로 완료한다', async ({
     page,
     mockApi,
   }) => {
@@ -316,23 +314,25 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
     await fillAll(page);
     await order(page);
 
-    const retry = page.getByRole('button', { name: '다시 시도' });
-    await expect(retry).toBeInViewport();
-    await expect(retry).toBeFocused();
+    await expect(
+      page.getByText('주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요.'),
+    ).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    const cta = page.getByRole('button', { name: '결제하기' });
     await expect(page.getByRole('textbox', { name: '응원하는 멤버' })).toBeDisabled();
     await expect(page.getByRole('radio', { name: '계좌이체' })).toBeChecked();
     await expect(page.getByRole('radio', { name: '토스간편송금' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '결제하기' })).toBeDisabled();
+    await expect(cta).toBeEnabled();
 
     // 마지막 재고였다 — 돌아와 다시 읽으면 매진이다
     mockApi.use(...soldOut);
     const reread = page.waitForResponse((r) => r.url().includes('/ticket-items/501/checkout'));
     await comeBack(page);
     await reread;
-    await expect(retry).toBeVisible();
+    await expect(cta).toBeEnabled();
     await expect(page).toHaveURL(/\/checkout\?/);
 
-    await retry.click();
+    await cta.click();
     await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
@@ -357,8 +357,9 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
     mockApi.use(...orderHandlers.checkoutWith({}));
     await order(page);
 
-    const alert = page.getByRole('alert').filter({ hasText: '티켓 금액이 바뀌었어요.' });
-    await expect(alert).toBeInViewport();
+    await expect(
+      page.getByText('티켓 금액이 바뀌었습니다. 금액을 다시 확인한 뒤 주문해 주세요.'),
+    ).toBeInViewport();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: '응원하는 멤버' })).toHaveValue('드럼');
     await expect(page.getByRole('checkbox', { name: /환불\/취소 규정/ })).toBeChecked();
@@ -369,7 +370,6 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
     await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     expect(bodies[0]!.expectedTotalAmount).toBe(11_000);
     expect(bodies[1]!.expectedTotalAmount).toBeGreaterThan(11_000);
-    await expect(alert).toHaveCount(0);
   });
 
   test('주문하는 순간 매진이면 공연 상세로 가고 안내가 토스트로 남는다', async ({
@@ -476,7 +476,7 @@ test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
     await dialog.getByRole('button', { name: '입금완료' }).click();
 
     await expect(page).toHaveURL(/\/events\/101$/);
-    await expect(page.getByText('호스트가 취소한 공연이라 예매할 수 없어요.')).toBeVisible();
+    await expect(page.getByText('취소된 공연입니다.')).toBeVisible();
     await expect(page.getByTestId('event-canceled')).toBeVisible();
     await expect(page.getByRole('button', { name: '티켓 구매하기' })).toHaveCount(0);
     expect(

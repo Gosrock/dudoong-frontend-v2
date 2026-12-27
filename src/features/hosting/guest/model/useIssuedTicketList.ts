@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback, useRef, useState } from 'react';
 
 import { hostCheckInMutation } from '@/api/check-in/mutations';
+import { toastError } from '@/api/error-toast';
 import { handleError } from '@/api/handle-error';
 import { cancelEntranceMutation, exportIssuedTicketsMutation } from '@/api/issued-ticket/mutations';
 import { hostIssuedTicketQuery, hostIssuedTicketsQuery } from '@/api/issued-ticket/queries';
@@ -12,7 +13,6 @@ import { queryStatus } from '@/api/shared/query-status';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { invalidateAfterScan } from '@/features/hosting/shared/model/qr-cache';
 import {
-  EVENT_NOT_CHECKABLE_MESSAGE,
   HOST_SCAN_BLOCK_MESSAGE,
   hostScanBlockOf,
 } from '@/features/hosting/shared/model/qr-check-in-rules';
@@ -22,7 +22,6 @@ import { can } from '@/features/shared/permission/model/can';
 
 import { invalidateGuestLists } from './guest-cache';
 import {
-  CANCEL_ENTRANCE_ERROR_MESSAGE,
   ENTRANCE_FILTER_OPTIONS,
   searchEmptyMessageOf,
   searchHintOf,
@@ -40,7 +39,7 @@ import { useClampPage, useLastCounts, useTableQueryState } from './useTableQuery
  * 티켓 상세(주소에 남기지 않는다 — tech-decisions §3), 엑셀(매니저 이상).
  *
  * - 건수(`counts`)는 검색어 반영·입장 필터 무시. 취소 티켓은 목록에 없다
- * - 상세 404 `IssuedTicket_404_1`(다른 공연·없는 티켓): 닫고 목록 다시 읽기 + `missingNotice`
+ * - 상세 404 `IssuedTicket_404_1`(다른 공연·없는 티켓): 닫고 목록 다시 읽기 + `missingNotice`. 입장 처리 · 입장 취소 실패는 서버 문구 토스트
  * - 일반 멤버의 연락처 검색은 완전 일치 안내, 상세 연락처는 가린 값을 그대로
  */
 /** 입장 취소 결과 — 성공 `true` · 표의 코드(안내 + 다시 읽기, 확인 창을 닫는다) `'reread'` · 그 밖 실패 `false` */
@@ -105,8 +104,8 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
         return view;
       } catch (e) {
         handleError(e, {
-          Event_400_27: () => {
-            setMissingNotice(EVENT_NOT_CHECKABLE_MESSAGE);
+          Event_400_27: (error) => {
+            toastError(error);
             void invalidateEventStatus(queryClient, eventId);
           },
         });
@@ -126,34 +125,28 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
   const cancelEntrance = useCallback(
     async (ticketUuid: string): Promise<EntranceCancelResult> => {
       if (!canCancelEntrance || cancelEntranceM.isPending) return false;
-      const reread = (message: string) => {
-        setMissingNotice(message);
-        void invalidateAfterScan(queryClient, eventId, 'ENTERED');
-      };
       try {
         const detail = await cancelEntranceM.mutateAsync(ticketUuid);
         queryClient.setQueryData(hostIssuedTicketQuery(eventId, ticketUuid).queryKey, detail);
         void invalidateAfterScan(queryClient, eventId, 'ENTERED');
         return true;
       } catch (e) {
-        // 표의 코드는 안내 + 다시 읽은 화면이 답이라 확인 창을 닫는다(`'reread'`, patterns §6) — 그 밖 실패만 `false`(열린 채)
+        // 표의 코드는 토스트 + 다시 읽은 화면이 답이라 확인 창을 닫는다(`'reread'`, patterns §6) — 그 밖 실패만 `false`(열린 채)
         let result: EntranceCancelResult = false;
+        const reread = (error: unknown) => {
+          toastError(error);
+          void invalidateAfterScan(queryClient, eventId, 'ENTERED');
+          result = 'reread';
+        };
         handleError(e, {
-          IssuedTicket_400_9: () => {
-            reread(CANCEL_ENTRANCE_ERROR_MESSAGE.IssuedTicket_400_9);
-            result = 'reread';
-          },
-          IssuedTicket_400_3: () => {
-            reread(CANCEL_ENTRANCE_ERROR_MESSAGE.IssuedTicket_400_3);
-            result = 'reread';
-          },
-          IssuedTicket_404_1: () => {
+          IssuedTicket_400_9: reread,
+          IssuedTicket_400_3: reread,
+          IssuedTicket_404_1: (error) => {
             setSelected(null);
-            reread(TICKET_MISSING_MESSAGE);
-            result = 'reread';
+            reread(error);
           },
-          Event_400_27: () => {
-            setMissingNotice(EVENT_NOT_CHECKABLE_MESSAGE);
+          Event_400_27: (error) => {
+            toastError(error);
             void invalidateEventStatus(queryClient, eventId);
             result = 'reread';
           },
@@ -241,8 +234,6 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
     excel: {
       can: exporter.canExport,
       pending: exporter.exporting,
-      error: exporter.error,
-      dismissError: exporter.dismissError,
       download: () => exporter.download({ entrance, ...applied }),
     },
   };

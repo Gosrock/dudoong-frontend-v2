@@ -17,7 +17,6 @@ import {
   REFUSE_REASON_TEXT_MAX,
   type RefuseOrderRequest,
 } from '@/api/order/schema';
-import { CANCEL_ENTRANCE_STALE_MESSAGE } from '@/features/hosting/shared/model/cancel-entrance-messages';
 import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
@@ -498,33 +497,10 @@ export const CANCEL_CONFIRM = {
     '두둥티켓은 호스트 계좌로 받은 금액이라 자동으로 환불되지 않아요. 구매자에게 지체 없이 직접 환불해 주세요',
 } as const;
 
-// ─── 에러 문구(patterns §24 P13a — 잠정) ─────────────────────────
+// ─── 처리 에러(patterns §24 P13a) — 문구는 서버 `reason` 토스트, 여기는 칸 오류만 ───
 
-/** 승인 실패 — 주문은 승인 대기로 남고 거절로 정리하는 길을 안내한다(patterns §23) */
-export const APPROVE_ERROR_MESSAGE = {
-  Ticket_Item_400_1:
-    '재고가 부족해 승인할 수 없어요. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요',
-  Ticket_Item_400_6:
-    '1인 구매 제한을 넘어 승인할 수 없어요. 주문은 승인 대기로 남아 있어요. 거절로 정리해 주세요',
-  Order_400_14: '탈퇴한 주문자라 승인할 수 없어요. 거절로 정리해 주세요',
-  Order_400_3: '이미 처리된 주문이에요. 최신 상태를 불러왔어요',
-  Event_400_5: ORDER_ACTION_BLOCK_MESSAGE.notOpen,
-  Event_400_6: ORDER_ACTION_BLOCK_MESSAGE.started,
-} as const;
-
-/**
- * 거절·승인 후 취소 실패. 서버 검사 순서(`OrderValidator.validCanRefuse`·`validCanCancel`, fe423ed4): 시작 전(`Order_400_9`) → 상태
- * (`Order_400_5` — 거절도 이 코드) → 공연 OPEN(`Event_400_5`). `Order_400_3`(승인 전용)·`Event_400_6`(시작 시각은 `Order_400_9`가 먼저
- * 막는다)은 오지 않아 두지 않는다(계약 대조 2026-10-31)
- */
-export const WITHDRAW_ERROR_MESSAGE = {
-  Order_400_5: '이미 처리된 주문이에요. 최신 상태를 불러왔어요',
-  /** 승인 후 취소 — 입장했거나 선물한 티켓이 있다(백엔드 #929 B35). 그 사이 입장·선물됐을 수 있어 최신 상태를 다시 읽는다 */
-  Order_400_30: `${ORDER_ACTION_BLOCK_MESSAGE.ticketUsed} 최신 상태를 불러왔어요`,
-  Order_400_9: ORDER_ACTION_BLOCK_MESSAGE.started,
-  Order_400_18: REFUSE_ERRORS.reasonText,
-  Event_400_5: ORDER_ACTION_BLOCK_MESSAGE.notOpen,
-} as const;
+/** 거절 사유 형식(`Order_400_18`) — 사유 칸 아래 */
+export const REFUSE_REASON_INVALID_MESSAGE = REFUSE_ERRORS.reasonText;
 
 /**
  * [환불 완료] 확인 팝업 문구(스테이징 QA #106 §5 — 되돌릴 수 없는데 확인 없이 바로 처리됐다). 환불 탭·주문 상세 공용.
@@ -549,17 +525,9 @@ export function refundConfirmCopy({
   };
 }
 
-export const REFUND_ERROR_MESSAGE = {
-  Order_400_17: '환불 요청 상태가 아니에요. 최신 상태를 불러왔어요',
-} as const;
-
-/** 주문·티켓 상세 404 — 공용 404가 아니라 닫고 목록을 다시 읽는다 */
+/** 주문·티켓 상세 조회 404 — 공용 404가 아니라 닫고 목록을 다시 읽는다 */
 export const DETAIL_MISSING_MESSAGE = '주문을 찾을 수 없어요. 목록을 다시 불러왔어요';
 export const TICKET_MISSING_MESSAGE = '티켓을 찾을 수 없어요. 목록을 다시 불러왔어요';
-
-/** 엑셀 1만 행 초과(`Order_400_19`·`IssuedTicket_400_7`) */
-export const EXPORT_TOO_MANY_MESSAGE =
-  '1만 건이 넘어 내려받을 수 없어요. 상태·검색으로 좁혀 주세요';
 
 // ─── 입장 취소(Q-3, 백엔드 #929 — B37) ─────────────────────────
 
@@ -579,6 +547,3 @@ export const GIFT_PENDING_CHECK_IN_CONFIRM = {
   description: '입장 처리하면 보낸 선물이 취소돼요. 입장을 취소해도 선물은 되돌릴 수 없어요.',
   confirmLabel: '입장 처리',
 } as const;
-
-/** 입장 취소 실패 — 상태가 이미 바뀐 것은 최신 상태를 다시 읽는다(QR 체크인 티켓 번호와 같은 말 — 디자이너 답 2008391965) */
-export const CANCEL_ENTRANCE_ERROR_MESSAGE = CANCEL_ENTRANCE_STALE_MESSAGE;

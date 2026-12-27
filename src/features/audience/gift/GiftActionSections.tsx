@@ -48,6 +48,10 @@ export function SendGiftSheet({
       onLinked(send.link);
     }
   }, [send.link, onLinked]);
+  // 선물할 수 없는 티켓이 됐으면 닫는다 — 이유는 토스트, 다시 읽은 티켓이 버튼을 정한다
+  const confirm = async () => {
+    if ((await send.send()) === 'reread') onOpenChange(false);
+  };
 
   // 모바일 DS Bottom sheet raised(`2301:71466` — 막대 · 제목 24 · 설명 가운데) · PC DS Modal(`2322:89973`)
   return (
@@ -66,7 +70,7 @@ export function SendGiftSheet({
           fullWidth
           disabled={!agreed}
           loading={send.pending}
-          onClick={() => void send.send()}
+          onClick={() => void confirm()}
         >
           티켓 선물하기
         </Button>
@@ -95,13 +99,6 @@ export function SendGiftSheet({
             </li>
           </ul>
         </div>
-        {send.error && (
-          <p role="alert">
-            <Txt typography="bodyMd" color={colors.textDangerLabel}>
-              {send.error.message}
-            </Txt>
-          </p>
-        )}
       </Flex>
     </ResponsiveOverlay>
   );
@@ -164,7 +161,7 @@ export function GiftLinkView({
         maxLength={GIFT_MEMO_MAX}
         showCount={false}
         disabled={gift.closed}
-        error={gift.error?.message}
+        error={gift.memoError ?? undefined}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => void saveIfChanged()}
         onKeyDown={(e) => {

@@ -11,11 +11,11 @@ import {
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
+import { GUEST_ERROR_REASONS, hostingGuestHandlers } from '@/api/__mocks__/hosting-guest.handlers';
 import { server } from '@/api/__mocks__/server';
 import { completeRefundMutation } from '@/api/order/mutations';
 import type { ActorRole } from '@/features/shared/permission/model/can';
-import { errorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { loseResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
@@ -24,9 +24,7 @@ import { saveBlob } from '@/utils/download';
 
 import { applyChangedOrder } from './guest-cache';
 import {
-  CANCEL_ENTRANCE_ERROR_MESSAGE,
   EXACT_MATCH_HINT,
-  EXPORT_TOO_MANY_MESSAGE,
   MASKED_EXACT_MATCH_HINT,
   PHONE_SEARCH_HINT,
   SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
@@ -158,7 +156,7 @@ describe('주문 탭(GR-1)', () => {
     expect(await sent.list()).toEqual([]);
   });
 
-  it('엑셀(매니저): 지금 필터로 xlsx를 받아 저장, 1만 행 초과는 안내(공용 토스트 없음)', async () => {
+  it('엑셀(매니저): 지금 필터로 xlsx를 받아 저장, 1만 행 초과는 서버 문구 토스트', async () => {
     const { result } = setup(() => useOrderList('101'));
     await waitFor(() => expect(result.current?.status).toBe('success'));
     act(() => result.current.setStatus('APPROVED'));
@@ -179,8 +177,8 @@ describe('주문 탭(GR-1)', () => {
     await act(async () => {
       ok = await result.current.excel.download();
     });
-    expect([ok, result.current.excel.error]).toEqual([false, EXPORT_TOO_MANY_MESSAGE]);
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(ok).toBe(false);
+    expectErrorToast('Order_400_19', GUEST_ERROR_REASONS.Order_400_19[1]);
   });
   it('엑셀을 두 번 빨리 눌러도(다시 그리기 전) 한 번만 받는다(직접 써 보기 2026-12-19)', async () => {
     const { result } = setup(() => useOrderList('101'));
@@ -303,8 +301,8 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
       r = await result.current.entranceCancel.run(uuid);
     });
     expect(r).toBe('reread');
-    expect(result.current.missingNotice).toBe(CANCEL_ENTRANCE_ERROR_MESSAGE.IssuedTicket_400_9);
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(result.current.missingNotice).toBeNull();
+    expectErrorToast('IssuedTicket_400_9', GUEST_ERROR_REASONS.IssuedTicket_400_9[1]);
   });
 
   it('일반 멤버: 엑셀 없음, 연락처 검색 안내', async () => {
@@ -323,7 +321,7 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
     await act(async () => {
       await result.current.excel.download();
     });
-    expect(result.current.excel.error).toBe(EXPORT_TOO_MANY_MESSAGE);
+    expectErrorToast('IssuedTicket_400_7', GUEST_ERROR_REASONS.IssuedTicket_400_7[1]);
   });
 });
 

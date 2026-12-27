@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { overlay } from 'overlay-kit';
-import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
 import { queryStatus } from '@/api/shared/query-status';
@@ -15,7 +15,6 @@ import { Popup } from '@/ui/components/Popup/Popup';
 import { toast } from '@/ui/components/Toast/Toast';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
-import { colors } from '@/ui/theme/colors';
 
 import type {
   RefundAccountFieldErrors,
@@ -119,16 +118,6 @@ const EMPTY_ACCOUNT: RefundAccountFormValues = {
   accountNumber: '',
 };
 
-function ErrorLine({ children }: { children: ReactNode }) {
-  return (
-    <div role="alert">
-      <Txt typography="labelMd" color={colors.textDangerLabel}>
-        {children}
-      </Txt>
-    </div>
-  );
-}
-
 // ─── 환불 계좌 입력 · 수정 시트 ───
 
 /** [계좌 입력]·[계좌 수정] → P11/O-5. 입구는 화면이 `canEditRefundAccount`로만 연다. 저장하면 닫고 토스트 */
@@ -164,6 +153,9 @@ function RefundAccountSheet({
     toast('환불 계좌를 저장했어요', { id: 'order:refund-account' });
     onClose();
   }, [r.saved, onClose]);
+  useEffect(() => {
+    if (r.stale) onClose();
+  }, [r.stale, onClose]);
   return (
     <ResponsiveOverlay
       open={open}
@@ -189,7 +181,6 @@ function RefundAccountSheet({
           errors={r.fieldErrors}
           onSubmit={(values) => void r.submit(values)}
         />
-        {r.error && <ErrorLine>{r.error}</ErrorLine>}
       </Flex>
     </ResponsiveOverlay>
   );
@@ -199,10 +190,10 @@ function RefundAccountSheet({
 
 /**
  * [주문취소] → 유료(두둥)는 A-9 안내 + 환불 계좌 칸이 같이 있는 시트(유료 취소는 계좌가 있어야 요청된다 — `Order_400_25`),
- * 무료는 A-10 확인 팝업. 성공하면 닫고 A-11 토스트. 실패 안내는 시트 · 팝업 안에 남는다.
+ * 무료는 A-10 확인 팝업. 성공하면 닫고 A-11 토스트. 실패는 서버 문구 토스트.
  * 노출은 화면이 `canCancel`(`useOrderDetail().cancel.kind === 'cancel'`)로만 정한다.
- * 확인 창 계약(patterns §6)의 `openConfirm`을 쓰지 않는다 — 실패 문구(이미 처리됨 · 기한 지남 · 환불 계좌 칸 오류)를 시트 안에 보여야 하는데 EasyOverlay `content`는 열 때 고정된
- * 노드라 훅 상태를 받지 못한다(코드 패턴 점검 A1 — 이유를 적고 그대로). 실패하면 열린 채, 성공하면 닫힘은 같다.
+ * 확인 창 계약(patterns §6)의 `openConfirm`을 쓰지 않는다 — 환불 계좌 칸 오류를 시트 안에 보여야 하는데 EasyOverlay `content`는 열 때 고정된
+ * 노드라 훅 상태를 받지 못한다. 닫힘 규칙은 같다: 성공 · 이미 바뀐 주문이면 닫히고, 그 밖 실패면 열린 채.
  */
 export function openCancelOrder(orderUuid: string, eventId: number, paid: boolean) {
   overlay.open(({ isOpen, close, unmount }) =>
@@ -223,9 +214,13 @@ export function openCancelOrder(orderUuid: string, eventId: number, paid: boolea
 type CancelProps = { orderUuid: string; open: boolean; onClose: () => void; onExited: () => void };
 
 function useCloseOnResult(
-  result: ReturnType<typeof useCancelOrder>['result'],
+  { result, stale }: Pick<ReturnType<typeof useCancelOrder>, 'result' | 'stale'>,
   onClose: () => void,
 ) {
+  // 취소할 수 없게 된 주문 — 이유는 훅이 토스트로 알렸다
+  useEffect(() => {
+    if (stale) onClose();
+  }, [stale, onClose]);
   useEffect(() => {
     if (!result) return;
     toast(result === 'refundRequested' ? CANCEL_TOAST.refundRequested : CANCEL_TOAST.canceled, {
@@ -237,7 +232,7 @@ function useCloseOnResult(
 
 function FreeCancelPopup({ orderUuid, open, onClose, onExited }: CancelProps) {
   const c = useCancelOrder(orderUuid);
-  useCloseOnResult(c.result, onClose);
+  useCloseOnResult(c, onClose);
   return (
     <Popup
       open={open}
@@ -250,9 +245,7 @@ function FreeCancelPopup({ orderUuid, open, onClose, onExited }: CancelProps) {
       cancelLabel={CANCEL_COPY.no}
       loading={c.pending}
       onConfirm={() => void c.cancel()}
-    >
-      {c.error && <ErrorLine>{c.error}</ErrorLine>}
-    </Popup>
+    />
   );
 }
 
@@ -267,7 +260,7 @@ function PaidCancelSheet({
   const formId = useId();
   const [showContacts, setShowContacts] = useState(false);
   const contacts = useOrderHostContacts(eventId, { open: showContacts });
-  useCloseOnResult(c.result, onClose);
+  useCloseOnResult(c, onClose);
   return (
     <ResponsiveOverlay
       open={open}
@@ -310,7 +303,6 @@ function PaidCancelSheet({
           errors={c.fieldErrors}
           onSubmit={(values) => void c.cancel(values)}
         />
-        {c.error && <ErrorLine>{c.error}</ErrorLine>}
       </Flex>
     </ResponsiveOverlay>
   );

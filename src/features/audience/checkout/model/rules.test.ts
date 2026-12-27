@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { seededOrders } from '@/api/__mocks__/fixtures/order';
 import { ORDER_ERROR_REASONS } from '@/api/__mocks__/order.handlers';
+import { ApiError } from '@/api/errors';
 import { eventHref } from '@/features/shared/routes';
 
 import {
-  CHECKOUT_ERROR_TABLE,
-  type CheckoutErrorKind,
-  classifyCheckoutError,
+  CHECKOUT_ERROR_ACTIONS,
+  checkoutErrorAction,
+  ORDER_UNCERTAIN,
+  uncertainMessageOf,
 } from './checkout-errors';
 import { checkoutHref, parseCheckoutParams } from './checkout-params';
 import { isCreatedParam, orderCreatedHref, orderResultKind } from './order-result';
@@ -144,49 +146,55 @@ describe('주소 — 선택 → 체크아웃 → 완료', () => {
 });
 
 describe('주문 생성 에러 분기 — patterns §24 P7 행', () => {
-  it.each<[string, CheckoutErrorKind, boolean, 'event' | 'orders' | null]>([
-    ['Event_400_5', 'EVENT_CLOSED', false, 'event'],
-    ['Event_400_6', 'EVENT_CLOSED', false, 'event'],
-    ['Order_400_15', 'PENDING_LIMIT', true, null],
-    ['Ticket_Item_400_6', 'PURCHASE_LIMIT', true, null],
-    ['Ticket_Item_400_1', 'STOCK', true, null],
-    ['Ticket_Item_400_10', 'NOT_ON_SALE', true, 'event'],
-    ['Ticket_Item_404_1', 'NOT_ON_SALE', true, 'event'],
-    ['Event_404_1', 'NOT_ON_SALE', false, 'event'],
-    ['Event_400_30', 'EVENT_CLOSED', false, 'event'],
-    ['Order_400_22', 'DEPOSITOR_NAME', false, null],
-    ['Order_400_23', 'OPTION_ANSWERS', false, null],
-    ['Order_400_26', 'DUPLICATE_IN_PROGRESS', false, null],
-    ['Redisson_500_1', 'DUPLICATE_IN_PROGRESS', false, null],
-  ])('%s → %s, GP-5 다시 읽기 %s, 이동 %s', (code, kind, refetch, navigate) => {
-    expect(classifyCheckoutError(code)).toMatchObject({ kind, refetchTickets: refetch, navigate });
+  it.each([
+    ['Event_400_5', { leave: true }],
+    ['Event_400_6', { leave: true }],
+    ['Event_400_30', { leave: true }],
+    ['Event_404_1', { leave: true }],
+    ['Ticket_Item_400_10', { refetchTickets: true, leave: true }],
+    ['Ticket_Item_404_1', { refetchTickets: true, leave: true }],
+    ['Ticket_Item_400_1', { refetchTickets: true }],
+    ['Ticket_Item_400_6', { refetchTickets: true }],
+    ['Order_400_15', { refetchTickets: true }],
+    ['Agreement_400_1', { recheckAgreement: true }],
+    ['Order_400_26', { retrySameKey: true }],
+    ['Redisson_500_1', { retrySameKey: true }],
+  ])('%s → %o', (code, action) => {
+    expect(checkoutErrorAction(code)).toEqual(action);
   });
 
   it('같은 키로 다시 보내는 것은 주문이 생겼는지 모르는 코드뿐(#923 — 재시도에만 같은 키)', () => {
-    const retry = Object.entries(CHECKOUT_ERROR_TABLE)
+    const retry = Object.entries(CHECKOUT_ERROR_ACTIONS)
       .filter(([, o]) => o.retrySameKey)
       .map(([code]) => code);
     expect(retry.sort()).toEqual(['Order_400_26', 'Redisson_500_1']);
   });
 
-  it('입금자명 오류는 프로필 닉네임 확인 안내', () => {
-    expect(CHECKOUT_ERROR_TABLE.Order_400_22.message).toContain(
-      '프로필에서 닉네임을 확인해 주세요',
-    );
+  it.each([
+    'Order_400_21',
+    'Order_400_22',
+    'Order_400_23',
+    'Order_400_31',
+    'BAD_REQUEST',
+    'NETWORK',
+  ])('%s는 동작 없이 서버 문구 토스트만', (code) => {
+    expect(checkoutErrorAction(code)).toBeNull();
   });
 
-  it.each(['Order_400_21', 'Order_400_20', 'BAD_REQUEST', 'GLOBAL_500_1', 'NETWORK'])(
-    '표에 없는 %s는 전역 토스트(reason)로',
-    (code) => {
-      expect(classifyCheckoutError(code)).toBeNull();
-    },
-  );
-
   it('표의 코드는 mock이 낼 수 있는 실제 코드다(error-codes.md)', () => {
-    for (const code of Object.keys(CHECKOUT_ERROR_TABLE)) {
+    for (const code of Object.keys(CHECKOUT_ERROR_ACTIONS)) {
       expect(ORDER_ERROR_REASONS).toHaveProperty(code);
     }
-    expect(classifyCheckoutError(null)).toBeNull();
-    expect(classifyCheckoutError('toString')).toBeNull();
+    expect(checkoutErrorAction(null)).toBeNull();
+    expect(checkoutErrorAction('toString')).toBeNull();
+  });
+
+  it('결과를 모르는 실패의 문구 — 서버가 답했으면 서버 문구, 아니면 다시 눌러도 된다고', () => {
+    expect(uncertainMessageOf(new ApiError(400, 'Order_400_26', '처리하고 있습니다'))).toBe(
+      '처리하고 있습니다',
+    );
+    expect(uncertainMessageOf(new ApiError(0, 'TIMEOUT', ''))).toBe(ORDER_UNCERTAIN);
+    expect(uncertainMessageOf(new ApiError(200, 'PARSE_ERROR', 'zod'))).toBe(ORDER_UNCERTAIN);
+    expect(uncertainMessageOf(new ApiError(502, 'NON_JSON', '<html>'))).toBe(ORDER_UNCERTAIN);
   });
 });
