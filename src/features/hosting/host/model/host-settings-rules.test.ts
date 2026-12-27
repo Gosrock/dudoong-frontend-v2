@@ -119,6 +119,38 @@ describe('바뀐 칸만 검증한다', () => {
   });
 });
 
+describe('링크로 열리지 않는 옛 연락처(Q242) — 처음 값 그대로인 줄은 저장을 막지 않는다', () => {
+  const insta = { type: 'INSTAGRAM' as const, value: '두둥 검색' };
+  const chat = { type: 'OPEN_CHAT' as const, value: '두둥 문의방' };
+  const mail = { type: 'EMAIL' as const, value: 'a@b.co' };
+  const base = edit({ contacts: [insta, mail, chat] });
+  const errorsOf = (contacts: HostSettingsValues['contacts']) =>
+    validateHostSettings(base, edit({ contacts })).contacts;
+
+  it.each<[string, HostSettingsValues['contacts']]>([
+    ['다른 줄을 지움(자리가 밀림)', [insta, chat]],
+    ['순서를 바꿈', [chat, mail, insta]],
+    ['앞뒤 공백만 다름', [{ ...insta, value: ' 두둥 검색 ' }, chat]],
+    ['줄을 더함', [insta, mail, chat, { type: 'YOUTUBE', value: '@dudoong' }]],
+  ])('%s → 저장할 수 있다', (_, contacts) => {
+    expect(errorsOf(contacts)).toEqual(contacts.map(() => null));
+  });
+
+  it('옛 값을 고치거나 유형을 바꾸거나 새로 적은 줄은 거절한다', () => {
+    expect(errorsOf([{ ...insta, value: '두둥 검색!' }, mail, chat])).toEqual([
+      '인스타그램 주소나 @아이디를 입력해 주세요',
+      null,
+      null,
+    ]);
+    expect(errorsOf([{ ...insta, type: 'YOUTUBE' }, mail, chat])[0]).toBe(
+      '유튜브 주소를 입력해 주세요',
+    );
+    expect(errorsOf([insta, mail, chat, { type: 'OPEN_CHAT', value: '새 방' }])[3]).toBe(
+      '오픈채팅방 주소를 입력해 주세요',
+    );
+  });
+});
+
 describe('RHF 경로(dirtyFields → 공백 비교) — 같은 입력이면 같은 본문', () => {
   it.each<[string, Parameters<typeof editInRhf<HostSettingsValues>>[1]]>([
     ['이름만', { name: ' 고스락 밴드 ' }],

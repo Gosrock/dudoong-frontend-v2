@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { setMockSession } from '../../e2e/support/auth';
 import { MISSING_HOST_ID } from '../../src/api/__mocks__/fixtures/host';
 import { hostSets, resetHostMockState } from '../../src/api/__mocks__/host.handlers';
-import { actAsRole } from '../../src/api/__mocks__/host-store';
+import { actAsRole, editHostProfile } from '../../src/api/__mocks__/host-store';
 import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
 import { MOCK_S3_ORIGIN } from '../../src/api/__mocks__/upload-handlers';
 import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
@@ -284,6 +284,45 @@ scenario(
     await step('연락처를 다시 고치면 오류가 사라진다', async () => {
       await page.getByLabel('연락처 1', { exact: true }).fill('@gosrock_band');
       await expect(page.getByRole('alert').filter({ hasText: '연락처' })).toHaveCount(0);
+    });
+  },
+);
+
+scenario(
+  'HS-3b',
+  '설정 — 링크로 열리지 않는 옛 연락처는 저장을 막지 않고, 고치면 주소를 달라고 한다(Q242)',
+  {
+    kind: '에러',
+    summary:
+      '인스타그램 · 유튜브 · 오픈채팅은 링크로 열리는 값만 받는다. 규칙 전에 저장된 값은 그대로 두면 다른 줄을 고쳐 저장할 수 있다.',
+    basis: ['design-requests Q242(디자이너 답 2026-12-27, GUI 코멘트 2010749955)'],
+  },
+  async ({ page, step }) => {
+    reset();
+    editHostProfile(11, {
+      contacts: [
+        { type: 'INSTAGRAM', value: '두둥 검색' },
+        { type: 'EMAIL', value: 'old@example.com' },
+      ],
+    });
+    await setMockSession(page, 'loggedIn');
+    await step('이메일만 고쳐 [저장]하면 옛 인스타그램 값이 있어도 저장된다', async () => {
+      await page.goto(SETTINGS);
+      await page.getByLabel('연락처 2', { exact: true }).fill('new@example.com');
+      const patch = page.waitForRequest((r) => r.method() === 'PATCH');
+      await page.getByRole('button', { name: '저장' }).click();
+      expect((await patch).postDataJSON()).toEqual({
+        contacts: [
+          { type: 'INSTAGRAM', value: '두둥 검색' },
+          { type: 'EMAIL', value: 'new@example.com' },
+        ],
+      });
+      await expect(page.getByText('저장했어요')).toBeVisible();
+    });
+    await step('인스타그램 줄을 주소가 아닌 글로 고치면 그 칸 아래 오류', async () => {
+      await page.getByLabel('연락처 1', { exact: true }).fill('두둥 찾기');
+      await page.getByRole('button', { name: '저장' }).click();
+      await expect(page.getByText('인스타그램 주소나 @아이디를 입력해 주세요')).toBeVisible();
     });
   },
 );

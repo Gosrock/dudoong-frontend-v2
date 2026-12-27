@@ -129,7 +129,7 @@ function HostContactPopup({
     if (await copyText(contact.value))
       toast(CONTACT_COPIED, { id: 'host-contact-copy', position: 'top' });
     else
-      toast('복사하지 못했어요. 길게 눌러 복사해 주세요', {
+      toast('복사하지 못했어요. 직접 선택해서 복사해 주세요.', {
         id: 'host-contact-copy',
         position: 'top',
       });

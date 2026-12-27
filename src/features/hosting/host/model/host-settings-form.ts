@@ -89,7 +89,9 @@ export function validateHostSettings(
   return {
     name: changed.name ? nameError(values.name) : null,
     introduce: changed.introduce ? introduceError(values.introduce) : null,
-    contacts: values.contacts.map((c) => (changed.contacts ? contactError(c) : null)),
+    contacts: values.contacts.map((c) =>
+      changed.contacts ? contactError(c, base.contacts) : null,
+    ),
   };
 }
 

@@ -399,6 +399,21 @@ scenario(
       },
     );
     await step(
+      '인스타그램에 주소도 @아이디도 아닌 글을 적으면 요청 없이 그 칸 아래 오류, @아이디로 고치면 사라진다(Q242)',
+      async () => {
+        await page.getByRole('combobox', { name: '연락처 유형 1' }).click();
+        await page.getByRole('option', { name: '인스타그램' }).click();
+        const value = page.getByLabel('연락처 1', { exact: true });
+        const error = page.getByText('인스타그램 주소나 @아이디를 입력해 주세요');
+        await value.fill('두둥 검색');
+        await page.getByRole('button', { name: '완료', exact: true }).click();
+        await expect(error).toBeVisible();
+        expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+        await value.fill('@dudoong');
+        await expect(error).toHaveCount(0);
+      },
+    );
+    await step(
       '채워서 보냈는데 서버가 HOST_400_16이면 연락처 영역 오류가 보이고 머문다',
       async () => {
         await page.getByLabel('호스트 이름').fill('새 밴드');
