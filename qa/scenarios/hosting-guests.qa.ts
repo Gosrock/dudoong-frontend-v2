@@ -1121,7 +1121,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '백엔드 #1047(휴대전화번호 암호화)로 연락처 검색이 "숫자 정확히 4개 = 뒤 4자리, 그 밖 = 전체 번호"로 바뀐다(#485). 연락처 기준이면 placeholder · 안내 줄을 바꾼다(GUI `2507:11283`, #613). 번호 가운데 일부는 0건 + 안내.',
+      '백엔드 #1047(휴대전화번호 암호화)로 연락처 검색이 "숫자 정확히 4개 = 뒤 4자리, 그 밖 = 전체 번호"로 바뀐다(#485). 연락처 기준이면 placeholder · 안내 줄을 바꾼다(GUI `2507:11283` · `987:500`, #613 · #752). 번호 가운데 일부는 0건 + 안내.',
     basis: ['프론트 #485 · 백엔드 #1047 `ContactSearch.phone`', 'api-contract §6 예매자 관리'],
   },
   async ({ page, step, testInfo }) => {
@@ -1133,10 +1133,10 @@ scenario(
       await page.getByRole('option', { name: '연락처' }).click();
       await expect(page.getByRole('searchbox', { name: '주문 검색어' })).toHaveAttribute(
         'placeholder',
-        '휴대전화 뒤 4자리 또는 전체 번호',
+        '휴대전화 뒤 4자리 또는 전체',
       );
       await expect(page.getByTestId('search-hint')).toHaveText(
-        '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.',
+        '휴대전화번호는 뒤 4자리 또는 전체 번호로만 찾을 수 있어요.',
       );
     });
     await step('뒤 4자리(2345)로 찾으면 그 번호만 — 가운데가 2345인 번호는 아님', async () => {

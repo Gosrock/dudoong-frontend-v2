@@ -382,7 +382,7 @@ describe('연락처 검색(#485 — 백엔드 #1047): 매니저 이상은 숫자
     await waitFor(() => expect(result.current?.status).toBe('success'));
     act(() => result.current.search.setType('PHONE'));
     expect(result.current.search.hint).toBe(PHONE_SEARCH_HINT);
-    expect(result.current.search.placeholder).toBe('휴대전화 뒤 4자리 또는 전체 번호');
+    expect(result.current.search.placeholder).toBe('휴대전화 뒤 4자리 또는 전체');
     // 2345: 오세훈(010-8901-2345)의 뒤 4자리 · 김민수(010-2345-6789)의 가운데 — 뒤 4자리만 걸린다
     act(() => result.current.search.setInput('2345'));
     act(() => result.current.search.submit());

@@ -330,9 +330,9 @@ test.describe('연락처 검색 · 가림 기간이 지난 공연(#485 · #447)'
     await page.getByRole('combobox', { name: '검색 기준' }).click();
     await page.getByRole('option', { name: '연락처' }).click();
     const search = page.getByRole('searchbox', { name: '주문 검색어' });
-    await expect(search).toHaveAttribute('placeholder', '휴대전화 뒤 4자리 또는 전체 번호');
+    await expect(search).toHaveAttribute('placeholder', '휴대전화 뒤 4자리 또는 전체');
     await expect(page.getByTestId('search-hint')).toHaveText(
-      '휴대전화번호는 뒤 4자리(숫자 4개) 또는 전체 번호로만 찾을 수 있어요.',
+      '휴대전화번호는 뒤 4자리 또는 전체 번호로만 찾을 수 있어요.',
     );
     // 2345 — 오세훈(뒤 4자리)만, 김민수(가운데)는 아님
     await search.fill('2345');
