@@ -6,9 +6,11 @@ import { Fragment } from 'react';
 import type { EventDetail } from '@/api/event/schema';
 import { formatKstDotDateWeekday } from '@/api/shared/date';
 import { eventSchedule, scheduleTimeRange } from '@/features/audience/event/model/event-schedule';
+import { IntermediaryNotice } from '@/features/audience/event/ui/IntermediaryNotice';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { hostHref } from '@/features/shared/routes';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
+import { colors } from '@/ui/theme/colors';
 import { kakaoMapLink } from '@/utils/kakao-map';
 
 import * as s from './CheckoutEventSummary.css';
@@ -130,6 +132,10 @@ export function CheckoutEventSummary({ event }: { event: EventDetail }) {
             ))}
           </dl>
         )}
+        {/* 예매 안내 문구(PC만 — GUI `2657:21622`, 코멘트 `2059269688`). 공연 상세 PC와 같이 Figma 견본이 아니라 legal-copy A-1 원문 */}
+        <div className={s.notice}>
+          <IntermediaryNotice typography="bodySm" color={colors.textTertiary} />
+        </div>
       </div>
     </section>
   );

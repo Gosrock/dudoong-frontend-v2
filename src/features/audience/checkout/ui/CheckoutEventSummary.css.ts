@@ -127,3 +127,16 @@ export const subLink = style({
   '@media': { [media.desktop]: { display: 'inline' } },
   selectors: { '&:hover': { color: vars.color.text.secondary } },
 });
+
+/** 예매 안내 문구(PC만) — 요약 표 아래 12 · 구분선 1 · 12(GUI `2657:21133`). 글자 묶음의 줄 사이 16에서 12로 당긴다 */
+export const notice = style({
+  display: 'none',
+  '@media': {
+    [media.desktop]: {
+      display: 'block',
+      marginTop: `calc(${vars.space[3]} - ${vars.space[4]})`,
+      paddingTop: vars.space[3],
+      borderTop: `1px solid ${vars.color.surface.container}`,
+    },
+  },
+});
