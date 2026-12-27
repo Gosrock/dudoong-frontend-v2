@@ -53,32 +53,32 @@ import {
 import { acceptUploadedKey, fileError, type FileErrorCode } from './upload-handlers';
 
 const hostNotFound = (request: Request) =>
-  fail(request, 404, 'Host_404_1', '해당 호스트를 찾을 수 없습니다.');
+  fail(request, 404, 'Host_404_1', '호스트를 찾을 수 없어요.');
 
 /** 비멤버의 멤버 전용 API(GH-6). v2는 HTTP 403, 코드 문자열은 `HOST_400_2` 그대로(error-codes) */
 const forbiddenHost = (request: Request) =>
-  fail(request, 403, 'HOST_400_2', '해당 호스트에 대한 접근 권한이 없습니다.');
+  fail(request, 403, 'HOST_400_2', '이 호스트에 접근할 권한이 없어요.');
 
 /** 요청자 권한 실패(v2는 HTTP 403, 코드 문자열은 `HOST_400_*` 그대로 — `V2ErrorPolicy`, 432cce4) */
 const HOST_FORBIDDEN = {
-  HOST_400_1: '매니저 권한이 없는 유저입니다.',
-  HOST_400_4: '마스터 호스트 권한이 없는 유저입니다.',
-  HOST_400_11: '매니저는 일반 멤버만 추가·삭제할 수 있습니다.',
+  HOST_400_1: '매니저 이상만 할 수 있어요.',
+  HOST_400_4: '마스터만 할 수 있어요.',
+  HOST_400_11: '매니저는 일반 멤버만 추가하거나 삭제할 수 있어요.',
 } as const;
 const forbidden = (request: Request, code: keyof typeof HOST_FORBIDDEN) =>
   fail(request, 403, code, HOST_FORBIDDEN[code]);
 
 /** 멤버·설정 400(`HostErrorCode`, 432cce4). 초대 실패 4종은 문제 이메일을 `reason` 끝 괄호에 붙인다(`toDetailException`) */
 const HOST_BAD_REQUEST = {
-  HOST_400_5: '마스터 호스트의 권한은 변경할 수 없습니다.',
-  HOST_400_10: '마스터 역할은 지정할 수 없습니다. 마스터 양도를 이용해주세요.',
-  HOST_400_12: '마스터는 삭제할 수 없습니다.',
-  HOST_400_13: '가입되지 않은 이메일입니다.',
-  HOST_400_14: '중복된 이메일이 있습니다.',
-  HOST_400_15: '이미 호스트 멤버인 이메일입니다.',
-  HOST_400_16: '연락처 형식이 올바르지 않습니다.',
-  HOST_400_17: '이 호스트에 업로드한 이미지가 아닙니다.',
-  HOST_400_22: '등록한 공연이 있는 호스트는 삭제할 수 없습니다.',
+  HOST_400_5: '마스터의 권한은 바꿀 수 없어요.',
+  HOST_400_10: '마스터로는 지정할 수 없어요. 마스터 양도를 이용해 주세요.',
+  HOST_400_12: '마스터는 삭제할 수 없어요.',
+  HOST_400_13: '가입되지 않은 이메일이에요.',
+  HOST_400_14: '같은 이메일이 두 번 들어 있어요.',
+  HOST_400_15: '이미 멤버이거나 초대받은 이메일이에요.',
+  HOST_400_16: '연락처 형식을 다시 확인해 주세요.',
+  HOST_400_17: '이미지를 다시 올려 주세요.',
+  HOST_400_22: '등록한 공연이 있는 호스트는 삭제할 수 없어요.',
 } as const;
 type HostBadRequestCode = keyof typeof HOST_BAD_REQUEST;
 const badRequest = (request: Request, code: HostBadRequestCode, emails?: string[]) =>
@@ -90,19 +90,19 @@ const badRequest = (request: Request, code: HostBadRequestCode, emails?: string[
   );
 
 const memberGone = (request: Request) =>
-  fail(request, 404, 'HOST_404_2', '가입된 호스트 유저가 아닙니다.');
+  fail(request, 404, 'HOST_404_2', '이 호스트의 멤버가 아니에요.');
 
 // ─── 초대 링크(H-16~H-20, 백엔드 #933 · Api 2.5.7) ───
 
 const INVITATION_ERROR = {
-  HOST_400_19: '만료된 초대 링크입니다.',
-  HOST_400_20: '이미 사용된 초대 링크입니다.',
-  HOST_400_21: '초대 링크 발급 한도를 넘었습니다. 잠시 후 다시 시도해주세요.',
+  HOST_400_19: '만료된 초대 링크예요.',
+  HOST_400_20: '이미 사용된 초대 링크예요.',
+  HOST_400_21: '초대할 수 있는 횟수를 넘었어요. 나중에 다시 시도해 주세요.',
 } as const;
 const invitationError = (request: Request, code: keyof typeof INVITATION_ERROR) =>
   fail(request, 400, code, INVITATION_ERROR[code]);
 const invitationGone = (request: Request) =>
-  fail(request, 404, 'HOST_404_3', '초대 링크를 찾을 수 없습니다.');
+  fail(request, 404, 'HOST_404_3', '초대 링크를 찾을 수 없어요.');
 
 /** QA · e2e용 — 이 이메일로 H-16을 부르면 발급 한도(`HOST_400_21`) */
 export const MOCK_INVITE_LIMIT_EMAIL = 'limit@example.com';
@@ -397,7 +397,8 @@ function buildHostHandlers(override?: { hostId: number } & ViewerOverride) {
         const userId = readId(params.userId);
         const role = ((await request.json().catch(() => null)) as { role?: unknown } | null)?.role;
         if (userId === null) return errors.typeMismatch(request);
-        if (!isRole(role)) return errors.badRequest(request, { role: '널이어서는 안됩니다' });
+        if (!isRole(role))
+          return errors.badRequest(request, { role: '필수 항목을 입력해 주세요.' });
         if (role === 'MASTER') return badRequest(request, 'HOST_400_10');
         const target = membersOf(g.id).find((m) => m.userId === userId);
         if (!target) return memberGone(request);
@@ -429,7 +430,8 @@ function buildHostHandlers(override?: { hostId: number } & ViewerOverride) {
       if (g.response) return g.response;
       const raw = ((await request.json().catch(() => null)) as { userId?: unknown } | null)?.userId;
       const userId = typeof raw === 'number' && Number.isSafeInteger(raw) ? raw : null;
-      if (userId === null) return errors.badRequest(request, { userId: '널이어서는 안됩니다' });
+      if (userId === null)
+        return errors.badRequest(request, { userId: '필수 항목을 입력해 주세요.' });
       if (!membersOf(g.id).some((m) => m.userId === userId)) return memberGone(request);
       setStoredRole(g.id, me.userId, 'MANAGER');
       setStoredRole(g.id, userId, 'MASTER');

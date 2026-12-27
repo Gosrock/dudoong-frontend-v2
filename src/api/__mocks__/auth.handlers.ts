@@ -216,7 +216,8 @@ export const authHandlers = {
       const body = await readJson(request);
       const who = idTokenUser(body);
       if (!who) return errors.kakaoIdTokenInvalid(request);
-      if (!filled(body.name)) return errors.badRequest(request, { name: '비어 있을 수 없습니다' });
+      if (!filled(body.name))
+        return errors.badRequest(request, { name: '필수 항목을 입력해 주세요.' });
       if (!isAcceptablePhone(body.phoneNumber)) return errors.userPhoneInvalid(request);
       if (!isAcceptableName(body.name)) return errors.registerNameLength(request);
       if (!kakaoProfiles[who].email?.trim()) return errors.kakaoEmailRequired(request);
@@ -256,8 +257,8 @@ export const authHandlers = {
       if (!who) return errors.kakaoIdTokenInvalid(request);
       if (!filled(body.email) || !filled(body.name)) {
         return errors.badRequest(request, {
-          ...(!filled(body.email) && { email: '비어 있을 수 없습니다' }),
-          ...(!filled(body.name) && { name: '비어 있을 수 없습니다' }),
+          ...(!filled(body.email) && { email: '필수 항목을 입력해 주세요.' }),
+          ...(!filled(body.name) && { name: '필수 항목을 입력해 주세요.' }),
         });
       }
       if (!isAcceptablePhone(body.phoneNumber)) return errors.userPhoneInvalid(request);

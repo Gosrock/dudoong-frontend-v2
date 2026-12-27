@@ -99,7 +99,7 @@ test.describe('카카오 로그인 콜백', () => {
     await page.getByRole('checkbox', { name: '전체 동의' }).check();
     await submit.click();
 
-    await expect(page.getByText('필수 동의 또는 확인이 필요합니다.')).toBeVisible();
+    await expect(page.getByText('필수 항목을 확인하고 동의해 주세요.')).toBeVisible();
     await expect(
       page.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' }),
     ).not.toBeChecked();

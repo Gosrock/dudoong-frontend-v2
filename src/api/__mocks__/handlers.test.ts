@@ -28,7 +28,12 @@ import { MISSING_EVENT_ID } from './fixtures/event';
 import { MISSING_GIFT_TOKEN } from './fixtures/gift';
 import { MISSING_HOST_ID } from './fixtures/host';
 import { meHandlers } from './me.handlers';
-import { EXPIRED_ACCESS_TOKEN, FORGED_ACCESS_TOKEN, MOCK_REFRESH_TOKEN } from './respond';
+import {
+  EXPIRED_ACCESS_TOKEN,
+  FORGED_ACCESS_TOKEN,
+  FRAMEWORK_BAD_REQUEST,
+  MOCK_REFRESH_TOKEN,
+} from './respond';
 import { server } from './server';
 
 /** 은행 목록 응답 모양(`V2BankResponse`). 화면 스키마는 P9·P12에서 만든다 — 여기서는 mock 계약만 본다 */
@@ -338,14 +343,14 @@ describe('검증 실패(B7, GlobalExceptionHandler @432cce4) — 400 BAD_REQUEST
   );
 
   it.each(['/api/v2/events/abc', '/api/v2/hosts/abc', '/api/v2/hosts/abc/members'])(
-    '숫자가 아닌 id: 로그인 %s → 400 BAD_REQUEST "Bad Request"',
+    '숫자가 아닌 id: 로그인 %s → 400 BAD_REQUEST',
     async (path) => {
       const res = await withCookie(path, 'accessToken=mock');
       expect(res.status).toBe(400);
       expect(await res.json()).toMatchObject({
         status: 400,
         code: 'BAD_REQUEST',
-        reason: 'Bad Request',
+        reason: FRAMEWORK_BAD_REQUEST,
       });
     },
   );

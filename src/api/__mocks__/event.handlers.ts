@@ -29,7 +29,7 @@ import { publicTicketsOf } from './ticket-store';
 const isStoredCanceled = (eventId: number) => !!storedEvent(eventId)?.canceledAt;
 
 const eventNotFound = (request: Request) =>
-  fail(request, 404, 'Event_404_1', '이벤트를 찾을 수 없습니다.');
+  fail(request, 404, 'Event_404_1', '공연을 찾을 수 없어요.');
 
 /** `tagIds=1,2` 또는 `tagIds=1&tagIds=2`(Spring List<Long>). 숫자가 아니면 null */
 function readTagIds(url: URL) {
@@ -57,7 +57,7 @@ export const eventHandlers = [
       return errors.badRequest(request);
     }
     if (tagIds.some((id) => !knownTagIds.has(id))) {
-      return fail(request, 400, 'Event_400_23', '태그가 올바르지 않습니다.');
+      return fail(request, 400, 'Event_400_23', '태그를 다시 골라 주세요.');
     }
     const includePast = url.searchParams.get('includePast') === 'true';
     // 태그: 같은 분류 OR, 분류끼리 AND(api-contract §6)

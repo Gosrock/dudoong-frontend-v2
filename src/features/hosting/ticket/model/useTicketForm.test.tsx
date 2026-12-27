@@ -233,7 +233,7 @@ describe('새 티켓(P10/T-2)', () => {
     await loaded(result);
     await fillDudoong(result);
     expect(await save(result)).toBe(false);
-    expectErrorToast('Agreement_400_1', '필수 동의 또는 확인이 필요합니다.');
+    expectErrorToast('Agreement_400_1', '필수 항목을 확인하고 동의해 주세요.');
     expect(result.current.agreement.agreed).toBe(false);
     expect(result.current.status.canSave).toBe(false);
     server.resetHandlers();

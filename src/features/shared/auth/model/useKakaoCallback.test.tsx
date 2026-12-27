@@ -241,7 +241,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     act(() => form().setAllConsents(true));
     await act(() => form().submit());
     expect(form().error).toBeNull();
-    expectErrorToast('Agreement_400_1', '필수 동의 또는 확인이 필요합니다.');
+    expectErrorToast('Agreement_400_1', '필수 항목을 확인하고 동의해 주세요.');
     expect(form().consents).toEqual({
       ageOver14: false,
       terms: false,
@@ -425,7 +425,12 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     act(() => form().setAllConsents(true));
     server.use(
       http.post('*/api/v1/auth/oauth/kakao/register', ({ request }) =>
-        fail(request, 400, 'USER_400_2', '유저의 휴대폰 전화번호가 올바르지않습니다.'),
+        fail(
+          request,
+          400,
+          'USER_400_2',
+          '휴대전화 번호가 올바르지 않아요. 고객센터로 문의해 주세요.',
+        ),
       ),
     );
     await act(() => form().submit());
@@ -480,9 +485,9 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
   });
 
   it.each([
-    ['BAD_REQUEST', '{"email":"비어 있을 수 없습니다"}'],
+    ['BAD_REQUEST', '{"email":"필수 항목을 입력해 주세요."}'],
     // 백엔드 README가 적은 코드 — 지금은 나지 않지만 같은 분기를 탄다
-    ['GLOBAL_400_1', '검증 오류'],
+    ['GLOBAL_400_1', '입력한 내용을 다시 확인해 주세요.'],
   ])('가입이 400 %s(검증 실패)면 고정 문구 토스트로 알리고 폼에 머문다', async (code, reason) => {
     const form = await untilRegister('code=mock-new&state=s1');
     act(() => form().setAllConsents(true));
@@ -504,7 +509,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     const form = await untilRegister('code=mock-new&state=s1');
     server.use(
       http.post('*/api/v1/auth/oauth/kakao/register', ({ request }) =>
-        fail(request, 400, 'USER_400_1', '이미 회원가입한 유저입니다.'),
+        fail(request, 400, 'USER_400_1', '이미 가입한 회원이에요.'),
       ),
       http.post('*/api/v1/auth/oauth/kakao/login', () => refreshed()),
     );

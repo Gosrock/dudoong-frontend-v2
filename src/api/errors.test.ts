@@ -67,8 +67,18 @@ describe('HTTP 상태 판별', () => {
 
 describe('isValidationError', () => {
   it('400 BAD_REQUEST(실제 응답)와 GLOBAL_400_1(README 표기)만 검증 실패', () => {
-    expect(isValidationError(new ApiError(400, 'BAD_REQUEST', 'Bad Request'))).toBe(true);
-    expect(isValidationError(new ApiError(400, 'GLOBAL_400_1', '검증 오류'))).toBe(true);
+    expect(
+      isValidationError(
+        new ApiError(
+          400,
+          'BAD_REQUEST',
+          '요청을 처리할 수 없어요. 입력한 내용을 다시 확인해 주세요.',
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      isValidationError(new ApiError(400, 'GLOBAL_400_1', '입력한 내용을 다시 확인해 주세요.')),
+    ).toBe(true);
     expect(isValidationError(new ApiError(400, 'HOST_400_16', ''))).toBe(false);
     expect(isValidationError(new ApiError(0, 'NETWORK', ''))).toBe(false);
     expect(isValidationError(new Error('BAD_REQUEST'))).toBe(false);

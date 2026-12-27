@@ -89,7 +89,7 @@ test('선물을 취소하는 사이 상대가 받았으면 토스트로 알리�
   // 받는 순간 uuid가 바뀐다 — 옛 티켓 상세는 404
   mockApi.use(
     http.delete('*/api/v2/me/gifts/:giftId', ({ request }) =>
-      fail(request, 400, 'Gift_400_3', '이미 처리된 선물입니다'),
+      fail(request, 400, 'Gift_400_3', '이미 처리된 선물이에요.'),
     ),
     http.get('*/api/v2/me/tickets/:uuid', ({ request, params }) =>
       params.uuid === 'new-approved'
@@ -98,7 +98,7 @@ test('선물을 취소하는 사이 상대가 받았으면 토스트로 알리�
     ),
   );
   await sheet.getByRole('button', { name: '선물 취소하기' }).click();
-  await expect(page.getByText('이미 처리된 선물입니다', { exact: true })).toBeVisible();
+  await expect(page.getByText('이미 처리된 선물이에요.', { exact: true })).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await expect(layer).toHaveCount(0);
 });
