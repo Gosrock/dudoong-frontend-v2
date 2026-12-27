@@ -1,6 +1,8 @@
+import type { EventSort } from '@/api/event/schema';
+
 /**
  * 공연 리스트(`/events`) 필터 ↔ 주소 쿼리(patterns §13). 적용된 필터는 주소에만 둔다 —
- * `?keyword=&tagIds=1,2&includePast=true`. 새로고침·뒤로가기·공유한 주소에서 같은 목록이 나온다.
+ * `?keyword=&tagIds=1,2&includePast=true&sort=RECENT`. 새로고침·뒤로가기·공유한 주소에서 같은 목록이 나온다.
  */
 
 /** 검색어 상한(api-contract §4 — 51자는 400). 입력에서 막는다 */
@@ -16,9 +18,22 @@ export type EventListFilter = {
   /** 정렬·중복 제거된 태그 id */
   tagIds: number[];
   includePast: boolean;
+  /** 정렬(#672). 기본(공연임박순)은 주소에도 요청에도 쓰지 않는다 */
+  sort: EventSort;
 };
 
-export const EMPTY_FILTER: EventListFilter = { keyword: '', tagIds: [], includePast: false };
+export const EMPTY_FILTER: EventListFilter = {
+  keyword: '',
+  tagIds: [],
+  includePast: false,
+  sort: 'UPCOMING',
+};
+
+/** 정렬 메뉴(GUI `2168:5503` "검색 기준 메뉴" `2535:34844`, #672) */
+export const EVENT_SORT_OPTIONS = [
+  { value: 'UPCOMING', label: '공연임박순' },
+  { value: 'RECENT', label: '최근등록순' },
+] as const satisfies readonly { value: EventSort; label: string }[];
 
 /** 입력값을 서버 상한에 맞춘다(Java `String.length`와 같은 UTF-16 길이) */
 export const clampKeyword = (value: string) => value.slice(0, KEYWORD_MAX_LENGTH);
@@ -29,7 +44,7 @@ export const normalizeTagIds = (ids: readonly number[]) =>
 
 type SearchParamsLike = { get(name: string): string | null };
 
-/** 주소 쿼리 → 필터. 틀린 값(숫자 아닌 태그, 0 이하, 50자 넘는 검색어)은 버리거나 자른다 — 서버에 400을 보내지 않게 */
+/** 주소 쿼리 → 필터. 틀린 값(숫자 아닌 태그, 0 이하, 50자 넘는 검색어, 모르는 정렬)은 버리거나 자른다 — 서버에 400을 보내지 않게 */
 export function parseEventListFilter(params: SearchParamsLike): EventListFilter {
   const keyword = clampKeyword(params.get('keyword')?.trim() ?? '').trim();
   const tagIds = normalizeTagIds(
@@ -39,7 +54,12 @@ export function parseEventListFilter(params: SearchParamsLike): EventListFilter 
       .map((v) => Number(v.trim()))
       .filter((n) => Number.isSafeInteger(n) && n > 0),
   );
-  return { keyword, tagIds, includePast: params.get('includePast') === 'true' };
+  return {
+    keyword,
+    tagIds,
+    includePast: params.get('includePast') === 'true',
+    sort: params.get('sort') === 'RECENT' ? 'RECENT' : 'UPCOMING',
+  };
 }
 
 /**
@@ -50,11 +70,13 @@ export function eventListSearch(filter: EventListFilter, base?: string): string 
   params.delete('keyword');
   params.delete('tagIds');
   params.delete('includePast');
+  params.delete('sort');
   const keyword = filter.keyword.trim();
   if (keyword) params.set('keyword', keyword);
   const tagIds = normalizeTagIds(filter.tagIds);
   if (tagIds.length) params.set('tagIds', tagIds.join(','));
   if (filter.includePast) params.set('includePast', 'true');
+  if (filter.sort !== 'UPCOMING') params.set('sort', filter.sort);
   // `1,2`의 쉼표를 %2C로 바꾸지 않는다(읽기 쉬운 공유 주소)
   const qs = params.toString().replace(/%2C/g, ',');
   return qs ? `?${qs}` : '';
@@ -70,5 +92,6 @@ export function toggleTagId(tagIds: readonly number[], tagId: number): number[] 
 export const sameFilter = (a: EventListFilter, b: EventListFilter) =>
   a.keyword === b.keyword &&
   a.includePast === b.includePast &&
+  a.sort === b.sort &&
   a.tagIds.length === b.tagIds.length &&
   a.tagIds.every((id, i) => id === b.tagIds[i]);

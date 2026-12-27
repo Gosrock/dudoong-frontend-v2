@@ -480,6 +480,15 @@ export function upcomingOrder(a: MockEvent, b: MockEvent) {
 }
 
 /**
+ * GP-2 `sort=RECENT`: 종료 전 → 지난 공연, 각각 처음 공개한 시각 최신순(백엔드 #1126). fixture에는 공개 · 만든 시각이 없어
+ * id가 클수록 나중에 등록한 것으로 본다(서버도 같은 시각이면 id 역순)
+ */
+export function recentOrder(a: MockEvent, b: MockEvent) {
+  const past = (e: MockEvent) => (e.displayStatus === 'PAST' ? 1 : 0);
+  return past(a) - past(b) || b.eventId - a.eventId;
+}
+
+/**
  * 공연 목록 응답의 `displayStatus`를 서버처럼 요청 시각으로 — 시작 전 `UPCOMING` · 시작 ≤ 지금 < 종료 `ONGOING` · 종료가 지나면 `PAST`
  * (api-contract T-1 주석 "서버가 요청 시점에 계산한 `displayStatus`"). 픽스처는 2026-10~11 절대 시각이라 dev:mock · e2e(실제 시각)에서 102 · 103 · 104가
  * 지난 공연이 된다(관제탑 #373 검토). 준비중 · 지난(픽스처) 공연은 그대로
