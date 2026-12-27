@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { http } from 'msw';
 
 import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
@@ -18,6 +18,69 @@ import { expect, test } from './support/fixtures';
  * 상세 화면의 [티켓 구매하기] 연결은 P6-V라, 여기서는 상세가 만드는 것과 같은 주소(`checkoutHref`)로 들어간다.
  */
 const href = checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 2 });
+
+test('상세 → 결제: 본문이 비지 않고, PC에서는 공연 요약이 같은 자리에 있다', async ({ page }) => {
+  await setMockSession(page, 'loggedIn');
+  await page.goto('/events/101');
+  const buy = page.getByRole('button', { name: '티켓 구매하기' }).locator('visible=true').last();
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  if (mobile) await buy.click();
+  // 고르면 결제 화면의 뼈대를 미리 받는다(EventDetailView) — 응답을 읽은 뒤 이어 받는 JS까지 끝나야 바로 그려진다
+  let started = 0;
+  let loading = 0;
+  page.on('request', (r) => {
+    if (r.resourceType() !== 'script') return;
+    started += 1;
+    loading += 1;
+  });
+  const done = (r: Request) => void (r.resourceType() === 'script' && (loading -= 1));
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  const shell = page.waitForResponse(
+    (r) =>
+      r.url().includes('/checkout') &&
+      (r.request().headers()['next-router-segment-prefetch'] ?? '').endsWith('__PAGE__'),
+  );
+  await page
+    .getByRole('button', { name: /일반 예매/ })
+    .locator('visible=true')
+    .last()
+    .click();
+  await (await shell).finished();
+  await expect.poll(() => started > 0 && loading === 0).toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // 화면에 그려진 프레임마다 공연 제목 자리를 적는다
+  await page.evaluate(() => {
+    const frames: { checkout: boolean; at: string | null }[] = [];
+    Object.assign(window, { __frames: frames });
+    const tick = () => {
+      const title = [...document.querySelectorAll('main *')].find(
+        (el) =>
+          el.children.length === 0 &&
+          el.textContent === '고스락 제37회 정기공연' &&
+          el.getBoundingClientRect().height > 0,
+      );
+      const rect = title?.getBoundingClientRect();
+      frames.push({
+        checkout: location.pathname.endsWith('/checkout'),
+        at: rect ? `${Math.round(rect.x)},${Math.round(rect.y)}` : null,
+      });
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await buy.click();
+  await expect(page.getByText('예매정보', { exact: true })).toBeVisible();
+  const frames = await page.evaluate(
+    () => (window as unknown as { __frames: { checkout: boolean; at: string | null }[] }).__frames,
+  );
+  const before = frames.filter((f) => !f.checkout).map((f) => f.at);
+  const after = new Set(frames.filter((f) => f.checkout).map((f) => f.at));
+  expect([...after]).toHaveLength(1);
+  expect([...after][0]).not.toBeNull();
+  if (!mobile) expect([...after][0]).toBe(before[0]);
+});
 
 test.describe('체크아웃 → 주문 완료', () => {
   test('로그인 상태에서 선택 쿼리로 들어와 제출하면 완료 주소로 replace되고, 새로고침해도 같은 주문(G11/O-3 재조회)', async ({

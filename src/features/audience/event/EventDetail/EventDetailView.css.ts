@@ -311,8 +311,6 @@ export const noticePart = style({
   },
 });
 
-export const textLink = style({ color: 'inherit', textDecoration: 'underline' });
-
 /** PC 요약 표 값 + 옆 회색 밑줄 링크(GUI `2301:45267` [호스트홈으로] · `2301:45266` [지도보기] — 사이 12 · `text/tertiary`, #461) */
 export const valueWithLink = style({
   display: 'flex',

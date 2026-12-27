@@ -23,9 +23,14 @@ export const poster = style({
   overflow: 'hidden',
   borderRadius: vars.radius[1],
   background: vars.color.surface.imageBg,
-  // PC 193×273 · 모서리 8(GUI `1989:31670`)
+  // PC는 공연 상세 포스터와 같은 칸 — 왼쪽 8열 중 2열(1440에서 193) · 282:400 · 모서리 8(GUI `1989:31670` 193×273).
+  // 폭을 193으로 고정하면 좁은 PC에서 상세와 자리가 달라 넘어올 때 튄다(2026-12-27)
   '@media': {
-    [media.desktop]: { width: 193, aspectRatio: '193 / 273', borderRadius: vars.radius[2] },
+    [media.desktop]: {
+      width: `calc((100% - ${vars.space[5]} * 7) / 4 + ${vars.space[5]})`,
+      aspectRatio: '282 / 400',
+      borderRadius: vars.radius[2],
+    },
   },
 });
 
@@ -34,6 +39,8 @@ export const posterImage = style({
   width: '100%',
   height: '100%',
   objectFit: 'cover',
+  // PC는 상세와 같이 자르지 않는다(이슈 #93 §1) — 넘어올 때 포스터가 확대돼 보이지 않게
+  '@media': { [media.desktop]: { objectFit: 'contain' } },
 });
 
 export const text = style({
@@ -126,4 +133,17 @@ export const subLink = style({
   textDecoration: 'underline',
   '@media': { [media.desktop]: { display: 'inline' } },
   selectors: { '&:hover': { color: vars.color.text.secondary } },
+});
+
+/** 예매 안내 문구(PC만) — 요약 표 아래 12 · 구분선 1 · 12(GUI `2657:21133`). 글자 묶음의 줄 사이 16에서 12로 당긴다 */
+export const notice = style({
+  display: 'none',
+  '@media': {
+    [media.desktop]: {
+      display: 'block',
+      marginTop: `calc(${vars.space[3]} - ${vars.space[4]})`,
+      paddingTop: vars.space[3],
+      borderTop: `1px solid ${vars.color.surface.container}`,
+    },
+  },
 });
