@@ -49,7 +49,7 @@ export const Photo: Story = {
   },
 };
 
-/** 호스트 프로필 기본(`fallback="host"` — GUI 로컬 "프로필 이미지 기본" `1452:40909`, 호스트 홈 100 · Design Sync #269) */
+/** 호스트 프로필 기본(`fallback="host"` — 검정 원 + 흰 두둥 글자, GUI `2245:32972` · 호스트 홈 100) */
 export const HostFallback: Story = {
   args: { size: 100, fallback: 'host', src: null },
 };
