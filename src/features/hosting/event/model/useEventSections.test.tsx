@@ -359,10 +359,14 @@ describe('상세 정보 — v1(MARKDOWN) 본문은 원문 그대로(Backend #111
     const { result } = await open([v1(), html()]);
     act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
     store([v1({ content: '<p>다른 매니저</p>', contentFormat: 'HTML' }), html()]);
-    const revision = result.current.revision;
+    const editorKeys = () => result.current.sections.map((s) => result.current.editorKeyOf(s.key));
+    const [replacedKey, writingKey] = editorKeys();
     expect(await save(result)).toBe(false);
     expectErrorToast('Event_400_32', EVENT_ERROR_REASONS.Event_400_32);
-    await waitFor(() => expect(result.current.revision).toBe(revision + 1));
+    await waitFor(() => expect(result.current.sections[0]!.source).toBeNull());
+    // 바뀐 본문의 에디터만 새로 만든다 — 쓰던 탭의 에디터는 그대로
+    expect(editorKeys()[0]).not.toBe(replacedKey);
+    expect(editorKeys()[1]).toBe(writingKey);
     expect(result.current.sections).toMatchObject([
       { title: '공연소개', content: '<p>다른 매니저</p>', source: null },
       { title: '예매안내', content: '<p>쓰던 글</p>' },
@@ -379,14 +383,67 @@ describe('상세 정보 — v1(MARKDOWN) 본문은 원문 그대로(Backend #111
     const { result } = await open([v1({ content: '**굵게**' }), html()]);
     act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
     store([html()]);
-    const revision = result.current.revision;
     expect(await save(result)).toBe(false);
-    await waitFor(() => expect(result.current.revision).toBe(revision + 1));
+    await waitFor(() => expect(result.current.sections[0]!.source).toBeNull());
     expect(await save(result)).toBe(true);
     expect(stored()[0]).toEqual([
       '공연소개',
       'HTML',
       expect.stringContaining('<strong>굵게</strong>'),
     ]);
+  });
+
+  it.each([
+    ['이름이 같은 탭', ['같음', '<p>가</p>'], ['같음', '<p>나</p>']],
+    ['본문이 같은 탭', ['하나', '<p>가</p>'], ['둘', '<p>가</p>']],
+  ])('Event_400_32 — %s이 둘이어도 바뀐 쪽만 최신으로, 한 번에 다시 저장된다', async (_, a, b) => {
+    const first = v1({ title: a[0], content: a[1] });
+    const second = v1({ sectionId: 3, title: b[0], content: b[1], sortOrder: 1 });
+    for (const changed of [0, 1]) {
+      const { result, unmount } = await open([first, second, html({ sortOrder: 2 })]);
+      act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
+      const latest = [first, second].map((s, i) =>
+        i === changed ? { ...s, content: '<p>다른 매니저</p>', contentFormat: 'HTML' as const } : s,
+      );
+      store([...latest, html({ sortOrder: 2 })]);
+      expect(await save(result)).toBe(false);
+      await waitFor(() => expect(result.current.sections[changed]!.source).toBeNull());
+      expect(await save(result)).toBe(true);
+      expect(stored()).toEqual([
+        ...latest.map((s) => [s.title, s.contentFormat, s.content]),
+        ['예매안내', 'HTML', '<p>쓰던 글</p>'],
+      ]);
+      unmount();
+    }
+  });
+
+  it('Event_400_32 — 그사이 이미지를 올리기 시작했으면 에디터를 새로 만들지 않고, 다음 저장 때 최신으로 바꾼다', async () => {
+    const { result, queryClient } = await open([v1(), html()]);
+    act(() => result.current.tabs.setContent(keyOf(result, '예매안내'), '<p>쓰던 글</p>'));
+    store([v1({ content: '<p>다른 매니저</p>', contentFormat: 'HTML' }), html()]);
+    const editorKeys = () => result.current.sections.map((s) => result.current.editorKeyOf(s.key));
+    const before = editorKeys();
+    const put = holdResponse('put', '*/api/v2/events/:eventId/sections');
+    const image = holdResponse('post', '*/api/v2/events/:eventId/images');
+    const fetchLatest = vi.spyOn(queryClient, 'fetchQuery');
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => void (saving = result.current.save()));
+    await put.arrived;
+    let uploading: Promise<unknown> = Promise.resolve();
+    act(() => {
+      uploading = result.current.image.upload(
+        new File([new Uint8Array([1])], 'a.jpg', { type: 'image/jpeg' }),
+      );
+    });
+    await image.arrived;
+    put.release();
+    await act(() => saving);
+    await act(() => fetchLatest.mock.results[0]!.value as Promise<unknown>);
+    expect(editorKeys()).toEqual(before);
+    image.release();
+    await act(() => uploading);
+    expect(await save(result)).toBe(false);
+    await waitFor(() => expect(result.current.sections[0]!.content).toBe('<p>다른 매니저</p>'));
+    expect(await save(result)).toBe(true);
   });
 });

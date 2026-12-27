@@ -87,11 +87,26 @@ export function withLatestSources(
   base: readonly SectionInput[],
   latest: readonly SectionInput[],
 ): SectionInput[] {
-  const isKept = (s: SectionInput) => latest.some((l) => l.source?.content === s.source?.content);
+  // 서버는 MARKDOWN 본문을 하나에 하나씩 맞춰 본다 — 짝지은 최신 섹션은 다시 쓰지 않는다(이름 · 본문이 같은 탭이 둘일 수 있다)
+  const left = [...latest];
+  const matched = new Map<string, SectionInput>();
+  const match = (same: (s: SectionInput, l: SectionInput) => boolean) => {
+    for (const s of current) {
+      if (!s.source || matched.has(s.key)) continue;
+      const i = left.findIndex((l) => same(s, l));
+      if (i >= 0) matched.set(s.key, left.splice(i, 1)[0]!);
+    }
+  };
+  const sameSource = (s: SectionInput, l: SectionInput) =>
+    l.source !== null && l.source.content === s.source?.content;
+  const titles = new Map(base.map((b) => [b.key, b.title]));
+  const sameTitle = (s: SectionInput, l: SectionInput) => l.title === titles.get(s.key);
+  match((s, l) => sameSource(s, l) && sameTitle(s, l));
+  match(sameSource);
+  match(sameTitle);
   return current.map((s) => {
-    if (!s.source || isKept(s)) return s;
-    const title = base.find((b) => b.key === s.key)?.title;
-    const next = latest.find((l) => l.title === title);
+    const next = matched.get(s.key);
+    if (!s.source || (next && sameSource(s, next))) return s;
     return { ...s, content: next?.content ?? s.content, source: next?.source ?? null };
   });
 }

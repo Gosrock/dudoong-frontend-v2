@@ -145,17 +145,24 @@ export function useEventSections(eventId: string) {
     },
   });
 
-  /** `Event_400_32` — 최신 섹션을 읽어, 서버에 더는 없는 v1 원문만 바꾼다. 읽지 못하면 폼은 그대로(다시 저장하면 다시 온다) */
+  /**
+   * `Event_400_32` — 최신 섹션을 읽어, 서버에 더는 없는 v1 원문만 바꾼다. 읽지 못했거나 그사이 이미지를 올리기 시작했으면 폼은 그대로
+   * (다시 저장하면 다시 온다). 에디터는 본문이 바뀐 섹션만 새로 만든다 — 쓰던 탭의 커서 · 올리는 이미지를 잃지 않게
+   */
+  const [replaced, setReplaced] = useState<Readonly<Record<string, number>>>({});
   const adoptLatestSources = async () => {
     const latest = await queryClient
       .fetchQuery({ ...eventSectionsManageQuery(eventId), staleTime: 0 })
       .catch(() => null);
-    if (!latest) return;
+    if (!latest || queryClient.isMutating({ mutationKey: imageKey }) > 0) return;
     const current = form.getValues('sections');
-    form.setValue('sections', withLatestSources(current, base, sectionInputsOf(latest)), {
-      shouldDirty: true,
-    });
-    setRevision((n) => n + 1);
+    const next = withLatestSources(current, base, sectionInputsOf(latest));
+    form.setValue('sections', next, { shouldDirty: true });
+    const changed = next.filter((s, i) => s.content !== current[i]!.content);
+    setReplaced((prev) => ({
+      ...prev,
+      ...Object.fromEntries(changed.map((s) => [s.key, (prev[s.key] ?? 0) + 1])),
+    }));
   };
 
   const blocked = !canEdit || uploading || saveMutation.isPending;
@@ -209,8 +216,10 @@ export function useEventSections(eventId: string) {
     canEdit,
     /** 지금 섹션(순서대로) */
     sections,
-    /** 서버 값을 따라가 본문이 바뀔 때마다 는다 — 에디터 `key`에 넣는다 */
+    /** 서버 값을 따라가 본문이 바뀔 때마다 는다 */
     revision,
+    /** 에디터 `key` — 서버 본문으로 바뀐 섹션의 에디터만 새로 만든다 */
+    editorKeyOf: (key: string) => `${key}:${revision}:${replaced[key] ?? 0}`,
     /** 탭 고치기 — 섹션 키로. 읽기 전용이면 무시 */
     tabs: {
       setTitle: (key: string, title: string) => edit(key, (s) => ({ ...s, title })),
