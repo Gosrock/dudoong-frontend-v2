@@ -75,6 +75,41 @@ describe('칸 오류 — 이름 1~15자 · 소개 255자 · 연락처 값 200자
     expect(contactError(contact)).toBe(error);
   });
 
+  // 링크로 열리는 값만 받는다(디자이너 답 2026-12-27, Q242). 판정은 contactLink — 도메인별 자세한 표는 contact-link.test.ts
+  const INSTAGRAM = '인스타그램 주소나 @아이디를 입력해 주세요';
+  const YOUTUBE = '유튜브 주소를 입력해 주세요';
+  const OPEN_CHAT = '오픈채팅방 주소를 입력해 주세요';
+  it.each([
+    ['INSTAGRAM', '@dudoong', null],
+    ['INSTAGRAM', ' dudoong ', null],
+    ['INSTAGRAM', 'https://www.instagram.com/dudoong/', null],
+    ['INSTAGRAM', '두둥 검색', INSTAGRAM],
+    ['INSTAGRAM', 'https://evil.example/dudoong', INSTAGRAM],
+    ['YOUTUBE', '@dudoong', null],
+    ['YOUTUBE', 'youtube.com/@dudoong', null],
+    ['YOUTUBE', '두둥 채널', YOUTUBE],
+    ['YOUTUBE', 'https://instagram.com/dudoong', YOUTUBE],
+    ['OPEN_CHAT', 'open.kakao.com/o/abc', null],
+    ['OPEN_CHAT', '두둥 문의방', OPEN_CHAT],
+    ['OPEN_CHAT', 'https://open.kakao.com.evil.example/o/abc', OPEN_CHAT],
+    // 다른 유형은 자유 입력 그대로
+    ['PHONE', '문자 주세요', null],
+    ['EMAIL', 'band at example', null],
+    ['ETC', '현장 부스', null],
+  ] as const)('%s %j → %j', (type, value, error) => {
+    expect(contactError({ type, value })).toBe(error);
+  });
+
+  it('호스트 만들기는 모든 줄에 새 규칙을 적용한다(처음 값 예외 없음)', () => {
+    const contacts = [
+      { type: 'ETC', value: '글' },
+      { type: 'YOUTUBE', value: '두둥 채널' },
+    ] as const;
+    expect(
+      validateCreateHost({ name: '밴드', introduce: '', contacts: [...contacts] }).contacts,
+    ).toEqual([null, YOUTUBE]);
+  });
+
   it('처음 값은 연락처 한 줄(유형 미선택)이라 그대로는 낼 수 없다', () => {
     const errors = validateCreateHost(initialCreateHostValues());
     expect(errors).toEqual({

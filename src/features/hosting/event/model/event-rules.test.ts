@@ -305,6 +305,19 @@ describe('기본 정보 — 문의처 미리 채우기(Q76)', () => {
     });
   });
 
+  it('링크로 열리지 않는 호스트 연락처로 채워도 저장할 수 있고, 고치면 거절한다(Q242)', () => {
+    const event = manage({ contacts: [] });
+    const ctx = { registered: false, now: NOW, saved: basicInfoValuesOf(event) };
+    const base = basicInfoDefaultsOf(event, [{ type: 'INSTAGRAM', value: '두둥 검색' }, HOST[2]!]);
+    const errorsOf = (values: BasicInfoValues) => validateBasicInfo(base, values, ctx).contacts;
+    // 이름만 고쳐도 미리 채운 문의처가 같이 간다
+    expect(errorsOf({ ...base, name: '새 이름' })).toEqual([null, null]);
+    expect(errorsOf({ ...base, contacts: [...base.contacts].reverse() })).toEqual([null, null]);
+    expect(errorsOf({ ...base, contacts: [{ type: 'INSTAGRAM', value: '두둥 찾기' }] })).toEqual([
+      '인스타그램 주소나 @아이디를 입력해 주세요',
+    ]);
+  });
+
   it('미리 채운 문의처를 지우면 서버 값과 같아 보내지 않는다(빈 채로)', () => {
     const event = manage({ contacts: [] });
     const saved = basicInfoValuesOf(event);
@@ -408,6 +421,16 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     [{ type: 'ETC' as const, value: 'a'.repeat(201) }, '문의처는 200자까지 입력할 수 있어요'],
     // 공연 문의처에는 호스트 연락처의 전화 15자 제한이 없다
     [{ type: 'PHONE' as const, value: '0'.repeat(20) }, null],
+    // 링크로 열리는 값만(Q242)
+    [{ type: 'INSTAGRAM' as const, value: '@dudoong' }, null],
+    [
+      { type: 'INSTAGRAM' as const, value: '두둥 검색' },
+      '인스타그램 주소나 @아이디를 입력해 주세요',
+    ],
+    [{ type: 'YOUTUBE' as const, value: '@dudoong' }, null],
+    [{ type: 'YOUTUBE' as const, value: 'https://x.example/a' }, '유튜브 주소를 입력해 주세요'],
+    [{ type: 'OPEN_CHAT' as const, value: 'https://open.kakao.com/o/a' }, null],
+    [{ type: 'OPEN_CHAT' as const, value: '문의방' }, '오픈채팅방 주소를 입력해 주세요'],
   ])('문의처 줄 %o → %s', (row, expected) => {
     expect(eventContactError(row)).toBe(expected);
   });

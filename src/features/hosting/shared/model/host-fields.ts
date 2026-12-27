@@ -8,6 +8,7 @@ import {
   type HostContactType,
 } from '@/api/host/schema';
 import type { Contact } from '@/api/shared/common-schema';
+import { contactLink } from '@/features/shared/contact/model/contact-link';
 
 /**
  * 호스트 이름·소개·대표 연락처 칸 규칙 — 호스트 만들기(PH-2, P10a)와 호스트 설정(PH-4, P10b)이 같이 쓴다.
@@ -77,7 +78,33 @@ export function introduceError(raw: string): string | null {
   return null;
 }
 
-export function contactError(contact: HostContactInput): string | null {
+/** 링크로 열 수 있어야 하는 유형과 오류 문구(🤖 문구 — 규칙은 디자이너 답 2026-12-27, design-requests Q242) */
+const LINK_ERROR: Partial<Record<HostContactType, string>> = {
+  INSTAGRAM: '인스타그램 주소나 @아이디를 입력해 주세요',
+  YOUTUBE: '유튜브 주소를 입력해 주세요',
+  OPEN_CHAT: '오픈채팅방 주소를 입력해 주세요',
+};
+
+/**
+ * 인스타그램 · 유튜브 · 오픈채팅은 링크로 열리는 값만 받는다 — 판정은 보여 주는 쪽과 같은 `contactLink`(`@아이디` · 유튜브 `@핸들` 포함).
+ * `initial`(폼의 처음 값)에 유형 · 값이 같은 줄이 있으면 보지 않는다 — 규칙이 생기기 전에 저장된 값이 다른 줄 저장을 막지 않게(순서는 상관없다).
+ * 호스트 연락처와 공연 문의처가 같이 쓴다
+ */
+export function contactLinkError(
+  { type, value }: HostContactInput,
+  initial: readonly HostContactInput[] = [],
+): string | null {
+  const message = type && LINK_ERROR[type];
+  if (!type || !message || contactLink({ type, value }).href !== null) return null;
+  const kept = initial.some((c) => c.type === type && c.value.trim() === value.trim());
+  return kept ? null : message;
+}
+
+/** 연락처 한 줄의 오류. `initial`은 고치는 폼의 처음 값(`contactLinkError`) */
+export function contactError(
+  contact: HostContactInput,
+  initial?: readonly HostContactInput[],
+): string | null {
   if (contact.type === null) return '연락처 유형을 골라 주세요';
   const value = contact.value.trim();
   if (!value) return '연락처를 입력해 주세요';
@@ -87,7 +114,7 @@ export function contactError(contact: HostContactInput): string | null {
   if (value.length > HOST_CONTACT_VALUE_MAX) {
     return `연락처는 ${HOST_CONTACT_VALUE_MAX}자까지 입력할 수 있어요`;
   }
-  return null;
+  return contactLinkError(contact, initial);
 }
 
 /** 보내는 연락처(PH-2·PH-4). 값의 앞뒤 공백을 지운다. 칸 오류가 없을 때만 부른다 — 유형 미선택 줄이 있으면 던진다 */

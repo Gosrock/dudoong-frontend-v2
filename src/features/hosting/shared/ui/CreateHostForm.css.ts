@@ -9,7 +9,7 @@ import { pcFieldWidth } from './CreatePageFrame.css';
 
 /**
  * 새 호스트 만들기 폼(GUI `61:3484`). 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다.
- * PC(Design Sync #513 `2331:55316` · `2332:4048`)는 칸 520 · 라벨 ↔ 칸 12
+ * 제목 ↔ 칸은 모바일 · PC 모두 12(디자이너 답 2026-12-27, 코멘트 `2045048580`). PC(Design Sync #513 `2331:55316` · `2332:4048`)는 칸 520
  */
 export const root = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
@@ -30,26 +30,21 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리(8 — GUI 10은 토큰에 없어 Input 기본값), PC 12 · 칸 520(`2331:55327` · `2331:55331`) */
+/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
 export const field = style({
   padding: `${vars.space[4]} 0`,
   '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
 });
-globalStyle(`${field} ${fieldHeader}`, {
-  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
-});
+globalStyle(`${field} ${fieldHeader}`, { marginBottom: vars.space[3] });
 
-/** 연락처 묶음 — 제목 ↔ 줄 10(`FormSection` 기본), PC 12(`2331:55337` 간격 12) */
-export const contactSection = style({
-  '@media': { [media.desktop]: { selectors: { '&&': { gap: vars.space[3] } } } },
-});
+/** 연락처 묶음 — 안내 ↔ 줄 12(`467:3317` · PC `2331:55337`). `FormSection` 기본 10을 덮는다 */
+export const contactSection = style({ selectors: { '&&': { gap: vars.space[3] } } });
 
-/** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 10(`467:3317`), PC 12(`2331:55337`) */
+/** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 12(`467:3317` · PC `2331:55337`) */
 export const contacts = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: 10,
-  '@media': { [media.desktop]: { gap: vars.space[3] } },
+  gap: vars.space[3],
 });
 
 /** 연락처 한 줄 — 유형 116 + 8 + 값(`467:3323` 간격 8 · `467:3324` 116) + ✕(여러 줄일 때) */

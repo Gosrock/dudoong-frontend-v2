@@ -40,7 +40,7 @@ export function validateCreateHost(values: CreateHostValues): CreateHostErrors {
   return {
     name: nameError(values.name),
     introduce: introduceError(values.introduce),
-    contacts: values.contacts.map(contactError),
+    contacts: values.contacts.map((c) => contactError(c)),
   };
 }
 

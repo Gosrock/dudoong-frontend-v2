@@ -524,6 +524,14 @@ scenario(
       if (desktop) await expect(dialog.getByRole('button', { name: '닫기' })).toBeVisible();
       else await expect(dialog.getByRole('button', { name: '닫기' })).toBeHidden();
     });
+    await step('복사가 막힌 브라우저면 직접 선택해 달라는 토스트(Q242)', async () => {
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+        document.execCommand = () => false;
+      });
+      await page.getByRole('button', { name: '전화번호 복사' }).click();
+      await expect(page.getByText('복사하지 못했어요. 직접 선택해서 복사해 주세요.')).toBeVisible();
+    });
     await step('기타(글자) 아이콘 → 글자 + [닫기]', async () => {
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: '연락처 보기 — 기타' }).click();
