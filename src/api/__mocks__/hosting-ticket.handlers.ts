@@ -87,9 +87,6 @@ export const TICKET_ERROR_REASONS = {
 } as const;
 export type TicketErrorCode = keyof typeof TICKET_ERROR_REASONS;
 
-/** 명시적 null(`TICKET_ITEM_NULL_FIELD`)은 같은 `Ticket_Item_400_15`지만 사유가 다르다 */
-const NULL_FIELD_REASON = '티켓 입력값을 다시 확인해 주세요.';
-
 const ticketError = (request: Request, code: TicketErrorCode) =>
   fail(request, code.includes('404') ? 404 : 400, code, TICKET_ERROR_REASONS[code]);
 
@@ -498,7 +495,7 @@ export const hostingTicketHandlers = [
       const g = guard(request, cookies, params.eventId, 'MANAGER');
       if ('response' in g) return g.response;
       const explicitNull = CLEARABLE_KEYS.some((k) => isObject(raw) && k in raw && raw[k] === null);
-      if (explicitNull) return fail(request, 400, 'Ticket_Item_400_15', NULL_FIELD_REASON);
+      if (explicitNull) return ticketError(request, 'Ticket_Item_400_15');
       const item = ticketIn(g.event.eventId, params.ticketItemId);
       if (!item) return ticketError(request, 'Ticket_Item_404_1');
       if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');
