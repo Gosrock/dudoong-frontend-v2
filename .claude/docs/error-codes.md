@@ -3,10 +3,10 @@
 > `Gosrock/DuDoong-Backend` `dev`(`24aa595`, 2026-10-10)의 `*ErrorCode` enum에서 자동 추출했다. 13개 도메인, 200개 코드.
 > **2026-10-25 `432cce4` 대조로 손으로 고친 곳**: `AUTH_401_2` 추가·`AUTH_403_2` 의미 변경(#808), `AgreementErrorCode`(#840)·`NoticeErrorCode`(#832) 절 추가. 다시 자동 추출하면 이 표시가 사라지니 그때 이 줄도 고친다.
 > **제외 규칙**: 운영 어드민(`/internal-api`) 전용 코드는 v2 화면이 받지 않아 옮기지 않는다 — `ADMIN_400_3`(#803)·`ADMIN_400_4`(#824), `AdminTagErrorCode`(`ADMIN_TAG_*`, #826), `AlimTalkErrorCode`(`ALIMTALK_*`, #842·#854), `Order_400_29`(0원이 아닌 주문의 환불 요청 해제, #828 — 부르는 곳이 운영 어드민뿐), `Notice_400_1`·`Notice_400_2`(공지 작성, #832). 근거는 각 PR의 변경 파일이 `DuDoong-Admin/` 아래이거나 던지는 곳이 운영 어드민 경로뿐인 것.
-> v1·v2가 같은 enum을 쓴다. `reason`은 서버가 내려 주는 문장이고, 화면 문구는 `code`로 분기해 FE가 정한다([`api-contract.md`](./api-contract.md) §1).
+> v1·v2가 같은 enum을 쓴다. `reason`은 서버가 내려 주는 문장이고, 변경 실패는 이 문장을 그대로 토스트로 보인다(2026-12-27, 예외 표 `REASON_OVERRIDES` · 문구 개선은 Backend #1122). `code`는 동작을 나누는 데 쓴다([`api-contract.md`](./api-contract.md) §1).
 > HTTP 열은 enum에 적힌 값이다. **v2에서 호스트 권한 실패 코드는 enum이 400이어도 실제 응답은 403이다**(아래 표시).
 > **토큰 없음(쿠키 만료 포함)·정지·탈퇴 계정은 HTTP 401 `AUTH_401_2`**(본문 `status`도 401, #808 — 그 전엔 `AUTH_403_2`에 본문 403). `AUTH_403_2`는 역할 부족(HTTP 403)만이다. `AUTH_403_1`(재발급 실패)은 쿠키를 지우지 않는다. 분기는 HTTP 상태로 한다([`api-contract.md`](./api-contract.md) §1).
-> **주문 생성 `Idempotency-Key`(#923 — 2.5.6 스테이징만, 2026-11-02)**: 헤더 형식이 틀리면 400 `BAD_REQUEST`(새 코드 없음). 같은 키 재시도 중 앞 요청이 락을 10초 안에 놓지 않으면 500 `Redisson_500_1`(주문은 생기지 않음), 무료 선착순 확정 중이면 `Order_400_26` — **둘 다 같은 키로 다시**(체크아웃 [다시 시도], `checkout-errors.ts` `DUPLICATE_IN_PROGRESS`). 티켓 번호 체크인 PQ-2b(#926)는 PQ-2와 같은 코드(`Event_400_27`, 본문 `@NotBlank @Size(max = 20)` 400 `BAD_REQUEST`).
+> **주문 생성 `Idempotency-Key`(#923 — 2.5.6 스테이징만, 2026-11-02)**: 헤더 형식이 틀리면 400 `BAD_REQUEST`(새 코드 없음). 같은 키 재시도 중 앞 요청이 락을 10초 안에 놓지 않으면 500 `Redisson_500_1`(주문은 생기지 않음), 무료 선착순 확정 중이면 `Order_400_26` — **둘 다 같은 키로 다시**(체크아웃 [결제하기] · [신청하기]를 다시 누르면, `checkout-errors.ts` `retrySameKey`). 티켓 번호 체크인 PQ-2b(#926)는 PQ-2와 같은 코드(`Event_400_27`, 본문 `@NotBlank @Size(max = 20)` 400 `BAD_REQUEST`).
 > **#758 L-3(남은 항목)**: `IssuedTicket_400_1`(PQ-5 같은 공연 남의 티켓) 400은 나중에 404로 바뀔 수 있다(백엔드 Develop 기획서 2026-10-25). 바뀌면 이 표와 patterns §24를 고친다.
 
 ## AdminErrorCode

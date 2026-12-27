@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { getErrorCode } from '@/api/errors';
 import {
   cancelGiftMutation,
@@ -26,22 +27,24 @@ import { giftShare } from './gift-share';
  * 두 번 보내기 막기는 `useRef`(`busy`) — `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다(직접 써 보기 2026-12-19).
  */
 
-export type GiftActionError = { message: string; field?: 'memo' };
+/** 확인 창 결과 — 끝남 `true` · 표의 코드라 안내하고 다시 읽음 `'reread'`(창을 닫는다) · 그 밖 실패 `false`(열린 채) */
+export type GiftActionResult = boolean | 'reread';
 
-/** 표(`gift-errors.ts`)로 `handleError` 표를 만든다. 처리 뒤 다시 읽기는 표의 `refetch`대로 */
+/** 표(`gift-errors.ts`)로 `handleError` 표를 만든다. 서버 문구를 토스트로 알리고(메모 칸 오류는 칸에) 표의 `refetch`대로 다시 읽는다 */
 function useGiftCodes(
   action: GiftAction,
   ctx: GiftRefetchContext,
-  onOutcome: (outcome: GiftErrorOutcome, code: string) => void | Promise<void>,
+  onOutcome?: (outcome: GiftErrorOutcome) => void,
 ): ErrorCodeHandlers {
   const queryClient = useQueryClient();
   const { ticketUuid, giftToken } = ctx;
   return useMemo(
     () =>
-      handlersFrom(GIFT_ERROR_TABLE[action], (outcome, code) => {
+      handlersFrom(GIFT_ERROR_TABLE[action], (outcome, _code, error) => {
+        if (!outcome.memoError) toastError(error);
         void (async () => {
           await refetchForGift(queryClient, outcome.refetch, { ticketUuid, giftToken });
-          await onOutcome(outcome, code);
+          onOutcome?.(outcome);
         })();
       }),
     [action, queryClient, ticketUuid, giftToken, onOutcome],
@@ -62,19 +65,18 @@ export type GiftLink = {
 /**
  * [선물하기] → PG-1. 성공하면 링크(`link`)를 돌려주고 이 티켓의 T-2와 목록을 무효화한다(선물 대기로 바뀐다).
  * - `Gift_400_2`(이미 선물 중) → T-2를 다시 읽어 `gift.linkPath`로 기존 링크(`link.existing`)
- * - `Gift_400_1` → T-2 다시 읽기 + 안내(버튼은 `canGift`로 이미 숨는다)
- * - `IssuedTicket_404_1` → 목록 다시 읽기 + `gone`
+ * - `Gift_400_1` → T-2 다시 읽기(버튼은 `canGift`로 이미 숨는다) · `IssuedTicket_404_1` → 목록 다시 읽기
  * - `Gift_400_9` · 로컬 검증 → 메모 칸 오류
+ * `send()`는 확인 창 결과(`GiftActionResult`)를 돌려준다
  */
 export function useSendGift(ticketUuid: string) {
   const queryClient = useQueryClient();
   const [link, setLink] = useState<GiftLink | null>(null);
-  const [error, setError] = useState<GiftActionError | null>(null);
-  const [gone, setGone] = useState(false);
+  const [memoError, setMemoError] = useState<string | null>(null);
 
   const onOutcome = useCallback(
     (outcome: GiftErrorOutcome) => {
-      if (outcome.refetch.includes('tickets')) setGone(true);
+      if (outcome.memoError) return setMemoError(outcome.memoError);
       if (outcome.showExistingLink) {
         const fresh = queryClient.getQueryData(myTicketQuery(ticketUuid).queryKey);
         const gift = fresh?.gift;
@@ -85,10 +87,8 @@ export function useSendGift(ticketUuid: string) {
             memo: gift.memo,
             existing: true,
           });
-          return;
         }
       }
-      setError({ message: outcome.message, field: outcome.field });
     },
     [queryClient, ticketUuid],
   );
@@ -126,14 +126,11 @@ export function useSendGift(ticketUuid: string) {
 
   const busy = useRef(false);
   const send = useCallback(
-    async (memo?: string | null) => {
-      if (busy.current || link) return;
-      setError(null);
-      const memoError = giftMemoError(memo);
-      if (memoError) {
-        setError({ message: memoError, field: 'memo' });
-        return;
-      }
+    async (memo?: string | null): Promise<GiftActionResult> => {
+      if (busy.current || link) return false;
+      const invalid = giftMemoError(memo);
+      setMemoError(invalid);
+      if (invalid) return false;
       busy.current = true;
       try {
         const created = await mutation.mutateAsync(createGiftBody(memo));
@@ -143,8 +140,11 @@ export function useSendGift(ticketUuid: string) {
           memo: created.memo,
           existing: false,
         });
+        return true;
       } catch (e) {
         handleError(e, codes);
+        const code = getErrorCode(e) ?? '';
+        return Object.hasOwn(codes, code) && code !== 'Gift_400_9' ? 'reread' : false;
       } finally {
         busy.current = false;
       }
@@ -152,7 +152,7 @@ export function useSendGift(ticketUuid: string) {
     [mutation, link, codes],
   );
 
-  return { send, pending: mutation.isPending, link, error, gone };
+  return { send, pending: mutation.isPending, link, memoError };
 }
 
 // ─── 링크 공유 · 메모(PG-8) ───────────────────────────────────
@@ -179,7 +179,7 @@ export function useGiftLink(input: UseGiftLinkInput) {
   const queryClient = useQueryClient();
   const { giftId, linkPath, ticketUuid } = input;
   const [memo, setMemo] = useState(input.memo);
-  const [error, setError] = useState<GiftActionError | null>(null);
+  const [memoError, setMemoError] = useState<string | null>(null);
   /** 이미 처리된 선물(수락·회수됨) — 메모를 더 바꿀 수 없다 */
   const [closed, setClosed] = useState(false);
 
@@ -195,9 +195,9 @@ export function useGiftLink(input: UseGiftLinkInput) {
     [linkPath, input.eventName, input.posterImageUrl, input.ticketName],
   );
 
-  const onOutcome = useCallback((outcome: GiftErrorOutcome, code: string) => {
-    if (code !== 'Gift_400_9') setClosed(true);
-    setError({ message: outcome.message, field: outcome.field });
+  const onOutcome = useCallback((outcome: GiftErrorOutcome) => {
+    if (outcome.memoError) setMemoError(outcome.memoError);
+    else setClosed(true);
   }, []);
   const codes = useGiftCodes('memo', { ticketUuid }, onOutcome);
 
@@ -217,12 +217,9 @@ export function useGiftLink(input: UseGiftLinkInput) {
   const saveMemo = useCallback(
     async (next: string) => {
       if (busy.current || closed) return false;
-      setError(null);
-      const memoError = giftMemoError(next);
-      if (memoError) {
-        setError({ message: memoError, field: 'memo' });
-        return false;
-      }
+      const invalid = giftMemoError(next);
+      setMemoError(invalid);
+      if (invalid) return false;
       busy.current = true;
       try {
         const saved = await mutation.mutateAsync(changeMemoBody(next));
@@ -238,7 +235,7 @@ export function useGiftLink(input: UseGiftLinkInput) {
     [mutation, closed, codes],
   );
 
-  return { share, memo, saveMemo, savingMemo: mutation.isPending, error, closed };
+  return { share, memo, saveMemo, savingMemo: mutation.isPending, memoError, closed };
 }
 
 // ─── 선물 취소·회수(DG-2) ─────────────────────────────────────
@@ -246,16 +243,12 @@ export function useGiftLink(input: UseGiftLinkInput) {
 /**
  * [선물 취소]·[선물 회수] → DG-2(보낸 사람). 티켓탭(선물 대기·만료 티켓)과 랜딩(`OWN_LINK`·`EXPIRED` + `giftId`)이 같이 쓴다.
  * 성공하면 티켓·선물·알림 쿼리를 무효화한다. `Gift_400_3`(이미 수락됨 등) → 연 곳(T-2 또는 GG-3)을 다시 읽는다.
- * `cancel()`은 확인 창 계약(patterns §6)용으로 `true`(성공 또는 표의 코드 — 다시 읽은 상태가 답) / `false`(표에 없는 실패 — 공용 토스트)를 돌려준다.
+ * `cancel()`은 확인 창 계약(patterns §6)용 결과(`GiftActionResult`)를 돌려준다. 실패 문구는 토스트.
  * `done`은 mutation `isSuccess`(코드 패턴 점검 A34)
  */
 export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {}) {
   const queryClient = useQueryClient();
-  const [error, setError] = useState<GiftActionError | null>(null);
-  const onOutcome = useCallback((outcome: GiftErrorOutcome) => {
-    setError({ message: outcome.message });
-  }, []);
-  const codes = useGiftCodes('cancel', ctx, onOutcome);
+  const codes = useGiftCodes('cancel', ctx);
 
   const mutation = useMutation({
     ...cancelGiftMutation(giftId ?? 0),
@@ -286,21 +279,20 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
   const done = mutation.isSuccess;
   // 성공하면 다시 보내지 않는다(`done`) — ref는 풀지 않는다. 실패면 풀어 다시 누를 수 있다
   const busy = useRef(false);
-  const cancel = useCallback(async (): Promise<boolean> => {
+  const cancel = useCallback(async (): Promise<GiftActionResult> => {
     if (giftId === null || busy.current || done) return false;
     busy.current = true;
-    setError(null);
     try {
       await mutation.mutateAsync();
       return true;
     } catch (e) {
       busy.current = false;
       handleError(e, codes);
-      return Object.hasOwn(codes, getErrorCode(e) ?? '');
+      return Object.hasOwn(codes, getErrorCode(e) ?? '') ? 'reread' : false;
     }
   }, [giftId, mutation, done, codes]);
 
-  return { cancel, pending: mutation.isPending, error, done };
+  return { cancel, pending: mutation.isPending, done };
 }
 
 // ─── 반환(PG-6) ──────────────────────────────────────────────
@@ -308,17 +300,15 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
 /**
  * [선물 반환] → PG-6(받은 사람, `canReturn`일 때만 보인다). 성공하면 이 티켓은 보낸 사람에게 가고 uuid가 바뀐다 —
  * 옛 uuid의 T-2를 지우고 티켓 쿼리 전체를 무효화한다. V는 `done`이면 상세를 닫는다.
- * `Gift_400_8`(받은 티켓 아님, 서버가 먼저 본다) → 목록 다시 읽기 + `gone`, `Gift_400_7` → T-2 다시 읽기 + 안내,
- * `IssuedTicket_404_1` → 목록 다시 읽기 + `gone`.
+ * `Gift_400_8`(받은 티켓 아님, 서버가 먼저 본다) → 목록 다시 읽기 + `gone`, `Gift_400_7` → T-2 다시 읽기,
+ * `IssuedTicket_404_1` → 목록 다시 읽기 + `gone`. `giveBack()`은 확인 창 결과(`GiftActionResult`).
  */
 export function useReturnGift(ticketUuid: string) {
   const queryClient = useQueryClient();
-  const [error, setError] = useState<GiftActionError | null>(null);
   const [done, setDone] = useState(false);
   const [gone, setGone] = useState(false);
   const onOutcome = useCallback((outcome: GiftErrorOutcome) => {
     if (outcome.refetch.includes('tickets')) setGone(true);
-    setError({ message: outcome.message });
   }, []);
   const codes = useGiftCodes('return', { ticketUuid }, onOutcome);
 
@@ -334,17 +324,18 @@ export function useReturnGift(ticketUuid: string) {
 
   // 성공하면 이 티켓은 내 것이 아니다 — ref는 풀지 않는다. 실패면 풀어 다시 누를 수 있다
   const busy = useRef(false);
-  const giveBack = useCallback(async () => {
-    if (busy.current || done) return;
+  const giveBack = useCallback(async (): Promise<GiftActionResult> => {
+    if (busy.current || done) return false;
     busy.current = true;
-    setError(null);
     try {
       await mutation.mutateAsync();
+      return true;
     } catch (e) {
       busy.current = false;
       handleError(e, codes);
+      return Object.hasOwn(codes, getErrorCode(e) ?? '') ? 'reread' : false;
     }
   }, [mutation, done, codes]);
 
-  return { giveBack, pending: mutation.isPending, error, done, gone };
+  return { giveBack, pending: mutation.isPending, done, gone };
 }

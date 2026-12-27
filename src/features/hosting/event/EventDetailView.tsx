@@ -24,7 +24,6 @@ import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
-import { colors } from '@/ui/theme/colors';
 
 import * as s from './EventDetailView.css';
 import { useEventSections } from './model/useEventSections';
@@ -193,13 +192,6 @@ function EventDetail({ eventId }: { eventId: string }) {
             {'공연 상세 내용을 적어주세요.\n이미지는 드래그 앤 드롭으로도 첨부 가능해요.'}
           </Txt>
         </Flex>
-        {form.formError && (
-          <p role="alert">
-            <Txt typography="bodyMd" color={colors.textDangerLabel}>
-              {form.formError}
-            </Txt>
-          </p>
-        )}
         <form
           id={formId}
           noValidate

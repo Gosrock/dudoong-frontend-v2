@@ -91,7 +91,7 @@ export function TicketGiftButton({
     relink: { link: GiftLink; detail: MyTicketDetail } | null;
   } | null>(null);
 
-  /** 연 순간의 받은 티켓 — 그사이 입장 처리돼 T-2가 바뀌어도 시트가 남아 실패 안내를 보인다(`Gift_400_7`) */
+  /** 연 순간의 받은 티켓 — 그사이 T-2가 바뀌어도 시트가 갑자기 사라지지 않게 잡아 둔다 */
   const [returnTarget, setReturnTarget] = useState<string | null>(null);
 
   const pending = view?.pendingGift ?? null;
@@ -186,9 +186,9 @@ export function TicketGiftButton({
 }
 
 /**
- * 선물 취소·회수 · 반환 확인 시트. 확인 창 계약(patterns §6)의 `openConfirm`을 쓰지 않는다 — 실패 문구(이미 수락됨 · 티켓이 바뀜)를
- * 시트 안에 보여야 하는데 EasyOverlay `content`는 열 때 고정된 노드라 훅 상태를 받지 못하고, 취소 시트는 [선물 링크 다시 보기]로
- * 같은 화면의 다른 단계로 넘어간다(코드 패턴 점검 A1 — 이유를 적고 그대로). 실패하면 열린 채, 성공하면 닫힘은 같다.
+ * 선물 취소·회수 · 반환 확인 시트. 확인 창 계약(patterns §6)의 `openConfirm`을 쓰지 않는다 — 취소 시트는 [선물 링크 다시 보기]로
+ * 같은 화면의 다른 단계로 넘어가고, 둘 다 훅의 `done`으로 결과 화면을 잇는다. 닫힘 규칙은 같다: 성공 · 이미 처리됨이면 닫히고, 그 밖
+ * 실패(토스트)면 열린 채.
  */
 function CancelGiftSheet({
   open,
@@ -219,6 +219,10 @@ function CancelGiftSheet({
       onDone();
     }
   }, [cancel.done, onClose, onDone]);
+  // 이미 처리된 선물이면 닫는다 — 이유는 토스트, 다시 읽은 티켓이 버튼을 정한다
+  const confirm = async () => {
+    if ((await cancel.cancel()) === 'reread') onClose();
+  };
   // 선물 취소 확인 시트 — GUI `2301:72552`(2026-12-12 Ready, #475): DS Bottom sheet raised · [선물 취소하기] 하나(바깥 · 막대로 닫음).
   // 옛 판에 이슈 #106 §1로 더했던 [아니요](🤖 Q81)는 Ready 판이 버튼 하나라 뺐다
   return (
@@ -235,7 +239,7 @@ function CancelGiftSheet({
           size="lg"
           fullWidth
           loading={cancel.pending}
-          onClick={() => void cancel.cancel()}
+          onClick={() => void confirm()}
         >
           {`선물 ${verb}하기`}
         </Button>
@@ -259,13 +263,6 @@ function CancelGiftSheet({
             선물 링크 다시 보기
           </Button>
         </Flex>
-      )}
-      {cancel.error && (
-        <p role="alert">
-          <Txt typography="bodyMd" color={colors.textDangerLabel}>
-            {cancel.error.message}
-          </Txt>
-        </p>
       )}
     </BottomSheet>
   );
@@ -292,6 +289,10 @@ function ReturnGiftSheet({
       onDone(giveBack.done);
     }
   }, [giveBack.done, giveBack.gone, onClose, onDone]);
+  // 반환할 수 없는 티켓이 됐으면(입장 등) 닫는다 — 이유는 토스트
+  const confirm = async () => {
+    if ((await giveBack.giveBack()) === 'reread') onClose();
+  };
   // 선물 반환 확인 시트 — GUI `2301:75244`(2026-12-12 Ready, #480): DS Bottom sheet raised · [선물 돌려주기] 하나
   return (
     <BottomSheet
@@ -307,19 +308,11 @@ function ReturnGiftSheet({
           size="lg"
           fullWidth
           loading={giveBack.pending}
-          onClick={() => void giveBack.giveBack()}
+          onClick={() => void confirm()}
         >
           선물 돌려주기
         </Button>
       }
-    >
-      {giveBack.error && (
-        <p role="alert">
-          <Txt typography="bodyMd" color={colors.textDangerLabel}>
-            {giveBack.error.message}
-          </Txt>
-        </p>
-      )}
-    </BottomSheet>
+    ></BottomSheet>
   );
 }

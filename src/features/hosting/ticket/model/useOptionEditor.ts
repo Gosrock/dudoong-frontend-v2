@@ -3,11 +3,11 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { updateTicketOptionMutation } from '@/api/option/mutations';
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import {
   applyUpdatedOption,
   invalidateTickets,
@@ -25,13 +25,6 @@ import {
 import { isTicketLocked } from './ticket-rules';
 import { useOptionForm } from './useOptionForm';
 
-/** 옵션 상세 오류 문구(patterns §24 P12 — 잠정) */
-export const OPTION_EDITOR_ERRORS = {
-  Option_Group_400_5: '판매되었거나 승인 대기 주문이 있는 티켓의 옵션은 이름·설명만 고칠 수 있어요',
-  Option_Group_404_1: '옵션을 찾을 수 없어요. 목록을 다시 불러왔어요',
-  Event_400_17: EVENT_ENDED_MESSAGE,
-} as const;
-
 /**
  * 티켓 옵션 상세 · 수정(P10/O-7 — 백엔드 #1059, Frontend #579, plan P12). 값·동작만 돌려준다(plan §0). 옵션은 T-1의 그 티켓에서 읽는다.
  * 삭제(O-8)는 `useTicketOptions.remove`.
@@ -43,7 +36,7 @@ export const OPTION_EDITOR_ERRORS = {
  *   보이지 않게
  * - 설명은 필수, 50자는 바뀐 때만 검사(v1의 긴 설명은 그대로 둘 수 있다)
  * - 에러: `Option_Group_400_6` 설명 · `400_3`·`Item_Option_Group_400_4` 추가금 → 칸 오류(`setError('root.<칸>')`), `Option_Group_400_5` 잠김 ·
- *   404 → 안내 + 티켓 목록 다시 읽기, `Event_400_17` → 안내 + GE-3 다시 읽기(읽기 전용으로 — A2). 그 밖은 공용 토스트(handleError)
+ *   404 → 티켓 목록 다시 읽기, `Event_400_17` → GE-3 다시 읽기(읽기 전용으로 — A2). 칸 오류 말고는 모두 서버 문구 토스트
  */
 export function useOptionEditor(eventId: string, ticketItemId: number, optionId: number) {
   const queryClient = useQueryClient();
@@ -60,7 +53,6 @@ export function useOptionEditor(eventId: string, ticketItemId: number, optionId:
   const yesNo = option?.type === 'YES_NO';
   const freeTicket = ticket?.payType === 'FREE';
 
-  const [error, setError] = useState<string | null>(null);
   const inflight = useRef(false);
 
   const fields = useOptionForm(
@@ -70,19 +62,19 @@ export function useOptionEditor(eventId: string, ticketItemId: number, optionId:
   );
   const { form, base, dirtyKeys } = fields;
 
-  const show =
-    (code: keyof typeof OPTION_EDITOR_ERRORS, reload = invalidateTickets) =>
-    () => {
-      setError(OPTION_EDITOR_ERRORS[code]);
+  const reread =
+    (reload = invalidateTickets) =>
+    (error: unknown) => {
+      toastError(error);
       void reload(queryClient, eventId);
     };
   const codes = {
     ...handlersFrom(OPTION_FIELD_ERRORS, ({ field, message }) =>
       fields.setServerError(field, message),
     ),
-    Option_Group_400_5: show('Option_Group_400_5'),
-    Option_Group_404_1: show('Option_Group_404_1'),
-    Event_400_17: show('Event_400_17', invalidateEventStatus),
+    Option_Group_400_5: reread(),
+    Option_Group_404_1: reread(),
+    Event_400_17: reread(invalidateEventStatus),
   };
 
   const updateMutation = useMutation({
@@ -101,7 +93,6 @@ export function useOptionEditor(eventId: string, ticketItemId: number, optionId:
     await form.handleSubmit(async () => {
       if (!canSave || !body || inflight.current) return;
       inflight.current = true;
-      setError(null);
       try {
         await updateMutation.mutateAsync({ ticketItemId, optionId, body });
         saved = true;
@@ -129,13 +120,9 @@ export function useOptionEditor(eventId: string, ticketItemId: number, optionId:
     priceLocked: locked,
     dirty: body !== null,
     /** 고친 값을 버리고 처음 값으로(수정 시트를 닫을 때 — GUI `944:2455` 닫기 확인 뒤) */
-    reset: () => {
-      form.reset();
-      setError(null);
-    },
+    reset: () => form.reset(),
     canSave,
     save,
     busy,
-    error,
   };
 }

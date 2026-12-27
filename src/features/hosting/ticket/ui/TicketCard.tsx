@@ -224,11 +224,6 @@ export function TicketCard({
           티켓 옵션 추가
         </Button>
       )}
-      {options.error && !adding && (
-        <p role="alert" className={s.line}>
-          {options.error}
-        </p>
-      )}
       {/* `changeable`로 떼지 않는다 — 추가하는 사이 티켓이 잠기면 시트가 이유 없이 사라지고, 풀리면 저절로 열렸다(전수 리뷰 7-7).
           판매가 끝난 티켓에는 옵션을 추가하지 않으므로(#46) 그때는 닫는다 */}
       <AddOptionsOverlay

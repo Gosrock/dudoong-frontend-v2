@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { loginWithKakao, registerWithKakao } from '@/api/auth/calls';
 import type { KakaoProfile } from '@/api/auth/schema';
-import { getErrorCode, getErrorStatus, isValidationError } from '@/api/errors';
+import { errorMessageOf, notifyError } from '@/api/error-toast';
+import { getErrorCode, getErrorStatus } from '@/api/errors';
 import { AGREEMENT_REJECTED_CODE } from '@/api/shared/agreement';
 import { log } from '@/utils/log';
 
@@ -36,17 +37,13 @@ import {
 export type RegisterInput = { idToken: string; profile: KakaoProfile };
 
 /**
- * 제출 실패.
- * - `invalid` — 400 `BAD_REQUEST`(이메일·이름이 비었음 — `isValidationError`). 폼에서 고쳐 다시 낸다
- *   (400 `USER_400_2` 무효 전화번호 · `USER_400_10` 닉네임 길이는 제출 실패가 아니라 칸 오류 `phoneInvalid` · `nameInvalid`다 —
- *   백엔드 #896 · #1070)
+ * 제출 실패 뒤 화면에 남는 상태. 그 밖 실패(검증 · 동의 거절 `Agreement_400_1` · 5xx · 네트워크 · 카카오 id 토큰 만료)는 토스트로만 알린다.
+ * (400 `USER_400_2` 무효 전화번호 · `USER_400_10` 닉네임 길이는 칸 오류 `phoneInvalid` · `nameInvalid`다 — 백엔드 #896 · #1070)
  * - `suspended` — 이미 가입한 정지 계정(`USER_400_1` → 로그인 → `USER_403_1`)
- * - `agreement` — 서버가 동의를 거절(400 `Agreement_400_1`, 동의 강제). 동의 체크를 모두 풀고 다시 체크받는다
  * - `emailConsent` — 카카오 id_token에 이메일이 없다(400 `USER_400_9` — Backend #991). 같은 토큰으로는 다시 내도 같다 —
  *   카카오 이메일 동의를 다시 받는다(`reconsentEmail`)
- * - `failed` — 그 밖(5xx·네트워크, 카카오 id 토큰 만료 `KAKAO_KOE403` 등). 다시 내거나 로그인을 처음부터
  */
-export type RegisterSubmitError = 'invalid' | 'suspended' | 'agreement' | 'emailConsent' | 'failed';
+export type RegisterSubmitError = 'suspended' | 'emailConsent';
 
 /** 카카오 이메일 재동의 이동 — `starting`이면 버튼을 막고, `failed`면 링크를 못 받음(다시 누를 수 있다) */
 export type EmailReconsentState = 'idle' | 'starting' | 'failed';
@@ -182,10 +179,13 @@ export function useRegisterForm(input: RegisterInput | null) {
       if (getErrorCode(e) === AGREEMENT_REJECTED_CODE) {
         // 지금 보이는 문구로 다시 동의받는다 — 체크해 둔 것을 모두 푼다(버튼이 다시 막힌다)
         setConsents(NO_CONSENTS);
-        setError('agreement');
+      }
+      if (classifyAuthFailure(e) === 'suspended') {
+        setError('suspended');
         return;
       }
-      setError(registerError(e));
+      // 로그인 전이라 401도 알린다(`toastError`는 세션 상실을 알리지 않는다)
+      notifyError(errorMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
     }
   }, [input, values, consents, valueRejected, emailConsentRequired]);
 
@@ -231,10 +231,3 @@ export function useRegisterForm(input: RegisterInput | null) {
 }
 
 export type RegisterForm = ReturnType<typeof useRegisterForm>;
-
-function registerError(e: unknown): RegisterSubmitError {
-  if (isValidationError(e)) return 'invalid';
-  const failure = classifyAuthFailure(e);
-  if (failure === 'suspended') return failure;
-  return 'failed';
-}

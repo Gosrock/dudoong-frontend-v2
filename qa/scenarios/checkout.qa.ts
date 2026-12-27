@@ -7,7 +7,11 @@ import {
   findCheckoutTicket,
   toCheckout,
 } from '../../src/api/__mocks__/fixtures/order';
-import { orderHandlers, resetOrderStore } from '../../src/api/__mocks__/order.handlers';
+import {
+  ORDER_ERROR_REASONS,
+  orderHandlers,
+  resetOrderStore,
+} from '../../src/api/__mocks__/order.handlers';
 import { formatKstDotDateWeekday } from '../../src/api/shared/date';
 import { checkoutHref } from '../../src/features/audience/checkout/model/checkout-params';
 import { DUDOONG_NOTICE_ITEMS } from '../../src/features/audience/checkout/model/refund-policy';
@@ -34,6 +38,19 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 const href = (ticketItemId: number, quantity = 1) => checkoutHref(101, { ticketItemId, quantity });
 
 const confirmDialog = (page: Page) => page.getByRole('alertdialog', { name: '주문 완료하기' });
+
+/** 토스트가 보이고, 하단 고정 버튼과 겹치지 않는다(모바일) */
+async function expectToastAboveCta(page: Page, message: string, cta: string) {
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: message });
+  await expect(toast).toBeVisible();
+  const bottomOf = async () => {
+    const box = await toast.boundingBox();
+    return box ? box.y + box.height : Infinity;
+  };
+  const button = await page.getByRole('button', { name: cta }).boundingBox();
+  // 아래에서 올라오는 동안을 지나서
+  await expect.poll(bottomOf).toBeLessThanOrEqual(button!.y);
+}
 
 const HOST_CHECK = '(필수) 호스트에게 개인정보 제공 동의';
 
@@ -549,42 +566,22 @@ scenario(
 // ─── 주문 생성 에러(patterns §24 P7 행) ────────────────────────
 
 const formErrors = [
-  [
-    'CHK-11',
-    'Ticket_Item_400_1',
-    '재고 부족',
-    '남은 티켓이 부족해요. 수량을 줄여 다시 시도해 주세요.',
-  ],
-  [
-    'CHK-12',
-    'Ticket_Item_400_6',
-    '1인 제한(발급 기준)',
-    '1인 구매 가능 수량을 넘었어요. 수량을 줄여 다시 시도해 주세요.',
-  ],
-  [
-    'CHK-13',
-    'Order_400_15',
-    '승인형 1인 제한',
-    '이미 신청한 주문이 승인될 때까지 기다려 주세요. 수량을 줄이면 지금 주문할 수 있어요.',
-  ],
-  [
-    'CHK-14',
-    'Order_400_22',
-    '입금자명 오류',
-    '입금자명이 올바르지 않아요. 프로필에서 닉네임을 확인해 주세요.',
-  ],
-  ['CHK-15', 'Order_400_23', '옵션 답변 오류', '옵션 답변을 확인해 주세요.'],
+  ['CHK-11', 'Ticket_Item_400_1', '재고 부족', '남은 티켓이 부족해요.'],
+  ['CHK-12', 'Ticket_Item_400_6', '1인 제한(발급 기준)', ORDER_ERROR_REASONS.Ticket_Item_400_6[1]],
+  ['CHK-13', 'Order_400_15', '승인형 1인 제한', ORDER_ERROR_REASONS.Order_400_15[1]],
+  ['CHK-14', 'Order_400_22', '입금자명 오류', ORDER_ERROR_REASONS.Order_400_22[1]],
+  ['CHK-15', 'Order_400_23', '옵션 답변 오류', ORDER_ERROR_REASONS.Order_400_23[1]],
 ] as const;
 
 for (const [id, code, what, message] of formErrors) {
   scenario(
     id,
-    `[주문 완료하기] 뒤 ${code}(${what})면 다이얼로그가 닫히고 화면 맨 위에 안내가 나온다`,
+    `[주문 완료하기] 뒤 ${code}(${what})면 다이얼로그가 닫히고 서버 문구가 토스트로 뜬다`,
     {
       kind: '에러',
       summary:
-        '폼 위 안내(옅은 붉은 판 — 디자인 없음, Figma 코멘트 567:8010). 재고 계열은 GP-5·O-0을 다시 읽는다.',
-      basis: ['patterns §24 P7', 'checkout-errors.ts', 'Figma 코멘트 567:8010'],
+        '서버 문구 그대로 토스트(사용자 결정 2026-12-27, Q98 — 폼 위 상자 없음). 재고 계열은 GP-5·O-0을 다시 읽는다. 모바일 토스트는 하단 버튼을 가리지 않는다.',
+      basis: ['patterns §24 P7', 'checkout-errors.ts', 'design-requests Q98'],
       mocks: orderHandlers.createFails(code),
       viewports: ['mobile'],
     },
@@ -592,11 +589,11 @@ for (const [id, code, what, message] of formErrors) {
       await setMockSession(page, 'loggedIn');
       await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
       await agree(page);
-      await step(`[결제하기] → [주문 완료하기]를 누르면 "${message}"`, async () => {
+      await step(`[결제하기] → [주문 완료하기]를 누르면 토스트 "${message}"`, async () => {
         await page.getByRole('button', { name: '결제하기' }).click();
         await confirmDeposit(page);
         await expect(confirmDialog(page)).toBeHidden();
-        await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
+        await expectToastAboveCta(page, message, '결제하기');
         await expect(page).toHaveURL(/\/checkout\?/);
       });
     },
@@ -605,11 +602,11 @@ for (const [id, code, what, message] of formErrors) {
 
 scenario(
   'CHK-16',
-  '같은 주문 처리 중(Order_400_26)이면 이동하지 않고 [다시 시도] — 같은 키로 다시 보내면 주문 완료',
+  '같은 주문 처리 중(Order_400_26)이면 토스트만 — [신청하기]를 다시 누르면 같은 키로 주문 완료',
   {
     kind: '에러',
     summary:
-      'Backend #914 답 1(#923) — 무료 선착순 확정 중이면 `Order_400_26`, 잠시 뒤 같은 `Idempotency-Key`로 다시. 폼 위 안내 + [다시 시도] · [주문내역 확인](디자인 없음 — Q98). [다시 시도]는 같은 키라 중복 주문이 생기지 않는다.',
+      'Backend #914 답 1(#923) — 무료 선착순 확정 중이면 `Order_400_26`, 잠시 뒤 같은 `Idempotency-Key`로 다시. 서버 문구 토스트만 띄우고 [신청하기]를 다시 누를 수 있다(Q98 — 상자 · [다시 시도] 없앰). 같은 키라 중복 주문이 생기지 않는다.',
     basis: ['patterns §24 P7 Order_400_26', 'Backend #914 답 1', 'design-requests Q98'],
     viewports: ['mobile'],
   },
@@ -618,21 +615,14 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.freeFcfs));
     await agree(page);
-    await step(
-      '[신청하기]를 누르면 체크아웃에 남고 안내 + [다시 시도] · [주문내역 확인]',
-      async () => {
-        await page.getByRole('button', { name: '신청하기' }).click();
-        const alert = page.getByRole('alert').filter({ hasText: '같은 주문을 처리하고 있어요' });
-        await expect(alert).toBeVisible();
-        await expect(alert.getByRole('link', { name: '주문내역 확인' })).toHaveAttribute(
-          'href',
-          '/orders',
-        );
-        await expect(page).toHaveURL(/\/checkout\?/);
-      },
-    );
-    await step('처리가 끝난 뒤 [다시 시도]를 누르면 주문 완료', async () => {
-      await page.getByRole('button', { name: '다시 시도' }).click();
+    await step('[신청하기]를 누르면 체크아웃에 남고 서버 문구 토스트', async () => {
+      await page.getByRole('button', { name: '신청하기' }).click();
+      await expectToastAboveCta(page, ORDER_ERROR_REASONS.Order_400_26[1], '신청하기');
+      await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeDisabled();
+      await expect(page).toHaveURL(/\/checkout\?/);
+    });
+    await step('처리가 끝난 뒤 [신청하기]를 다시 누르면 주문 완료', async () => {
+      await page.getByRole('button', { name: '신청하기' }).click();
       await expect(page.getByRole('heading', { name: '주문 완료!' })).toBeVisible();
     });
   },
@@ -640,48 +630,56 @@ scenario(
 
 scenario(
   'CHK-16b',
-  '주문 응답이 끊겨도(서버는 만듦) [다시 시도]는 같은 주문을 받아 중복되지 않는다',
+  '주문 응답이 끊겨도(서버는 만듦) [결제하기]를 다시 누르면 확인 창 없이 같은 주문을 받아 중복되지 않는다',
   {
     kind: '에러',
     summary:
-      '이슈 #92-4 · Backend #923 — 응답을 받지 못하면 "주문 결과를 확인하지 못했어요" + [다시 시도] · [주문내역 확인]. 다시 보낼 때 같은 `Idempotency-Key`라 서버가 앞 주문을 돌려준다 — 주문 생성 요청은 2번, 주문은 1개.',
+      '이슈 #92-4 · Backend #923 — 응답을 받지 못하면 "주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요." 토스트. 칸은 잠긴 채 [결제하기]만 살아 있고, 다시 보낼 때 같은 `Idempotency-Key`라 서버가 앞 주문을 돌려준다 — 주문 생성 요청은 2번, 주문은 1개.',
     basis: ['이슈 #92-4', 'Backend #914 답 1(#923)', 'checkout-errors.ts ORDER_UNCERTAIN'],
     viewports: ['mobile'],
   },
   async ({ page, step, mockApi }) => {
     // 첫 주문 요청은 서버까지 보내 주문을 만들게 하고(route.fetch) 브라우저에는 응답을 끊는다 — 그 뒤는 그대로
-    let lost = false;
+    const sent: { key?: string; body: string | null }[] = [];
     await page.route('**/api/v2/me/orders', async (route) => {
-      if (route.request().method() !== 'POST' || lost) return route.continue();
-      lost = true;
+      const request = route.request();
+      if (request.method() !== 'POST') return route.continue();
+      sent.push({ key: request.headers()['idempotency-key'], body: request.postData() });
+      if (sent.length > 1) return route.continue();
       await route.fetch();
       await route.abort('internetdisconnected');
     });
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
     await agree(page);
-    await step('[결제하기] → [주문 완료하기] — 응답이 끊기면 폼 위 안내', async () => {
+    await step('[결제하기] → [주문 완료하기] — 응답이 끊기면 토스트', async () => {
       await page.getByRole('button', { name: '결제하기' }).click();
       await confirmDeposit(page);
-      await expect(
-        page.getByRole('alert').filter({ hasText: '주문 결과를 확인하지 못했어요' }),
-      ).toBeVisible();
+      await expect(confirmDialog(page)).toBeHidden();
+      await expectToastAboveCta(
+        page,
+        '주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요.',
+        '결제하기',
+      );
     });
-    await step('결과를 알 때까지 결제방식 · 동의 · [결제하기]가 잠긴다', async () => {
+    await step('결과를 알 때까지 결제방식 · 동의가 잠기고 [결제하기]만 누를 수 있다', async () => {
       await expect(page.getByRole('radio', { name: '계좌이체' })).toBeChecked();
       await expect(page.getByRole('radio', { name: '토스간편송금' })).toBeDisabled();
       await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeDisabled();
-      await expect(page.getByRole('button', { name: '결제하기' })).toBeDisabled();
-      await expect(page.getByRole('button', { name: '다시 시도' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: '결제하기' })).toBeEnabled();
     });
-    await step('[다시 시도] → 같은 주문으로 완료 화면(주문은 하나)', async () => {
-      await page.getByRole('button', { name: '다시 시도' }).click();
-      await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();
-      const posts = mockApi
-        .calls()
-        .filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders');
-      expect(posts).toHaveLength(2);
-    });
+    await step(
+      '[결제하기] → 확인 창 없이 같은 주문으로 완료 화면(같은 키 · 같은 본문)',
+      async () => {
+        await page.getByRole('button', { name: '결제하기' }).click();
+        await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();
+        const posts = mockApi
+          .calls()
+          .filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders');
+        expect(posts).toHaveLength(2);
+        expect(sent[1]).toEqual(sent[0]);
+      },
+    );
   },
 );
 
@@ -692,7 +690,7 @@ scenario(
   {
     kind: '에러',
     summary:
-      '화면이 보여 준 총액(`expectedTotalAmount`)이 서버 계산과 다르면 주문이 만들어지지 않는다. 확인 창을 닫고 O-0을 다시 읽어 맨 위에 안내 + 새 총 결제금액. 자동으로 다시 주문하지 않는다.',
+      '화면이 보여 준 총액(`expectedTotalAmount`)이 서버 계산과 다르면 주문이 만들어지지 않는다. 확인 창을 닫고 O-0을 다시 읽어 새 총 결제금액을 그린 뒤 서버 문구 토스트. 자동으로 다시 주문하지 않는다.',
     basis: ['백엔드 #1069 2번(PR #1073)', '보안 검토 L3', 'patterns §24 P7 Order_400_31'],
     mocks: [
       http.get('*/api/v2/events/:eventId/ticket-items/:ticketItemId/checkout', () => {
@@ -713,14 +711,12 @@ scenario(
       await page.getByRole('button', { name: '결제하기' }).click();
       await expect(confirmDialog(page)).toContainText('총 결제금액1,000 원');
     });
-    await step('[입금완료] → 창이 닫히고 맨 위 안내와 새 금액, 동의는 그대로', async () => {
+    await step('[입금완료] → 창이 닫히고 토스트와 새 금액, 동의는 그대로', async () => {
       stalePrice = false;
       await confirmDeposit(page);
       await expect(confirmDialog(page)).toBeHidden();
-      const alert = page.getByRole('alert').filter({ hasText: '티켓 금액이 바뀌었어요.' });
-      await expect(alert).toBeInViewport();
-      await expect(alert).toContainText(/총 결제금액 [\d,]+원/);
-      await expect(alert).not.toContainText('총 결제금액 1,000원');
+      await expect(page.getByText(ORDER_ERROR_REASONS.Order_400_31[1])).toBeVisible();
+      await expect(page.getByText('1,000 원', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeChecked();
       expect(
         mockApi.calls().filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders'),
@@ -743,23 +739,23 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
     await agree(page);
-    await step('[결제완료]를 누르면 상세로 가고 "공연이 시작되어 예매할 수 없어요."', async () => {
+    await step('[결제완료]를 누르면 상세로 가고 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '결제하기' }).click();
       await confirmDeposit(page);
       await expect(page).toHaveURL(/\/events\/101$/);
-      await expect(page.getByText('공연이 시작되어 예매할 수 없어요.')).toBeVisible();
+      await expect(page.getByText(ORDER_ERROR_REASONS.Event_400_6[1])).toBeVisible();
     });
   },
 );
 
 scenario(
   'CHK-18',
-  '무료 선착순 확정 실패면 "신청을 완료하지 못했어요" 안내가 나오고 다시 신청할 수 있다',
+  '무료 선착순 확정 실패면 토스트가 뜨고 다시 신청할 수 있다',
   {
     kind: '에러',
     summary:
-      '확정 실패는 주문이 아니라 에러로 온다(FAILED 주문은 사용자에게 보이지 않음). 재고 코드라 재고 안내가 먼저 나온다.',
-    basis: ['plan P7 L(무료 선착순 확정 실패)', 'checkout-errors FREE_FCFS_FAILED'],
+      '확정 실패는 주문이 아니라 에러로 온다(FAILED 주문은 사용자에게 보이지 않음). 재고 코드라 재고 문구가 나온다.',
+    basis: ['plan P7 L(무료 선착순 확정 실패)', 'checkout-errors.ts'],
     mocks: orderHandlers.freeFcfsConfirmFails,
     viewports: ['mobile'],
   },
@@ -767,9 +763,9 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.freeFcfs));
     await agree(page);
-    await step('[신청하기]를 누르면 화면 위 안내가 나오고 버튼은 다시 눌린다', async () => {
+    await step('[신청하기]를 누르면 토스트가 뜨고 버튼은 다시 눌린다', async () => {
       await page.getByRole('button', { name: '신청하기' }).click();
-      await expect(page.getByRole('alert').first()).toBeVisible();
+      await expectToastAboveCta(page, '남은 티켓이 부족해요.', '신청하기');
       await expect(page.getByRole('button', { name: '신청하기' })).toBeEnabled();
     });
   },
@@ -782,13 +778,16 @@ scenario(
   {
     kind: '에러',
     summary:
-      '동의 강제 켠 백엔드에서 첫 주문이 400 Agreement_400_1(옛 문구 화면 등) → 다이얼로그가 닫히고 맨 위 안내 + 동의 두 칸이 풀리고 첫 동의 칸으로 간다. 다시 체크하면 강제 백엔드를 통과한다. 공용 토스트 없음.',
+      '동의 강제 켠 백엔드에서 첫 주문이 400 Agreement_400_1(옛 문구 화면 등) → 다이얼로그가 닫히고 서버 문구 토스트 + 동의 두 칸이 풀리고 첫 동의 칸으로 간다. 다시 체크하면 강제 백엔드를 통과한다.',
     basis: ['백엔드 #905 1-1', 'design-requests Q42 ②·③', 'patterns §24 Agreement_400_1'],
     mocks: [
       http.post('*/api/v2/me/orders', () => {
         if (orderRejected) return undefined;
         orderRejected = true;
-        return HttpResponse.json(envelope.error(400, 'Agreement_400_1'), { status: 400 });
+        return HttpResponse.json(
+          envelope.error(400, 'Agreement_400_1', ORDER_ERROR_REASONS.Agreement_400_1[1]),
+          { status: 400 },
+        );
       }),
       ...orderHandlers.agreementEnforced,
     ],
@@ -798,13 +797,11 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
     await agree(page);
-    await step('[결제완료] → 거절되면 맨 위 안내가 나오고 동의 칸이 풀린다', async () => {
+    await step('[결제완료] → 거절되면 토스트가 뜨고 동의 칸이 풀린다', async () => {
       await page.getByRole('button', { name: '결제하기' }).click();
       await confirmDeposit(page);
       await expect(confirmDialog(page)).toBeHidden();
-      await expect(
-        page.getByRole('alert').filter({ hasText: '필수 동의를 다시 확인하고 체크해 주세요.' }),
-      ).toBeVisible();
+      await expect(page.getByText(ORDER_ERROR_REASONS.Agreement_400_1[1])).toBeVisible();
       await expect(page.getByRole('checkbox', { name: HOST_CHECK })).not.toBeChecked();
       await expect(page.getByRole('checkbox', { name: /환불\/취소 규정/ })).not.toBeChecked();
       await expect(page.getByRole('checkbox', { name: HOST_CHECK })).toBeFocused();

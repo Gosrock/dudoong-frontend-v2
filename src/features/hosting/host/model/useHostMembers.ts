@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, useSuspenseQueries } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { handleError } from '@/api/handle-error';
 import {
   removeHostMemberMutation,
@@ -23,7 +24,7 @@ import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
-import { MEMBER_ACTION_ERROR_MESSAGE, memberActionsOf, PERMISSION_GUIDE } from './member-rules';
+import { memberActionsOf, PERMISSION_GUIDE } from './member-rules';
 
 /** 멤버 동작 결과 — 성공 `true` · 이미 없는 멤버(`HOST_404_2`, 목록을 다시 읽음) `'missing'` · 그 밖 실패 `false` */
 export type MemberActionResult = boolean | 'missing';
@@ -39,7 +40,7 @@ export type MemberActionResult = boolean | 'missing';
  * - 변경 응답(변경 뒤 멤버 전체 목록)을 GH-6 키에 그대로 넣는다. 삭제는 멤버 수가 바뀌어 GH-3 두 키도 무효화한다
  * - 양도(PH-12) 뒤에는 `myRole`을 주는 쿼리(GH-1 · GH-3 viewer · GE-1 · GE-3 · GM-1)를 무효화한다 — 내 버튼은 응답의 내 역할로
  *   바로 바뀐다. 다른 멤버의 역할 변경(PH-10)은 내 `myRole`을 바꾸지 않아 무효화하지 않는다
- * - 에러: `HOST_404_2`(이미 없는 멤버) → GH-6을 다시 읽고 `actionError`. 그 밖(403·`HOST_400_5`·`10`·`11`·`12` — 버튼을 미리 숨긴다)은 공용 토스트(handleError)
+ * - 에러: `HOST_404_2`(이미 없는 멤버) → 서버 문구 토스트 + GH-6 다시 읽기. 그 밖(403·`HOST_400_5`·`10`·`11`·`12` — 버튼을 미리 숨긴다)은 공용 토스트(handleError)
  * - 한 번에 한 변경만(`pendingUserId`) — 요청 중에는 다른 행 동작도 보내지 않는다
  */
 export function useHostMembers(hostId: string) {
@@ -51,7 +52,6 @@ export function useHostMembers(hostId: string) {
   throwIfAccessLost(membersError);
   // GH-6(G+)이 함께 성공했다 — null이면 SUPER_ADMIN
   const myRole = superAdminOrRole(viewer.myRole);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [pendingUserId, setPendingUserId] = useState<number | null>(null);
   const inflight = useRef(false);
 
@@ -80,16 +80,15 @@ export function useHostMembers(hostId: string) {
       if (inflight.current) return false;
       inflight.current = true;
       setPendingUserId(userId);
-      setActionError(null);
       const [, error] = await call();
       inflight.current = false;
       setPendingUserId(null);
       if (!error) return true;
       let result: MemberActionResult = false;
       handleError(error, {
-        HOST_404_2: () => {
+        HOST_404_2: (gone) => {
           result = 'missing';
-          setActionError(MEMBER_ACTION_ERROR_MESSAGE.HOST_404_2);
+          toastError(gone);
           void queryClient.invalidateQueries({
             queryKey: hostMembersQuery(hostId).queryKey,
             exact: true,
@@ -142,8 +141,6 @@ export function useHostMembers(hostId: string) {
         : Promise.resolve<MemberActionResult>(false),
     /** 요청 중인 멤버 */
     pendingUserId,
-    /** 화면이 처리한 실패(`HOST_404_2`). 다음 동작에서 지운다 */
-    actionError,
     /** 권한 가이드 표(api-contract §2, "호스트 삭제" 행 없음) */
     permissionGuide: PERMISSION_GUIDE,
   };

@@ -415,13 +415,16 @@ scenario(
   {
     kind: '에러',
     summary:
-      '첫 가입 400 Agreement_400_1 → 동의 체크가 모두 풀리고 "필수 동의를 다시 확인하고 체크해 주세요." · 버튼 막힘 → 다시 전체 동의 → 강제 켠 백엔드를 통과(만 14세·이용약관 실림).',
+      '첫 가입 400 Agreement_400_1 → 동의 체크가 모두 풀리고 서버 문구 토스트 · 버튼 막힘 → 다시 전체 동의 → 강제 켠 백엔드를 통과(만 14세·이용약관 실림).',
     basis: ['백엔드 #905 1-1', 'patterns §24 Agreement_400_1', 'design-requests Q42 ①'],
     mocks: [
       http.post('*/api/v1/auth/oauth/kakao/register', () => {
         if (registerRejected) return undefined;
         registerRejected = true;
-        return HttpResponse.json(envelope.error(400, 'Agreement_400_1'), { status: 400 });
+        return HttpResponse.json(
+          envelope.error(400, 'Agreement_400_1', '필수 동의 또는 확인이 필요합니다.'),
+          { status: 400 },
+        );
       }),
       ...authHandlers.registerAgreementEnforced,
     ],
@@ -434,7 +437,7 @@ scenario(
       await chooseKakao(page, '신규 사용자(가입)');
       await page.getByRole('checkbox', { name: '전체 동의' }).check();
       await page.getByRole('button', { name: '동의하고 시작하기' }).click();
-      await expect(page.getByText('필수 동의를 다시 확인하고 체크해 주세요.')).toBeVisible();
+      await expect(page.getByText('필수 동의 또는 확인이 필요합니다.')).toBeVisible();
       await expect(
         page.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' }),
       ).not.toBeChecked();

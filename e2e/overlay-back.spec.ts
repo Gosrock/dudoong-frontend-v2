@@ -102,7 +102,9 @@ test.describe('입장 QR 층 · 선물 결과(2-2 · 4-5 · 4-6 · 4-9)', () => 
     await expect(page).toHaveURL('/notices');
   });
 
-  test('반환 시트를 연 사이 입장 처리됐으면 시트에 안내가 남는다(Gift_400_7)', async ({ page }) => {
+  test('반환 시트를 연 사이 입장 처리됐으면 시트가 닫히고 토스트로 알린다(Gift_400_7)', async ({
+    page,
+  }) => {
     await openFrom(page, '/tickets');
     const layer = await openQr(page, receivedKey());
     await layer.getByRole('button', { name: '선물 반환' }).click();
@@ -110,9 +112,9 @@ test.describe('입장 QR 층 · 선물 결과(2-2 · 4-5 · 4-6 · 4-9)', () => 
     await expect(sheet).toBeVisible();
     expect(hostCheckIn(101, TICKET_UUID.received).result).toBe('ENTERED');
     await sheet.getByRole('button', { name: '선물 돌려주기' }).click();
-    // 뒤 카드가 최신 상태로 바뀐 뒤에도 시트와 안내가 남아 있다
     await expect(page.getByTestId('ticket-back').first()).toHaveAttribute('data-state', 'ENTERED');
-    await expect(sheet.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('반환할 수 없는 티켓입니다.')).toBeVisible();
+    await expect(sheet).toHaveCount(0);
   });
 });
 

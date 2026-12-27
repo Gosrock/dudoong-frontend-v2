@@ -95,8 +95,6 @@ export function useRefundList(eventId: string, mask?: BuyerInfoMask) {
     excel: {
       can: exporter.canExport,
       pending: exporter.exporting,
-      error: exporter.error,
-      dismissError: exporter.dismissError,
       download: () => exporter.download({ status, ...applied }),
     },
     pagination: {

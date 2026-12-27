@@ -4,10 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { hostCheckInByTicketNoMutation } from '@/api/check-in/mutations';
+import { toastError } from '@/api/error-toast';
 import { isSessionLost } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import { cancelEntranceMutation } from '@/api/issued-ticket/mutations';
-import { CANCEL_ENTRANCE_STALE_MESSAGE as CANCEL_ENTRANCE_REVERTED } from '@/features/hosting/shared/model/cancel-entrance-messages';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { invalidateAfterScan } from '@/features/hosting/shared/model/qr-cache';
 import {
@@ -44,9 +44,8 @@ export type TicketNoCheckInState =
   /** 네트워크 · 서버 실패(다시 시도) 또는 403 · 404 */
   | { status: 'failed'; ticketNo: string; failure: HostScanFailure };
 
-/** 입장 취소 결과 — `stale`은 서버 상태가 이미 바뀜(카드를 지웠다, 안내 `message`), `failed`는 그대로(공용 토스트가 알렸다) */
-export type CancelEntranceOutcome =
-  { kind: 'done' } | { kind: 'stale'; message: string } | { kind: 'failed' };
+/** 입장 취소 결과 — `stale`은 서버 상태가 이미 바뀜(카드를 지웠다), `failed`는 그대로. 실패는 훅이 서버 문구로 알렸다 */
+export type CancelEntranceOutcome = 'done' | 'stale' | 'failed';
 
 /** 입장 취소 확인(GUI `1372:18887` 문구 그대로 — 예매자 관리 `1030:9318`과 같은 말) */
 export const CANCEL_ENTRANCE_CONFIRM = {
@@ -58,12 +57,6 @@ export const CANCEL_ENTRANCE_CONFIRM = {
 
 /** 입장 취소 성공 토스트(GUI `1372:19151`) */
 export const CANCEL_ENTRANCE_DONE_MESSAGE = '입장 처리를 취소했어요.';
-
-/** 입장 취소 — 상태가 이미 바뀜. 예매자 관리와 같은 상수(디자이너 답 2008391965), 404는 이 화면 말(🤖 — 답 없음) */
-export const CANCEL_ENTRANCE_STALE_MESSAGE = {
-  ...CANCEL_ENTRANCE_REVERTED,
-  IssuedTicket_404_1: '티켓을 찾을 수 없어요. 최신 상태를 불러왔어요',
-} as const;
 
 /**
  * 티켓 번호로 입장 처리(PQ-2b — 백엔드 #926, plan P13b · 이슈 #93 §5). 카메라를 쓸 수 없는 현장용. UI 동작은 없다.
@@ -159,32 +152,34 @@ export function useTicketNoCheckIn(eventId: string) {
   const cancelM = useMutation(cancelEntranceMutation(eventId));
   const canCancelEntrance = can(role, 'cancelEntrance') && block === null;
   const cancelEntrance = useCallback(async (): Promise<CancelEntranceOutcome> => {
-    if (!canCancelEntrance || cancelM.isPending) return { kind: 'failed' };
-    if (state.status !== 'result' || state.view.result !== 'ENTERED') return { kind: 'failed' };
+    if (!canCancelEntrance || cancelM.isPending) return 'failed';
+    if (state.status !== 'result' || state.view.result !== 'ENTERED') return 'failed';
     const uuid = state.ticketUuid;
-    if (!uuid) return { kind: 'failed' };
+    if (!uuid) return 'failed';
     const [, error] = await tryCatch(cancelM.mutateAsync(uuid));
     if (!error) {
       void invalidateAfterScan(queryClient, eventId, 'ENTERED');
       setState({ status: 'idle' });
-      return { kind: 'done' };
+      return 'done';
     }
-    if (isSessionLost(error)) return { kind: 'failed' };
+    if (isSessionLost(error)) return 'failed';
     // 이미 바뀐 상태(입장 전 · 취소된 티켓 · 없는 티켓) → 카드를 지우고 최신 통계를 다시 읽는다(patterns §11 "이미 처리됨")
-    const stale = (message: string): CancelEntranceOutcome => {
+    let outcome: CancelEntranceOutcome = 'failed';
+    const stale = (err: unknown) => {
+      toastError(err);
       setState({ status: 'idle' });
       void invalidateAfterScan(queryClient, eventId, 'ENTERED');
-      return { kind: 'stale', message };
+      outcome = 'stale';
     };
-    let outcome: CancelEntranceOutcome = { kind: 'failed' };
     handleError(error, {
-      IssuedTicket_400_9: () => (outcome = stale(CANCEL_ENTRANCE_STALE_MESSAGE.IssuedTicket_400_9)),
-      IssuedTicket_400_3: () => (outcome = stale(CANCEL_ENTRANCE_STALE_MESSAGE.IssuedTicket_400_3)),
-      IssuedTicket_404_1: () => (outcome = stale(CANCEL_ENTRANCE_STALE_MESSAGE.IssuedTicket_404_1)),
-      Event_400_27: () => {
+      IssuedTicket_400_9: stale,
+      IssuedTicket_400_3: stale,
+      IssuedTicket_404_1: stale,
+      Event_400_27: (err) => {
+        toastError(err);
         setState({ status: 'eventNotCheckable', message: EVENT_NOT_CHECKABLE_MESSAGE });
         void invalidateEventStatus(queryClient, eventId);
-        outcome = { kind: 'stale', message: EVENT_NOT_CHECKABLE_MESSAGE };
+        outcome = 'stale';
       },
     });
     return outcome;

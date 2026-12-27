@@ -8,7 +8,11 @@ import { saveStoredEvent, setStoredValidTicket, storedEvent } from '@/api/__mock
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { type EventErrorCode, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import {
+  EVENT_ERROR_REASONS,
+  type EventErrorCode,
+  hostingEventSets,
+} from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { fileError } from '@/api/__mocks__/upload-handlers';
 import {
@@ -18,7 +22,7 @@ import {
   MY_EVENTS_KEY,
 } from '@/api/event/queries';
 import { type EventManage, UpdateEventBasicRequestSchema } from '@/api/event/schema';
-import { errorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
@@ -450,14 +454,14 @@ describe('기본 정보 — 에러 분기(patterns §24 P11)', () => {
     },
   );
 
-  it('Event_400_17(정산중·지난 공연) → 화면 오류 + GE-3을 다시 읽는다', async () => {
+  it('Event_400_17(정산중·지난 공연) → 서버 문구 토스트 + GE-3을 다시 읽는다', async () => {
     server.use(...hostingEventSets.basicFails(140, 'Event_400_17'));
     const { result, queryClient } = setup(PREPARING);
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     act(() => result.current.edit('name', '바꿈'));
     expect(await save(result)).toBe('shown');
-    expect(result.current.formError).toBe('끝난 공연은 수정할 수 없어요');
+    expectErrorToast('Event_400_17', EVENT_ERROR_REASONS.Event_400_17);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: eventManageQuery(PREPARING).queryKey,
       exact: true,

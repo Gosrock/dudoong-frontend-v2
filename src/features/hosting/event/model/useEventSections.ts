@@ -9,6 +9,7 @@ import {
 import { useCallback, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { toastError } from '@/api/error-toast';
 import { updateEventSectionsMutation } from '@/api/event/mutations';
 import { eventSectionsManageQuery } from '@/api/event/queries';
 import { handleError, handlersFrom } from '@/api/handle-error';
@@ -16,7 +17,6 @@ import {
   applySavedSections,
   invalidateEventStatus,
 } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import {
   EDIT_FORM_OPTIONS,
   resetToSaved,
@@ -34,7 +34,6 @@ import {
   emptySection,
   hasSectionErrors,
   isSectionsDirty,
-  SECTION_ERROR,
   type SectionInput,
   sectionInputsOf,
   toUpdateSectionsBody,
@@ -60,7 +59,7 @@ const sectionFieldErrors = ({ sections }: SectionsValues) => {
  *   GE-7·GE-3(체크리스트 ②)·관객 공연 상세 공개 키를 무효화. 등록된 공연이면 `savedNotice: 'registeredChanged'`
  * - 본문 이미지: `uploadImage(file)` = 브라우저에서 줄이기(#465) → PE-10 발급(SECTION) → S3 PUT(`uploadShrunkImage`) → 받은 `url`(에디터가 HTML에 넣는다). 실패하면 `null` + `imageError`
  * - 읽기 전용(일반 멤버·정산중·지난 공연)은 저장·업로드하지 않는다
- * - 에러: `Event_400_21` 형식 → 폼 오류(폼이 먼저 막는다), `Event_400_17` → GE-3을 다시 읽어 읽기 전용으로. 그 밖은 공용 토스트(handleError)
+ * - 에러: 서버 문구 토스트. `Event_400_17`은 GE-3을 다시 읽어 읽기 전용으로
  */
 export function useEventSections(eventId: string) {
   const queryClient = useQueryClient();
@@ -78,16 +77,12 @@ export function useEventSections(eventId: string) {
   const { defaultValues, isDirty, isSubmitted } = form.formState;
   const base = (defaultValues as SectionsValues).sections;
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
   const inflight = useRef(false);
 
-  // 칸을 고치면 지난 저장 안내·폼 오류를 내린다(`reset`은 이름이 없어 걸리지 않는다)
-  useFieldChange(form, () => {
-    setSavedNotice(null);
-    setFormError(null);
-  });
+  // 칸을 고치면 지난 저장 안내를 내린다(`reset`은 이름이 없어 걸리지 않는다)
+  useFieldChange(form, () => setSavedNotice(null));
 
   const errors = validateSections(sections);
   const dirty = isDirty && isSectionsDirty(base, sections);
@@ -152,7 +147,6 @@ export function useEventSections(eventId: string) {
     const result = await form.handleSubmit(async (valid) => {
       if (blocked || !dirty || inflight.current) return;
       inflight.current = true;
-      setFormError(null);
       try {
         const next = await saveMutation.mutateAsync(toUpdateSectionsBody(valid.sections));
         inflight.current = false;
@@ -160,9 +154,8 @@ export function useEventSections(eventId: string) {
       } catch (e) {
         inflight.current = false;
         handleError(e, {
-          Event_400_21: () => setFormError(SECTION_ERROR.Event_400_21),
-          Event_400_17: () => {
-            setFormError(EVENT_ENDED_MESSAGE);
+          Event_400_17: (error) => {
+            toastError(error);
             void invalidateEventStatus(queryClient, eventId);
           },
         });
@@ -219,7 +212,6 @@ export function useEventSections(eventId: string) {
     },
     /** 섹션 키 → 칸 오류 */
     errors,
-    formError,
     status: {
       /** [저장]을 한 번이라도 눌렀는지(`formState.isSubmitted`) */
       attempted: isSubmitted,

@@ -189,9 +189,6 @@ export function IssuedTicketsTab({
         }
         hint={list.search.hint}
       />
-      {list.excel.error && (
-        <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
-      )}
       {list.missingNotice && (
         <NoticeLine onDismiss={list.dismissMissingNotice}>{list.missingNotice}</NoticeLine>
       )}

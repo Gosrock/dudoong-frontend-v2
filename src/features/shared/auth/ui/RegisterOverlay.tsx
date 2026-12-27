@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react';
 
-import { AGREEMENT_REJECTED_MESSAGE } from '@/api/shared/agreement';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
@@ -23,16 +22,8 @@ import {
   type RegisterField,
   type RegisterFieldError,
 } from '../model/register-form';
-import type { RegisterForm, RegisterSubmitError } from '../model/useRegisterForm';
+import type { RegisterForm } from '../model/useRegisterForm';
 import * as s from './RegisterOverlay.css';
-
-const SUBMIT_ERROR_MESSAGE: Record<RegisterSubmitError, string> = {
-  invalid: '입력한 정보를 확인해 주세요.',
-  agreement: AGREEMENT_REJECTED_MESSAGE,
-  // 이메일 칸 아래 안내가 답이라 바닥 문구는 두지 않는다(`emailConsentRequired`)
-  emailConsent: KAKAO_EMAIL_REQUIRED_MESSAGE,
-  ...AUTH_FAILURE_MESSAGE,
-};
 
 /** 카카오 재동의 링크를 못 받았을 때(5xx · 네트워크) */
 const RECONSENT_FAILED_MESSAGE = '카카오로 이동하지 못했어요. 다시 시도해 주세요.';
@@ -80,7 +71,6 @@ export type RegisterOverlayProps = {
  */
 export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
   const formId = useId();
-  const errorId = useId();
   const [touched, setTouched] = useState<Partial<Record<RegisterField, boolean>>>({});
   const touch = (field: RegisterField) => () => setTouched((t) => ({ ...t, [field]: true }));
   const show = (field: RegisterField) => {
@@ -106,10 +96,10 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
       title="회원가입"
       footer={
         <Flex direction="column" gap={3} fullWidth>
-          {form.error && form.error !== 'emailConsent' && (
-            <div role="alert" id={errorId}>
+          {form.error === 'suspended' && (
+            <div role="alert">
               <Txt as="p" typography="bodyMd" color={colors.textDangerLabel} align="center">
-                {SUBMIT_ERROR_MESSAGE[form.error]}
+                {AUTH_FAILURE_MESSAGE.suspended}
               </Txt>
             </div>
           )}
@@ -192,10 +182,7 @@ export function RegisterOverlay({ form, onCancel }: RegisterOverlayProps) {
           error={show('phoneNumber')}
         />
 
-        <fieldset
-          className={s.consents}
-          aria-describedby={form.error === 'agreement' ? errorId : undefined}
-        >
+        <fieldset className={s.consents}>
           <legend className={`${field.label} ${s.legend}`}>약관 동의</legend>
           <Checkbox
             label="전체 동의"

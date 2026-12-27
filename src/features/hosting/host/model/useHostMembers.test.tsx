@@ -15,7 +15,7 @@ import { HostMembersSchema } from '@/api/host/schema';
 import { hostInvitationsQuery } from '@/api/host-invitation/queries';
 import { CreateHostInvitationRequestSchema } from '@/api/host-invitation/schema';
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
-import { errorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -226,15 +226,14 @@ describe('멤버 변경 — 응답(멤버 전체 목록)으로 캐시 갱신', (
     expect(isEventManageQueryKey(['events', '140'])).toBe(false);
   });
 
-  it('에러 분기 HOST_404_2(이미 없는 멤버) → GH-6을 다시 읽고 actionError, 토스트 없음', async () => {
+  it('에러 분기 HOST_404_2(이미 없는 멤버) → 서버 문구 토스트 + GH-6 다시 읽기', async () => {
     const { result } = setup();
     await loaded(result);
     // 다른 사람이 먼저 지웠다
     removeStoredMember(11, 3);
     const sent = recordRequests();
     await act(() => result.current.remove(3));
-    expect(result.current.actionError).toBe('이미 멤버가 아니에요. 목록을 새로 불러왔어요');
-    expect(errorToast).not.toHaveBeenCalled();
+    expectErrorToast('HOST_404_2', '가입된 호스트 유저가 아닙니다.');
     await waitFor(() => expect(result.current.members.map((x) => x.userId)).toEqual([1, 2, 4]));
     expect(await sent.lines()).toContain('GET /api/v2/hosts/11/members');
   });

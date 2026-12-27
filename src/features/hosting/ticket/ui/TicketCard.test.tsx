@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
+import { TICKET_ERROR_REASONS } from '@/api/__mocks__/hosting-ticket.handlers';
 import { saveTicket, setTicketPendingOrders, storedTicket } from '@/api/__mocks__/ticket-store';
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { renderWithProviders } from '@/test/render';
 
-import { TICKET_OPTION_ERRORS } from '../model/useTicketOptions';
 import { TicketListView } from '../TicketListView';
 
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -112,14 +113,14 @@ describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` 
     expect(within(card).queryByRole('button', { name: /옵션 삭제$/, hidden: true })).toBeNull();
   });
 
-  it('상세를 연 사이 잠기면: [삭제]가 거절되고 창 · 상세가 닫힌 뒤 카드에 이유가 보인다', async () => {
+  it('상세를 연 사이 잠기면: [삭제]가 거절되고 창 · 상세가 닫히고 토스트로 알린다', async () => {
     saveTicket({ ...storedTicket(INVITE)!, optionIds: [702] });
     const { user, card, detail } = await openDetail('초대권');
     setTicketPendingOrders(INVITE, 1);
     await user.click(within(detail).getByRole('button', { name: '옵션 삭제' }));
     await user.click(within(await findConfirm()).getByRole('button', { name: '삭제' }));
-    expect(await within(card).findByText(TICKET_OPTION_ERRORS.Option_Group_400_2)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expectErrorToast('Option_Group_400_2', TICKET_ERROR_REASONS.Option_Group_400_2);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.queryByText('옵션을 삭제했어요.')).toBeNull();
     await waitFor(() =>
@@ -142,7 +143,9 @@ describe('옵션을 추가하는 사이 티켓이 잠김(전수 리뷰 7-7)', ()
     setTicketPendingOrders(INVITE, 1);
     await user.click(within(dialog).getByRole('button', { name: '1개 추가하기' }));
     expect(
-      await within(dialog).findByText(TICKET_OPTION_ERRORS.Item_Option_Group_400_2),
+      await within(dialog).findByText(
+        '판매되었거나 승인 대기 주문이 있는 티켓은 옵션을 바꿀 수 없어요',
+      ),
     ).toBeInTheDocument();
     const refetch = () => act(() => queryClient.refetchQueries(ticketItemsManageQuery('101')));
     await refetch();
@@ -161,7 +164,9 @@ describe('옵션을 추가하는 사이 티켓이 잠김(전수 리뷰 7-7)', ()
     await act(() => queryClient.refetchQueries(ticketItemsManageQuery('101')));
     const dialog = screen.getByRole('dialog', { name: '티켓 옵션 추가하기' });
     expect(
-      await within(dialog).findByText(TICKET_OPTION_ERRORS.Item_Option_Group_400_2),
+      await within(dialog).findByText(
+        '판매되었거나 승인 대기 주문이 있는 티켓은 옵션을 바꿀 수 없어요',
+      ),
     ).toBeInTheDocument();
   });
 });

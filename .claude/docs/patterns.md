@@ -235,7 +235,7 @@ export const addHostMembersMutation = (hostId: string) =>
 | `QueryCache.onError` | `query.state.data !== undefined`일 때(배경 재조회 실패)만 토스트. 무한 목록의 다음 페이지 실패는 제외(하단 재시도가 맡는다, §12). 첫 로딩 실패는 화면 상태(`model/` 훅의 `{status, retry}`)·`<AsyncBoundary>`·공용 403·404 화면이 맡는다 |
 | 화면의 조회 상태 | **데이터가 있으면 유지하고, 없을 때만 오류** — v5는 데이터가 남아 있어도 다시 읽기가 실패하면 `status`가 `error`다. 훅은 `query.status` · `isError` · `isSuccess`를 화면 갈래에 쓰지 않고 `queryStatus(query)`(`src/api/shared/query-status.ts`)를 돌려준다. 옛 값을 보이면 안 되는 코드(404 · 무효 초대)만 훅이 먼저 가른다. 재현은 `refetchFails`(`src/test/refetch-failure.tsx`)(2026-12-24 전수 리뷰 B) |
 | `MutationCache.onError` | **로그만**(2026-10-31). 토스트는 호출 쪽 `handleError`가 띄운다 |
-| 변경 호출 | `try { await m.mutateAsync(v) } catch (e) { handleError(e, { 코드: 처리 }) }`(`src/api/handle-error.ts`). 연쇄(단계마다 실패 처리가 다름)만 `const [data, error] = await tryCatch(m.mutateAsync(v))`(`src/utils/try-catch.ts`). 표에 없는 코드는 공용 토스트 — `reason`, 검증 실패(400 `BAD_REQUEST`, `isValidationError`)는 고정 문구 `VALIDATION_ERROR_MESSAGE`, `reason`이 비면 `FALLBACK_ERROR_MESSAGE`. 표에 없는 실패도 화면이 다 맡으면 `{ otherwise }` |
+| 변경 호출 | `try { await m.mutateAsync(v) } catch (e) { handleError(e, { 코드: 처리 }) }`(`src/api/handle-error.ts`). 연쇄(단계마다 실패 처리가 다름)만 `const [data, error] = await tryCatch(m.mutateAsync(v))`(`src/utils/try-catch.ts`). 표에는 **동작이 있는 코드 · 칸 오류만** 적는다 — 표에 없는 코드는 공용 토스트(서버 `reason` 그대로, 보여 줄 수 없는 코드만 `REASON_OVERRIDES`가 덮음 — Backend #1122). 동작이 있는 처리기도 문구는 `toastError(error)`로 알리고 동작한다(2026-12-27). 검증 실패(400 `BAD_REQUEST`, `isValidationError`)는 고정 문구 `VALIDATION_ERROR_MESSAGE`, `reason`이 비면 `FALLBACK_ERROR_MESSAGE`. 표에 없는 실패도 화면이 다 맡으면 `{ otherwise }` |
 | `meta.silent` 조회 | 배경 재조회가 실패해도 토스트하지 않는다(벨 GN-2처럼 사용자가 할 일이 없는 배경 조회, `src/api/query-client.ts` `shouldToastQueryError` 세 번째 인자 `meta`, §21) |
 | `SessionLostError` | 어디서도 토스트하지 않는다(`handleError`도 아무것도 안 한다). 경계는 `holdOn`으로 대기 화면 유지, 게이트도 무시한다(§5-1) |
 | 끊긴 변경(TIMEOUT · NETWORK — `isUncertainChange`) | 서버에는 반영됐을 수 있다. **다시 보내지 않고 조회로만 확인한다**(`src/api/uncertain.ts`, 2026-12-23). 화면이 성공을 판정할 수 있으면 훅이 `mutationFn`을 `confirmLost(보내기, 확인)`로 감싼다 — 확인되면 그 값으로 성공 흐름(초대 수락 · 거절 · 선물받기 · 거절 · 호스트 만들기 · 공연 취소 · 예매자 주문 승인 · 거절 · 승인 후 취소 · 환불 완료 · 내 주문 취소). 그 밖의 변경은 `MutationCache`가 보이는 조회를 바로 · 5초 뒤 다시 읽고 공용 토스트 `UNCERTAIN_ERROR_MESSAGE`. 화면이 직접 맡으면 `meta: { rereadOnLost: false }`(주문 생성 — `ORDER_UNCERTAIN` + 같은 `Idempotency-Key`로 사람이 다시. **주문이 없다고 확실한 4xx만 키를 버리고**(`orderMayExist` — 5xx · 해석하지 못한 응답 · 408 · 429는 모름), 모르는 동안 보낸 내용을 그대로 두고 폼을 잠근다(`locked`). 그동안 매진 · 판매 종료로 화면을 치우지 않는다 — 2026-12-24) |
@@ -356,7 +356,7 @@ try {
 ## 6. 오버레이 — `overlay-kit`
 
 - 확인·시트·모달은 `overlay-kit` 하나로 연다. `window.confirm()`을 쓰지 않는다.
-- **"확인 누르면 서버 호출 후 닫힘"은 `src/ui`의 `EasyOverlay`로 쓴다.** `onConfirm`(Promise)이 도는 동안 버튼을 잠그고, 성공하면 닫고, 실패하면 오버레이를 유지한다. 실패 토스트는 기본적으로 공용 토스트(`handleError` 기본, §4-5)에 맡긴다. 문구를 화면이 따로 정해야 하는 코드만 `handleError`의 표에 넣고 화면이 처리한다. 1차 소비처는 P13a(승인·거절·취소·환불 완료)와 P8b(선물 보내기·회수·반환·거절).
+- **"확인 누르면 서버 호출 후 닫힘"은 `src/ui`의 `EasyOverlay`로 쓴다.** `onConfirm`(Promise)이 도는 동안 버튼을 잠그고, 성공하면 닫고, 실패하면 오버레이를 유지한다. 실패 토스트는 기본적으로 공용 토스트(`handleError` 기본, §4-5)에 맡긴다. 동작이 따라야 하는 코드만 `handleError`의 표에 넣고, 문구는 거기서도 서버 것이다(`toastError`). 1차 소비처는 P13a(승인·거절·취소·환불 완료)와 P8b(선물 보내기·회수·반환·거절).
   - **확인 창 계약(사용자 결정 2026-11-02, 패턴 점검 A1) — "실패하면 열린 채, 성공하면 닫힘"**: `onConfirm`이 **`false`로 resolve하거나 throw하면 열린 채**, 그 밖의 값(`true`·`undefined`)으로 resolve하면 닫히고 `openConfirm`은 `true`. model 훅은 지금처럼 `Promise<boolean>`(성공 `true`, 실패면 `handleError` 뒤 `false`)을 돌려주고, 호출 쪽은 그대로 넘긴다.
 
     ```ts
@@ -364,7 +364,7 @@ try {
     if (ok) toast('멤버를 삭제했어요');
     ```
   - **다시 읽기는 기다리지 않는다**(2026-12-23 스테이징 테스트 버그 4, 2026-12-24 모든 변경): 응답 값을 `setQueryData`로 먼저 넣고 무효화는 `void`. 옵션 `onSuccess`가 무효화를 `await`하거나 그 Promise를 **돌려주면** 서버가 느릴 때 창 · 버튼만 불러오는 중으로 남는다. 응답에 없는 값은 아는 만큼 먼저 바꾼다(목록에서 행 빼기 `filterPages`, 처리한 주문 행의 상태). 앞선 다시 읽기가 아직 도는 키에는 `putFresh`(`hosting/shared/model/event-cache.ts`)로 넣는다 — 그냥 넣으면 늦게 온 옛 값이 덮는다. 테스트는 `src/test/slow-server.tsx`(`open` → `stall()` → `run`)
-  - **표의 코드로 "다시 읽은 화면이 답"인 실패는 닫는다**(묶음 ③ 선물 랜딩 · ④ 멤버 · 티켓 카드, 2026-11-03): 이미 없는 멤버(`HOST_404_2`)·그새 팔린 티켓(`Ticket_Item_400_7`)처럼 안내와 다시 읽은 목록이 결과인 코드는 훅이 `false`가 아닌 값(`'missing'` · `'reread'`)을 돌려주고, 호출 쪽은 성공(`true`)일 때만 토스트한다 — `onConfirm: async () => { const r = await m.remove(id); if (r === true) toast(…); return r !== false; }`. 확인 창이 열린 채면 뒤의 안내가 가려진다
+  - **표의 코드로 "다시 읽은 화면이 답"인 실패는 닫는다**(묶음 ③ 선물 랜딩 · ④ 멤버 · 티켓 카드, 2026-11-03): 이미 없는 멤버(`HOST_404_2`)·그새 팔린 티켓(`Ticket_Item_400_7`)처럼 다시 읽은 목록이 결과인 코드는(문구는 훅이 `toastError`로) 훅이 `false`가 아닌 값(`'missing'` · `'reread'`)을 돌려주고, 호출 쪽은 성공(`true`)일 때만 토스트한다 — `onConfirm: async () => { const r = await m.remove(id); if (r === true) toast(…); return r !== false; }`. 확인 창이 열린 채면 같은 실패를 되풀이한다. 선물 시트(`GiftActionResult`) · 공연 취소 창(`CancelEventActionResult`)도 같다(2026-12-27)
 
     쓰지 않는 것: `let ok = false` 클로저로 결과를 따로 들기(실패해도 닫힌다), 닫힌 뒤에 서버 부르기, `false`를 throw로 바꾸기, 시트에 pending·effect 닫기를 직접 달기. 옮기기는 ③(관객)·④(호스팅). 시트 안에 에러 문구를 띄워야 하는 확인(선물 보내기 `TicketGiftButton`, 탈퇴 `USER_400_6`)은 `content`에 문구를 넣고 훅의 에러 상태를 읽는다 — ③에서 맞는지 본다.
 - **뒤로가기는 열린 오버레이를 닫는다**(P2 사용자 결정). 시트·모달·팝업(`BottomSheet`·`Modal`·`Popup`·`ResponsiveOverlay`·`EasyOverlay`)은 `useCloseOnBack`으로 열 때 `window.history.pushState({ ...history.state, ddOverlay: id }, '', location.href)`로 항목을 하나 넣는다(주소는 그대로, Next의 `__NA` 등 기존 state 보존). 뒤로가기(popstate)로 표시가 빠지면 닫히고, UI로 닫으면(버튼·Esc·바깥·스와이프) 내 항목이 맨 위일 때 `history.back()`으로 소비한다. 겹친 오버레이는 맨 위 것만 닫힌다. 토스트·팝오버·툴팁·메뉴는 해당 없다. 실제 Next 16 dev 서버에서 RSC 재요청 0건을 확인했다.
@@ -375,7 +375,7 @@ try {
   - **닫고 나서 이동이 더 안전하다**(회고 p6·p7·p11 — 드로어 링크와 `close()`의 `history.back()`이 경쟁해 이동이 씹힘): 먼저 닫고, `ddOverlay` 항목이 빠지는 popstate를 기다린 뒤 `push`한다(`useCloseOnBack().release()`와 같은 순서). Next 16은 뒤로가기 때 라우트 state를 살려 두므로, 열림 state를 둔 채 가면 돌아왔을 때 다시 열린다. 확인 다이얼로그 안의 변경은 `release()` 뒤에 `submit()`한다.
   - 남는 경우: 오버레이가 열린 채 새로고침하면 뒤로가기가 한 번 헛돈다. 드물어 두었다. (위에 다른 오버레이가 있는 채 아래 것을 UI로 닫을 때 남는 항목은 위 것이 닫히거나 뒤로가기로 닿을 때 훅이 걷어 낸다 — #596)
   - **[취소] 자리가 버리는 쪽인 확인 창**("그만둘까요?"의 [닫기])은 결과 `false`로 판단하지 않는다 — Esc · ✕ · 바깥 · 뒤로가기도 `false`다. `openConfirm`의 `onCancel`(버튼을 직접 눌렀을 때만 불린다)로 가른다(전수 리뷰 7-5, `confirmDiscard`).
-  - **요청 중에는 창을 닫지 않는다** — 창 안에 실패 안내가 나오는 시트는 `dismissible={!pending}` + [돌아가기] `disabled`. 변경을 시작한 상세를 닫을 수 있는 화면은 응답이 왔을 때 지금 대상과 비교해, 다르면 토스트로 알린다(전수 리뷰 5-9 · 6-6).
+  - **요청 중에는 창을 닫지 않는다** — 실패하면 그 창에서 다시 누르는 시트는 `dismissible={!pending}` + [돌아가기] `disabled`. 변경을 시작한 상세를 닫을 수 있는 화면은 응답이 왔을 때 지금 대상과 비교해, 다르면 토스트만 띄우고 지금 상세를 건드리지 않는다(전수 리뷰 5-9 · 6-6).
 - **URL로 여는 오버레이는 `overlay.open`을 쓰지 않는다.** 예매자 관리의 `?order={orderUuid}`처럼 주소가 원본인 것은 페이지가 쿼리 값을 보고 선언적으로 렌더한다. 위 규칙과 맞춰 **열 때는 `pushState`(파라미터를 더한 주소, state에 `ddOverlay` 표시), 닫을 때는 표시가 있으면 `router.back()`, 없으면(주소로 바로 들어온 경우) `router.replace`로 그 파라미터만 지운다.** 다른 쿼리(`?tab=`)는 남긴다. Next 라우터와 `useSearchParams`가 `pushState`를 따라간다. **P13a-L 구현(`useGuestsUrlState`)**: 열기 `pushState({ ddOverlay: 'guests-order' }, '', ?order=…)` — 첫 인자에 Next state(`__NA`)를 펼치지 않는다(Next가 내부 값을 덧붙이고 `useSearchParams`를 갱신한다, `app-router.js` `copyNextJsInternalHistoryState`). 닫기는 표시가 맨 위면 `router.back()`, 없으면 `router.replace` 대신 같은 결과의 얕은 `replaceState(null, …)`(§13 — 서버 왕복 없음). 상세에서 다른 주문을 열면 항목을 더 쌓지 않는다(`replaceState`). 탭(`?tab=`)도 얕은 교체이고 탭을 바꾸면 `order`를 지운다.
 - 경로가 바뀌면 `overlay.unmountAll()`을 호출한다. 이 감시는 루트 `Providers`의 children을 감싸지 않는 말단 컴포넌트 `<OverlayRouteReset />`이 하고, 형제 위치의 `<Suspense fallback={null}>` 안에 둔다. 이 파일과 `providers.tsx`는 `src/app`에 두는 루트 셸 클라이언트 파일이다(라우트 파일이 아닌 예외 둘, tech-decisions §8).
 - **`usePathname`·`useSearchParams`를 쓰는 컴포넌트는 children을 감싸지 않는 말단으로 두고 자체 `<Suspense fallback={null}>`로 감싼다.** Cache Components에서 이 훅은 `generateStaticParams`가 없는 동적 경로에서 suspend하고, Suspense가 없으면 빌드가 실패한다. children을 감싸는 위치에 Suspense를 두면 `(public)` 서버 조회 라우트 위에 경계가 생겨 404 상태 코드가 깨진다(tech-decisions §2). 이 규칙은 **셸·`(public)`에 닿는 컴포넌트** 몫이다 — 서버 조회가 없는 `(app)`·`hosting` 그룹은 레이아웃이 children 전체를 `<Suspense>`로 감싸므로 그 안의 페이지·model 훅(`useEventList`·`useHostingHome`·`useGuestsUrlState` 등)은 자체 Suspense 없이 써도 된다(tech-decisions §2, 2026-11-02 패턴 점검 D8).
@@ -462,7 +462,7 @@ src/app → src/features → src/ui → src/api → src/utils
 
 | 규칙 | 이유 |
 |---|---|
-| 화면 문구는 `code`로 분기하고 `reason`은 폴백으로만 쓴다 | `reason`은 서버 문장이라 화면 맥락과 안 맞을 수 있다 |
+| **변경의 서버 에러는 `reason` 그대로 토스트**로 보인다(사용자 결정 2026-12-27). `code`로는 **동작**(다시 읽기 · 이동 · 동의 풀기 · 상태 화면)만 나눈다. 코드별 문구를 새로 쓰지 않는다. 우리 문구를 쓰는 곳: 입력 칸 아래 오류, 화면 자체가 결과인 곳(셀프 체크인 · QR 스캔 · 초대 링크 · 선물 상태), 일괄 처리 줄마다의 짧은 사유, 서버 답이 없는 실패, 보내기 전 검사 | 코드마다 문구를 맞추는 비용이 크고 문구 개선은 서버 한 곳에서 한다(Backend #1122). 그대로 못 보이는 문구만 `src/api/error-toast.ts` `REASON_OVERRIDES` |
 | 403은 HTTP 상태로 먼저 분기한다 | 호스트 권한 실패의 `code`가 `HOST_400_*`라 `code`의 숫자만 보면 400으로 오인한다 |
 | 400 "이미 처리됨" 계열은 최신 상태를 다시 읽는다 | 409가 없다. 승인·거절·취소·선물 전이가 모두 이 패턴 |
 | 공개 GET은 `{ public: true }`로 쿠키 없이 보낸다(§5-1) | 공개 값은 원래 익명 값이다 — 서버 조회와 같은 값을 한 키로 쓴다. (처음 근거였던 "공개 GET도 만료·잘못된 토큰이 붙으면 401"은 백엔드 #792로 없어졌다.) 사용자별 값(연락처 원문 등)은 쿠키를 싣는 viewer 쿼리로 따로 읽는다(§4-2) |
@@ -730,9 +730,9 @@ useEffect(() => {
 
 ## 24. 화면별 에러 처리
 
-백엔드 통합 기획서 각 장의 "에러와 예외 처리" 표에서 화면이 따로 처리해야 하는 코드만 모았다. 코드 전체는 [`error-codes.md`](./error-codes.md), 공통 규칙(403·404·"이미 처리됨")은 §11. 여기 없는 400은 `reason`을 토스트로 보여 준다(검증 실패 400 `BAD_REQUEST`만 고정 문구 — `src/api/error-toast.ts` `errorMessageOf`).
+백엔드 통합 기획서 각 장의 "에러와 예외 처리" 표에서 화면이 따로 처리해야 하는 코드만 모았다. 코드 전체는 [`error-codes.md`](./error-codes.md), 공통 규칙(403·404·"이미 처리됨")은 §11. **문구는 따로 적지 않았으면 모두 서버 `reason` 토스트다**(2026-12-27, §11) — 표는 뒤따르는 동작과 칸 오류를 적는다. 여기 없는 400도 `reason`을 토스트로 보여 준다(검증 실패 400 `BAD_REQUEST`만 고정 문구 — `src/api/error-toast.ts` `errorMessageOf`).
 
-**어떻게 옮기나**(2026-10-31): 변경(mutation)의 "처리" 열은 호출 쪽 `handleError(r.error, { 코드: 처리 })`의 표가 된다(§4-5). "전역 토스트"라고 적힌 것은 `handleError`의 기본 공용 토스트(표에 없는 코드), "전역 토스트 없음"은 표에 넣거나 `otherwise`로 화면이 맡는 것이다. 조회의 "처리" 열은 화면 상태(`model/` 훅의 `{status, retry}`) 또는 에러 경계(§4-3) — 403·404는 라우트 경계의 공용 화면, 그 밖은 지역 fallback의 [다시 시도].
+**어떻게 옮기나**(2026-10-31): 변경(mutation)의 "처리" 열은 호출 쪽 `handleError(r.error, { 코드: 처리 })`의 표가 된다(§4-5). "전역 토스트"라고 적힌 것은 `handleError`의 기본 공용 토스트(표에 없는 코드), "안내"도 같은 토스트이고(화면 안에 따로 그리지 않는다), "전역 토스트 없음"은 표에 넣거나 `otherwise`로 화면이 맡는 것이다. 조회의 "처리" 열은 화면 상태(`model/` 훅의 `{status, retry}`) 또는 에러 경계(§4-3) — 403·404는 라우트 경계의 공용 화면, 그 밖은 지역 fallback의 [다시 시도].
 
 | Phase | 화면 | 코드 | 처리 |
 |---|---|---|---|
@@ -744,14 +744,14 @@ useEffect(() => {
 | 공통 | 변경 요청 | `AUTH_403_3` | 허용되지 않은 출처. 백엔드가 enforce를 켜야 나고, 같은 출처 fetch는 Origin을 보내므로 정상 흐름에서는 생기지 않는다. 오면 일반 403 화면 |
 | P5a | 공연 리스트 | `Event_400_23` | 없는 태그. GE-11을 다시 받아 필터 초기화(§13) |
 | P7 | 체크아웃 | `Event_400_5` · `Event_400_6` | 오픈 전·시작 후. 구매 버튼 비활성 + 상세로 돌려보냄 |
-| P7 | 체크아웃 | `Order_400_15` | 승인형 1인 제한(승인 대기 포함). "이미 신청한 주문이 승인될 때까지 기다려 주세요" + 수량 줄이기 |
-| P7 | 체크아웃 | `Order_400_31` | 금액이 바뀜. O-0을 다 읽을 때까지 잠근 채 두고, 확인 창을 닫으며 새 금액 + 맨 위 안내. 입력은 그대로, 다시 주문하는 것은 사용자 |
-| P7 | 체크아웃 | `Ticket_Item_400_6` | 1인 제한(발급 기준). 안내 + 수량 줄이기 |
+| P7 | 체크아웃 | `Order_400_15` | 승인형 1인 제한(승인 대기 포함). 토스트 + GP-5 · O-0 다시 읽기(상한이 줄면 수량도 줄이고 토스트 한 번) |
+| P7 | 체크아웃 | `Order_400_31` | 금액이 바뀜. O-0을 다 읽을 때까지 잠근 채 두고, 확인 창을 닫으며 새 금액 + 토스트(다시 읽지 못했으면 `AMOUNT_REREAD_FAILED`). 입력은 그대로, 다시 주문하는 것은 사용자 |
+| P7 | 체크아웃 | `Ticket_Item_400_6` | 1인 제한(발급 기준). 토스트 + GP-5 · O-0 다시 읽기 |
 | P7 | 체크아웃 | `Ticket_Item_400_1` | 재고 부족(승인 대기 포함). GP-5를 다시 읽어 잔여·상한 갱신 |
 | P7 | 체크아웃 | `Ticket_Item_400_10` · 404 `Ticket_Item_404_1` · `Event_404_1` | 판매 중이 아님 · 다른 공연·판매 중이 아닌 티켓 · 지운·없는 공연. O-0은 비공개(준비중) 공연도 `Event_404_1`(`V2EventBrowseDomainService.validatePublic`), O-1의 비공개 공연은 `Event_400_5`(계약 대조 2026-10-31). 티켓 선택으로 돌려보냄 |
-| P7 | 체크아웃 | `Order_400_22` | 입금자명 오류. 입금자명은 닉네임 고정 표시라 사용자가 칸에서 고칠 수 없다 — 폼 상단 오류 + "프로필에서 닉네임을 확인해 주세요" |
-| P7 | 체크아웃 | `Order_400_23` | 옵션 답변 오류. 폼 상단 표시(tech-decisions §18) |
-| P7 | 체크아웃 | `Order_400_26` · `Redisson_500_1` · 결과를 모르는 실패 | 이동하지 않는다. 폼을 잠그고 맨 위 안내 + [다시 시도](같은 키 · 같은 내용) · [주문내역 확인] |
+| P7 | 체크아웃 | `Order_400_22` | 입금자명 오류. 동작 없음 — 토스트. 보내기 전에 닉네임이 비었으면 우리 문구 토스트(`DEPOSITOR_NAME_MISSING`) |
+| P7 | 체크아웃 | `Order_400_23` | 옵션 답변 오류. 동작 없음 — 토스트 |
+| P7 | 체크아웃 | `Order_400_26` · `Redisson_500_1` · 결과를 모르는 실패 | 이동하지 않는다. 칸을 잠그고 토스트만(Q98 — 상자 · [다시 시도] · [주문내역 확인] 없앰, 2026-12-27). 서버 답이 없으면 `ORDER_UNCERTAIN` "주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요." **원래 [결제하기] · [신청하기]를 다시 누르면 확인 창 없이 같은 키 · 같은 내용으로 보낸다**(`useCheckout` `submit`) |
 | P8 | 티켓 상세 | `IssuedTicket_404_1` | 선물로 넘어갔거나 uuid가 바뀜. 티켓탭 목록 다시 읽기(§17) |
 | P8b | 선물 보내기 | `Gift_400_1` | `canGift`로 버튼을 미리 숨긴다. 오면 G11/T-2 다시 읽기 |
 | P8b | 선물 보내기 | `Gift_400_2` | 이미 선물 중. 기존 링크 화면(§18) |
@@ -762,7 +762,7 @@ useEffect(() => {
 | P8b | 선물 랜딩 | 404 `Gift_404_1` | "선물을 찾을 수 없어요" |
 | P8b | 회수 · 메모 · 선물 완료 상세(GG-7a) | 404 `Gift_404_1` | 내 선물이 아니거나 선물 완료가 아님. 티켓탭 다시 읽기 |
 | P8b | 선물 보내기 · 반환 | 404 `IssuedTicket_404_1` | 남의 티켓·바뀐 uuid. 티켓탭 다시 읽기 |
-| P8b | 선물 반환 | `Gift_400_8` | 선물받은 티켓이 아님 — 서버 `returnBlocker`가 가장 먼저 보는 사유(선물 상태가 바뀜). 티켓탭 목록 다시 읽기 + 상세 닫기(`gone`), "선물받은 티켓이 아니라 반환할 수 없어요"(잠정, 계약 대조 2026-10-31) |
+| P8b | 선물 반환 | `Gift_400_8` | 선물받은 티켓이 아님 — 서버 `returnBlocker`가 가장 먼저 보는 사유(선물 상태가 바뀜). 티켓탭 목록 다시 읽기 + 상세 닫기(`gone`) |
 | P8b | 선물 반환 | `Gift_400_7` | 반환할 수 없는 티켓. G11/T-2 다시 읽기 |
 | P8c | 셀프 체크인 | `Event_400_26` | 잘못된 체크인 QR |
 | P8c | 셀프 체크인 | `Event_400_5` | 공연이 OPEN이 아님 — 끝난 공연(정산중·지난 공연)뿐 아니라 준비중 공연도 이 코드다(`validateNotOpenStatus`). 실패 응답에 공연 상태가 없어 끝났다고 단정하지 않는다: "지금은 입장할 수 없는 공연이에요. 준비 중이거나 이미 끝난 공연이에요."(GUI `2488:7391`, §19) |
@@ -776,15 +776,15 @@ useEffect(() => {
 | P9 | 프로필 | `USER_400_4` · 400 `BAD_REQUEST` | 닉네임 공백만. 칸 오류. 백엔드 #884부터 공백만인 값은 `@Pattern`(`\p{javaWhitespace}`)에서 먼저 400 `BAD_REQUEST`이고, `USER_400_4`는 줄바꿈 금지 공백(U+00A0 등)만인 값에만 온다 — 닉네임만 보내므로 둘 다 칸 오류(`useProfileEdit`). 화면은 `trim()` + 서버와 같은 판정(`NOT_BLANK`)으로 미리 막는다(계약 대조 2026-10-31) |
 | P9 | 프로필 | `USER_400_5` | 본인이 올린 이미지가 아님. PM-3 발급부터 다시 |
 | P9 · P10b · P11 | 이미지 저장(PM-2 · PH-4 · PE-4) | `FILE_400_2` · `3` · `4` | 서버가 올린 파일을 S3에서 확인하고 거절(못 찾음 · 10MB 초과 · JPG/PNG 아님 — 백엔드 #1014, api-contract §1). 올린 key를 버리고(서버가 지웠다 — 다시 보내지 않는다) 그 자리 오류: 호스트는 `HOST_400_17`처럼 이번에 새로 올려 보낸 자리 모두(`HOST_IMAGE_SAVE_ERROR`), 포스터는 `Event_400_22`처럼 포스터 칸, 프로필은 이미지 경고(`SAVED_IMAGE_ERROR_MESSAGE`). `2`는 같은 파일로 다시 올려도 되고, `3`·`4`는 [다시 시도] · [다시 올리기]를 감춰 다시 고르게(`canRetrySameFile`, 🤖 Q315 · Q316). 다른 칸 변경은 남긴다 |
-| P9 | 탈퇴 | `USER_400_6` | "마스터를 양도한 뒤 탈퇴해 주세요" |
+| P9 | 탈퇴 | `USER_400_6` | 마스터인 호스트가 있음. 동작 없음 — 토스트, 창은 열린 채 |
 | P10a | 호스트 만들기 | `HOST_400_16` | 연락처 형식. 서버가 어느 줄인지 알려 주지 않아 연락처 영역 전체 오류("연락처 형식을 확인해 주세요"), 연락처를 고치면 지운다(`useCreateHost`). 검증 실패(400 `BAD_REQUEST`)는 폼이 길이·빈 값을 먼저 막으므로 오면 전역 토스트(고정 문구) |
 | P10b | 호스트 설정 | `HOST_400_16` | 연락처 칸 오류. 서버가 줄을 알려 주지 않아 연락처 영역 전체 오류(P10a와 같은 문구), 연락처를 고치면 지운다(`useHostSettings`) |
 | P10b | 호스트 설정 | `HOST_400_17` | 이 호스트에 올린 이미지가 아님. 어느 자리인지 서버가 말하지 않아 이번에 새로 올려 보낸 자리(프로필·커버)를 모두 버리고 그 자리에 "이미지를 다시 올려 주세요" — 업로드 처음부터(`retry()`는 발급부터). 다른 칸 변경은 남긴다 |
 | P10b | 호스트 이미지 | `UPLOAD_INVALID_EXTENSION` · `UPLOAD_TOO_LARGE` · `UPLOAD_PUT_FAILED` | 그 자리 오류(GUI `1525:13546` 문구). `UPLOAD_TOO_LARGE`는 브라우저에서 줄인 뒤 10MB 초과(#465 — 발급 전). 발급의 429·네트워크는 전역 토스트 |
 | P10b | 멤버 초대(H-16) | `HOST_400_15` · `HOST_400_21` | 이미 멤버 · 발급 한도. 줄마다 차례로 H-16을 보내고(`useInviteMembers`) 실패한 줄 아래 사유(`INVITE_ERROR_MESSAGE`). `15`는 다음 줄을 계속 보내고 `21`과 그 밖(공용 토스트)은 멈춘다. 그 줄을 고치면 지운다. 옛 즉시 추가 PH-7(`HOST_400_13` · `14`)과 [초대 링크 만들기]는 없다 |
-| P10b | 초대 대기(H-17 · H-18) | 404(코드가 `HOST_`가 아님) · 5xx · `HOST_404_3` | 목록 404 = 서버에 API 없음(운영 2.5.3) → 목록 숨김, 5xx → 그 자리 `InlineError`(멤버 화면은 그대로). 취소가 `HOST_404_3`이면 이미 없는 초대 — 목록을 다시 읽고 "이미 없는 초대예요. 목록을 새로 불러왔어요"(`useHostInvitations`) |
+| P10b | 초대 대기(H-17 · H-18) | 404(코드가 `HOST_`가 아님) · 5xx · `HOST_404_3` | 목록 404 = 서버에 API 없음(운영 2.5.3) → 목록 숨김, 5xx → 그 자리 `InlineError`(멤버 화면은 그대로). 취소가 `HOST_404_3`이면 이미 없는 초대 — 토스트 + 목록 다시 읽기(`useHostInvitations`) |
 | 초대 수락 | `/host-invitations` | `HOST_400_19` · `HOST_400_20` · `HOST_404_3` | 만료 · 이미 사용 · 없음(취소 · 옛 링크) → 안내 화면 + [홈으로]. 그 밖 H-19 실패는 [다시 시도], H-20 실패는 공용 토스트(`useHostInvitation`, 2026-11-04) |
-| P10b | 멤버 관리 | `HOST_404_2` | 이미 없는 멤버(역할 변경·삭제·양도). GH-6 다시 읽기 + 안내 문구(`actionError`) |
+| P10b | 멤버 관리 | `HOST_404_2` | 이미 없는 멤버(역할 변경·삭제·양도). 토스트 + GH-6 다시 읽기 |
 | P10b | 멤버 관리 | `HOST_400_5` · `10` · `12` · 403 `HOST_400_11` | 마스터 대상 변경 · MASTER 지정 · 마스터 삭제 · 매니저가 매니저를 다룸. 버튼을 미리 숨긴다(`memberActionsOf`). 오면 전역 토스트 |
 | P11 | 간편 만들기 · 기본 정보 | `Event_400_2` | 시작 ≥ 종료. 일정 칸 오류(FE는 "종료 ≤ 시작이면 다음 날"로 계산하므로 날짜 계산 버그를 의심) |
 | P11 | 기본 정보 | `Event_400_17` | 정산중·지난 공연 수정. 수정 화면을 읽기 전용으로 |
@@ -796,7 +796,7 @@ useEffect(() => {
 | P11 | 상세 정보 | `Event_400_21` | 섹션 형식(1~10개, 제목 20자, 본문 20,000자) |
 | P11 | 공연 등록 | `Event_400_7` | 조건 미충족. GE-7을 다시 읽어 빠진 항목 표시 |
 | P11 | 공연 등록 | `Event_400_8` | 이미 오픈됨. GE-3 다시 읽기 |
-| P11 | 공연 등록 | `Event_400_15` | 체크리스트는 찼지만 시작 시각이 지남(`Event.validateStartAt` — 2026-10-26 P11-L 소스 확인으로 추가). "공연 시작 시각이 지나 등록할 수 없어요. 일정을 바꿔 주세요" + GE-7·GE-3 다시 읽기. `canOpen`이 시작 전을 보므로 정상 흐름에서는 버튼이 막혀 있다. `Event.open()`은 시작 시각을 "이미 오픈"(`Event_400_8`)보다 먼저 보므로 다른 멤버가 이미 등록했고 시작도 지난 공연이면 이 코드가 온다 — 다시 읽은 GE-3이 준비중이 아니면 `Event_400_8` 문구("이미 등록된 공연이에요")로 바꾼다(`registerErrorMessageOf`, 계약 대조 2026-10-31) |
+| P11 | 공연 등록 | `Event_400_15` | 체크리스트는 찼지만 시작 시각이 지남(`Event.validateStartAt` — 2026-10-26 P11-L 소스 확인으로 추가). 토스트 + GE-7·GE-3 다시 읽기. `canOpen`이 시작 전을 보므로 정상 흐름에서는 버튼이 막혀 있다. `Event.open()`은 시작 시각을 "이미 오픈"(`Event_400_8`)보다 먼저 보므로 다른 멤버가 이미 등록했고 시작도 지난 공연이면 이 코드가 온다 — 다시 읽은 GE-3이 등록 후 화면으로 바꾼다 |
 | P11 | 공연 삭제 | `Event_400_13` | 발급 티켓이 있음(v1 규칙 `EventService.deleteEventSoft`). 준비중 공연에는 정상 흐름에서 나지 않는다 — 전역 토스트 |
 | P11 | 기본 정보 | `Event_400_25` | 유효 티켓이 있는데 "티켓 없음"으로 바꾸려 함. 토글 칸 오류 |
 | P12 | 티켓 폼 | `Ticket_Item_400_3` | 가격(두둥 1원 이상, 무료 0원) |
@@ -806,7 +806,7 @@ useEffect(() => {
 | P12 | 티켓 폼 | `Ticket_Item_400_8` · `Ticket_Item_400_13` | 두둥 티켓인데 계좌 없음 · 판매 기간 오류. 해당 칸 오류 |
 | P12 | 티켓 폼 | `Ticket_Item_400_17` | 계좌번호 형식. 계좌번호 칸 오류 — 폼이 먼저 막는다(저장된 값 그대로면 통과) |
 | P12 | 티켓 삭제 | `Ticket_Item_400_7` | 잠긴 티켓. ⋮ 메뉴에서 삭제 대신 판매 중단을 보인다 |
-| P12 | 티켓 삭제 | `Ticket_Item_400_16` | 등록된 공연의 마지막 티켓(Api 2.5.15). 서버 메시지 그대로 + 목록 다시 읽기(`'reread'`). ⋮ 메뉴는 그 티켓에서 삭제 대신 판매 중단(`isLastTicketOfRegistered`) |
+| P12 | 티켓 삭제 | `Ticket_Item_400_16` | 등록된 공연의 마지막 티켓(Api 2.5.15). 토스트 + 목록 다시 읽기(`'reread'`). ⋮ 메뉴는 그 티켓에서 삭제 대신 판매 중단(`isLastTicketOfRegistered`) |
 | P12 | 옵션 폼 | `Option_Group_400_6` | 설명 50자 초과(바뀐 때만 검증). 글자 수 표시 |
 | P12 | 옵션 수정·삭제 | `Option_Group_400_5` · `Option_Group_400_2` | 잠긴 티켓에 붙은 옵션. 이름·설명 밖 수정과 삭제를 막고 잠금 표시 |
 | P12 | 옵션 추가 | `Item_Option_Group_400_5` | 티켓당 10개 초과(그새 다른 멤버가 추가). 안내 + 티켓 목록 다시 읽기 |
@@ -814,27 +814,27 @@ useEffect(() => {
 | P12 | 옵션 추가 | `Item_Option_Group_400_2` | 잠긴 티켓. ⊗를 미리 숨긴다 |
 | P12 | 옵션 추가 · 수정 | `Item_Option_Group_400_4` | 무료 티켓에 유료 옵션. 추가금 칸에서 미리 막는다 |
 | P12 | 티켓 폼 | `Ticket_Item_400_2` | 수량·1인 매수 제한 범위(1~999,999 — `TicketItemQuantityException`, 2026-10-30 P12-L 소스 확인으로 추가). 폼이 먼저 막는다. 오면 수량 칸 오류 |
-| P12 | 티켓 수정 | `Ticket_Item_400_11` | 기존 PG 티켓(`payType=PRICE`)은 v2에서 고칠 수 없다. ⋮ 메뉴에 [수정]을 두지 않는다. 오면 폼 오류 |
-| P12 | 티켓 수정 | `Item_Option_Group_400_4` | 유료 옵션이 붙은 티켓을 무료로 바꿈(`applyUpdate.hasPaidOption`). 결제 방식 칸에서 미리 막고, 오면 폼 오류 |
-| P12 | 티켓·옵션 | `Event_400_17` | 정산중·지난 공연(`validateEditable` — 모든 티켓·옵션 변경). 화면은 공연 스코프가 읽기 전용으로 그린다. 오면 폼 오류 + GE-3 다시 읽기 |
+| P12 | 티켓 수정 | `Ticket_Item_400_11` | 기존 PG 티켓(`payType=PRICE`)은 v2에서 고칠 수 없다. ⋮ 메뉴에 [수정]을 두지 않는다. 오면 토스트 |
+| P12 | 티켓 수정 | `Item_Option_Group_400_4` | 유료 옵션이 붙은 티켓을 무료로 바꿈(`applyUpdate.hasPaidOption`). 결제 방식 칸에서 미리 막고, 오면 토스트 |
+| P12 | 티켓·옵션 | `Event_400_17` | 정산중·지난 공연(`validateEditable` — 모든 티켓·옵션 변경). 화면은 공연 스코프가 읽기 전용으로 그린다. 오면 토스트 + GE-3 다시 읽기 |
 | P12 | 옵션 폼 | `Option_Group_400_3` | 추가금 오류(주관식에 0이 아닌 값 등). 추가금 칸 오류 |
 | P13a | 주문 상세 | `Order_400_3` | 이미 처리된 주문. GR-2 다시 읽기 |
 | P13a | 주문·티켓 상세 모달 | 404 `Order_404_1` · `IssuedTicket_404_1` | 다른 공연의 주문·티켓. 공용 404 화면으로 보내지 않는다 — 모달을 닫고(`order` 파라미터 제거) 목록 다시 읽기 |
 | P13a | 승인 | `Event_400_5` · `Event_400_6` | 공연이 OPEN이 아님 · 시작 후. 버튼 비활성, 오면 GR-2 다시 읽기 |
-| P13a | 승인 | `Order_400_14` | 탈퇴한 주문자. "거절로 정리해 주세요" |
-| P13a | 승인 | `Ticket_Item_400_1` | 재고 부족. "승인할 수 없어요. 거절로 정리해 주세요". 주문은 승인 대기로 남는다 |
-| P13a | 승인 | `Ticket_Item_400_6` | 1인 제한. 주문은 승인 대기로 남는다는 안내 + 거절로 정리하는 길 |
+| P13a | 승인 | `Order_400_14` | 탈퇴한 주문자. 동작 없음 — 토스트 |
+| P13a | 승인 | `Ticket_Item_400_1` | 재고 부족. 동작 없음 — 토스트. 주문은 승인 대기로 남는다 |
+| P13a | 승인 | `Ticket_Item_400_6` | 1인 제한. 동작 없음 — 토스트. 주문은 승인 대기로 남는다 |
 | P13a | 거절 · 승인 후 취소 | `Order_400_5` · `Order_400_9` | 거절·취소할 수 없는 상태 · 공연 시작 후. 시작 후에는 거절·취소 버튼 비활성. 오면 GR-2 다시 읽기(승인의 시작 후 코드는 `Event_400_6`) |
 | P13a | 거절 | `Order_400_18` | 사유 오류(`ETC`는 문구 필수, 20자). 시트에서 미리 검증 |
 | P13a | 환불 완료 | `Order_400_17` | 환불 요청 상태가 아님. [환불 완료]는 `refundStatus=REQUESTED`일 때만 |
-| P13a | 엑셀 | `Order_400_19` · `IssuedTicket_400_7` | 1만 행 초과. 필터를 좁히라고 안내 |
+| P13a | 엑셀 | `Order_400_19` · `IssuedTicket_400_7` | 1만 행 초과. 동작 없음 — 토스트 |
 | P13a | 엑셀 | 403 `HOST_400_1` | 일반 멤버(#846 — 엑셀은 매니저 이상). 버튼을 `myRole`로 숨기므로 정상 흐름에선 안 온다. 오면 일반 403 처리 + `myRole` 쿼리 다시 읽기 |
 | P13a | 승인 | `Order_400_3` · `Event_400_5` · `Event_400_6` | 이미 처리됨(운영자 대리 처리 #828 포함) · OPEN 아님 · 시작 후. 안내 + GR-2 다시 읽기(공연 쪽 코드는 GE-3도). 검사 순서는 PG 주문 `Order_400_7` → 상태 `Order_400_3` → OPEN `Event_400_5` → 시작 `Event_400_6` → 재고 `Ticket_Item_400_1` → 1인 제한 `Ticket_Item_400_6` → 옵션 변경 `Order_400_13` → 탈퇴 `Order_400_14`(`OrderValidator.validCanApproveOrder`, 2026-10-31 P13a-L 소스 확인). `Order_400_7`(PG 주문)·`Order_400_13`(옵션 변경)은 화면이 따로 처리하지 않는다 — 전역 토스트(mock은 내지 않는다) |
 | P13a | 거절 | `Order_400_18` · 404 | 거절 사유 검사가 주문 조회보다 먼저다(`V2OrderDomainService.refuse` — 없는 주문에도 `Order_400_18`). 그다음 404 → 시작 후 `Order_400_9` → 상태 `Order_400_5` → OPEN `Event_400_5`. 본문 `reasonType` 없음은 400 `BAD_REQUEST`(전역, 시트가 먼저 막는다) |
 | P13a | 승인 후 취소 | `Order_400_9` → `Order_400_5` → `Event_400_5` | 시작 후 검사가 상태보다 먼저(`OrderValidator.validCanCancel`). 사유는 선택(본문 없이 보낼 수 있다), 100자 초과는 400 `BAD_REQUEST` — 칸에서 막는다 |
 | P13a | 환불 완료 | 200(이미 완료) | 이미 완료된 주문은 그대로 200(멱등). 화면은 응답으로 갱신한다 |
 | P13a | 주문·티켓 상세 처리 | 404 `Order_404_1` | 조회뿐 아니라 처리(승인·거절·취소·환불 완료)의 404도 같은 길 — 닫고 목록 다시 읽기 |
-| P4b · P7 · P12 | 가입 · 주문 · 두둥티켓 생성(+ 무료 → 두둥 수정, #873) | `Agreement_400_1` | 백엔드가 동의 강제를 켰는데 필수 동의가 빠짐(#840). 2026-11-01 칸 4개를 붙여(#101) 체크 전 제출을 막으므로 정상 흐름에선 안 온다 — 오면(옛 문구 화면·서버 규칙 변경 등) **체크해 둔 동의를 풀고 "필수 동의를 다시 확인하고 체크해 주세요."로 지금 보이는 문구에 다시 동의받는다**(`AGREEMENT_REJECTED_MESSAGE`, `src/api/shared/agreement.ts`). 가입 = 오류 `agreement`(동의 묶음 `aria-describedby`), 주문 = 표 `AGREEMENT`(폼 상단 안내, 공용 토스트 없음), 티켓 폼 = 폼 오류 + 환불 의무 체크 해제(`useKakaoCallback.test`·`useCheckout.test`·`useTicketForm.test`, e2e `auth`·`checkout`·`hosting-ticket`) |
+| P4b · P7 · P12 | 가입 · 주문 · 두둥티켓 생성(+ 무료 → 두둥 수정, #873) | `Agreement_400_1` | 백엔드가 동의 강제를 켰는데 필수 동의가 빠짐(#840). 2026-11-01 칸 4개를 붙여(#101) 체크 전 제출을 막으므로 정상 흐름에선 안 온다 — 오면(옛 문구 화면·서버 규칙 변경 등) **토스트로 알리고 체크해 둔 동의를 풀어 지금 보이는 문구에 다시 동의받는다**. 주문은 풀린 첫 동의 칸으로 포커스, 티켓 폼은 환불 의무 체크 해제(`useKakaoCallback.test`·`useCheckout.test`·`useTicketForm.test`, e2e `auth`·`checkout`·`hosting-ticket`) |
 | P13b | 호스트 스캔 | `Event_400_27` | OPEN·정산중이 아닌 공연. GE-3 `status`로 미리 막는다(`hostScanBlockOf` — 준비중·지난 공연은 요청하지 않음). 스캔 사이에 상태가 바뀌어 오면 "준비중이거나 지난 공연은 입장 처리를 할 수 없어요" + GE-3 다시 읽기(`useHostScan`, P13b-L) |
 | P13b | 호스트 스캔 | 네트워크 · 타임아웃 · 5xx | 실패 상태 + [다시 시도](같은 값, 쿨다운 무시). 토스트 없음(`handleError`의 `otherwise`). 통계(GQ-1) 다시 읽기 실패는 지난 값 유지 + `refreshFailed`(`meta.silent`) (P13b-L) |
 | P13b | 호스트 스캔 | 400 `BAD_REQUEST` | 64자 넘는 값 — 화면이 요청 전에 "티켓 QR이 아니에요"로 막는다(`normalizeScanValue`). 오면 같은 안내 (P13b-L) |
@@ -843,5 +843,5 @@ useEffect(() => {
 | P9c | 공지 목록 · 배너 | 5xx · 네트워크 | 목록 첫 페이지는 경계의 [다시 시도], 다음 페이지는 기존 행을 지우지 않고 하단 재시도(§12). 배너(GA-3)는 배너 없이 두고 전역 토스트 없음(`meta.silent`) (P9c-L) |
 | P9c | 공지 목록 · 배너 | 400 `BAD_REQUEST` | 모르는 `audience`·`size` 51 이상. FE는 `USER`·`HOST`와 기본 크기만 보내 정상 흐름에서 오지 않는다 — 전역 처리 (P9c-L) |
 
-표의 코드는 모두 `error-codes.md`에 있는 것을 확인했다(2026-10-14, 2회차 추가분 2026-10-15). 처리 문구는 백엔드 통합 기획서 각 장의 "프론트 처리" 열을 따른다. 화면에서 직접 처리하는 코드는 호출 쪽 `handleError(r.error, {...})`의 표로 적는다(§4-5, 2026-10-31 전에는 `handleCodes`). 3회차(2026-10-15)에 백엔드 코드로 승인의 시작 후 코드(`OrderValidator.validCanApproveOrder` → `validTicketingTime` = `Event_400_6`)와 로그인·콜백의 401(JWT 필터)을 확인했다. 셀프 체크인의 `Event_400_5`는 백엔드 `V2CheckInDomainService.selfCheckIn` → `Event.validateNotOpenStatus()` → `EventNotOpenException`(`EVENT_NOT_OPEN`)에서 확인했다.
+표의 코드는 모두 `error-codes.md`에 있는 것을 확인했다(2026-10-14, 2회차 추가분 2026-10-15). 문구는 서버 `reason`이다(2026-12-27 전에는 기획서의 "프론트 처리" 문구). 화면에서 직접 처리하는 코드는 호출 쪽 `handleError(r.error, {...})`의 표로 적는다(§4-5, 2026-10-31 전에는 `handleCodes`). 3회차(2026-10-15)에 백엔드 코드로 승인의 시작 후 코드(`OrderValidator.validCanApproveOrder` → `validTicketingTime` = `Event_400_6`)와 로그인·콜백의 401(JWT 필터)을 확인했다. 셀프 체크인의 `Event_400_5`는 백엔드 `V2CheckInDomainService.selfCheckIn` → `Event.validateNotOpenStatus()` → `EventNotOpenException`(`EVENT_NOT_OPEN`)에서 확인했다.
 

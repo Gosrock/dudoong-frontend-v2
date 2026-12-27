@@ -830,30 +830,30 @@ scenario(
 
 scenario(
   'HS-14',
-  '권한 변경 중 상대가 이미 나갔으면(HOST_404_2) 목록 위 안내 + 목록 다시 읽기',
+  '권한 변경 중 상대가 이미 나갔으면(HOST_404_2) 서버 문구 토스트 + 목록 다시 읽기',
   {
     kind: '에러',
-    summary: '팝업은 닫히고 토스트 대신 목록 위에 안내. GH-6을 다시 읽는다.',
+    summary: '팝업은 닫히고 서버 문구를 토스트로. GH-6을 다시 읽는다.',
     basis: ['patterns §24 P10b HOST_404_2'],
     mocks: [
       http.patch('*/api/v2/hosts/11/members/:userId/role', () =>
-        HttpResponse.json(envelope.error(404, 'HOST_404_2'), { status: 404 }),
+        HttpResponse.json(envelope.error(404, 'HOST_404_2', '가입된 호스트 유저가 아닙니다.'), {
+          status: 404,
+        }),
       ),
     ],
   },
   async ({ page, mockApi, step }) => {
     reset();
     await setMockSession(page, 'loggedIn');
-    await step('권한 변경을 확인하면 "이미 멤버가 아니에요" 안내', async () => {
+    await step('권한 변경을 확인하면 토스트 "가입된 호스트 유저가 아닙니다."', async () => {
       await page.goto(MEMBERS);
       await (await openMenu(page, '이드럼')).filter({ hasText: '권한 변경' }).click();
       await page
         .getByRole('alertdialog', { name: '멤버 권한 변경' })
         .getByRole('button', { name: '변경하기' })
         .click();
-      await expect(page.getByRole('main').getByRole('alert')).toHaveText(
-        '이미 멤버가 아니에요. 목록을 새로 불러왔어요',
-      );
+      await expect(page.getByText('가입된 호스트 유저가 아닙니다.')).toBeVisible();
       await expect(page.getByText('멤버의 권한을 변경하였습니다.')).toHaveCount(0);
       await expect
         .poll(

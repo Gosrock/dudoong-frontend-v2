@@ -6,14 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingTicketSets } from '@/api/__mocks__/hosting-ticket.handlers';
+import { hostingTicketSets, TICKET_ERROR_REASONS } from '@/api/__mocks__/hosting-ticket.handlers';
 import { server } from '@/api/__mocks__/server';
 import { removeTicket } from '@/api/__mocks__/ticket-store';
 import { createEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
 import { createTicketItemMutation } from '@/api/ticket-item/mutations';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -239,39 +239,29 @@ describe('삭제(T-4)', () => {
     expect(await writes(sent)).toEqual([]);
   });
 
-  it('그새 마지막 티켓이 됐으면(Ticket_Item_400_16) 서버 문구 그대로 + 목록 다시 읽기, 토스트 없음', async () => {
+  it('그새 마지막 티켓이 됐으면(Ticket_Item_400_16) 서버 문구 토스트 + 목록 다시 읽기', async () => {
     server.use(...hostingTicketSets.deleteFails(101, 'Ticket_Item_400_16'));
     const { result, queryClient } = setup('101');
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     expect(await act(() => result.current.remove(503))).toBe('reread');
-    await waitFor(() =>
-      expect(result.current.actionError).toBe(
-        '공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요.',
-      ),
-    );
+    expectErrorToast('Ticket_Item_400_16', TICKET_ERROR_REASONS.Ticket_Item_400_16);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ticketItemsManageQuery('101').queryKey,
       exact: true,
     });
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
-  it('그새 팔렸으면(Ticket_Item_400_7) 안내 + 목록 다시 읽기, 토스트 없음', async () => {
+  it('그새 팔렸으면(Ticket_Item_400_7) 서버 문구 토스트 + 목록 다시 읽기', async () => {
     server.use(...hostingTicketSets.deleteFails(101, 'Ticket_Item_400_7'));
     const { result, queryClient } = setup('101');
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     expect(await act(() => result.current.remove(503))).toBe('reread');
-    await waitFor(() =>
-      expect(result.current.actionError).toBe(
-        '판매되었거나 승인 대기 주문이 있어 지울 수 없어요. 판매 중단만 할 수 있어요',
-      ),
-    );
+    expectErrorToast('Ticket_Item_400_7', TICKET_ERROR_REASONS.Ticket_Item_400_7);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ticketItemsManageQuery('101').queryKey,
       exact: true,
     });
-    expect(errorToast).not.toHaveBeenCalled();
   });
 });

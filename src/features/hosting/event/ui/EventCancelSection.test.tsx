@@ -5,14 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dashboardOf } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import type { Dashboard } from '@/api/dashboard/schema';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
 import { renderWithProviders } from '@/test/render';
 
-import { CANCEL_EVENT_ERROR_MESSAGE } from '../model/event-cancel';
 import { useEventCancel } from '../model/useEventCancel';
 import { EventCancelSection } from './EventCancelSection';
 
@@ -74,7 +74,7 @@ describe('확인 창의 주문 수(Q247 · #739)', () => {
 });
 
 describe('공연 취소 창(전수 리뷰 5-9)', () => {
-  it('요청 중에는 [돌아가기] · Esc · 뒤로가기로 닫히지 않고, 실패 안내가 창에 보인다', async () => {
+  it('요청 중에는 [돌아가기] · Esc · 뒤로가기로 닫히지 않고, 더는 취소할 수 없다는 답이면 토스트를 띄우고 닫힌다', async () => {
     const { user, dialog, gate } = await submitHeld();
     expect(within(dialog).getByRole('button', { name: '돌아가기' })).toBeDisabled();
     await user.keyboard('{Escape}');
@@ -83,20 +83,16 @@ describe('공연 취소 창(전수 리뷰 5-9)', () => {
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute('data-state', 'open');
     gate.release();
-    expect(
-      await within(dialog).findByText(CANCEL_EVENT_ERROR_MESSAGE.Event_400_29),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expectErrorToast('Event_400_29', EVENT_ERROR_REASONS.Event_400_29);
   });
 
-  it('실패한 창을 닫았다가 다시 열면 지난 오류 · 사유가 없다', async () => {
-    const { user, dialog, gate } = await submitHeld();
+  it('실패로 닫힌 창을 다시 열면 지난 사유가 없다', async () => {
+    const { user, gate } = await submitHeld();
     gate.release();
-    await within(dialog).findByText(CANCEL_EVENT_ERROR_MESSAGE.Event_400_29);
-    await user.click(within(dialog).getByRole('button', { name: '돌아가기' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(screen.getByRole('button', { name: '공연 취소하기' }));
     const again = await screen.findByRole('dialog', { name: '공연을 취소할까요?' });
-    expect(within(again).queryByText(CANCEL_EVENT_ERROR_MESSAGE.Event_400_29)).toBeNull();
     expect(within(again).getByRole('textbox')).toHaveValue('');
   });
 });

@@ -7,19 +7,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingTicketSets } from '@/api/__mocks__/hosting-ticket.handlers';
+import { hostingTicketSets, TICKET_ERROR_REASONS } from '@/api/__mocks__/hosting-ticket.handlers';
 import { errors } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { setTicketAgreementEnforced, setTicketPendingOrders } from '@/api/__mocks__/ticket-store';
 import { createEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
-import { AGREEMENT_REJECTED_MESSAGE, AGREEMENT_VERSION } from '@/api/shared/agreement';
+import { AGREEMENT_VERSION } from '@/api/shared/agreement';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import {
   CreateTicketItemRequestSchema,
   UpdateTicketItemRequestSchema,
 } from '@/api/ticket-item/schema';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -223,7 +223,7 @@ describe('새 티켓(P10/T-2)', () => {
     expect(await save(result)).toBe(true);
   });
 
-  it('서버가 동의를 거절(Agreement_400_1)하면 체크를 풀고 폼 오류 — 토스트 없음, 다시 체크하면 저장된다', async () => {
+  it('서버가 동의를 거절(Agreement_400_1)하면 체크를 풀고 서버 문구 토스트, 다시 체크하면 저장된다', async () => {
     server.use(
       http.post('*/api/v2/events/:eventId/ticket-items', ({ request }) =>
         errors.agreementRequired(request),
@@ -233,10 +233,9 @@ describe('새 티켓(P10/T-2)', () => {
     await loaded(result);
     await fillDudoong(result);
     expect(await save(result)).toBe(false);
-    await waitFor(() => expect(result.current.feedback.form).toBe(AGREEMENT_REJECTED_MESSAGE));
+    expectErrorToast('Agreement_400_1', '필수 동의 또는 확인이 필요합니다.');
     expect(result.current.agreement.agreed).toBe(false);
     expect(result.current.status.canSave).toBe(false);
-    expect(errorToast).not.toHaveBeenCalled();
     server.resetHandlers();
     act(() => result.current.agreement.setAgreed(true));
     expect(await save(result)).toBe(true);
@@ -336,14 +335,14 @@ describe('티켓 수정(P10/T-3)', () => {
     );
   });
 
-  it('잠긴 필드 변경(Ticket_Item_400_14)이 오면 폼 오류 + 목록 다시 읽기', async () => {
+  it('잠긴 필드 변경(Ticket_Item_400_14)이 오면 서버 문구 토스트 + 목록 다시 읽기', async () => {
     server.use(...hostingTicketSets.updateFails(101, 'Ticket_Item_400_14'));
     const { result, queryClient } = setup('101', 503);
     await loaded(result);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     act(() => result.current.set.name('초대'));
     expect(await save(result)).toBe(false);
-    await waitFor(() => expect(result.current.feedback.form).toMatch(/설명·판매 기간/));
+    expectErrorToast('Ticket_Item_400_14', TICKET_ERROR_REASONS.Ticket_Item_400_14);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ticketItemsManageQuery('101').queryKey,
       exact: true,
@@ -376,8 +375,8 @@ describe('고치는 사이 잠긴 티켓(전수 리뷰 7-4)', () => {
     await waitFor(() => expect(result.current.locks.locked).toBe(true));
     await waitFor(() => expect(result.current.values.name).toBe(before));
     expect(result.current.values.description).toBe('바꾼 설명');
-    // 왜 저장되지 않았는지는 남는다
-    expect(result.current.feedback.form).toEqual(expect.any(String));
+    // 왜 저장되지 않았는지 알린다
+    expectErrorToast('Ticket_Item_400_14', TICKET_ERROR_REASONS.Ticket_Item_400_14);
     const sent = recordRequests();
     expect(await save(result)).toBe(true);
     expect((await writes(sent))[0]!.body).toEqual({ description: '바꾼 설명' });

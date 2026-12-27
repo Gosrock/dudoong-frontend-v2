@@ -143,7 +143,7 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
     await act(async () => {
       out = await result.current.entranceCancel.run();
     });
-    expect(out).toEqual({ kind: 'done' });
+    expect(out).toBe('done');
     expect(result.current.state.status).toBe('idle');
     expect(
       (await sent.list())
@@ -164,13 +164,14 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
     await act(async () => {
       out = await result.current.entranceCancel.run();
     });
-    expect(out?.kind).toBe('stale');
+    expect(out).toBe('stale');
+    expect(errorToast).toHaveBeenLastCalledWith(expect.any(String), 'mutation:IssuedTicket_404_1');
     expect(result.current.state.status).toBe('idle');
     // 결과가 없으면(입장 완료 카드가 아니면) 요청하지 않는다
     await act(async () => {
       out = await result.current.entranceCancel.run();
     });
-    expect(out).toEqual({ kind: 'failed' });
+    expect(out).toBe('failed');
     expect((await sent.list()).filter((r) => r.path.endsWith('/entrance/cancel'))).toHaveLength(1);
   });
 

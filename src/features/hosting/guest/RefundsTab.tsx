@@ -18,7 +18,6 @@ import {
   FilterRow,
   ListError,
   ListLoading,
-  NoticeLine,
   nowrapColumns,
   SearchBar,
   Toolbar,
@@ -123,9 +122,6 @@ export function RefundsTab({
         }
         hint={list.search.hint}
       />
-      {list.excel.error && (
-        <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
-      )}
       <DataTable
         caption="환불 목록"
         columns={columns}

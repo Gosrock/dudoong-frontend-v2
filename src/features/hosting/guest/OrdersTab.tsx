@@ -29,7 +29,6 @@ import {
   FilterRow,
   ListError,
   ListLoading,
-  NoticeLine,
   nowrapColumns,
   SearchBar,
   StopRowClick,
@@ -245,9 +244,6 @@ export function OrdersTab({
         }
         hint={list.search.hint}
       />
-      {list.excel.error && (
-        <NoticeLine onDismiss={list.excel.dismissError}>{list.excel.error}</NoticeLine>
-      )}
       {bulkNotice && (
         // 일괄 처리 실패 안내 — GUI "일부 실패 안내"(`1269:27557` · PC `1269:28457`, #175)
         <NoticeBox icon="important" onDismiss={() => setBulkNotice(null)}>

@@ -106,8 +106,6 @@ export const SECTION_ERROR = {
   title: '탭 이름을 입력해 주세요',
   titleTooLong: `탭 이름은 ${EVENT_SECTION_TITLE_MAX}자까지 입력할 수 있어요`,
   contentTooLong: `본문이 너무 길어요(${formatCount(EVENT_SECTION_CONTENT_MAX)}자까지)`,
-  /** PE-6 `Event_400_21` — 폼이 먼저 막으므로 정상 흐름에서는 나지 않는다(서버 sanitize 뒤 길이가 다를 때 등) */
-  Event_400_21: '섹션 형식을 확인해 주세요(1~10개, 탭 이름 20자, 본문 20,000자)',
 } as const;
 
 export type SectionErrors = Record<string, { title: string | null; content: string | null }>;

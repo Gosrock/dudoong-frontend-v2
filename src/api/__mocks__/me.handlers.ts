@@ -44,7 +44,7 @@ export function resetMeStore() {
 /** 지금 mock 사용자 프로필(테스트에서 응답과 비교) */
 export const readMockProfile = () => profile;
 
-const USER_ERROR_REASONS = {
+export const USER_ERROR_REASONS = {
   USER_400_4: [400, '이름은 공백만으로 지을 수 없습니다.'],
   USER_400_5: [400, '본인에게 업로드한 이미지가 아닙니다.'],
   USER_400_6: [400, '마스터인 호스트가 있어 탈퇴할 수 없습니다. 마스터를 양도한 뒤 탈퇴해 주세요.'],

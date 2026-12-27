@@ -1,15 +1,15 @@
 'use client';
 
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
+import { notifyError, toastError } from '@/api/error-toast';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { addTicketOptionsMutation, deleteTicketOptionMutation } from '@/api/option/mutations';
 import type { CreateOptionRequest } from '@/api/option/schema';
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import { TICKET_OPTIONS_MAX } from '@/api/ticket-item/schema';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import {
   applyTicketOptions,
   invalidateTickets,
@@ -28,21 +28,11 @@ import { useOptionForm } from './useOptionForm';
 
 const LOCKED_MESSAGE = '판매되었거나 승인 대기 주문이 있는 티켓은 옵션을 바꿀 수 없어요';
 
-/** 옵션 추가·삭제 오류 문구(patterns §24 P12 — 잠정) */
-export const TICKET_OPTION_ERRORS = {
-  /** O-6 잠긴 티켓 */
-  Item_Option_Group_400_2: LOCKED_MESSAGE,
-  /** O-8 잠긴 티켓 */
-  Option_Group_400_2: LOCKED_MESSAGE,
-  /** O-6 티켓당 10개 초과(그새 다른 멤버가 추가) */
-  Item_Option_Group_400_5: `옵션은 티켓마다 ${TICKET_OPTIONS_MAX}개까지 추가할 수 있어요. 목록을 다시 불러왔어요`,
-  Option_Group_404_1: '옵션을 찾을 수 없어요. 목록을 다시 불러왔어요',
-  Ticket_Item_404_1: '티켓을 찾을 수 없어요. 목록을 다시 불러왔어요',
-  Event_400_17: EVENT_ENDED_MESSAGE,
-} as const;
+/** 보내기 전에 안다 — 다른 멤버가 지웠거나 나눠서 이 티켓에 없는 옵션 */
+const OPTION_GONE_MESSAGE = '옵션을 찾을 수 없어요. 목록을 다시 불러왔어요';
 
 /**
- * 옵션 삭제(O-8) 결과 — 성공 `true`, 표의 코드(안내 + 다시 읽은 화면이 답 — 잠김 · 없음 · 끝난 공연)는 `'reread'`, 그 밖 실패는 `false`.
+ * 옵션 삭제(O-8) 결과 — 성공 `true`, 표의 코드(토스트 + 다시 읽은 화면이 답 — 잠김 · 없음 · 끝난 공연)는 `'reread'`, 그 밖 실패는 `false`.
  * 확인 창은 `false`에만 열린 채 둔다(patterns §6 확인 창 계약 — `useTicketList`의 `TicketActionResult`와 같은 규칙)
  */
 export type TicketOptionsResult = boolean | 'reread';
@@ -56,8 +46,8 @@ export type TicketOptionsResult = boolean | 'reread';
  * - 잠긴 티켓(`isSold || hasPendingOrders`)은 추가·삭제를 하지 않는다(`canChange` false)
  * - 무료 티켓의 새 옵션은 추가금 0만 받는다. 티켓당 10개(`canAttachMore`)
  * - 새 옵션 칸은 RHF(`useOptionForm` — 칸별 서버 에러는 `setError('root.<칸>')`)
- * - 에러: 잠김 · 10개 초과 · 404 → 안내 + 티켓 목록 다시 읽기, `Event_400_17` → GE-3 다시 읽기(읽기 전용으로 — 코드 패턴 점검 A2),
- *   설명 · 추가금 → 새 옵션 칸 오류. 그 밖은 공용 토스트(handleError)
+ * - 에러: 서버 문구 토스트. 잠김 · 10개 초과 · 404 → 티켓 목록 다시 읽기, `Event_400_17` → GE-3 다시 읽기(읽기 전용으로 — 코드 패턴 점검 A2),
+ *   설명 · 추가금 → 새 옵션 칸 오류(토스트 대신)
  */
 export function useTicketOptions(eventId: string, ticketItemId: number) {
   const queryClient = useQueryClient();
@@ -65,7 +55,6 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
   const { data: tickets } = useSuspenseQuery(ticketItemsManageQuery(eventId));
   const ticket = tickets.find((t) => t.ticketItemId === ticketItemId) ?? null;
 
-  const [error, setError] = useState<string | null>(null);
   const inflight = useRef(false);
 
   const canChange = ticket !== null && canChangeTicketOptions(ticket, scope.canEdit);
@@ -79,20 +68,22 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     price: true,
   });
 
-  const show =
-    (code: keyof typeof TICKET_OPTION_ERRORS, reload = invalidateTickets) =>
-    () => {
-      setError(TICKET_OPTION_ERRORS[code]);
+  const reread =
+    (reload = invalidateTickets) =>
+    (error: unknown) => {
+      toastError(error);
       void reload(queryClient, eventId);
     };
   /** 다시 읽은 화면이 답인 코드 */
   const rereadCodes = {
-    Item_Option_Group_400_2: show('Item_Option_Group_400_2'),
-    Option_Group_400_2: show('Option_Group_400_2'),
-    Item_Option_Group_400_5: show('Item_Option_Group_400_5'),
-    Option_Group_404_1: show('Option_Group_404_1'),
-    Ticket_Item_404_1: show('Ticket_Item_404_1'),
-    Event_400_17: show('Event_400_17', invalidateEventStatus),
+    // 잠긴 티켓(O-6 · O-8)
+    Item_Option_Group_400_2: reread(),
+    Option_Group_400_2: reread(),
+    // 티켓당 10개 초과(그새 다른 멤버가 추가)
+    Item_Option_Group_400_5: reread(),
+    Option_Group_404_1: reread(),
+    Ticket_Item_404_1: reread(),
+    Event_400_17: reread(invalidateEventStatus),
   };
 
   const addMutation = useMutation({
@@ -109,7 +100,6 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     if (!canChange || inflight.current) return false;
     if (options.length === 0 || options.length > remainingSlots) return false;
     inflight.current = true;
-    setError(null);
     try {
       await addMutation.mutateAsync({ ticketItemId, body: { options } });
       return true;
@@ -143,17 +133,17 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
 
   /**
    * 이 티켓에서 옵션을 지운다(O-8). 확인 창에서 부르므로 `TicketOptionsResult` — 그새 잠긴 티켓 등은 `'reread'`라 창이 닫히고
-   * 카드의 안내 · 다시 읽은 목록이 보인다(창이 열린 채면 안내가 가려진다)
+   * 다시 읽은 목록이 보인다
    */
   const remove = async (optionId: number): Promise<TicketOptionsResult> => {
     if (!canChange || inflight.current) return false;
     // 상세를 연 사이 다른 멤버가 지웠거나 나눠서 id가 바뀐 옵션 — 서버 404와 같은 답(창을 닫고 안내 + 다시 읽기)
     if (!attached.some((o) => o.optionId === optionId)) {
-      rereadCodes.Option_Group_404_1();
+      notifyError(OPTION_GONE_MESSAGE, 'mutation:Option_Group_404_1');
+      void invalidateTickets(queryClient, eventId);
       return 'reread';
     }
     inflight.current = true;
-    setError(null);
     try {
       await deleteMutation.mutateAsync({ ticketItemId, optionId });
       return true;
@@ -164,8 +154,8 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
         Object.fromEntries(
           Object.entries(rereadCodes).map(([code, handle]) => [
             code,
-            () => {
-              handle();
+            (error: unknown) => {
+              handle(error);
               result = 'reread';
             },
           ]),
@@ -202,10 +192,8 @@ export function useTicketOptions(eventId: string, ticketItemId: number) {
     createOption,
     remove,
     pending: addMutation.isPending || deleteMutation.isPending,
-    /** 안내 — 서버가 거절한 이유, 없으면 추가하는 사이 더는 바꿀 수 없게 된 이유(시트가 말없이 멈춘 것처럼 보이지 않게) */
-    error,
+    /** 추가하는 사이 더는 바꿀 수 없게 된 이유(시트가 말없이 멈춘 것처럼 보이지 않게) */
     blockedMessage:
       canChange || ticket === null ? null : scope.canEdit ? LOCKED_MESSAGE : scope.readOnlyMessage,
-    dismissError: () => setError(null),
   };
 }

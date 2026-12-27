@@ -133,13 +133,6 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
               </NoticeBox>
             </span>
           )}
-          {feedback.form && (
-            <p role="alert">
-              <Txt typography="bodyMd" color={colors.textDangerLabel}>
-                {feedback.form}
-              </Txt>
-            </p>
-          )}
         </div>
 
         <form

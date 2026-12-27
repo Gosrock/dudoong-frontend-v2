@@ -4,14 +4,19 @@ import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MISSING_ORDER_UUID, P9_ORDER, seededOrders } from '@/api/__mocks__/fixtures/order';
-import { orderHandlers, resetOrderStore } from '@/api/__mocks__/order.handlers';
+import {
+  ORDER_ERROR_REASONS,
+  type OrderErrorCode,
+  orderHandlers,
+  resetOrderStore,
+} from '@/api/__mocks__/order.handlers';
 import { server } from '@/api/__mocks__/server';
 import { banksQuery } from '@/api/bank/queries';
 import { MY_TICKETS_KEY, myTicketsQuery } from '@/api/my-ticket/queries';
 import { myOrderQuery, myOrdersQuery } from '@/api/order/queries';
 import { RefundAccountRequestSchema } from '@/api/order/schema';
 import { shouldToastQueryError } from '@/api/query-client';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { loseResponse } from '@/test/lost-response';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
@@ -52,6 +57,8 @@ async function renderReady<T>(hook: () => T, ctx = setup()) {
 
 const writes = async (sent: ReturnType<typeof recordRequests>) =>
   (await sent.list()).filter((r) => r.method !== 'GET');
+const expectReasonToast = (code: OrderErrorCode) =>
+  expectErrorToast(code, ORDER_ERROR_REASONS[code][1]);
 const detailPath = (uuid: string) => `/api/v2/me/orders/${uuid}`;
 /** O-3 GET 횟수 — 화면 진입 때 1번, 에러 뒤 다시 읽으면 2번 */
 const detailReads = async (sent: ReturnType<typeof recordRequests>, uuid: string) =>
@@ -243,7 +250,7 @@ describe('주문 취소 — useCancelOrder(P11/O-4)', () => {
     expect(result.current.d.cancel.kind).toBe('none');
   });
 
-  it('경합 Order_400_24: O-3을 다시 읽고, 다시 읽은 주문이 선물 조건이면 선물 안내 — [주문취소] 자리도 안내로 바뀐다', async () => {
+  it('경합 Order_400_24: O-3을 다시 읽고, 서버 문구 토스트 — 다시 읽은 주문이 선물 조건이면 [주문취소] 자리가 선물 안내로 바뀐다', async () => {
     server.use(...orderHandlers.cancelRaceWithGift);
     const sent = recordRequests();
     const { result } = await renderReady(() => ({
@@ -251,28 +258,27 @@ describe('주문 취소 — useCancelOrder(P11/O-4)', () => {
       d: useOrderDetail(P9_ORDER.approvedPaid),
     }));
     await act(() => result.current.c.cancel(validAccount));
-    await waitFor(() => expect(result.current.c.error).toBe(GIFT_BLOCKS_CANCEL_MESSAGE));
+    await waitFor(() => expect(result.current.c.stale).toBe(true));
+    expectReasonToast('Order_400_24');
     expect(result.current.d.cancel).toEqual({
       kind: 'giftNotice',
       message: GIFT_BLOCKS_CANCEL_MESSAGE,
     });
     await waitFor(async () => expect(await detailReads(sent, P9_ORDER.approvedPaid)).toBe(2));
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['Order_400_5', '이미 취소되었거나 취소할 수 없는 주문이에요'],
-    ['Event_400_5', '지금은 취소할 수 없는 공연이에요'],
-    ['Order_400_9', '공연이 시작되어 취소할 수 없어요'],
-  ] as const)('에러 분기 %s → O-3 다시 읽기 + "%s"(토스트 없음)', async (code, message) => {
-    server.use(...orderHandlers.cancelFails(code));
-    const sent = recordRequests();
-    const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
-    await act(() => result.current.cancel(validAccount));
-    await waitFor(() => expect(result.current.error).toBe(message));
-    await waitFor(async () => expect(await detailReads(sent, P9_ORDER.approvedPaid)).toBe(2));
-    expect(errorToast).not.toHaveBeenCalled();
-  });
+  it.each(['Order_400_5', 'Event_400_5', 'Order_400_9'] as const)(
+    '에러 분기 %s → 서버 문구 토스트 + O-3 다시 읽기, 창은 닫힌다(stale)',
+    async (code) => {
+      server.use(...orderHandlers.cancelFails(code));
+      const sent = recordRequests();
+      const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
+      await act(() => result.current.cancel(validAccount));
+      await waitFor(() => expect(result.current.stale).toBe(true));
+      expectReasonToast(code);
+      await waitFor(async () => expect(await detailReads(sent, P9_ORDER.approvedPaid)).toBe(2));
+    },
+  );
 
   it('에러 분기 Order_400_25(계좌 없음) → 다시 읽지 않고 refundAccountMissing(계좌 시트)', async () => {
     server.use(...orderHandlers.cancelFails('Order_400_25'));
@@ -280,17 +286,17 @@ describe('주문 취소 — useCancelOrder(P11/O-4)', () => {
     const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
     await act(() => result.current.cancel(validAccount));
     await waitFor(() => expect(result.current.refundAccountMissing).toBe(true));
-    expect(result.current.error).toBe('환불받을 계좌를 입력해 주세요');
+    expectReasonToast('Order_400_25');
+    expect(result.current.stale).toBe(false);
     expect(await detailReads(sent, P9_ORDER.approvedPaid)).toBe(1);
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('표에 없는 코드(Order_404_1)는 공용 토스트로 간다', async () => {
     server.use(...orderHandlers.cancelFails('Order_404_1'));
     const { result } = await renderReady(() => useCancelOrder(P9_ORDER.approvedPaid));
     await act(() => result.current.cancel(validAccount));
-    expect(errorToast).toHaveBeenCalledWith('주문을 찾을 수 없습니다.', 'mutation:Order_404_1');
-    expect(result.current.error).toBeNull();
+    expectReasonToast('Order_404_1');
+    expect(result.current.stale).toBe(false);
   });
 });
 
@@ -370,25 +376,25 @@ describe('환불 계좌 입력·수정 — useRefundAccount(P11/O-5)', () => {
     const sent = recordRequests();
     const { result } = await renderReady(() => useRefundAccount(P9_ORDER.refundCompleted));
     await act(() => result.current.submit(validAccount));
-    await waitFor(() => expect(result.current.error).toBe('이미 환불이 완료된 주문이에요'));
+    await waitFor(() => expect(result.current.stale).toBe(true));
+    expectReasonToast('Order_400_28');
     await waitFor(async () => expect(await detailReads(sent, P9_ORDER.refundCompleted)).toBe(2));
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['Order_400_27', '환불 계좌를 입력할 수 없는 주문이에요', true],
-    ['Order_400_28', '이미 환불이 완료된 주문이에요', true],
-    ['Order_400_25', '환불받을 계좌를 다시 확인해 주세요', false],
-  ] as const)('에러 분기 %s → "%s"(다시 읽기 %s)', async (code, message, refetch) => {
+    ['Order_400_27', true],
+    ['Order_400_28', true],
+    ['Order_400_25', false],
+  ] as const)('에러 분기 %s → 서버 문구 토스트(다시 읽고 닫기 %s)', async (code, refetch) => {
     server.use(...orderHandlers.refundAccountFails(code));
     const sent = recordRequests();
     const { result } = await renderReady(() => useRefundAccount(P9_ORDER.refusedAmount));
     await act(() => result.current.submit(validAccount));
-    await waitFor(() => expect(result.current.error).toBe(message));
+    await waitFor(() => expect(result.current.stale).toBe(refetch));
+    expectReasonToast(code);
     await waitFor(async () =>
       expect(await detailReads(sent, P9_ORDER.refusedAmount)).toBe(refetch ? 2 : 1),
     );
-    expect(errorToast).not.toHaveBeenCalled();
   });
 });
 

@@ -122,13 +122,6 @@ export function OptionDetailOverlay({
               판매가 시작돼서 옵션 이름과 설명만 바꿀 수 있어요.
             </NoticeBox>
           )}
-          {editor.error && (
-            <p role="alert">
-              <Txt typography="bodyMd" color={colors.textDangerLabel}>
-                {editor.error}
-              </Txt>
-            </p>
-          )}
           <form
             noValidate
             aria-label="옵션 수정"

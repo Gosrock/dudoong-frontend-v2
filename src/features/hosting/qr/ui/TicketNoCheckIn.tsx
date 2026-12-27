@@ -40,18 +40,17 @@ export function TicketNoCheckIn({ eventId }: { eventId: string }) {
   const { entranceCancel } = ticketNo;
 
   const cancelEntrance = async () => {
-    let message: string | null = null;
-    // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채, 처리됐거나 상태가 이미 바뀌었으면 닫는다
+    let done = false;
+    // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채, 처리됐거나 상태가 이미 바뀌었으면(훅이 알렸다) 닫는다
     const ok = await openConfirm({
       ...CANCEL_ENTRANCE_CONFIRM,
       onConfirm: async () => {
         const out = await entranceCancel.run();
-        if (out.kind === 'failed') return false;
-        message = out.kind === 'done' ? CANCEL_ENTRANCE_DONE_MESSAGE : out.message;
-        return true;
+        done = out === 'done';
+        return out !== 'failed';
       },
     });
-    if (ok && message) toast(message);
+    if (ok && done) toast(CANCEL_ENTRANCE_DONE_MESSAGE);
   };
 
   return (

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
+import { toastError } from '@/api/error-toast';
 import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-error';
 import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
 import { cancelMyOrderMutation, putRefundAccountMutation } from '@/api/order/mutations';
@@ -22,12 +23,7 @@ import {
   refuseReasonText,
   showsCancelNotice,
 } from './order-detail';
-import {
-  CANCEL_ERROR_TABLE,
-  messageAfterCancelBlocked,
-  type OrderActionOutcome,
-  REFUND_ACCOUNT_ERROR_TABLE,
-} from './order-errors';
+import { CANCEL_STALE_CODES, REFUND_ACCOUNT_STALE_CODES } from './order-errors';
 import { orderStatusView } from './order-status';
 import {
   refundAccountDefaults,
@@ -66,26 +62,21 @@ export function useOrderDetail(orderUuid: string) {
 
 export type OrderDetailState = ReturnType<typeof useOrderDetail>;
 
-/** 표(`order-errors.ts`)의 코드 → `handleError` 표. 다시 읽기가 있으면 O-3을 새로 받은 뒤 안내를 정한다 */
-function useOrderCodes(
+/** 주문이 바뀌었다는 코드(`order-errors.ts`) → 서버 문구를 알리고 O-3을 다시 읽는다. `onStale` — 창을 닫는다 */
+function useStaleOrderCodes(
   orderUuid: string,
-  table: Record<string, OrderActionOutcome>,
-  onOutcome: (outcome: OrderActionOutcome, fresh: MyOrderDetail | undefined) => void,
+  table: Readonly<Record<string, true>>,
+  onStale: () => void,
 ): ErrorCodeHandlers {
   const queryClient = useQueryClient();
   return useMemo(
     () =>
-      handlersFrom(table, (outcome) => {
-        if (!outcome.refetch) {
-          onOutcome(outcome, undefined);
-          return;
-        }
-        void queryClient
-          .fetchQuery({ ...myOrderQuery(orderUuid), staleTime: 0 })
-          .catch(() => undefined)
-          .then((fresh) => onOutcome(outcome, fresh));
+      handlersFrom(table, (_stale, _code, error) => {
+        toastError(error);
+        void queryClient.invalidateQueries({ queryKey: myOrderQuery(orderUuid).queryKey });
+        onStale();
       }),
-    [queryClient, orderUuid, table, onOutcome],
+    [queryClient, orderUuid, table, onStale],
   );
 }
 
@@ -104,22 +95,29 @@ const bankCodesOf = (queryClient: ReturnType<typeof useQueryClient>) =>
  *   칸 오류는 요청 없이 `fieldErrors`. 성공하면 환불 요청 상태(`result: 'refundRequested'`)
  * - 무료는 본문 없이 보내 바로 취소(`result: 'canceled'`)
  * - 성공 응답으로 O-3 캐시를 채우고(`setQueryData`) 주문내역·티켓탭을 무효화한다
- * - 에러(patterns §24 P9): `Order_400_5`·`Event_400_5`·`Order_400_9` → O-3 다시 읽기 + 안내, `Order_400_24` → 다시 읽은 주문이
- *   선물 조건이면 "선물을 먼저 취소하거나 돌려받아 주세요", `Order_400_25` → `refundAccountMissing`(계좌 시트)
+ * - 에러(patterns §24 P9): 서버 문구 토스트. `Order_400_5`·`Order_400_24`·`Event_400_5`·`Order_400_9` → O-3 다시 읽기 + `stale`(창 닫기),
+ *   `Order_400_25` → `refundAccountMissing`(계좌 시트)
  */
 export function useCancelOrder(orderUuid: string) {
   const queryClient = useQueryClient();
   const { data: order } = useSuspenseQuery(myOrderQuery(orderUuid));
-  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RefundAccountFieldErrors>({});
   const [refundAccountMissing, setRefundAccountMissing] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof cancelResult> | null>(null);
 
-  const onOutcome = useCallback((outcome: OrderActionOutcome, fresh: MyOrderDetail | undefined) => {
-    if (outcome.refundAccountMissing) setRefundAccountMissing(true);
-    setError(outcome.message ?? messageAfterCancelBlocked(fresh));
-  }, []);
-  const codes = useOrderCodes(orderUuid, CANCEL_ERROR_TABLE, onOutcome);
+  const onStale = useCallback(() => setStale(true), []);
+  const staleCodes = useStaleOrderCodes(orderUuid, CANCEL_STALE_CODES, onStale);
+  const codes = useMemo<ErrorCodeHandlers>(
+    () => ({
+      ...staleCodes,
+      Order_400_25: (error) => {
+        toastError(error);
+        setRefundAccountMissing(true);
+      },
+    }),
+    [staleCodes],
+  );
 
   // 캐시 반영은 화면이 사라져도 해야 하므로 옵션의 onSuccess에 둔다
   const mutation = useMutation({
@@ -143,7 +141,6 @@ export function useCancelOrder(orderUuid: string) {
   const cancel = useCallback(
     async (refundAccount?: RefundAccountFormValues) => {
       if (busy.current) return;
-      setError(null);
       setFieldErrors({});
       const send = async (body?: CancelMyOrderRequest) => {
         busy.current = true;
@@ -178,7 +175,8 @@ export function useCancelOrder(orderUuid: string) {
     requiresRefundAccount,
     cancel,
     pending: mutation.isPending,
-    error,
+    /** 그사이 취소할 수 없는 주문이 됐다 — 창을 닫는다. 이유는 토스트 */
+    stale,
     fieldErrors,
     refundAccountMissing,
     result,
@@ -190,16 +188,16 @@ export function useCancelOrder(orderUuid: string) {
  * `useQuery(banksQuery())`로 읽는다(이 훅은 캐시에 있으면 코드를 목록과 대조한다).
  * - `defaults` — 폼 처음 값(계좌번호는 비움, `bankCode`가 null이면 은행도 비움)
  * - 성공하면 응답으로 O-3 캐시를 채운다 → `refundAccount.maskedAccountNumber`가 새 값, `refundAccountRequired`가 false
- * - `Order_400_27`·`Order_400_28` → O-3 다시 읽기 + 안내(다시 읽으면 입구가 닫힌다), `Order_400_25` → 안내
+ * - 실패는 서버 문구 토스트. `Order_400_27`·`Order_400_28` → O-3 다시 읽기 + `stale`(창 닫기 — 다시 읽으면 입구도 닫힌다)
  */
 export function useRefundAccount(orderUuid: string) {
   const queryClient = useQueryClient();
   const { data: order } = useSuspenseQuery(myOrderQuery(orderUuid));
-  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RefundAccountFieldErrors>({});
 
-  const onOutcome = useCallback((outcome: OrderActionOutcome) => setError(outcome.message), []);
-  const codes = useOrderCodes(orderUuid, REFUND_ACCOUNT_ERROR_TABLE, onOutcome);
+  const onStale = useCallback(() => setStale(true), []);
+  const codes = useStaleOrderCodes(orderUuid, REFUND_ACCOUNT_STALE_CODES, onStale);
 
   const mutation = useMutation({
     ...putRefundAccountMutation(orderUuid),
@@ -214,7 +212,6 @@ export function useRefundAccount(orderUuid: string) {
   const submit = useCallback(
     async (values: RefundAccountFormValues) => {
       if (busy.current) return;
-      setError(null);
       const checked = toRefundAccountBody(values, bankCodesOf(queryClient));
       if (!checked.ok) {
         setFieldErrors(checked.errors);
@@ -240,7 +237,8 @@ export function useRefundAccount(orderUuid: string) {
     defaults,
     submit,
     pending: mutation.isPending,
-    error,
+    /** 그사이 계좌를 넣을 수 없는 주문이 됐다 — 창을 닫는다. 이유는 토스트 */
+    stale,
     fieldErrors,
     /** 저장 성공 — mutation `isSuccess`(코드 패턴 점검 A34). 다시 보내면 요청 중에 false로 돌아간다 */
     saved: mutation.isSuccess,

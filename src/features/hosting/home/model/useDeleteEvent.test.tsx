@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { MY_EVENTS_KEY } from '@/api/event/queries';
 import { MY_HOSTS_KEY } from '@/api/host/queries';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -62,7 +62,7 @@ describe('공연 삭제(DE-9) — 준비중 공연 카드 ⋮', () => {
     expect(await sent.list()).toEqual([]);
   });
 
-  it('에러 분기 Event_400_19(그사이 등록됨) → GE-1 다시 읽기 + 안내 + blocked(확인 창 닫음), 토스트 없음', async () => {
+  it('에러 분기 Event_400_19(그사이 등록됨) → GE-1 다시 읽기 + 서버 문구 토스트 + blocked(확인 창 닫음)', async () => {
     server.use(...hostingEventSets.deleteFails(140, 'Event_400_19'));
     const { result, queryClient } = setup();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
@@ -72,8 +72,7 @@ describe('공연 삭제(DE-9) — 준비중 공연 카드 ⋮', () => {
     });
     // false가 아니어야 openConfirm이 닫힌다(patterns §6) — 다시 읽은 목록 · 안내가 답
     expect(outcome).toBe('blocked');
-    expect(result.current.error).toBe('등록된 공연은 삭제할 수 없어요');
+    expectErrorToast('Event_400_19', EVENT_ERROR_REASONS.Event_400_19);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
-    expect(errorToast).not.toHaveBeenCalled();
   });
 });

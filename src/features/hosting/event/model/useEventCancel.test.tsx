@@ -8,18 +8,19 @@ import { guestOrdersOf } from '@/api/__mocks__/guest-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import {
-  CANCEL_EVENT_ERROR_MESSAGE,
   CANCEL_EVENT_UNCERTAIN_MESSAGE,
   CANCEL_EVENT_UNSUPPORTED_MESSAGE,
+  CANCEL_REASON_INVALID_MESSAGE,
 } from './event-cancel';
 import { useEventCancel } from './useEventCancel';
 
@@ -238,26 +239,26 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(manager.result.current.canRetry).toBe(false);
   });
 
-  it.each([
-    ['Event_400_28', CANCEL_EVENT_ERROR_MESSAGE.Event_400_28],
-    ['Event_400_29', CANCEL_EVENT_ERROR_MESSAGE.Event_400_29],
-  ] as const)('%s → 안내 + GE-3 다시 읽기, 열린 채(false)', async (code, message) => {
-    server.use(...hostingEventSets.cancelFails(Number(EVENT), code));
-    const { result, queryClient } = setup();
-    await loaded(result);
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    act(() => result.current.setReason('사유'));
-    let outcome: unknown;
-    await act(async () => {
-      outcome = await result.current.cancel();
-    });
-    expect(outcome).toBe(false);
-    expect(result.current.error).toBe(message);
-    expect(invalidate).toHaveBeenCalledWith({
-      queryKey: eventManageQuery(EVENT).queryKey,
-      exact: true,
-    });
-  });
+  it.each(['Event_400_28', 'Event_400_29'] as const)(
+    '%s → 서버 문구 토스트 + GE-3 다시 읽기, 창은 닫는다(reread)',
+    async (code) => {
+      server.use(...hostingEventSets.cancelFails(Number(EVENT), code));
+      const { result, queryClient } = setup();
+      await loaded(result);
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+      act(() => result.current.setReason('사유'));
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await result.current.cancel();
+      });
+      expect(outcome).toBe('reread');
+      expectErrorToast(code, EVENT_ERROR_REASONS[code]);
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: eventManageQuery(EVENT).queryKey,
+        exact: true,
+      });
+    },
+  );
 
   it('Event_400_31 → 사유 칸 오류', async () => {
     server.use(...hostingEventSets.cancelFails(Number(EVENT), 'Event_400_31'));
@@ -265,8 +266,8 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await loaded(result);
     act(() => result.current.setReason('사유'));
     await act(async () => void (await result.current.cancel()));
-    expect(result.current.reasonError).toBe(CANCEL_EVENT_ERROR_MESSAGE.Event_400_31);
-    expect(result.current.error).toBeNull();
+    expect(result.current.reasonError).toBe(CANCEL_REASON_INVALID_MESSAGE);
+    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('운영 2.5.3(E-11 없음 — 404) → 안내, 화면은 그대로', async () => {
@@ -275,7 +276,10 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     await loaded(result);
     act(() => result.current.setReason('사유'));
     await act(async () => void (await result.current.cancel()));
-    expect(result.current.error).toBe(CANCEL_EVENT_UNSUPPORTED_MESSAGE);
+    expect(errorToast).toHaveBeenLastCalledWith(
+      CANCEL_EVENT_UNSUPPORTED_MESSAGE,
+      'event-cancel:unsupported',
+    );
     expect(result.current.canceled).toBe(false);
   });
 
@@ -325,7 +329,8 @@ describe('느린 서버 · 끊긴 취소(스테이징 테스트 버그 4)', () =
     });
     expect(outcome).toBe(true);
     expect(result.current.canceled).toBe(true);
-    expect(result.current.error).toBeNull();
+    // 확인하는 동안의 안내만 — 결과를 모른다고 하지 않는다
+    expect(errorToast.mock.calls.map(([, id]) => id)).toEqual(['mutation:CHECKING']);
     await waitFor(() => expect(result.current.processed).toMatch(/^주문 \d+건을 거절·취소했/));
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
   });
@@ -338,19 +343,11 @@ describe('느린 서버 · 끊긴 취소(스테이징 테스트 버그 4)', () =
       outcome = await fastForward(() => result.current.cancel());
     });
     expect(outcome).toBe(false);
-    expect(result.current.error).toBe(CANCEL_EVENT_UNCERTAIN_MESSAGE);
+    expect(errorToast).toHaveBeenLastCalledWith(
+      CANCEL_EVENT_UNCERTAIN_MESSAGE,
+      'event-cancel:uncertain',
+    );
     expect(result.current.reason).toBe('사유');
     expect(result.current.canceled).toBe(false);
   });
-});
-
-it('지난 오류를 지우면 다시 연 창에 남지 않는다(전수 리뷰 5-9)', async () => {
-  server.use(...hostingEventSets.cancelFails(Number(EVENT), 'Event_400_29'));
-  const { result } = setup();
-  await loaded(result);
-  act(() => result.current.setReason('공연장 사정'));
-  await act(() => result.current.cancel());
-  expect(result.current.error).toBe(CANCEL_EVENT_ERROR_MESSAGE.Event_400_29);
-  act(() => result.current.dismissError());
-  expect(result.current.error).toBeNull();
 });

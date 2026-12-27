@@ -191,13 +191,6 @@ export function HostingHomeView() {
                 />
               ))}
             </ul>
-            {del.error && (
-              <div role="alert">
-                <Txt as="p" typography="bodyMd" color={colors.textDangerLabel}>
-                  {del.error}
-                </Txt>
-              </div>
-            )}
           </ListArea>
         </TabPanel>
 

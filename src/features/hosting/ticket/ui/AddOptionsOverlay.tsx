@@ -47,7 +47,6 @@ export function AddOptionsOverlay({
     setPicked([]);
     setView('pick');
     form.reset();
-    options.dismissError();
     onClose();
   };
   const requestClose = async () => {
@@ -80,7 +79,7 @@ export function AddOptionsOverlay({
     yesAdditionalPrice: form.serverErrors.yesAdditionalPrice ?? createErrors.yesAdditionalPrice,
   };
   const freeTicket = options.ticket?.payType === 'FREE';
-  const notice = options.error ?? options.blockedMessage;
+  const notice = options.blockedMessage;
 
   return (
     <ResponsiveOverlay

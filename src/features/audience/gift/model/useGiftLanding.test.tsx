@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GIFT_TOKEN, PENDING_GIFT_ID, resetTicketStore } from '@/api/__mocks__/fixtures/my-ticket';
-import { giftHandlers } from '@/api/__mocks__/gift.handlers';
+import { GIFT_ERROR_REASONS, giftHandlers } from '@/api/__mocks__/gift.handlers';
 import { server } from '@/api/__mocks__/server';
 import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { giftLandingQuery } from '@/api/gift/queries';
@@ -15,6 +15,7 @@ import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
+import type { GiftActionResult } from './useGiftActions';
 import { type GiftButtonMode, useGiftLanding } from './useGiftLanding';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -174,24 +175,23 @@ describe('받는 사람', () => {
   });
 
   it.each([
-    ['Gift_400_3', '이미 처리된 선물이에요', 'AVAILABLE'],
-    ['Gift_400_4', '내가 보낸 선물은 받을 수 없어요', 'AVAILABLE'],
-    ['Gift_400_5', '공연이 끝나 받을 수 없는 선물이에요', 'AVAILABLE'],
-    ['Gift_400_6', '받을 수 없는 선물이에요', 'CANCELED'],
+    ['Gift_400_3', 'AVAILABLE'],
+    ['Gift_400_4', 'AVAILABLE'],
+    ['Gift_400_5', 'AVAILABLE'],
+    ['Gift_400_6', 'CANCELED'],
   ] as const)(
-    '수락이 %s → 랜딩을 다시 읽고 "%s"(다시 읽어도 받을 수 있으면 → %s)',
-    async (code, message, screen) => {
+    '수락이 %s → 서버 문구 토스트 + 랜딩 다시 읽기(다시 읽어도 받을 수 있으면 → %s)',
+    async (code, screen) => {
       login();
       server.use(...giftHandlers.fails('accept', code));
       const { result } = await open(GIFT_TOKEN.forMe);
       await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
       const sent = recordRequests();
       await act(() => result.current.accept());
-      await waitFor(() => expect(result.current.actionError).toBe(message));
+      expect(errorToast).toHaveBeenCalledWith(GIFT_ERROR_REASONS[code][1], `mutation:${code}`);
       expect(viewerCalls(await sent.list(), GIFT_TOKEN.forMe).length).toBeGreaterThan(0);
       expect(result.current.state).toMatchObject({ screen: { viewState: screen } });
       expect(router.push).not.toHaveBeenCalled();
-      expect(errorToast).not.toHaveBeenCalled();
     },
   );
 
@@ -243,7 +243,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
     const sent = recordRequests();
     const reject = result.current.reject;
-    let oks: boolean[] = [];
+    let oks: GiftActionResult[] = [];
     await act(async () => {
       oks = await Promise.all([reject(), reject()]);
     });
@@ -275,7 +275,7 @@ describe('끊긴 변경(TIMEOUT · NETWORK) — 다시 보내지 않고 조회�
     const { result } = await open(GIFT_TOKEN.forMe);
     await waitFor(() => expect(result.current?.receiveMode).toBe('enabled'));
     loseResponse('post', '*/api/v2/gifts/:giftToken/reject', { applied: true });
-    let ok: boolean | undefined;
+    let ok: GiftActionResult | undefined;
     await act(async () => {
       ok = await result.current.reject();
     });
