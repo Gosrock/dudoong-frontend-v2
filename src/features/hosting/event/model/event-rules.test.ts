@@ -428,6 +428,8 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
       '인스타그램 주소나 @아이디를 입력해 주세요',
     ],
     [{ type: 'YOUTUBE' as const, value: '@dudoong' }, null],
+    [{ type: 'YOUTUBE' as const, value: '@고스락밴드' }, null],
+    [{ type: 'YOUTUBE' as const, value: '고스락 밴드' }, '유튜브 주소를 입력해 주세요'],
     [{ type: 'YOUTUBE' as const, value: 'https://x.example/a' }, '유튜브 주소를 입력해 주세요'],
     [{ type: 'OPEN_CHAT' as const, value: 'https://open.kakao.com/o/a' }, null],
     [{ type: 'OPEN_CHAT' as const, value: '문의방' }, '오픈채팅방 주소를 입력해 주세요'],

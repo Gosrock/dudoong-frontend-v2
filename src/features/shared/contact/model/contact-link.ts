@@ -91,7 +91,8 @@ function mailtoUrl(value: string): string | null {
 }
 
 const HANDLE = /^@?([A-Za-z0-9._]{1,30})$/;
-const YOUTUBE_HANDLE = /^@([A-Za-z0-9._-]{3,30})$/;
+/** 유튜브 핸들은 한글 등 영문이 아닌 글자도 쓴다(`@고스락밴드`) */
+const YOUTUBE_HANDLE = /^@([\p{L}\p{M}\p{N}._-]{3,30})$/u;
 
 function hrefOf(type: ContactType, value: string): string | null {
   switch (type) {
@@ -108,7 +109,7 @@ function hrefOf(type: ContactType, value: string): string | null {
     }
     case 'YOUTUBE': {
       const handle = YOUTUBE_HANDLE.exec(value);
-      if (handle) return `https://www.youtube.com/@${handle[1]}`;
+      if (handle) return `https://www.youtube.com/@${encodeURIComponent(handle[1]!)}`;
       return httpUrl(value, OFFICIAL_DOMAINS.YOUTUBE);
     }
     case 'OPEN_CHAT':

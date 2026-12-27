@@ -87,6 +87,8 @@ describe('칸 오류 — 이름 1~15자 · 소개 255자 · 연락처 값 200자
     ['INSTAGRAM', 'https://evil.example/dudoong', INSTAGRAM],
     ['YOUTUBE', '@dudoong', null],
     ['YOUTUBE', 'youtube.com/@dudoong', null],
+    ['YOUTUBE', '@고스락밴드', null],
+    ['YOUTUBE', '고스락 밴드', YOUTUBE],
     ['YOUTUBE', '두둥 채널', YOUTUBE],
     ['YOUTUBE', 'https://instagram.com/dudoong', YOUTUBE],
     ['OPEN_CHAT', 'open.kakao.com/o/abc', null],
