@@ -131,13 +131,6 @@ function HostMembers({ hostId }: { hostId: string }) {
           <Icon name="information" size={16} />
           <Txt typography="labelSm">멤버 권한에 대해서</Txt>
         </button>
-        {members.actionError && (
-          <p role="alert" className={s.note}>
-            <Txt typography="bodySm" color={colors.textDangerLabel}>
-              {members.actionError}
-            </Txt>
-          </p>
-        )}
         <ul aria-label="멤버 목록" className={s.list}>
           {members.members.map((member) => (
             <MemberItem key={member.userId} member={member} m={members} />
@@ -180,7 +173,7 @@ function MembersHeader({ hostId, invite }: { hostId: string; invite: ReactNode }
 
 /**
  * 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 성공이면 토스트와 함께 닫히고, 이미 없는 멤버(`'missing'` — HOST_404_2)는
- * 다시 읽은 목록과 목록 위 안내가 답이라 토스트 없이 닫힌다(묶음 ③ 선물 랜딩과 같은 규칙). 그 밖 안내는 훅이 한다(공용 토스트)
+ * 다시 읽은 목록이 답이라 닫힌다. 실패 안내는 모두 훅이 토스트로 한다
  */
 async function confirmed(action: Promise<MemberActionResult>, doneMessage: string) {
   const result = await action;
@@ -554,7 +547,7 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
       </section>
     );
   }
-  if (inv.rows.length === 0 && !inv.actionError) return null;
+  if (inv.rows.length === 0) return null;
 
   const cancel = (invitationId: number) => {
     // 확인 버튼 보라(Primary) · [닫기] — GUI `1476:7882`(R1: 화면대로. #187 정리에서는 Warning이었다)
@@ -572,13 +565,6 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
       <Txt as="h2" typography="headingMdEmphasized">
         초대 대기
       </Txt>
-      {inv.actionError && (
-        <p role="alert" className={s.note}>
-          <Txt typography="bodySm" color={colors.textDangerLabel}>
-            {inv.actionError}
-          </Txt>
-        </p>
-      )}
       <ul aria-label="초대 대기 목록" className={s.pendingList}>
         {inv.rows.map((row) => (
           <li key={row.invitationId} className={s.pendingRow} data-testid="invitation-row">
@@ -608,7 +594,7 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
   );
 }
 
-/** 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 이미 없는 초대(`'missing'`)는 목록 위 안내가 답이라 토스트 없이 닫힌다 */
+/** 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 이미 없는 초대(`'missing'`)는 닫힌다. 실패 안내는 훅의 토스트 */
 async function cancelled(action: Promise<CancelInvitationResult>) {
   const result = await action;
   if (result === true) toast('초대를 취소했어요.');

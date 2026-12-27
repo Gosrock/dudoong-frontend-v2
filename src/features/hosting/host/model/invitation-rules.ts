@@ -43,6 +43,3 @@ export function hasPendingInvitation(
   const target = email.trim().toLowerCase();
   return target !== '' && list.some((i) => i.email.trim().toLowerCase() === target);
 }
-
-/** 초대 취소에서 이미 없는 초대(`HOST_404_3` — 수락 · 만료 · 다른 사람이 취소) */
-export const INVITATION_GONE_MESSAGE = '이미 없는 초대예요. 목록을 새로 불러왔어요';

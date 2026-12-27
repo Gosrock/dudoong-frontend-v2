@@ -12,7 +12,6 @@ import {
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Input } from '@/ui/components/Input/Input';
 import { Txt } from '@/ui/primitives/Txt';
-import { colors } from '@/ui/theme/colors';
 
 import * as s from './EventInfoView.css';
 import { useEventBasicInfo } from './model/useEventBasicInfo';
@@ -54,13 +53,6 @@ function EventInfo({ eventId }: { eventId: string }) {
         <h1 id="info-title" className={s.desktopTitle}>
           <Txt typography="headingLgEmphasized">기본 정보</Txt>
         </h1>
-        {info.formError && (
-          <p role="alert">
-            <Txt typography="bodyMd" color={colors.textDangerLabel}>
-              {info.formError}
-            </Txt>
-          </p>
-        )}
         <form
           id={formId}
           noValidate

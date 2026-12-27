@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { handleError } from '@/api/handle-error';
 import { formatKstDateTime } from '@/api/shared/date';
 import { queryStatus } from '@/api/shared/query-status';
@@ -14,7 +15,6 @@ import {
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import type { TicketItemManage } from '@/api/ticket-item/schema';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import {
   applyDeletedTicket,
   applyUpdatedTicket,
@@ -37,17 +37,7 @@ import {
   ticketSaleChipOf,
 } from './ticket-rules';
 
-/** 목록 동작 오류 문구(patterns §24 P12 — 잠정) */
-export const TICKET_ACTION_ERRORS = {
-  Ticket_Item_400_7: '판매되었거나 승인 대기 주문이 있어 지울 수 없어요. 판매 중단만 할 수 있어요',
-  /** 서버 메시지 그대로(이슈 #274 §1-2, Api 2.5.15) — 등록된 공연의 마지막 티켓 */
-  Ticket_Item_400_16:
-    '공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요.',
-  Ticket_Item_404_1: '티켓을 찾을 수 없어요. 목록을 다시 불러왔어요',
-  Event_400_17: EVENT_ENDED_MESSAGE,
-} as const;
-
-/** 목록 동작 결과 — 성공 `true` · 표의 코드(안내 + 목록·GE-3 다시 읽기) `'reread'` · 그 밖 실패 `false` */
+/** 목록 동작 결과 — 성공 `true` · 표의 코드(토스트 + 목록·GE-3 다시 읽기) `'reread'` · 그 밖 실패 `false` */
 export type TicketActionResult = boolean | 'reread';
 
 export type TicketCard = {
@@ -74,13 +64,12 @@ export type TicketCard = {
  *   등록된 공연의 마지막 티켓은 삭제 대신 판매 중단(`Ticket_Item_400_16`, Api 2.5.15)
  * - 판매 중단·재개(멱등): 응답을 목록에 넣고 관객 GP-5를 무효화 — 공연 상세 티켓 목록에 바로 반영
  * - 삭제: 응답(남은 목록)을 넣고 체크리스트 ③·GP-5를 무효화. 잠긴 티켓은 요청하지 않는다
- * - 에러: `Ticket_Item_400_7`(그새 팔림) · `Ticket_Item_400_16`(마지막 티켓) · 404 → 목록 다시 읽기 + 안내, `Event_400_17` → GE-3 다시 읽기(읽기 전용으로). 그 밖은 공용 토스트(handleError)
+ * - 에러: 서버 문구 토스트. `Ticket_Item_400_7`(그새 팔림) · `Ticket_Item_400_16`(마지막 티켓) · 404 → 목록 다시 읽기, `Event_400_17` → GE-3 다시 읽기(읽기 전용으로)
  */
 export function useTicketList(eventId: string, { now = () => new Date() } = {}) {
   const queryClient = useQueryClient();
   const scope = useEventScope(eventId);
   const list = useQuery(ticketItemsManageQuery(eventId));
-  const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const inflight = useRef(false);
 
@@ -136,7 +125,6 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
       if (!card || !card.menu.some((m) => m.action === action) || inflight.current) return false;
       inflight.current = true;
       setPendingId(ticketItemId);
-      setActionError(null);
       const mutation =
         action === 'suspend'
           ? suspendMutation
@@ -148,28 +136,17 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
         return true;
       } catch (e) {
         let result: TicketActionResult = false;
+        const reread = (reload: typeof invalidateTickets) => (error: unknown) => {
+          result = 'reread';
+          toastError(error);
+          void reload(queryClient, eventId);
+        };
         handleError(e, {
-          Ticket_Item_400_7: () => {
-            result = 'reread';
-            setActionError(TICKET_ACTION_ERRORS.Ticket_Item_400_7);
-            void invalidateTickets(queryClient, eventId);
-          },
-          // 그새 다른 티켓이 지워져 마지막이 됐다 — 안내 + 목록을 다시 읽어 메뉴를 판매 중단으로
-          Ticket_Item_400_16: () => {
-            result = 'reread';
-            setActionError(TICKET_ACTION_ERRORS.Ticket_Item_400_16);
-            void invalidateTickets(queryClient, eventId);
-          },
-          Ticket_Item_404_1: () => {
-            result = 'reread';
-            setActionError(TICKET_ACTION_ERRORS.Ticket_Item_404_1);
-            void invalidateTickets(queryClient, eventId);
-          },
-          Event_400_17: () => {
-            result = 'reread';
-            setActionError(TICKET_ACTION_ERRORS.Event_400_17);
-            void invalidateEventStatus(queryClient, eventId);
-          },
+          Ticket_Item_400_7: reread(invalidateTickets),
+          // 그새 다른 티켓이 지워져 마지막이 됐다 — 목록을 다시 읽어 메뉴를 판매 중단으로
+          Ticket_Item_400_16: reread(invalidateTickets),
+          Ticket_Item_404_1: reread(invalidateTickets),
+          Event_400_17: reread(invalidateEventStatus),
         });
         return result;
       } finally {
@@ -200,7 +177,5 @@ export function useTicketList(eventId: string, { now = () => new Date() } = {}) 
     remove: (ticketItemId: number) => run(ticketItemId, 'delete'),
     /** 동작 중인 티켓 */
     pendingId,
-    actionError,
-    dismissActionError: () => setActionError(null),
   };
 }

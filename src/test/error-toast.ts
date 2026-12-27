@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import { type ErrorNotifier, setErrorNotifier } from '@/api/error-toast';
 
@@ -12,4 +12,9 @@ export const errorToast = vi.fn<ErrorNotifier>();
 export function resetErrorToast() {
   errorToast.mockReset();
   setErrorNotifier(errorToast);
+}
+
+/** 마지막 토스트가 이 코드의 서버 문구다(`reason`은 mock의 `*_REASONS` 표 — 백엔드 문구 그대로) */
+export function expectErrorToast(code: string, message: string) {
+  expect(errorToast).toHaveBeenLastCalledWith(message, `mutation:${code}`);
 }

@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingTicketSets } from '@/api/__mocks__/hosting-ticket.handlers';
+import { hostingTicketSets, TICKET_ERROR_REASONS } from '@/api/__mocks__/hosting-ticket.handlers';
 import { server } from '@/api/__mocks__/server';
 import { saveTicket, setTicketSold, storedTicket } from '@/api/__mocks__/ticket-store';
 import { addTicketOptionsMutation } from '@/api/option/mutations';
 import { UpdateOptionRequestSchema } from '@/api/option/schema';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
@@ -19,7 +20,7 @@ import { recordRequests } from '@/test/requests';
 
 import { EXAMPLE_OPTIONS } from './example-options';
 import { useOptionEditor } from './useOptionEditor';
-import { TICKET_OPTION_ERRORS, useTicketOptions } from './useTicketOptions';
+import { useTicketOptions } from './useTicketOptions';
 
 let restore: () => void;
 beforeEach(() => {
@@ -108,7 +109,7 @@ describe('티켓 옵션 — 예시 질문 추가(P10/O-6)', () => {
       await loaded(result);
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
       expect(await act(() => result.current.addExamples([TEAM!.name]))).toBe(false);
-      expect(result.current.error).toBe(TICKET_OPTION_ERRORS[code]);
+      expectErrorToast(code, TICKET_ERROR_REASONS[code]);
       expect(invalidate).toHaveBeenCalledWith({
         queryKey: ticketItemsManageQuery('101').queryKey,
         exact: true,
@@ -146,7 +147,7 @@ describe('티켓 옵션 — 삭제(D10/O-8)', () => {
       server.use(...hostingTicketSets.deleteOptionFails(101, code));
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
       expect(await act(() => result.current.remove(optionId))).toBe('reread');
-      expect(result.current.error).toBe(TICKET_OPTION_ERRORS[code]);
+      expectErrorToast(code, TICKET_ERROR_REASONS[code]);
       expect(invalidate).toHaveBeenCalled();
     },
   );
@@ -156,7 +157,10 @@ describe('티켓 옵션 — 삭제(D10/O-8)', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const sent = recordRequests();
     expect(await act(() => result.current.remove(999_999))).toBe('reread');
-    expect(result.current.error).toBe(TICKET_OPTION_ERRORS.Option_Group_404_1);
+    expect(errorToast).toHaveBeenLastCalledWith(
+      '옵션을 찾을 수 없어요. 목록을 다시 불러왔어요',
+      'mutation:Option_Group_404_1',
+    );
     expect(invalidate).toHaveBeenCalled();
     expect(await writes(sent)).toEqual([]);
   });
@@ -307,7 +311,7 @@ describe('옵션 상세 — 수정(O-7)', () => {
     act(() => result.current.fields.set.yesAdditionalPrice('3000'));
     setTicketSold(503, 1);
     expect(await act(() => result.current.save())).toBe(false);
-    expect(result.current.error).toMatch(/이름·설명만/);
+    expectErrorToast('Option_Group_400_5', TICKET_ERROR_REASONS.Option_Group_400_5);
     await waitFor(() => expect(result.current.priceLocked).toBe(true));
   });
 

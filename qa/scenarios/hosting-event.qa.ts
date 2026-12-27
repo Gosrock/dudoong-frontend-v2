@@ -941,30 +941,32 @@ scenario(
 
 scenario(
   'HE-13',
-  '공연 취소 — 매니저에게는 버튼이 없고, 시작한 공연(Event_400_29)이면 오버레이 안 안내',
+  '공연 취소 — 매니저에게는 버튼이 없고, 시작한 공연(Event_400_29)이면 오버레이가 닫히고 토스트',
   {
     kind: '권한',
     summary:
-      '[공연 취소하기]는 마스터만(`can(role, "cancelEvent")`). 그사이 시작했으면 서버 `Event_400_29` → 오버레이에 "이미 시작했거나 끝난 공연은 취소할 수 없어요." + GE-3 다시 읽기.',
+      '[공연 취소하기]는 마스터만(`can(role, "cancelEvent")`). 그사이 시작했으면 서버 `Event_400_29` → 오버레이를 닫고 서버 문구 토스트 + GE-3 다시 읽기.',
     basis: ['이슈 #136 §7', 'patterns §22 · §11', 'error-codes Event_400_29'],
     mocks: [
       http.post('*/api/v2/events/101/cancel', () =>
-        HttpResponse.json(envelope.error(400, 'Event_400_29'), { status: 400 }),
+        HttpResponse.json(
+          envelope.error(400, 'Event_400_29', '이미 시작했거나 끝난 공연은 취소할 수 없습니다.'),
+          { status: 400 },
+        ),
       ),
     ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
-    await step('마스터: 시작한 공연 응답이면 오버레이에 안내가 남는다', async () => {
+    await step('마스터: 시작한 공연 응답이면 오버레이가 닫히고 토스트가 뜬다', async () => {
       await page.goto('/hosting/events/101/dashboard');
       await page.getByRole('button', { name: '공연 취소하기' }).click();
       const dialog = page.getByRole('dialog', { name: '공연을 취소할까요?' });
       await dialog.getByRole('textbox', { name: '취소 사유' }).fill('사유');
       await dialog.getByRole('checkbox').check();
       await dialog.getByRole('button', { name: '취소하기', exact: true }).click();
-      await expect(dialog.getByRole('alert')).toHaveText(
-        '이미 시작했거나 끝난 공연은 취소할 수 없어요.',
-      );
+      await expect(page.getByText('이미 시작했거나 끝난 공연은 취소할 수 없습니다.')).toBeVisible();
+      await expect(dialog).toHaveCount(0);
     });
     await step('매니저: [공연 취소하기]가 없다', async () => {
       actAsRole(11, 'MANAGER');

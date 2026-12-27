@@ -9,16 +9,17 @@ import {
   resetTicketStore,
   TICKET_UUID,
 } from '@/api/__mocks__/fixtures/my-ticket';
-import { giftHandlers } from '@/api/__mocks__/gift.handlers';
+import { GIFT_ERROR_REASONS, giftHandlers } from '@/api/__mocks__/gift.handlers';
 import { server } from '@/api/__mocks__/server';
 import { GiftMemoRequestSchema } from '@/api/gift/schema';
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
-import { errorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { settled, stallGets } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
+import type { GiftActionResult } from './useGiftActions';
 import { useCancelGift, useGiftLink, useReturnGift, useSendGift } from './useGiftActions';
 
 let restore: () => void;
@@ -38,6 +39,9 @@ function setup() {
   );
   return { queryClient, wrapper };
 }
+
+const expectReasonToast = (code: keyof typeof GIFT_ERROR_REASONS) =>
+  expectErrorToast(code, GIFT_ERROR_REASONS[code][1]);
 
 const writes = async (sent: ReturnType<typeof recordRequests>) =>
   (await sent.list()).filter((r) => r.method !== 'GET');
@@ -84,18 +88,19 @@ describe('선물 보내기 — useSendGift(PG-1)', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useSendGift(TICKET_UUID.approved), { wrapper });
     await act(() => result.current.send('가'.repeat(51)));
-    expect(result.current.error).toEqual({
-      message: '메모는 50자까지 쓸 수 있어요',
-      field: 'memo',
-    });
+    expect(result.current.memoError).toBe('메모는 50자까지 쓸 수 있어요');
     expect(await writes(sent)).toEqual([]);
   });
 
-  it('Gift_400_2(이미 선물 중) → T-2를 다시 읽어 기존 링크 화면, 공용 토스트 없음', async () => {
+  it('Gift_400_2(이미 선물 중) → T-2를 다시 읽어 기존 링크 화면 + 서버 문구 토스트, 그때까지 시트는 열린 채(false)', async () => {
     const sent = recordRequests();
     const { wrapper } = setup();
     const { result } = renderHook(() => useSendGift(TICKET_UUID.giftPending), { wrapper });
-    await act(() => result.current.send());
+    let outcome: GiftActionResult = true;
+    await act(async () => {
+      outcome = await result.current.send();
+    });
+    expect(outcome).toBe(false);
     await waitFor(() => expect(result.current.link).not.toBeNull());
     expect(result.current.link).toEqual({
       giftId: PENDING_GIFT_ID,
@@ -104,35 +109,39 @@ describe('선물 보내기 — useSendGift(PG-1)', () => {
       existing: true,
     });
     expect(await sent.lines()).toContain(`GET /api/v2/me/tickets/${TICKET_UUID.giftPending}`);
-    expect(errorToast).not.toHaveBeenCalled();
+    expectReasonToast('Gift_400_2');
   });
 
   it.each([
-    [
-      'Gift_400_1',
-      '지금은 선물할 수 없는 티켓이에요',
-      `GET /api/v2/me/tickets/${TICKET_UUID.approved}`,
-      false,
-    ],
-    ['IssuedTicket_404_1', '티켓 정보가 바뀌었어요', 'GET /api/v2/me/tickets', true],
-    ['Gift_400_9', '메모는 50자까지 쓸 수 있어요', null, false],
-  ] as const)('%s → "%s" + %s, gone=%s', async (code, message, reread, gone) => {
+    ['Gift_400_1', `GET /api/v2/me/tickets/${TICKET_UUID.approved}`],
+    ['IssuedTicket_404_1', null],
+  ] as const)('%s → 서버 문구 토스트 + %s, 시트는 닫는다(reread)', async (code, reread) => {
     server.use(...giftHandlers.fails('create', code));
     const sent = recordRequests();
     const { wrapper, queryClient } = setup();
     const { result } = renderHook(() => useSendGift(TICKET_UUID.approved), { wrapper });
-    await act(() => result.current.send());
-    await waitFor(() => expect(result.current.error?.message).toBe(message));
-    expect(result.current.gone).toBe(gone);
-    if (reread) {
-      // 목록 무효화는 보고 있는 쿼리만 다시 읽는다 — 목록 쿼리가 없으면 stale 표시만 남는다
-      const lines = await sent.lines();
-      if (gone) {
-        expect(queryClient.getQueryState(myTicketsQuery().queryKey)).toBeUndefined();
-      } else {
-        expect(lines).toContain(reread);
-      }
-    }
+    let outcome: GiftActionResult = true;
+    await act(async () => {
+      outcome = await result.current.send();
+    });
+    expect(outcome).toBe('reread');
+    expectReasonToast(code);
+    expect(result.current.memoError).toBeNull();
+    if (reread) expect(await sent.lines()).toContain(reread);
+    // 목록 무효화는 보고 있는 쿼리만 다시 읽는다 — 목록 쿼리가 없으면 stale 표시만 남는다
+    else expect(queryClient.getQueryState(myTicketsQuery().queryKey)).toBeUndefined();
+  });
+
+  it('보내기가 Gift_400_9면 메모 칸 오류 — 토스트 없음, 시트는 열린 채(false)', async () => {
+    server.use(...giftHandlers.fails('create', 'Gift_400_9'));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSendGift(TICKET_UUID.approved), { wrapper });
+    let outcome: GiftActionResult = true;
+    await act(async () => {
+      outcome = await result.current.send();
+    });
+    expect(outcome).toBe(false);
+    await waitFor(() => expect(result.current.memoError).toBe('메모는 50자까지 쓸 수 있어요'));
     expect(errorToast).not.toHaveBeenCalled();
   });
 });
@@ -185,7 +194,7 @@ describe('링크 공유·메모 — useGiftLink(PG-8)', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useGiftLink(input), { wrapper });
     await act(() => result.current.saveMemo('친구'));
-    await waitFor(() => expect(result.current.error?.field).toBe('memo'));
+    await waitFor(() => expect(result.current.memoError).toBe('메모는 50자까지 쓸 수 있어요'));
     expect(result.current.closed).toBe(false);
   });
 });
@@ -215,7 +224,7 @@ describe('선물 취소·회수 — useCancelGift(DG-2)', () => {
     expect(fresh).toMatchObject({ state: 'APPROVED', canGift: true });
   });
 
-  it('두 번째 회수(Gift_400_3)는 "이미 처리된 선물" + 연 곳을 다시 읽는다', async () => {
+  it('두 번째 회수(Gift_400_3)는 서버 문구 토스트 + 연 곳을 다시 읽는다', async () => {
     const { wrapper } = setup();
     const first = renderHook(() => useCancelGift(PENDING_GIFT_ID), { wrapper });
     await act(() => first.result.current.cancel());
@@ -229,9 +238,7 @@ describe('선물 취소·회수 — useCancelGift(DG-2)', () => {
       { wrapper },
     );
     await act(() => second.result.current.cancel());
-    await waitFor(() =>
-      expect(second.result.current.error?.message).toBe('이미 처리된 선물이에요'),
-    );
+    expectReasonToast('Gift_400_3');
     expect(await sent.lines()).toContain(`GET /api/v2/me/tickets/${TICKET_UUID.giftPending}`);
   });
 
@@ -239,7 +246,7 @@ describe('선물 취소·회수 — useCancelGift(DG-2)', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useCancelGift(304), { wrapper });
     await act(() => result.current.cancel());
-    await waitFor(() => expect(result.current.error?.message).toBe('선물을 찾을 수 없어요'));
+    expectReasonToast('Gift_404_1');
   });
 
   it('giftId가 없으면 아무것도 보내지 않는다', async () => {
@@ -270,18 +277,17 @@ describe('선물 반환 — useReturnGift(PG-6)', () => {
   });
 
   it.each([
-    ['Gift_400_8', '선물받은 티켓이 아니라 반환할 수 없어요', true],
-    ['Gift_400_7', '반환할 수 없는 티켓이에요', false],
-    ['IssuedTicket_404_1', '티켓 정보가 바뀌었어요', true],
-  ] as const)('%s → "%s", gone=%s', async (code, message, gone) => {
+    ['Gift_400_8', true],
+    ['Gift_400_7', false],
+    ['IssuedTicket_404_1', true],
+  ] as const)('%s → 서버 문구 토스트, gone=%s', async (code, gone) => {
     server.use(...giftHandlers.fails('return', code));
     const { wrapper } = setup();
     const { result } = renderHook(() => useReturnGift(TICKET_UUID.received), { wrapper });
     await act(() => result.current.giveBack());
-    await waitFor(() => expect(result.current.error?.message).toBe(message));
-    expect(result.current.gone).toBe(gone);
+    await waitFor(() => expect(result.current.gone).toBe(gone));
+    expectReasonToast(code);
     expect(result.current.done).toBe(false);
-    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('표에 없는 코드(반환에 없는 Gift_400_1)는 공용 토스트로 간다', async () => {
@@ -333,7 +339,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     const { wrapper } = setup();
     const { result } = renderHook(() => useCancelGift(PENDING_GIFT_ID), { wrapper });
     const cancel = result.current.cancel;
-    let oks: boolean[] = [];
+    let oks: GiftActionResult[] = [];
     await act(async () => {
       oks = await Promise.all([cancel(), cancel()]);
     });

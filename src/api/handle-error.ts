@@ -1,13 +1,12 @@
-import { errorMessageOf, notifyError } from './error-toast';
+import { toastError } from './error-toast';
 import { type ApiError, getErrorCode, isApiError, isSessionLost } from './errors';
 
-/** 코드 → 화면 처리. 키는 백엔드 에러 코드(`Order_400_22`, `BAD_REQUEST` …) */
+/** 코드 → 화면 처리(동작). 문구는 새로 쓰지 않고 `toastError(e)`로 서버 것을 보인다. 키는 백엔드 에러 코드(`Order_400_22`, `BAD_REQUEST` …) */
 export type ErrorCodeHandlers = Readonly<Record<string, (error: ApiError) => void>>;
 
 export type HandleErrorOptions = {
   /**
-   * 표에 없는 에러를 공용 토스트 대신 화면이 맡을 때(예: 무료 선착순 확정 실패 → 폼 상단 "다시 시도",
-   * 셀프 체크인 → 결과 화면). 세션 상실에는 부르지 않는다.
+   * 표에 없는 에러를 공용 토스트 대신 화면이 맡을 때(예: 셀프 체크인 → 결과 화면). 세션 상실에는 부르지 않는다.
    */
   otherwise?: (error: unknown) => void;
 };
@@ -20,13 +19,16 @@ export type HandleErrorOptions = {
  *   const order = await mutation.mutateAsync(body);
  *   router.replace(orderCreatedHref(order.orderUuid));
  * } catch (e) {
- *   handleError(e, { Order_400_22: () => setFormError('…') });
+ *   handleError(e, {
+ *     // 동작이 있는 코드만 — 문구만 있으면 적지 않는다(4번이 서버 문구로 알린다)
+ *     Order_400_5: (err) => { toastError(err); refetchOrder(); },
+ *   });
  * }
  * ```
  * 1. 세션 상실(`SessionLostError`) — 아무것도 하지 않는다(인증 처리가 로그인으로 보낸다)
  * 2. `handlers`에 코드가 있으면 그 처리
  * 3. `otherwise`가 있으면 그 처리
- * 4. 공용 토스트 — `reason`(없으면 고정 문구, 검증 실패 `BAD_REQUEST`는 `VALIDATION_ERROR_MESSAGE`). id는 `mutation:<코드>`
+ * 4. 공용 토스트(`toastError`) — 서버 `reason` 그대로(없으면 고정 문구, 검증 실패 `BAD_REQUEST`는 `VALIDATION_ERROR_MESSAGE`)
  *
  * 로그는 전역 `MutationCache.onError`가 모든 변경 실패에 남기므로 여기서 다시 남기지 않는다.
  */
@@ -45,7 +47,7 @@ export function handleError(
     options.otherwise(error);
     return;
   }
-  notifyError(errorMessageOf(error), `mutation:${code ?? 'UNKNOWN'}`);
+  toastError(error);
 }
 
 /**
@@ -54,7 +56,7 @@ export function handleError(
  * ```ts
  * handleError(e, {
  *   ...handlersFrom(OPTION_FIELD_ERRORS, ({ field, message }) => setServerErrors((p) => ({ ...p, [field]: message }))),
- *   Event_400_17: () => setError(ENDED_MESSAGE),
+ *   Event_400_17: (err) => { toastError(err); reloadEvent(); },
  * });
  * ```
  * 표의 값·코드·에러를 받는다. 표에 없는 코드는 그대로 공용 처리(`handleError` 2~4번)로 간다.

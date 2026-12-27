@@ -102,7 +102,7 @@ describe('전역 에러 토스트', () => {
   });
 
   it('조회 첫 로딩 실패는 토스트하지 않고, 배경 재조회 실패만 queryKey 해시 id로', async () => {
-    const error = new ApiError(400, 'Event_400_1', '실패');
+    const error = new ApiError(400, 'Event_400_2', '실패');
     await qc
       .fetchQuery({ queryKey: ['first'], queryFn: () => Promise.reject(error), retry: false })
       .catch(() => {});

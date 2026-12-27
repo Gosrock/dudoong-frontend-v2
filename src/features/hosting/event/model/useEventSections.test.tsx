@@ -7,7 +7,7 @@ import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
-import { hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
+import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import {
   eventChecklistQuery,
@@ -16,7 +16,7 @@ import {
   eventSectionsQuery,
 } from '@/api/event/queries';
 import { UpdateEventSectionsRequestSchema } from '@/api/event/schema';
-import { errorToast } from '@/test/error-toast';
+import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
 import { createTestQueryClient } from '@/test/render';
@@ -184,16 +184,13 @@ describe('상세 정보 — 섹션 전체 교체(PE-6)', () => {
     expect(await sent.list()).toEqual([]);
   });
 
-  it('에러 분기 Event_400_21 → 폼 오류, 토스트 없음', async () => {
+  it('에러 분기 Event_400_21 → 서버 문구 토스트', async () => {
     server.use(...hostingEventSets.sectionsFails(140, 'Event_400_21'));
     const { result } = setup('140');
     await loaded(result);
     act(() => result.current.tabs.setContent(result.current.sections[0]!.key, '<p>x</p>'));
     expect(await save(result)).toBe(false);
-    expect(result.current.formError).toBe(
-      '섹션 형식을 확인해 주세요(1~10개, 탭 이름 20자, 본문 20,000자)',
-    );
-    expect(errorToast).not.toHaveBeenCalled();
+    expectErrorToast('Event_400_21', EVENT_ERROR_REASONS.Event_400_21);
   });
 });
 

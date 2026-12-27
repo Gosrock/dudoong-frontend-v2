@@ -1,4 +1,4 @@
-import { AGREEMENT_REJECTED_MESSAGE, agreementFields } from '@/api/shared/agreement';
+import { agreementFields } from '@/api/shared/agreement';
 import { joinKstDateTime, splitKstDateTime } from '@/api/shared/date';
 import {
   type CreateTicketItemRequest,
@@ -15,7 +15,6 @@ import {
   type TicketItemManage,
   type UpdateTicketItemRequest,
 } from '@/api/ticket-item/schema';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import { ALL_DIRTY } from '@/features/hosting/shared/model/rhf-form';
 import { formatCount, formatWon } from '@/utils/money';
 
@@ -493,16 +492,3 @@ export const TICKET_FIELD_ERRORS = {
   Ticket_Item_400_13: { field: 'saleEnd', message: '판매 기간을 확인해 주세요' },
   Ticket_Item_400_2: { field: 'supplyCount', message: TICKET_FORM_MESSAGE.count },
 } as const satisfies Record<string, { field: TicketFormField; message: string }>;
-
-/** 폼 전체에 띄우는 서버 코드 문구(잠정 — V에서 디자인 문구로) */
-export const TICKET_FORM_ERRORS = {
-  Ticket_Item_400_12: '티켓 없는 공연에는 티켓을 만들 수 없어요',
-  Ticket_Item_400_14:
-    '판매되었거나 승인 대기 주문이 있는 티켓은 설명·판매 기간·재고 공개·매수 제한·수량 늘리기만 할 수 있어요',
-  Ticket_Item_400_15: '입력한 값의 조합을 확인해 주세요',
-  Ticket_Item_400_11: '이 티켓은 두둥 티켓·무료 티켓이 아니라 고칠 수 없어요',
-  Item_Option_Group_400_4: '추가금이 있는 옵션이 붙은 티켓은 무료 티켓으로 바꿀 수 없어요',
-  Agreement_400_1: AGREEMENT_REJECTED_MESSAGE,
-  Event_400_17: EVENT_ENDED_MESSAGE,
-  Ticket_Item_404_1: '티켓을 찾을 수 없어요. 목록을 다시 불러왔어요',
-} as const;

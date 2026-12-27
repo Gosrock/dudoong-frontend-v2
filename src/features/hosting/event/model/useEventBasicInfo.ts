@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FieldPath, type PathValue, useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { toastError } from '@/api/error-toast';
 import { updateEventBasicMutation } from '@/api/event/mutations';
 import { eventTagsQuery } from '@/api/event/queries';
 import { handleError, handlersFrom } from '@/api/handle-error';
@@ -13,7 +14,6 @@ import {
   applySavedBasic,
   invalidateEventStatus,
 } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import { emptyContact } from '@/features/hosting/shared/model/host-fields';
 import {
   dirtyKeysOf,
@@ -143,7 +143,6 @@ export function useEventBasicInfo(
   const unfilled = hasPrefilledContacts(base, scope.event, hostContacts) ? serverValues : base;
   useClearServerErrors(form, SERVER_FIELDS);
 
-  const [formError, setFormError] = useState<string | null>(null);
   // 같은 문구로 다시 실패한 것도 새 오류로 가려지게 객체로 둔다(저장 뒤 정리)
   const [posterError, setPosterError] = useState<{ message: string } | null>(null);
   const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
@@ -295,7 +294,6 @@ export function useEventBasicInfo(
     const done = await form.handleSubmit(async (valid) => {
       if (blocked || !dirty || inflight.current) return;
       inflight.current = true;
-      setFormError(null);
       try {
         const saved = await saveMutation.mutateAsync(
           toUpdateEventBasicBody(base, valid, dirtyKeys, unfilled),
@@ -329,8 +327,8 @@ export function useEventBasicInfo(
             shown = true;
           }),
           // 정산중·지난 공연 — GE-3을 다시 읽으면 읽기 전용으로 바뀐다
-          Event_400_17: () => {
-            setFormError(EVENT_ENDED_MESSAGE);
+          Event_400_17: (error) => {
+            toastError(error);
             shown = true;
             void invalidateEventStatus(queryClient, eventId);
           },
@@ -441,8 +439,6 @@ export function useEventBasicInfo(
     errors,
     /** 칸에 붙은 서버 오류(`schedule`·`contacts`·`tags`·`poster`·`hasTicket`) — 그 칸을 고치면 지운다 */
     serverErrors,
-    /** 화면 전체 오류(`Event_400_17`) */
-    formError,
     status: {
       /** [저장]을 한 번이라도 눌렀는지(`formState.isSubmitted`) */
       attempted: isSubmitted,

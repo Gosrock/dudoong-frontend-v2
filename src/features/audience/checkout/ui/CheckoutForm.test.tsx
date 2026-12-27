@@ -2,14 +2,16 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
-import { orderHandlers } from '@/api/__mocks__/order.handlers';
+import { mockOrderCount, orderHandlers } from '@/api/__mocks__/order.handlers';
 import { server } from '@/api/__mocks__/server';
 import { checkoutQuery } from '@/api/order/queries';
+import { errorToast } from '@/test/error-toast';
 import { renderWithProviders } from '@/test/render';
 import { toast } from '@/ui/components/Toast/Toast';
 import { OVERLAY_EXIT_MS } from '@/ui/hooks/useOnExited';
 
 import { CheckoutView } from '../CheckoutView';
+import { ORDER_UNCERTAIN } from '../model/checkout-errors';
 import { DUDOONG_NOTICE_ITEMS } from '../model/refund-policy';
 
 const router = { replace: vi.fn(), push: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
@@ -19,7 +21,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/ui/components/Toast/Toast', () => ({ toast: vi.fn() }));
+vi.mock('@/ui/components/Toast/Toast', () => ({ toast: vi.fn(), ToastBottomArea: () => null }));
 
 let realFetch: typeof fetch;
 beforeEach(() => {
@@ -271,13 +273,14 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
     );
   });
 
-  it('3-2 · 3-3: 응답이 끊기면 칸 · CTA가 잠기고, 매진으로 다시 읽어도 [다시 시도]가 남아 주문을 받는다', async () => {
+  it('3-2 · 3-3: 응답이 끊기면 칸만 잠기고, 매진으로 다시 읽어도 [결제하기]를 다시 누르면 확인 창 없이 앞 주문을 받는다', async () => {
     server.use(...orderHandlers.createLosesResponseOnce());
     const { user, queryClient } = await openFilled();
     await fillAll(user);
+    const before = mockOrderCount();
     await order(user);
-    const retry = await screen.findByRole('button', { name: '다시 시도' });
-    await waitFor(() => expect(retry).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(errorToast).toHaveBeenCalledWith(ORDER_UNCERTAIN, 'mutation:NETWORK');
 
     expect(screen.getByRole('textbox', { name: '응원하는 멤버' })).toBeDisabled();
     // 고른 답은 보이되 바뀌지 않는다
@@ -289,8 +292,8 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
       expect(group).toHaveAttribute('aria-readonly', 'true');
     }
     for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
-    expect(screen.getByRole('button', { name: '결제하기' })).toBeDisabled();
-    expect(screen.getByRole('link', { name: '주문내역 확인' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '결제하기' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     server.use(...soldOut());
     await act(async () => {
@@ -300,18 +303,20 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
       });
     });
     expect(router.replace).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
     );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(mockOrderCount()).toBe(before + 1);
   });
 
-  it('결과를 모르는 채 오래 떠나 결제 화면 캐시가 지워져도 보낸 주문이 남아 [다시 시도]가 된다', async () => {
+  it('결과를 모르는 채 오래 떠나 결제 화면 캐시가 지워져도 보낸 주문이 남아 다시 보낼 수 있다', async () => {
     server.use(...orderHandlers.createLosesResponseOnce());
     const { user, queryClient, rerender } = await openFilled();
     await fillAll(user);
     await order(user);
-    await screen.findByRole('button', { name: '다시 시도' });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
 
     // gcTime이 지나 지워진 뒤 다시 그려진다 — 다시 읽기도 실패한다
     server.use(...orderHandlers.checkoutNotFound);
@@ -328,7 +333,7 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(router.replace).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    await user.click(screen.getByRole('button', { name: '결제하기' }));
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
     );

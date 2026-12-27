@@ -75,7 +75,7 @@ test.describe('입장 QR 층(4-1)', () => {
   });
 });
 
-test('선물을 취소하는 사이 상대가 받았으면 시트에 안내가 남고, 닫으면 층도 닫힌다', async ({
+test('선물을 취소하는 사이 상대가 받았으면 토스트로 알리고 시트 · 층이 닫힌다', async ({
   page,
   mockApi,
 }) => {
@@ -98,10 +98,7 @@ test('선물을 취소하는 사이 상대가 받았으면 시트에 안내가 �
     ),
   );
   await sheet.getByRole('button', { name: '선물 취소하기' }).click();
-  await expect(sheet.getByRole('alert')).toHaveText('이미 처리된 선물이에요');
-  await page.waitForTimeout(500);
-  await expect(sheet.getByRole('alert')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.getByText('이미 처리된 선물입니다', { exact: true })).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await expect(layer).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
 import { eventDashboardQuery } from '@/api/dashboard/queries';
+import { toastError } from '@/api/error-toast';
 import { openEventMutation } from '@/api/event/mutations';
 import { eventChecklistQuery, eventManageQuery } from '@/api/event/queries';
 import { handleError } from '@/api/handle-error';
@@ -12,12 +13,7 @@ import { applyRegistered } from '@/features/hosting/shared/model/event-cache';
 import { eventHref } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 
-import {
-  checklistItemsOf,
-  checklistProgress,
-  REGISTER_ERROR_MESSAGE,
-  registerErrorMessageOf,
-} from './checklist';
+import { checklistItemsOf, checklistProgress } from './checklist';
 import {
   entranceProgressOf,
   newBadgeCountOf,
@@ -25,8 +21,6 @@ import {
   statCardsOf,
   ticketSalesOf,
 } from './dashboard-stats';
-
-type RegisterErrorCode = keyof typeof REGISTER_ERROR_MESSAGE;
 
 /**
  * 공연 대시보드(`/hosting/events/[eventId]/dashboard`, plan P11). 준비중이면 **체크리스트 모드**(GE-7 + 등록 PE-8),
@@ -42,9 +36,8 @@ type RegisterErrorCode = keyof typeof REGISTER_ERROR_MESSAGE;
  * - 등록(PE-8): 매니저 이상 + `canOpen`일 때만. 성공하면 GE-3·GE-1만 무효화하고(`applyRegistered`) 응답의 상태로 바로
  *   등록 후 모드로 바뀐다. `justRegistered` — "공연이 등록되었습니다." 토스트(`424:11427`, V)를 띄울 상태
  * - 에러(patterns §24 P11): `Event_400_7` 조건 미충족 → GE-7 다시 읽기, `Event_400_8` 이미 오픈 → GE-3 다시 읽기,
- *   `Event_400_15` 시작이 지남 → 둘 다 다시 읽기. 문구는 `registerError`. 그 밖은 공용 토스트(handleError).
- *   서버는 시작 시각을 "이미 오픈" 검사보다 먼저 보므로(`Event.open()`) 이미 등록된 공연도 시작이 지났으면 `Event_400_15`다 —
- *   다시 읽은 GE-3이 준비중이 아니면 "이미 등록된 공연" 문구로 바꾼다(`registerErrorMessageOf`, 계약 대조 2026-10-31)
+ *   `Event_400_15` 시작이 지남 → 둘 다 다시 읽기(서버는 시작 시각을 "이미 오픈"보다 먼저 봐서 이미 등록된 공연도 이 코드일 수 있다).
+ *   문구는 모두 서버 `reason` 토스트
  * - `?created=1`(간편 만들기 직후, design-requests Q7) → `createdNotice` — "새로운 공연이 추가되었습니다!" 토스트(V).
  *   `dismissCreatedNotice()`는 주소에서 지운다(새로고침해도 다시 뜨지 않게)
  */
@@ -73,11 +66,9 @@ export function useEventDashboard(eventId: string) {
   }
 
   // ─── 등록 ───
-  const [registerErrorCode, setRegisterErrorCode] = useState<RegisterErrorCode | null>(null);
   const [justRegistered, setJustRegistered] = useState(false);
   const refetchAfter = useCallback(
-    (code: RegisterErrorCode) => {
-      setRegisterErrorCode(code);
+    (code: 'Event_400_7' | 'Event_400_8' | 'Event_400_15') => {
       const checklistKey = eventChecklistQuery(eventId).queryKey;
       const manageKey = eventManageQuery(eventId).queryKey;
       const keys =
@@ -102,12 +93,11 @@ export function useEventDashboard(eventId: string) {
     !registerMutation.isPending;
 
   /**
-   * 확인 창에서 부른다(patterns §6). 등록했으면 `true`, 표의 코드(조건 미충족 · 이미 등록 · 시작 지남)는 안내와 다시 읽은 화면이 답이라
+   * 확인 창에서 부른다(patterns §6). 등록했으면 `true`, 표의 코드(조건 미충족 · 이미 등록 · 시작 지남)는 토스트와 다시 읽은 화면이 답이라
    * `'reread'`(창을 닫는다), 그 밖 실패 · 등록할 수 없는 상태 · 요청 중은 `false`
    */
   const register = useCallback(async (): Promise<boolean | 'reread'> => {
     if (!canRegister) return false;
-    setRegisterErrorCode(null);
     try {
       await registerMutation.mutateAsync();
       setJustRegistered(true);
@@ -115,7 +105,8 @@ export function useEventDashboard(eventId: string) {
       return true;
     } catch (e) {
       let result: false | 'reread' = false;
-      const reread = (code: RegisterErrorCode) => () => {
+      const reread = (code: Parameters<typeof refetchAfter>[0]) => (error: unknown) => {
+        toastError(error);
         refetchAfter(code);
         result = 'reread';
       };
@@ -192,7 +183,6 @@ export function useEventDashboard(eventId: string) {
     canRegister,
     registering: registerMutation.isPending,
     register,
-    registerError: registerErrorMessageOf(registerErrorCode, scope.registered),
     /** 방금 등록했다(→ "공연이 등록되었습니다." 토스트, V) */
     justRegistered,
     acknowledgeRegistered: () => setJustRegistered(false),

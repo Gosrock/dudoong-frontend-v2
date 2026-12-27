@@ -24,12 +24,6 @@ import {
   refuseReasonText,
   showsCancelNotice,
 } from './order-detail';
-import {
-  CANCEL_ERROR_TABLE,
-  messageAfterCancelBlocked,
-  NOT_CANCELABLE_MESSAGE,
-  REFUND_ACCOUNT_ERROR_TABLE,
-} from './order-errors';
 import { orderCardChip, type OrderStatusView, orderStatusView } from './order-status';
 import { nicknameError } from './profile';
 import {
@@ -407,33 +401,6 @@ describe('환불 계좌 폼 — 은행 코드 · 예금주 20자 · 계좌번호
       accountHolder: '두둥이',
       accountNumber: '',
     });
-  });
-});
-
-describe('에러 분기 — patterns §24 P9 행', () => {
-  it.each([
-    ['Order_400_5', true, '이미 취소되었거나 취소할 수 없는 주문이에요'],
-    ['Order_400_24', true, null],
-    ['Event_400_5', true, '지금은 취소할 수 없는 공연이에요'],
-    ['Order_400_9', true, '공연이 시작되어 취소할 수 없어요'],
-    ['Order_400_25', false, '환불받을 계좌를 입력해 주세요'],
-  ] as const)('취소 %s → 다시 읽기 %s, 안내 %s', (code, refetch, message) => {
-    expect(CANCEL_ERROR_TABLE[code]).toMatchObject({ refetch, message });
-  });
-  it('취소 Order_400_25는 계좌 시트를 연다는 신호', () => {
-    expect(CANCEL_ERROR_TABLE.Order_400_25.refundAccountMissing).toBe(true);
-  });
-  it.each([
-    ['Order_400_27', true, '환불 계좌를 입력할 수 없는 주문이에요'],
-    ['Order_400_28', true, '이미 환불이 완료된 주문이에요'],
-    ['Order_400_25', false, '환불받을 계좌를 다시 확인해 주세요'],
-  ] as const)('환불 계좌 %s → 다시 읽기 %s, 안내 %s', (code, refetch, message) => {
-    expect(REFUND_ACCOUNT_ERROR_TABLE[code]).toMatchObject({ refetch, message });
-  });
-  it('Order_400_24 뒤 다시 읽은 주문이 선물 조건이면 선물 안내, 아니면 일반 안내', () => {
-    expect(messageAfterCancelBlocked(order(P9_ORDER.giftPending))).toBe(GIFT_BLOCKS_CANCEL_MESSAGE);
-    expect(messageAfterCancelBlocked(order(P9_ORDER.enteredWithGift))).toBe(NOT_CANCELABLE_MESSAGE);
-    expect(messageAfterCancelBlocked(undefined)).toBe(NOT_CANCELABLE_MESSAGE);
   });
 });
 

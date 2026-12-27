@@ -104,7 +104,7 @@ export function TicketCard({
 
   /** 확인 창 · 완료 토스트 — GUI #55 `958:20537`·`958:20680`, #56 `958:20860`·`958:20841`, #57 `958:21375`·`958:21517` */
   // 확인 창 계약(patterns §6): 서버 호출은 확인 창 안에서 — 실패(`false`)면 열린 채, 성공하면 닫히고 토스트.
-  // 표의 코드(`'reread'` — 그새 팔림 · 없음 · 끝난 공연)는 목록 위 안내와 다시 읽은 목록이 답이라 토스트 없이 닫는다
+  // 표의 코드(`'reread'` — 그새 팔림 · 없음 · 끝난 공연)는 훅이 서버 문구를 토스트로 알렸고 다시 읽은 목록이 답이라 닫는다
   const confirmThen = (action: 'delete' | 'suspend' | 'resume') =>
     void openConfirm({
       // PC는 DS `다이얼로그_데스크탑`(#187) — 옛 R1f 520(GUI `975:8593` · `975:9484` · `975:10426`)에서 바꿈. 삭제만 Warning
@@ -223,11 +223,6 @@ export function TicketCard({
         >
           티켓 옵션 추가
         </Button>
-      )}
-      {options.error && !adding && (
-        <p role="alert" className={s.line}>
-          {options.error}
-        </p>
       )}
       {/* `changeable`로 떼지 않는다 — 추가하는 사이 티켓이 잠기면 시트가 이유 없이 사라지고, 풀리면 저절로 열렸다(전수 리뷰 7-7).
           판매가 끝난 티켓에는 옵션을 추가하지 않으므로(#46) 그때는 닫는다 */}

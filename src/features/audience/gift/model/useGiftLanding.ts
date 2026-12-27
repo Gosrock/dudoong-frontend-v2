@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tansta
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { toastError } from '@/api/error-toast';
 import { getErrorCode, isNotFound } from '@/api/errors';
 import { acceptGiftMutation, rejectGiftMutation } from '@/api/gift/mutations';
 import { giftLandingQuery, giftLandingViewerQuery } from '@/api/gift/queries';
@@ -19,7 +20,7 @@ import { findReceivedGiftId, refreshAfterGiftChange } from './gift-cache';
 import { GIFT_ERROR_TABLE, type GiftErrorOutcome } from './gift-errors';
 import { type GiftLandingScreen, giftLandingScreen } from './gift-landing-state';
 import { refetchForGift } from './gift-refetch';
-import { useCancelGift } from './useGiftActions';
+import { type GiftActionResult, useCancelGift } from './useGiftActions';
 
 /**
  * 사용자별 버튼의 상태(patterns §4-2).
@@ -69,7 +70,7 @@ function giftReceiveMode({
  *   — 보낸 본인(`OWN_LINK`)에게 익명 값(`AVAILABLE`)의 수락 버튼이 잠깐이라도 활성으로 보이지 않는다
  * - 익명이면 [선물받기]·[거절하기]는 로그인 링크다(`login`). 로그인 → 같은 주소로 복귀 → 사용자가 **다시 눌러** 수락(자동 수락 없음)
  * - 수락 성공 → 티켓·선물·알림 쿼리 무효화(기다리지 않는다) 후 토스트 + 티켓탭의 받은 티켓 카드로(`?gift=`). 응답이 끊기면 GG-3로 확인한다. 거절 성공 → 랜딩을 다시 읽어 상태 화면(REJECTED)
- * - `Gift_400_3`·`4`·`5`·`6` → 랜딩을 다시 읽어 상태 화면으로. `Gift_400_6`은 다시 읽어도 받을 수 있는 상태면 CANCELED 화면
+ * - `Gift_400_3`·`4`·`5`·`6` → 서버 문구를 토스트로 알리고 랜딩을 다시 읽어 상태 화면으로. `Gift_400_6`은 다시 읽어도 받을 수 있는 상태면 CANCELED 화면
  * - 보낸 사람(`giftId` 있음)의 `OWN_LINK`·`EXPIRED`에서는 [선물 취소/회수](DG-2)
  */
 export function useGiftLanding(giftToken: string) {
@@ -82,7 +83,6 @@ export function useGiftLanding(giftToken: string) {
     enabled: session.status === 'session',
   });
   const [forcedCanceled, setForcedCanceled] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
 
   // ─── 사용자별 값 확정 ───
@@ -121,12 +121,15 @@ export function useGiftLanding(giftToken: string) {
         const fresh = queryClient.getQueryData(giftLandingViewerQuery(giftToken).queryKey);
         if (!fresh || fresh.viewState === 'AVAILABLE') setForcedCanceled(true);
       }
-      setActionError(outcome.message);
     },
     [queryClient, giftToken],
   );
   const codes = useMemo(
-    () => handlersFrom(GIFT_ERROR_TABLE.accept, (outcome) => void onOutcome(outcome)),
+    () =>
+      handlersFrom(GIFT_ERROR_TABLE.accept, (outcome, _code, error) => {
+        toastError(error);
+        void onOutcome(outcome);
+      }),
     [onOutcome],
   );
 
@@ -175,8 +178,8 @@ export function useGiftLanding(giftToken: string) {
   });
 
   /**
-   * 확인 창 계약(patterns §6)용 결과: `true` = 끝남(성공, 또는 표의 코드라 다시 읽은 상태 화면이 답이 됨) → 창을 닫는다,
-   * `false` = 표에 없는 실패(공용 토스트) → 창을 연 채 다시 누를 수 있게
+   * 확인 창 계약(patterns §6)용 결과(`GiftActionResult`): `true` = 성공, `'reread'` = 표의 코드라 다시 읽은 상태 화면이 답이 됨 → 둘 다
+   * 창을 닫는다. `false` = 표에 없는 실패(공용 토스트) → 창을 연 채 다시 누를 수 있게
    */
   // 받기 · 거절 중 하나만 — `isPending`·state는 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19). 성공하면 상태 화면이 바뀌므로 풀지 않는다
   const running = useRef(false);
@@ -184,10 +187,9 @@ export function useGiftLanding(giftToken: string) {
     async (
       m: typeof accept | typeof reject,
       onSuccess?: (result: ReceiveResult) => void,
-    ): Promise<boolean> => {
+    ): Promise<GiftActionResult> => {
       if (receiveMode !== 'enabled' || running.current) return false;
       running.current = true;
-      setActionError(null);
       try {
         const result = await m.mutateAsync();
         onSuccess?.(result);
@@ -195,7 +197,7 @@ export function useGiftLanding(giftToken: string) {
       } catch (e) {
         running.current = false;
         handleError(e, codes);
-        return Object.hasOwn(codes, getErrorCode(e) ?? '');
+        return Object.hasOwn(codes, getErrorCode(e) ?? '') ? 'reread' : false;
       }
     },
     [receiveMode, codes],
@@ -224,8 +226,6 @@ export function useGiftLanding(giftToken: string) {
       ? 'enabled'
       : 'disabled') as GiftButtonMode,
     pending: busy,
-    /** 처리된 에러 안내(이미 처리됨 등). 상태 화면은 다시 읽은 값으로 바뀐다 */
-    actionError: actionError ?? cancel.error?.message ?? null,
     ticketsHref: TICKETS_HREF,
   };
 }

@@ -85,13 +85,6 @@ export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
           </Txt>
         </div>
       )}
-      {cancel.error && (
-        <p role="alert">
-          <Txt typography="bodySm" color={colors.textDangerLabel}>
-            {cancel.error}
-          </Txt>
-        </p>
-      )}
       {contactCount !== null ? (
         <div data-testid="event-cancel-contact">
           {/* FIGMA-CUSTOM: [문의하기] 목적지(gui 1912:4037 "Button") — Figma에 없어 두둥 카카오톡 채널(공연홈 푸터와 같은 곳) 🤖 Q166 */}
@@ -145,23 +138,22 @@ export function EventCancelSection({
   }
   const close = () => {
     // 취소됐는지 모르는 채 닫으면 사유를 남긴다 — 대시보드 [주문 처리하기]가 그 사유로 이어서 처리한다
-    // 그 밖에는 사유와 지난 오류를 지운다 — 다시 연 창에 남지 않게
-    if (!cancel.canRetry) {
-      cancel.setReason('');
-      cancel.dismissError();
-    }
+    // 그 밖에는 사유를 지운다 — 다시 연 창에 남지 않게
+    if (!cancel.canRetry) cancel.setReason('');
     setChecked(false);
     setOpen(false);
   };
   // 뒤로가기는 여기서 맡는다 — 취소에 성공하면 닫힘과 아래 `return null`이 같은 렌더라, 창이 맡으면 기록이 남는다(patterns §6)
-  // 요청 중에는 닫지 않는다 — 결과(실패 안내)가 이 창에만 보인다
+  // 요청 중에는 닫지 않는다 — 실패하면 이 창에서 다시 누른다
   useCloseOnBack(open, close, { hold: cancel.pending });
   // 취소에 성공하면 GE-3이 먼저 바뀌어 `canCancel`이 false가 된다 — 창이 닫힐 때까지는 붙여 둔다
   if (!cancel.canCancel && !open) return null;
   const submit = async () => {
-    // 확인 창 계약(patterns §6) — 성공이면 닫고, 실패 · 결과를 모르면 열린 채 안내를 보인다
-    if (!(await cancel.cancel())) return;
-    toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
+    // 확인 창 계약(patterns §6) — 성공 · 더는 취소할 수 없음이면 닫고, 그 밖 실패 · 결과를 모르면 열린 채(안내는 훅의 토스트)
+    const result = await cancel.cancel();
+    if (result === false) return;
+    if (result === true) toast(CANCEL_EVENT_DONE_TOAST, { id: 'event-canceled' });
+    else cancel.setReason('');
     setChecked(false);
     setOpen(false);
   };
@@ -250,13 +242,6 @@ export function EventCancelSection({
             onCheckedChange={setChecked}
             label={<Txt typography="labelMd">{CANCEL_CONFIRM_CHECK}</Txt>}
           />
-          {cancel.error && (
-            <p role="alert">
-              <Txt typography="bodySm" color={colors.textDangerLabel}>
-                {cancel.error}
-              </Txt>
-            </p>
-          )}
         </Flex>
       </ResponsiveOverlay>
     </section>

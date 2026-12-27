@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
-import { getErrorCode, isNotFound, isSessionLost } from '@/api/errors';
+import { notifyError, toastError } from '@/api/error-toast';
+import { type ApiError, getErrorCode, isNotFound, isSessionLost } from '@/api/errors';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { meQuery } from '@/api/me/queries';
 import {
@@ -25,12 +26,12 @@ import { formatWon } from '@/utils/money';
 
 import {
   AMOUNT_REREAD_FAILED,
-  CHECKOUT_ERROR_TABLE,
-  type CheckoutErrorOutcome,
-  classifyCheckoutError,
-  FREE_FCFS_FAILED,
+  CHECKOUT_ERROR_ACTIONS,
+  type CheckoutErrorAction,
+  checkoutErrorAction,
+  DEPOSITOR_NAME_MISSING,
   orderMayExist,
-  uncertainOutcome,
+  uncertainMessageOf,
 } from './checkout-errors';
 import type { CheckoutParams } from './checkout-params';
 import {
@@ -123,7 +124,7 @@ export type UseCheckoutInput = {
 };
 
 /**
- * 보낸 주문 하나. 결과를 알 때까지 남기고, [다시 시도]는 폼을 다시 읽지 않고 **이것을 그대로** 보낸다 — 서버는 같은 키면 본문과
+ * 보낸 주문 하나. 결과를 알 때까지 남기고, 다시 누르면 폼을 다시 읽지 않고 **이것을 그대로** 보낸다 — 서버는 같은 키면 본문과
  * 상관없이 앞 주문을 돌려주므로 바뀐 답을 보내면 화면과 주문이 달라진다(전수 리뷰 3-2 · 보안 L2). 화면도 이 값으로 그린다
  */
 type Attempt = CheckoutHold & {
@@ -145,11 +146,12 @@ const AMOUNT_TOAST_MS = 10_000;
  * - 금액: `orderTotalAmount` 하나에서(화면에서 다시 계산하지 않는다). 토스 링크 금액도 같은 값
  * - 제출: 요청 중·이동 중에는 다시 보내지 않는다. 주문 시도마다 `Idempotency-Key`(#923)를 새로 만들고, 주문이 생겼는지 모르는
  *   실패(`orderMayExist`)면 보낸 것(`Attempt`)을 남겨 **다음 제출(= 재시도)이 같은 키 · 같은 내용**을 쓴다 — 서버가 앞 주문을 돌려준다.
- *   그동안 `locked`. 주문이 생기지 않은 게 확실한 실패(4xx 업무 규칙)면 버린다.
+ *   그동안 칸은 `locked`이고 원래 CTA만 다시 누를 수 있다(확인 창 없이 바로). 주문이 생기지 않은 게 확실한 실패(4xx 업무 규칙)면 버린다.
  *   성공하면 응답을 G11/O-3 키에 넣고 `/orders/[orderUuid]?created=1`로 `replace`(뒤로가기로 체크아웃에 돌아와 다시 내지 못하게)
- * - 에러: patterns §24 P7 행(`checkout-errors.ts`). `Agreement_400_1`(동의 강제)은 주문 동의 칸을 풀고 폼 상단 안내 — 다시 체크받는다. 재고 계열(`Ticket_Item_400_1`·`Ticket_Item_400_6`·`Order_400_15`)은 GP-5와 O-0을
- *   다시 읽어 상한을 갱신한다. 금액이 바뀜(`Order_400_31`)은 O-0을 **다 읽을 때까지 요청 중으로 두고**, 새 금액을 그리면서 안내한다(입력은
- *   그대로, 다시 보내는 것은 사용자). 무료 선착순 확정 실패는 표에 없는 에러로 와도 "다시 시도" 안내(`FREE_FCFS_FAILED`)
+ * - 에러: 문구는 모두 서버 `reason` 그대로 토스트(사용자 결정 2026-12-27), 코드별로는 동작만(`checkout-errors.ts`, patterns §24 P7).
+ *   `Agreement_400_1`(동의 강제)은 주문 동의 칸을 풀어 다시 체크받는다. 재고 계열(`Ticket_Item_400_1`·`Ticket_Item_400_6`·`Order_400_15`)은
+ *   GP-5와 O-0을 다시 읽어 상한을 갱신한다. 금액이 바뀜(`Order_400_31`)은 O-0을 **다 읽을 때까지 요청 중으로 두고**, 새 금액을
+ *   그리면서 안내한다(입력은 그대로, 다시 보내는 것은 사용자)
  */
 export function useCheckout({
   eventId,
@@ -196,6 +198,15 @@ export function useCheckout({
   const amount = amountInput ? orderTotalAmount(amountInput) : 0;
   /** 티켓 줄마다 옵션 추가금(GUI `567:9316` 칩 "+1,000원") */
   const ticketOptionAmounts = amountInput ? ticketAdditionalAmounts(amountInput) : [];
+
+  // 상한에 맞춰 줄었으면 한 번 알린다 — 줄어든 때만(다시 그리기 · 숨었다 다시 보이기에는 띄우지 않는다)
+  const shownQuantity = useRef(requested);
+  useEffect(() => {
+    if (quantity >= 1 && quantity < wanted && quantity < shownQuantity.current) {
+      toast(`남은 수량에 맞춰 ${quantity}매로 줄였어요.`, { id: 'checkout:quantity' });
+    }
+    shownQuantity.current = quantity;
+  }, [quantity, wanted]);
 
   // ─── 모드 · 수량 ───
   const setMode = useCallback(
@@ -264,7 +275,8 @@ export function useCheckout({
   };
 
   // ─── 제출 ───
-  const [submitError, setSubmitError] = useState<CheckoutErrorOutcome | null>(null);
+  /** 서버가 동의를 거절한 횟수 — 화면이 바뀔 때마다 풀린 동의 칸으로 보낸다 */
+  const [agreementRejections, setAgreementRejections] = useState(0);
   const inflight = useRef(false);
 
   const refetchTickets = useCallback(() => {
@@ -280,21 +292,17 @@ export function useCheckout({
   }, [queryClient, eventId, ticketItemId]);
 
   const onKnownError = useCallback(
-    (outcome: CheckoutErrorOutcome, code: string) => {
-      if (outcome.refetchTickets) void refetchTickets();
-      if (outcome.kind === 'AGREEMENT') {
+    (action: CheckoutErrorAction, _code: string, error: ApiError) => {
+      toastError(error);
+      if (action.refetchTickets) void refetchTickets();
+      if (action.recheckAgreement) {
         // 서버가 동의를 거절 — 체크해 둔 주문 동의를 풀고 지금 보이는 문구로 다시 체크받는다(칸에도 오류를 띄운다).
         // 두둥티켓 고지 확인은 환불/취소 규정 동의에서 오므로 그 체크도 푼다
         form.setValue('hostProvisionAgreed', false, { shouldValidate: true });
         form.setValue('agreeRefundPolicy', false, { shouldValidate: true });
+        setAgreementRejections((n) => n + 1);
       }
-      if (outcome.navigate) {
-        // 이동하면 폼 상단 문구가 보이지 않으므로 토스트로 남긴다
-        toast(outcome.message, { id: `checkout:${code}` });
-        router.replace(outcome.navigate === 'orders' ? '/orders' : eventHref(eventId));
-        return;
-      }
-      setSubmitError(outcome);
+      if (action.leave) router.replace(eventHref(eventId));
     },
     [refetchTickets, router, eventId, form],
   );
@@ -312,8 +320,8 @@ export function useCheckout({
         throw e;
       }
     },
-    // 응답을 못 받으면 이 화면이 맡는다(`ORDER_UNCERTAIN` — 같은 키로 사람이 다시). 공통 다시 읽기를 하면 방금 만든 주문이 마지막 재고였을 때
-    // O-0이 404가 되어 안내와 함께 폼이 사라진다
+    // 응답을 못 받으면 이 화면이 맡는다(같은 키로 사람이 다시). 공통 다시 읽기를 하면 방금 만든 주문이 마지막 재고였을 때
+    // O-0이 404가 되어 폼이 사라진다
     meta: { rereadOnLost: false },
     onSuccess: (order) => {
       queryClient.setQueryData(myOrderQuery(order.orderUuid).queryKey, order);
@@ -329,9 +337,8 @@ export function useCheckout({
     let next = sentAttempt.current;
     if (!next) {
       if (quantity < 1) return;
-      setSubmitError(null);
       if (kind === 'TRANSFER' && !depositorName?.trim()) {
-        setSubmitError(CHECKOUT_ERROR_TABLE.Order_400_22);
+        toast(DEPOSITOR_NAME_MISSING, { id: 'checkout:depositor' });
         return;
       }
       let valid: CheckoutFormValues | null = null;
@@ -365,24 +372,21 @@ export function useCheckout({
       if (orderMayExist(e, retrying)) {
         // 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
         void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
-        setSubmitError(uncertainOutcome(e, kind === 'FREE_FCFS'));
+        if (!isSessionLost(e)) {
+          notifyError(uncertainMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
+        }
         return;
       }
       changeAttempt(null);
-      setSubmitError(null);
       // 안내를 남기고 떠나는 실패면 화면을 그대로 잡아 둔다 — 다시 읽은 재고로 한 번 더 이동 · 안내하지 않게
-      if (!classifyCheckoutError(getErrorCode(e))?.navigate) onHoldChange?.(null);
-      handleError(
-        e,
-        {
-          ...handlersFrom(CHECKOUT_ERROR_TABLE, onKnownError),
-          ...(!amountReread.current && {
-            Order_400_31: () => setSubmitError(AMOUNT_REREAD_FAILED),
-          }),
-        },
-        // 무료 선착순은 표에 없는 실패도 화면이 맡는다(공용 토스트 대신 재시도 안내)
-        kind === 'FREE_FCFS' ? { otherwise: () => setSubmitError(FREE_FCFS_FAILED) } : {},
-      );
+      if (!checkoutErrorAction(getErrorCode(e))?.leave) onHoldChange?.(null);
+      handleError(e, {
+        ...handlersFrom(CHECKOUT_ERROR_ACTIONS, onKnownError),
+        // 새 금액을 읽지 못했으면 서버 문구("금액을 다시 확인")가 맞지 않는다
+        ...(!amountReread.current && {
+          Order_400_31: () => notifyError(AMOUNT_REREAD_FAILED, 'mutation:Order_400_31'),
+        }),
+      });
     }
   }, [
     form,
@@ -425,8 +429,6 @@ export function useCheckout({
     },
     quantity,
     maxQuantity,
-    /** 원한 수량(주소·스테퍼)이 상한보다 커서 줄였는지(재고 갱신 뒤 포함) */
-    quantityAdjusted: quantity !== wanted,
     setQuantity,
     /** 화면 총액 = 서버 `totalAmount`(주문 완료 화면의 입금 금액·토스 송금 금액도 그 값) */
     amount,
@@ -435,7 +437,8 @@ export function useCheckout({
     /** 입금자명(닉네임 고정, 읽기 전용) */
     depositorName,
     /**
-     * 주문을 보냈고 결과를 아직 모름(보내는 중 포함) — 칸 · CTA를 잠근다. 실패로 끝났으면 폼 위 [다시 시도] · [주문내역 확인]만 남는다
+     * 주문을 보냈고 결과를 아직 모름(보내는 중 포함) — 칸을 잠근다. 요청이 끝났으면(`submission.pending` 아님) CTA는 누를 수 있고,
+     * 누르면 확인 창 없이 `submit`이 보낸 것을 같은 키로 다시 보낸다
      */
     locked: attempt !== null,
     /** 검증 · 제출 */
@@ -445,9 +448,8 @@ export function useCheckout({
       submit,
       /** 요청 중이거나 성공해 이동 중 */
       pending: mutation.isPending || succeeded,
-      /** 폼 상단 오류(입금자명·옵션 답·재고·1인 제한·무료 선착순 실패) */
-      error: submitError,
-      dismissError: () => setSubmitError(null),
+      /** 서버가 동의를 거절한 횟수(`Agreement_400_1`) — 늘 때마다 풀린 동의 칸으로 보낸다 */
+      agreementRejections,
     },
   };
 }

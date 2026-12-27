@@ -136,7 +136,7 @@ test.describe('선물 랜딩 — 사용자별 판정', () => {
     rejectGift(GIFT_TOKEN.forMe);
     await accept.click();
     await expect(statusArea(page)).toHaveAttribute('data-view-state', 'REJECTED');
-    await expect(statusArea(page).getByRole('alert')).toHaveText('이미 처리된 선물이에요');
+    await expect(page.getByText('이미 처리된 선물입니다.')).toBeVisible();
     await expect(page).toHaveURL(`/gifts/${GIFT_TOKEN.forMe}`);
     expect(
       mockApi

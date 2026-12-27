@@ -8,6 +8,8 @@ import { me } from '@/api/__mocks__/fixtures/me';
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
 import {
   mockOrderCount,
+  ORDER_ERROR_REASONS,
+  type OrderErrorCode,
   orderHandlers,
   readMockOrder,
   resetOrderStore,
@@ -25,7 +27,12 @@ import { recordRequests } from '@/test/requests';
 import { toast } from '@/ui/components/Toast/Toast';
 
 import { orderTossLink } from '../ui/TossTransfer';
-import { AMOUNT_REREAD_FAILED, orderMayExist } from './checkout-errors';
+import {
+  AMOUNT_REREAD_FAILED,
+  DEPOSITOR_NAME_MISSING,
+  ORDER_UNCERTAIN,
+  orderMayExist,
+} from './checkout-errors';
 import type { AnswerValue } from './option-form';
 import { useCheckout, useCheckoutData, type UseCheckoutInput } from './useCheckout';
 
@@ -101,6 +108,12 @@ function fill(
     form.setValue('hostProvisionAgreed', patch.hostProvision ?? true);
   });
 }
+
+/** 서버 문구 그대로의 공용 토스트가 마지막으로 떴다 */
+const expectReasonToast = (code: OrderErrorCode, message: string = ORDER_ERROR_REASONS[code][1]) =>
+  expect(errorToast).toHaveBeenLastCalledWith(message, `mutation:${code}`);
+const expectUncertainToast = () =>
+  expect(errorToast).toHaveBeenLastCalledWith(ORDER_UNCERTAIN, expect.stringMatching(/^mutation:/));
 
 async function submitAndWait(result: Hook) {
   await act(() => result.current.submission.submit());
@@ -380,18 +393,22 @@ describe('제출 — 중복 방지 · 검증', () => {
     expect(getFieldState('agreeRefundPolicy').error?.message).toBe('환불 규정에 동의해 주세요');
   });
 
-  it('닉네임이 없으면(입금자명 불가) 보내지 않고 폼 상단에 프로필 확인 안내', async () => {
+  it('닉네임이 없으면(입금자명 불가) 보내지 않고 프로필 확인을 토스트로 알린다', async () => {
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1, null);
     fill(r.result);
     const sent = recordRequests();
     await submitAndWait(r.result);
     expect(await posted(sent)).toEqual([]);
-    expect(r.result.current.submission.error?.kind).toBe('DEPOSITOR_NAME');
+    expect(toast).toHaveBeenCalledWith(DEPOSITOR_NAME_MISSING, { id: 'checkout:depositor' });
   });
 
-  it('주소 수량이 상한보다 크면 상한으로(잔여 3)', async () => {
+  it('주소 수량이 상한보다 크면 상한으로(잔여 3) — 토스트는 한 번만', async () => {
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 10);
-    expect(r.result.current).toMatchObject({ quantity: 3, maxQuantity: 3, quantityAdjusted: true });
+    expect(r.result.current).toMatchObject({ quantity: 3, maxQuantity: 3 });
+    r.rerender();
+    expect(vi.mocked(toast).mock.calls).toEqual([
+      ['남은 수량에 맞춰 3매로 줄였어요.', { id: 'checkout:quantity' }],
+    ]);
   });
 
   it('티켓별 모드: 같은 답이면 공통으로 합치고, 다르면 고르게 한다', async () => {
@@ -416,25 +433,24 @@ describe('제출 — 중복 방지 · 검증', () => {
 });
 
 describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
-  it.each([
-    ['Order_400_22', 'DEPOSITOR_NAME'],
-    ['Order_400_23', 'OPTION_ANSWERS'],
-  ] as const)('%s → 폼 상단 오류(%s), 공용 토스트 없음', async (code, kind) => {
-    server.use(...orderHandlers.createFails(code));
-    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
-    fill(r.result);
-    await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe(kind);
-    expect(r.result.current.submission.pending).toBe(false);
-    expect(errorToast).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
+  it.each(['Order_400_22', 'Order_400_23'] as const)(
+    '%s → 서버 문구 토스트, 화면은 그대로',
+    async (code) => {
+      server.use(...orderHandlers.createFails(code));
+      const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+      fill(r.result);
+      await submitAndWait(r.result);
+      expectReasonToast(code);
+      expect(r.result.current.submission.pending).toBe(false);
+      expect(router.replace).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
-    ['Ticket_Item_400_1', 'STOCK'],
-    ['Ticket_Item_400_6', 'PURCHASE_LIMIT'],
-    ['Order_400_15', 'PENDING_LIMIT'],
-  ] as const)('%s → %s 안내 + GP-5·O-0을 다시 읽어 상한 갱신', async (code, kind) => {
+    ['Ticket_Item_400_1', '남은 티켓이 부족해요.'],
+    ['Ticket_Item_400_6', undefined],
+    ['Order_400_15', undefined],
+  ] as const)('%s → 토스트 + GP-5·O-0을 다시 읽어 상한 갱신', async (code, override) => {
     server.use(...orderHandlers.createFails(code));
     const r = await openCheckout(CHECKOUT_TICKET.paidWithOptions, 4);
     fill(r.result, { same: answers('NO', 'x') });
@@ -444,7 +460,7 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
     const sent = recordRequests();
     await submitAndWait(r.result);
 
-    expect(r.result.current.submission.error?.kind).toBe(kind);
+    expectReasonToast(code, override);
     await waitFor(() => expect(r.result.current.maxQuantity).toBe(1));
     expect(r.result.current.quantity).toBe(1);
     expect(await sent.lines()).toEqual(
@@ -454,7 +470,9 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
         'GET /api/v2/events/101/ticket-items/501/checkout',
       ]),
     );
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(vi.mocked(toast).mock.calls).toEqual([
+      ['남은 수량에 맞춰 1매로 줄였어요.', { id: 'checkout:quantity' }],
+    ]);
   });
 
   it.each([
@@ -463,23 +481,21 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
     ['Ticket_Item_400_10', '/events/101'],
     ['Ticket_Item_404_1', '/events/101'],
     ['Event_404_1', '/events/101'],
-  ] as const)('%s → 안내 토스트 + %s로 replace', async (code, to) => {
+  ] as const)('%s → 서버 문구 토스트 + %s로 replace', async (code, to) => {
     server.use(...orderHandlers.createFails(code));
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     await submitAndWait(r.result);
     expect(router.replace).toHaveBeenCalledWith(to);
-    expect(toast).toHaveBeenCalledWith(expect.any(String), { id: `checkout:${code}` });
-    expect(errorToast).not.toHaveBeenCalled();
+    expectReasonToast(code);
   });
 
-  it('표에 없는 코드(Order_400_21)는 화면이 맡지 않는다 — 공용 토스트', async () => {
+  it('동작이 없는 코드(Order_400_21)도 서버 문구 토스트 — 다시 낼 수 있다', async () => {
     server.use(...orderHandlers.createFails('Order_400_21'));
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error).toBeNull();
-    expect(errorToast).toHaveBeenCalledWith(expect.any(String), 'mutation:Order_400_21');
+    expectReasonToast('Order_400_21');
     // 실패 뒤에는 다시 낼 수 있다
     server.resetHandlers();
     await submitAndWait(r.result);
@@ -532,18 +548,18 @@ describe('동의 칸(#840 — 2026-11-01 붙임) — 체크 전 제출 불가, �
     expect(created()).not.toBeNull();
   });
 
-  it('서버가 동의를 거절(Agreement_400_1)하면 동의 칸을 풀고 폼 상단 안내 — 공용 토스트 없음, 다시 체크하면 낼 수 있다', async () => {
+  it('서버가 동의를 거절(Agreement_400_1)하면 동의 칸을 풀고 서버 문구 토스트, 다시 체크하면 낼 수 있다', async () => {
     server.use(http.post('*/api/v2/me/orders', ({ request }) => errors.agreementRequired(request)));
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     await submitAndWait(r.result);
     expect(created()).toBeNull();
-    expect(r.result.current.submission.error?.kind).toBe('AGREEMENT');
+    expectReasonToast('Agreement_400_1');
+    expect(r.result.current.submission.agreementRejections).toBe(1);
     expect(r.result.current.form.getValues()).toMatchObject({
       hostProvisionAgreed: false,
       agreeRefundPolicy: false,
     });
-    expect(errorToast).not.toHaveBeenCalled();
     server.resetHandlers();
     fill(r.result);
     await submitAndWait(r.result);
@@ -557,17 +573,17 @@ describe('무료 선착순 확정 실패 — 주문이 아니라 에러', () => 
     const r = await openCheckout(CHECKOUT_TICKET.freeFcfs, 1);
     fill(r.result);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe('STOCK');
+    expectReasonToast('Ticket_Item_400_1', '남은 티켓이 부족해요.');
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('표에 없는 실패(5xx)도 화면이 "다시 시도" 안내로 맡고(공용 토스트 없음), 다시 내면 새 주문', async () => {
+  it('5xx는 토스트로 알리고, 다시 내면 주문된다', async () => {
     server.use(http.post('*/api/v2/me/orders', ({ request }) => errors.serverError(request)));
     const r = await openCheckout(CHECKOUT_TICKET.freeFcfs, 1);
     fill(r.result);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe('FREE_FCFS_FAILED');
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(errorToast).toHaveBeenCalledTimes(1);
+    expect(r.result.current.locked).toBe(true);
 
     server.resetHandlers();
     await submitAndWait(r.result);
@@ -576,17 +592,14 @@ describe('무료 선착순 확정 실패 — 주문이 아니라 에러', () => 
     ).toBe('APPROVED');
   });
 
-  it('입금형의 5xx는 주문이 생겼는지 모르므로 잠그고 [다시 시도] 안내(공용 토스트 없음 — 보안 L2)', async () => {
+  it('입금형의 5xx는 주문이 생겼는지 모르므로 칸을 잠그고 토스트 — 버튼은 다시 누를 수 있다(보안 L2)', async () => {
     server.use(http.post('*/api/v2/me/orders', ({ request }) => errors.serverError(request)));
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error).toMatchObject({
-      kind: 'ORDER_UNCERTAIN',
-      retrySameKey: true,
-    });
+    expect(errorToast).toHaveBeenCalledTimes(1);
     expect(r.result.current.locked).toBe(true);
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(r.result.current.submission.pending).toBe(false);
   });
 });
 
@@ -594,23 +607,17 @@ describe('응답을 받지 못한 주문(이슈 #92-4)', () => {
   it.each([
     ['입금형', CHECKOUT_TICKET.paidNoOptions],
     ['무료 선착순', CHECKOUT_TICKET.freeFcfs],
-  ])(
-    '%s — 네트워크 실패면 [다시 시도] · 주문내역 안내(공용 토스트 없음), 주문 목록을 무효화',
-    async (_, ticket) => {
-      server.use(http.post('*/api/v2/me/orders', () => HttpResponse.error()));
-      const r = await openCheckout(ticket, 1);
-      const invalidate = vi.spyOn(r.queryClient, 'invalidateQueries');
-      fill(r.result);
-      await submitAndWait(r.result);
-      expect(r.result.current.submission.error).toMatchObject({
-        kind: 'ORDER_UNCERTAIN',
-        retrySameKey: true,
-      });
-      expect(errorToast).not.toHaveBeenCalled();
-      expect(router.replace).not.toHaveBeenCalled();
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me', 'orders', 'infinite'] });
-    },
-  );
+  ])('%s — 네트워크 실패면 다시 눌러도 된다고 토스트, 주문 목록을 무효화', async (_, ticket) => {
+    server.use(http.post('*/api/v2/me/orders', () => HttpResponse.error()));
+    const r = await openCheckout(ticket, 1);
+    const invalidate = vi.spyOn(r.queryClient, 'invalidateQueries');
+    fill(r.result);
+    await submitAndWait(r.result);
+    expectUncertainToast();
+    expect(r.result.current.locked).toBe(true);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me', 'orders', 'infinite'] });
+  });
 });
 
 describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은 키', () => {
@@ -645,7 +652,7 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     fill(r.result);
     const before = mockOrderCount();
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe('ORDER_UNCERTAIN');
+    expectUncertainToast();
     expect(mockOrderCount()).toBe(before + 1);
 
     await submitAndWait(r.result);
@@ -655,20 +662,20 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     expect(readMockOrder(created()!)).toBeDefined();
   });
 
-  it.each(['Order_400_26', 'Redisson_500_1'] as const)(
-    '%s(처리 중)는 이동하지 않고 [다시 시도] 안내 — 다시 보내면 같은 키',
-    async (code) => {
+  it.each([
+    ['Order_400_26', undefined],
+    ['Redisson_500_1', '요청이 몰려 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'],
+  ] as const)(
+    '%s(처리 중)는 이동하지 않고 토스트 — 다시 보내면 같은 키',
+    async (code, override) => {
       server.use(...orderHandlers.createFails(code));
       const keys = recordKeys();
       const r = await openCheckout(CHECKOUT_TICKET.freeFcfs, 1);
       fill(r.result);
       await submitAndWait(r.result);
-      expect(r.result.current.submission.error).toMatchObject({
-        kind: 'DUPLICATE_IN_PROGRESS',
-        retrySameKey: true,
-      });
+      expectReasonToast(code, override);
+      expect(r.result.current.locked).toBe(true);
       expect(router.replace).not.toHaveBeenCalled();
-      expect(errorToast).not.toHaveBeenCalled();
 
       server.resetHandlers();
       const again = recordKeys();
@@ -722,7 +729,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
     return posts;
   }
 
-  it('3-2 · L2: 응답이 끊긴 뒤 답을 바꿔도 [다시 시도]는 처음 보낸 내용 그대로 — 잠금 표시', async () => {
+  it('3-2 · L2: 응답이 끊긴 뒤 답을 바꿔도 다시 보내면 처음 보낸 내용 그대로 — 잠금 표시', async () => {
     resetOrderStore();
     server.use(...orderHandlers.createLosesResponseOnce());
     const posts = recordPosts();
@@ -738,7 +745,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
     expect(posts[1]).toEqual(posts[0]);
   });
 
-  it('3-3: 결과를 모르는 동안 O-0이 매진으로 와도 수량 · 금액이 보낸 그대로고 [다시 시도]가 된다', async () => {
+  it('3-3: 결과를 모르는 동안 O-0이 매진으로 와도 수량 · 금액이 보낸 그대로고 다시 보낼 수 있다', async () => {
     resetOrderStore();
     server.use(...orderHandlers.createLosesResponseOnce());
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 2);
@@ -755,7 +762,8 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
       // 구독자에게 알림이 가는 틱까지
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(r.result.current).toMatchObject({ quantity: 2, amount, quantityAdjusted: false });
+    expect(r.result.current).toMatchObject({ quantity: 2, amount });
+    expect(toast).not.toHaveBeenCalled();
     await submitAndWait(r.result);
     expect(created()).not.toBeNull();
   });
@@ -768,7 +776,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
     ['200인데 래퍼가 아님', () => HttpResponse.json({ hello: 1 })],
     ['502 HTML', () => new HttpResponse('<html></html>', { status: 502 })],
     ['429 HTML', () => new HttpResponse('<html></html>', { status: 429 })],
-  ] as const)('L1: %s → ORDER_UNCERTAIN, 다시 보내면 같은 키', async (_, respond) => {
+  ] as const)('L1: %s → 결과를 모른다고 알림, 다시 보내면 같은 키', async (_, respond) => {
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(r.result);
     let first: string | null = null;
@@ -779,8 +787,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
       }),
     );
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe('ORDER_UNCERTAIN');
-    expect(errorToast).not.toHaveBeenCalled();
+    expectUncertainToast();
     server.resetHandlers();
     const posts = recordPosts();
     await submitAndWait(r.result);
@@ -788,7 +795,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
   });
 
   it.each([408, 429, 403])(
-    'L1: 끊긴 뒤 재시도가 %s이어도 키를 버리지 않고 안내가 남는다 — 주문은 하나',
+    'L1: 끊긴 뒤 재시도가 %s이어도 키를 버리지 않고 잠긴 채다 — 주문은 하나',
     async (status) => {
       resetOrderStore();
       const before = mockOrderCount();
@@ -803,7 +810,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
         }),
       );
       await submitAndWait(r.result);
-      expect(r.result.current.submission.error?.kind).toBe('ORDER_UNCERTAIN');
+      expectUncertainToast();
       expect(r.result.current.locked).toBe(true);
       await submitAndWait(r.result);
       expect(posts.at(-1)?.key).toBe(posts[0]?.key);
@@ -820,7 +827,7 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
     await submitAndWait(r.result);
     expect(r.result.current.locked).toBe(true);
     await submitAndWait(r.result);
-    expect(r.result.current.submission.error?.kind).toBe('STOCK');
+    expectReasonToast('Ticket_Item_400_1', '남은 티켓이 부족해요.');
     expect(r.result.current.locked).toBe(false);
     await submitAndWait(r.result);
     expect(posts).toHaveLength(3);
@@ -898,7 +905,7 @@ describe('금액이 바뀜(Order_400_31 — 백엔드 #1073)', () => {
     expect(result.current.amount).toBe(real - 6_000);
     await submitAndWait(result);
 
-    expect(result.current.submission.error?.kind).toBe('AMOUNT_CHANGED');
+    expectReasonToast('Order_400_31');
     // 안내가 나온 때 이미 새 금액이다
     expect(result.current.amount).toBe(real);
     expect(result.current.locked).toBe(false);
@@ -907,7 +914,7 @@ describe('금액이 바뀜(Order_400_31 — 백엔드 #1073)', () => {
     expect(mockOrderCount()).toBe(before);
     expect(keys).toHaveLength(1);
     expect(router.replace).not.toHaveBeenCalled();
-    expect(errorToast).not.toHaveBeenCalled();
+    expect(errorToast).toHaveBeenCalledTimes(1);
 
     await submitAndWait(result);
     expect(keys).toHaveLength(2);
@@ -925,12 +932,11 @@ describe('금액이 바뀜(Order_400_31 — 백엔드 #1073)', () => {
       ),
     );
     await submitAndWait(result);
-    expect(result.current.submission.error).toBe(AMOUNT_REREAD_FAILED);
+    expect(errorToast).toHaveBeenLastCalledWith(AMOUNT_REREAD_FAILED, 'mutation:Order_400_31');
     expect(result.current.amount).toBe(real - 6_000);
 
     await submitAndWait(result);
-    expect(result.current.submission.error?.kind).toBe('AMOUNT_CHANGED');
-    expect(result.current.submission.error).not.toBe(AMOUNT_REREAD_FAILED);
+    expectReasonToast('Order_400_31');
     expect(result.current.amount).toBe(real);
   });
 });
