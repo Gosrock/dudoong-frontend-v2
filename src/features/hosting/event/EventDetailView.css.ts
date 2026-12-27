@@ -5,6 +5,8 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
+import { TAB_FADE_WIDTH } from './ui/tab-fade';
+
 /**
  * 상세 정보 — 모바일(GUI `767:39585`, #190): 위 16 · 좌우 24 · 아래 18, 안내 2줄(`Body/md`) → 16 → 탭(44h) → 16 → 에디터 카드.
  * PC(`767:39645`): 위 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 4 + 안내 한 줄(`Body/lg`) → 24 → 탭(45h · 메뉴가 열린 탭 48h, 아래 선 #F7F7F6) → 16 → 카드.
@@ -65,15 +67,43 @@ export const description = style({
   },
 });
 
-/** 탭 줄 + 추가(+) — 탭 사이 · (+) 앞 24, 아래 선 #F7F7F6(GUI `tab` 테두리 = `surface.container`). 탭이 많으면 가로 스크롤 */
+/**
+ * 탭 줄 + 추가(+), 아래 선 #F7F7F6(GUI `탭 줄` 테두리 = `surface.container`). 탭이 많으면 탭만 가로 스크롤하고 (+)는 그대로 있다.
+ * 모바일(`2652:16989`, #758) (+)는 줄 오른쪽 끝 · 탭 영역과 8. PC(`767:40044`) (+)는 마지막 탭 뒤 24.
+ */
 export const tabRow = style({
   display: 'flex',
   alignItems: 'center',
-  gap: vars.space[5],
+  gap: vars.space[2],
   borderBottom: `1px solid ${vars.color.surface.container}`,
+  '@media': { [media.desktop]: { gap: vars.space[5] } },
 });
 
 export const tabList = style({ minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' });
+
+/**
+ * 스크롤 페이드(GUI `2653:1609` — 폭 68, 흰색 0 → 100%). 68 가운데 28은 (+)와 그 앞 간격 위라 탭 영역 끝에서는 40만 보인다.
+ * 흰 판을 덮지 않고 탭을 가려(mask) 흐리게 해 흐린 탭도 눌린다. 언제 켤지는 `useTabScroll`.
+ */
+const FADE_OUTSIDE = 28;
+const fadeStart = `transparent -${FADE_OUTSIDE}px, #000 ${TAB_FADE_WIDTH}px`;
+const fadeEnd = `#000 calc(100% - ${TAB_FADE_WIDTH}px), transparent calc(100% + ${FADE_OUTSIDE}px)`;
+
+export const editTabList = style([
+  tabList,
+  {
+    flex: 1,
+    selectors: {
+      '&::-webkit-scrollbar': { display: 'none' },
+      '&[data-fade-start]': { maskImage: `linear-gradient(to right, ${fadeStart})` },
+      '&[data-fade-end]': { maskImage: `linear-gradient(to right, ${fadeEnd})` },
+      '&[data-fade-start][data-fade-end]': {
+        maskImage: `linear-gradient(to right, ${fadeStart}, ${fadeEnd})`,
+      },
+    },
+    '@media': { [media.desktop]: { flex: '0 1 auto' } },
+  },
+]);
 
 export const panel = style({
   display: 'flex',

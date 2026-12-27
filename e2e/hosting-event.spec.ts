@@ -511,3 +511,52 @@ test.describe('공연 취소 E-11(Api 2.5.8) — 대시보드 맨 아래', () =>
     await expect(page.getByTestId('event-cancel')).toHaveCount(0);
   });
 });
+
+/** 모바일 탭 줄(Design Sync #758) — (+)는 제자리, 가려진 탭이 있는 쪽만 흐리게, 고른 탭은 흐린 자리에 두지 않는다 */
+test.describe('상세 정보 탭 줄 — 모바일 가로 스크롤', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('처음 · 가운데 · 끝에서 흐림이 켜지고 꺼지고, (+)는 움직이지 않는다', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/events/101/detail');
+    const list = page.getByRole('tablist', { name: '상세 정보 탭' });
+    const add = page.getByRole('button', { name: '탭 추가' });
+    await expect(list).toHaveAttribute('data-fade-end');
+    await expect(list).not.toHaveAttribute('data-fade-start');
+    const plus = await add.boundingBox();
+
+    await list.evaluate((el) => (el.scrollLeft = 40));
+    await expect(list).toHaveAttribute('data-fade-start');
+    await expect(list).toHaveAttribute('data-fade-end');
+
+    await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+    await expect(list).not.toHaveAttribute('data-fade-end');
+    expect(await add.boundingBox()).toEqual(plus);
+
+    await list.evaluate((el) => (el.scrollLeft = 0));
+    await expect(list).not.toHaveAttribute('data-fade-start');
+  });
+
+  test('탭을 더하면 새 탭이 보이는 자리로, 지우면 처음으로 간다', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/events/101/detail');
+    const list = page.getByRole('tablist', { name: '상세 정보 탭' });
+    await page.getByRole('button', { name: '탭 추가' }).click();
+    const added = page.getByRole('tab', { name: '새 탭' });
+    await expect(added).toHaveAttribute('aria-selected', 'true');
+    // 오른쪽 40은 흐린 자리
+    const box = async (l: typeof list) => (await l.boundingBox())!;
+    await expect
+      .poll(async () => {
+        const [row, tab] = [await box(list), await box(added)];
+        return tab.x >= row.x && tab.x + tab.width <= row.x + row.width - 39;
+      })
+      .toBe(true);
+
+    await added.click();
+    await page.getByRole('button', { name: '탭 삭제' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: '삭제' }).click();
+    await expect(added).toHaveCount(0);
+    await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBe(0);
+  });
+});
