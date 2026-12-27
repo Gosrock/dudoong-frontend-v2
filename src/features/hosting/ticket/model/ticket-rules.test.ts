@@ -166,9 +166,11 @@ describe('추가 · 옵션 붙이기', () => {
     expect(canChangeTicketOptions(ticket(), false)).toBe(false);
   });
 
-  it('예시 질문은 GUI의 세 개, 순서 · 형식 그대로(931:1291 · 956:3281, #649)', () => {
+  it('예시 질문은 다섯 개, 순서 · 형식(931:1291 · 956:3281, #649 · 입금자명 · 환불계좌는 코멘트 2059270807)', () => {
     expect(EXAMPLE_OPTIONS.map((e) => [e.name, e.type])).toEqual([
       ['학번을 입력해 주세요.', 'SUBJECTIVE'],
+      ['입금자명을 입력해 주세요.', 'SUBJECTIVE'],
+      ['환불계좌를 입력해 주세요.', 'SUBJECTIVE'],
       ['어느 팀을 보러 오셨나요?', 'SUBJECTIVE'],
       ['뒤풀이에 참여하시겠어요?', 'YES_NO'],
     ]);
@@ -187,7 +189,8 @@ describe('추가 · 옵션 붙이기', () => {
   });
 
   it('추가 시트 순서: 예시에 없는 붙은 옵션이 위, 예시와 같은 질문은 예시 순서 제자리(940:13011 · 956:3525, #649)', () => {
-    const [studentNo, team, afterParty] = EXAMPLE_OPTIONS;
+    const [studentNo, depositor, refundAccount, team, afterParty] = EXAMPLE_OPTIONS;
+    const beforeTeam = [studentNo!.name, depositor!.name, refundAccount!.name];
     const option = (optionId: number, name: string, type: 'SUBJECTIVE' | 'YES_NO') => ({
       optionId,
       name,
@@ -199,21 +202,21 @@ describe('추가 · 옵션 붙이기', () => {
       optionPickRowsOf(attached).map((r) =>
         r.kind === 'attached' ? r.option.optionId : r.example.name,
       );
-    expect(rows([])).toEqual([studentNo!.name, team!.name, afterParty!.name]);
+    expect(rows([])).toEqual([...beforeTeam, team!.name, afterParty!.name]);
     expect(
       rows([option(1, team!.name, 'SUBJECTIVE'), option(2, '응원 문구', 'SUBJECTIVE')]),
-    ).toEqual([2, studentNo!.name, 1, afterParty!.name]);
+    ).toEqual([2, ...beforeTeam, 1, afterParty!.name]);
     // 이름만 같고 형식이 다르면 예시에 없는 옵션이다
     expect(rows([option(3, team!.name, 'YES_NO')])).toEqual([
       3,
-      studentNo!.name,
+      ...beforeTeam,
       team!.name,
       afterParty!.name,
     ]);
     // 같은 질문이 둘 붙어 있어도 하나도 빠지지 않는다
     expect(
       rows([option(4, team!.name, 'SUBJECTIVE'), option(5, team!.name, 'SUBJECTIVE')]),
-    ).toEqual([studentNo!.name, 4, 5, afterParty!.name]);
+    ).toEqual([...beforeTeam, 4, 5, afterParty!.name]);
   });
 
   it('예시 질문은 서버 규칙(이름 20자 · 설명 50자)에 맞고, 추가금이 없고, 이름이 겹치지 않는다', () => {
@@ -223,8 +226,6 @@ describe('추가 · 옵션 붙이기', () => {
       expect(e.yesAdditionalPrice ?? 0).toBe(0);
     }
     expect(new Set(EXAMPLE_OPTIONS.map((e) => e.name)).size).toBe(EXAMPLE_OPTIONS.length);
-    // 서비스 밖 입금으로 이끄는 질문은 두지 않는다(약관 제19조⑥)
-    expect(EXAMPLE_OPTIONS.some((e) => /입금|계좌/.test(e.name + e.description))).toBe(false);
   });
 
   it('티켓당 옵션 10개까지', () => {

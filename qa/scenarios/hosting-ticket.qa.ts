@@ -149,9 +149,8 @@ scenario(
   '"티켓 옵션이란?" — 가이드 시트(모바일) · 모달(PC), 예시 두 줄 · 수정 정책 안내',
   {
     kind: '정상',
-    summary:
-      '본문의 "입금자명" 예시는 뺐다(약관 제19조⑥ 금지 규칙 — implementation-log P12-V 결정).',
-    basis: ['GUI 924:1281 · 956:3157', '#49', 'plan P12 L 금지 규칙', 'I-h1 DS Modal 큰 판'],
+    summary: '본문의 주관식 예시는 "학번, 입금자명 등"(프레임 그대로 — 사용자 결정 2026-12-27).',
+    basis: ['GUI 924:1281 · 956:3157', '#49', 'I-h1 DS Modal 큰 판'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
@@ -161,7 +160,7 @@ scenario(
       const guide = page.getByTestId('option-guide');
       await expect(guide).toContainText('예시1) 학번을 입력해 주세요');
       await expect(guide).toContainText('판매가 시작되면 옵션 이름과 설명만 바꿀 수 있어요.');
-      await expect(guide).not.toContainText('입금자명');
+      await expect(guide).toContainText('주관식 질문으로 학번, 입금자명 등을 입력받을 수 있어요.');
       if (testInfo.project.name === 'desktop') {
         // PC 모달 큰 판 — 520 · 안쪽 24(GUI 956:3157, I-h1). 열림 애니메이션(scale) 뒤에 잰다
         const dialog = page.getByRole('dialog', { name: '티켓 옵션이란?' });
@@ -181,10 +180,11 @@ scenario(
   {
     kind: '정상',
     summary:
-      '목록은 예시 질문 3개(GUI 그대로 — #649) + 이미 붙은 옵션(고를 수 없음). 고른 것을 O-6 한 번으로 추가한다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(삭제, #48).',
+      '목록은 예시 질문 5개(#649 · 입금자명 · 환불계좌는 Figma 코멘트 2059270807) + 이미 붙은 옵션(고를 수 없음). 고른 것을 O-6 한 번으로 추가한다. 고른 개수를 버튼에 보이고(#50), 붙이면 "옵션을 추가했어요." 토스트(`940:12677`). 판매 전 티켓의 옵션 행은 ✕(삭제, #48).',
     basis: [
       'GUI 931:1291 · 931:1356 · 940:12677 · 940:13011 · 956:3281 · 956:3403 · 956:3525',
       '#48 · #50 · #649',
+      'Figma 코멘트 2059270807',
     ],
   },
   async ({ page, step, testInfo }) => {
@@ -195,7 +195,7 @@ scenario(
       await card(page, '초대권').getByRole('button', { name: '티켓 옵션 추가' }).click();
       await expect(sheet.getByRole('checkbox', { name: '학번을 입력해 주세요.' })).toBeVisible();
       await expect(sheet.getByRole('checkbox', { name: '뒤풀이에 참여하시겠어요?' })).toBeVisible();
-      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
+      await expect(sheet.getByRole('checkbox')).toHaveCount(5);
       await expect(sheet.getByRole('button', { name: '추가하기' })).toBeDisabled();
     });
     await step('옵션을 고르면 "1개 추가하기"', async () => {
@@ -216,10 +216,12 @@ scenario(
       await expect(added).toBeDisabled();
       await expect(sheet.getByRole('listitem')).toContainText([
         '학번을 입력해 주세요.',
+        '입금자명을 입력해 주세요.',
+        '환불계좌를 입력해 주세요.',
         '어느 팀을 보러 오셨나요?',
         '뒤풀이에 참여하시겠어요?',
       ]);
-      await expect(sheet.getByRole('checkbox')).toHaveCount(3);
+      await expect(sheet.getByRole('checkbox')).toHaveCount(5);
     });
   },
 );

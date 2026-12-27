@@ -410,7 +410,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
   - O-6 추가: 옵션 하나는 `{name, description, type, yesAdditionalPrice?}`. 잠긴 티켓 `Item_Option_Group_400_2`, 티켓당 10개 초과 `Item_Option_Group_400_5`(새 코드), 설명 `Option_Group_400_6` · 추가금 `Option_Group_400_3` · 형식 `Option_Group_400_4` · 무료 티켓에 유료 `Item_Option_Group_400_4`.
   - O-7 수정: `type` 없음. 옛 데이터에서 여러 티켓이 같은 옵션을 쓰면 서버가 나눈다 — 안 잠긴 티켓을 고치면 그 티켓에 새 `optionId`, 잠긴 티켓을 고치면 원본이 바뀌고 안 잠긴 다른 티켓에 복사본이 생긴다. **성공하면 T-1을 다시 읽는다.** 잠긴 티켓은 이름 · 설명만(`Option_Group_400_5`).
   - O-8 삭제: 이 티켓에서만 지운다(쓰는 티켓이 없으면 옵션도 지워진다). 잠김 `Option_Group_400_2`. 이 티켓의 옵션이 아니면 O-7 · O-8 모두 404 `Option_Group_404_1`.
-  - 예시 질문은 서버가 주지 않는다 — 프론트 상수(`example-options.ts` 🤖).
+  - 예시 질문은 서버가 주지 않는다 — 프론트 상수(`example-options.ts`).
 - 무료 티켓에는 유료(추가금) 옵션을 붙일 수 없다.
 - **P12-L 소스 확인(2026-10-30, `432cce4` → dev `cb8d24e` — 티켓·옵션 변경은 #873 동의 필드뿐)**: 근거 `V2TicketItemController`·`V2TicketOptionController`·`V2*TicketItemUseCase`·`V2*TicketOptionUseCase`·`V2TicketItemRequest.kt`·`V2TicketOptionRequest.kt`·`V2TicketItemManageResponse.kt`·`V2TicketItemDomainService`·`V2TicketOptionDomainService`·`TicketItem`·`TicketItemErrorCode`·`V2BankController`·`BankCode`.
   - T-1 응답: `saleState`(`BEFORE_SALE`·`SOLD`·`SUSPENDED` — 중단이 먼저), `isSold`, `hasPendingOrders`, `pendingApproveCount`, `isPurchasable`(결제 방식 무관), `remaining`(재고, 무제한 null), `soldCount`, `account`(두둥만, `bankCode`는 이름으로 추정 — 별칭 정규화, 모르면 null), `options[{optionId, name, description, type, yesAdditionalPrice}]`(`description`은 2.5.28). 판매 중단 여부 필드(`isSellable`)는 따로 없다 — `saleState`로 본다. T-2·T-3·T-5·T-6·O-6·O-7·O-8 응답은 그 티켓 하나, T-4는 남은 목록.

@@ -493,7 +493,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '약관 제19조③(호스트 환불 기준 우선 굵은 문단) · 제27조②(청약철회 제한). ⑤는 B18 확정본(2026-11-07 시행), 굵은 문단 끝 · ③ · 티켓탭은 B60 확정본, 유료(PG) 항목 없음. 2026-12-20 사용자 요청으로 접이식 → 고정 마지막 섹션. 2026-12-26 GUI `2543:3922`(#676): 연보라 상자, 모바일은 상자 안 끝에 중개자 고지(A-1).',
+      '약관 제19조③(호스트 환불 기준 우선 굵은 문단) · 제27조②(청약철회 제한). ⑤는 B18 확정본(2026-11-07 시행), 굵은 문단 끝 · ③ · 티켓탭은 B60 확정본, 유료(PG) 항목 없음. 2026-12-20 사용자 요청으로 접이식 → 고정 마지막 섹션. 2026-12-26 GUI `2543:3922`(#676 · #761): 옅은 회색 상자, 모바일은 상자 안 끝에 중개자 고지(A-1).',
     basis: [
       'legal-copy A-2 · B18 · B60 확정 문구',
       'v1-additions C-4 · C-5',
@@ -530,10 +530,10 @@ scenario(
       await expect(region).not.toContainText('내 예매내역');
     });
     await step(
-      '연보라 상자(#676) — 중개자 고지는 모바일만 상자 안, PC는 요약 표 아래',
+      '옅은 회색 상자(#676 · #761) — 중개자 고지는 모바일만 상자 안, PC는 요약 표 아래',
       async () => {
         const card = region.getByTestId('sale-info').locator('..');
-        await expect(card).toHaveCSS('background-color', 'rgb(242, 238, 255)');
+        await expect(card).toHaveCSS('background-color', 'rgb(247, 247, 246)');
         await expect(card).toHaveCSS('padding', '16px');
         await expect(card).toHaveCSS('border-radius', '16px');
         await expect(
