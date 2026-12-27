@@ -213,16 +213,20 @@ export const TonalMedium: Story = {
   },
 };
 
-/** 원형 34 아이콘 버튼 — 대시보드 머리 연필(gui `727:23261`, R1a). 검정 · 아이콘 24 · 안쪽 5 */
+/** 원형 32 아이콘 버튼 — DS `size=small-round`(`1201:167` · 비활성 `1201:359`). 흰 채움 · 테두리 · 아이콘 16 */
 export const Round: Story = {
   render: () => (
-    <Button variant="dark" round icon={<Icon name="edit" size={24} />} aria-label="수정" />
+    <>
+      <Button variant="secondary" round icon={<Icon name="edit" />} aria-label="수정" />
+      <Button variant="secondary" round disabled icon={<Icon name="edit" />} aria-label="잠김" />
+    </>
   ),
   play: async ({ canvas }) => {
     const btn = canvas.getByRole('button', { name: '수정' });
     const box = btn.getBoundingClientRect();
-    await expect([box.width, box.height]).toEqual([34, 34]);
-    await expect(getComputedStyle(btn).backgroundColor).toBe('rgb(20, 20, 19)');
+    await expect([box.width, box.height]).toEqual([32, 32]);
+    await expect(btn.querySelector('svg')!.getBoundingClientRect().width).toBe(16);
+    await expect(getComputedStyle(btn).color).toBe('rgb(20, 20, 19)');
   },
 };
 

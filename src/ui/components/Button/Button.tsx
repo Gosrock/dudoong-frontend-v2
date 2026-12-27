@@ -14,7 +14,7 @@ export type ButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
   /** 앱이 정하는 선택 상태(Secondary). Hover·Pressed·Disabled는 CSS 상태다(design-system §4) */
   selected?: boolean;
   fullWidth?: boolean;
-  /** 원형 34 아이콘 버튼(대시보드 머리 연필 `727:23261`) — 아이콘만 쓴다. `size`는 무시된다 */
+  /** 원형 32 아이콘 버튼(DS `size=small-round` `1201:167`) — 아이콘(16)만, `secondary`와 쓴다. `size`는 무시된다 */
   round?: boolean;
   /** 앞쪽 아이콘. 아이콘만 있으면 aria-label을 준다 */
   icon?: ReactNode;

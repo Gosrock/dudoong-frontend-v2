@@ -37,9 +37,11 @@ async function canDecode(file: File): Promise<boolean> {
 /**
  * 호스트 이미지 한 칸(GUI `741:31172` 미입력 · `1452:40541` 저장 가능 · `1524:13269` 업로드 중 · `1524:13380` 실패, Design Sync #260 · #278,
  * PC `1496:12683` · `1556:15393` · `1556:15548` — #294) — 제목(Heading/md2 - emphasized) → 미리보기 상자(채움 `surface/container` ·
- * 테두리 · 모서리 12, 프로필 160 정사각 · 커버 폭 가득 × 171 — 모바일 2:1) 가운데 [이미지 업로드](DS Button Secondary medium + `image-add`)
+ * 테두리 · 모서리 12, 프로필 160 정사각 · 커버 폭 가득 × 171 — 모바일 2:1). 사진이 없으면 가운데 [이미지 업로드]
+ * (DS Button Secondary medium + `image-add` — `1478:9475`), 있으면 오른쪽 위 연필(DS Button `small-round` — `2649:69308`, #754)
  * → 회색 안내(`1525:13517`) 또는 빨간 오류 + 빨간 테두리 → 이미지가 있으면 [기본 이미지로](Secondary small).
- * 올리는 중은 흰 60% 덮개 + 버튼 자리 스피너(`1524:13356` · `1524:13364`). 실패해도 [다시 올리기]는 없다 — 상자 안 [이미지 업로드]로 다시 고른다(#278 3).
+ * 올리는 중은 흰 60% 덮개 + 버튼 자리 스피너(`1524:13356` · `1524:13364`). 실패해도 [다시 올리기]는 없다 — 상자 안 버튼으로 다시 고른다(#278 3).
+ * PC 프레임(`1496:12683` 등)은 아직 가운데 [이미지 업로드]지만 디자이너 답(코멘트 `2059063144` 4번 "다 연필 버튼으로")대로 폭과 상관없이 연필이다.
  * 파일을 고르면 형식을 먼저 보고(`hostImagePickOf`), "이미지 위치 조정"(`openImageCrop`)으로 자른 결과를 브라우저에서 줄여 올린다
  * (#465 — 10MB는 줄인 뒤 크기로, PH-15 → S3, 저장은 PH-4 — 훅).
  */
@@ -59,6 +61,9 @@ export function HostImageField({
   // 못 불러온 주소는 그리지 않는다(깨진 이미지 아이콘 대신 빈 상자 — #92-5와 같은 처리). 주소가 바뀌면 다시 시도
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photo = image.url && image.url !== failedUrl ? image.url : null;
+
+  // 올리는 중은 사진이 있어도 가운데 비활성 버튼 + 스피너(`1524:13308`)
+  const pencil = photo !== null && !image.uploading;
 
   const pick = async (file: File) => {
     const decision = hostImagePickOf(file, imageExtensionOf(file) !== null);
@@ -104,15 +109,25 @@ export function HostImageField({
         <Button
           variant="secondary"
           size="md"
+          round={pencil}
           icon={
-            <Icon name="image-add" className={image.uploading ? s.uploadingLabel : s.uploadIcon} />
+            pencil ? (
+              <Icon name="edit" />
+            ) : (
+              <Icon
+                name="image-add"
+                className={image.uploading ? s.uploadingLabel : s.uploadIcon}
+              />
+            )
           }
-          className={s.upload}
+          className={pencil ? s.edit : s.upload}
           disabled={disabled}
           aria-label={`${label} 업로드`}
           onClick={() => input.current?.click()}
         >
-          <span className={image.uploading ? s.uploadingLabel : undefined}>이미지 업로드</span>
+          {pencil ? null : (
+            <span className={image.uploading ? s.uploadingLabel : undefined}>이미지 업로드</span>
+          )}
         </Button>
         {image.uploading && (
           <span className={s.spinner}>

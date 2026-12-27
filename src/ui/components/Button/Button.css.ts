@@ -26,6 +26,14 @@ for (const [size, px] of [
   });
 }
 
+/** 원형 32(`small-round`) 아이콘은 16 — `1201:168` */
+const roundIcon = style({});
+globalStyle(`${roundIcon} > svg, ${roundIcon} ${hiddenLabel} > svg`, {
+  width: 16,
+  height: 16,
+  flexShrink: 0,
+});
+
 /** 카카오 심볼은 `size`와 상관없이 18(`1516:55992`) — 위 크기 규칙보다 앞서게 특이도를 올린다 */
 const kakaoIcon = style({});
 globalStyle(`${kakaoIcon}${kakaoIcon} > svg, ${kakaoIcon}${kakaoIcon} ${hiddenLabel} > svg`, {
@@ -187,12 +195,14 @@ export const button = recipe({
       true: {},
     },
     /**
-     * FIGMA-CUSTOM: 원형 34 아이콘 버튼 — 대시보드 머리 연필(gui `727:23261` "Frame 34491")이 직접 그린 원 34 · 안쪽 5 ·
-     * 아이콘 24를 Figma대로(R1a, 사용자 결정 2026-11-07 "화면대로"). DS Button 세트에는 아직 없다 — 2단계 후보
-     * (figma-deviations §5). 크기 변형보다 뒤에 두어 높이 · 패딩을 덮는다 — `iconOnly`와 같이 주지 않는다.
+     * 원형 32 아이콘 버튼 — DS `size=small-round`(`1201:167`, Secondary만 있다): 원 32 · 아이콘 16. 호스트 설정 이미지 칸의
+     * 연필(#754)이 쓴다. 크기 변형보다 뒤에 두어 높이 · 패딩을 덮는다 — `iconOnly`와 같이 주지 않는다.
      */
     round: {
-      true: { width: 34, height: 34, minWidth: 0, padding: 0, borderRadius: vars.radius.full },
+      true: [
+        roundIcon,
+        { width: 32, height: 32, minWidth: 0, padding: 0, borderRadius: vars.radius.full },
+      ],
     },
     /**
      * FIGMA-CUSTOM: 높이 30 — 티켓탭 [주문상세](gui `2301:69537`, Ready 19곳 모두 66×30)가 DS small(32)의 위아래 여백을 10 → 8로 줄임.
@@ -211,6 +221,8 @@ export const button = recipe({
   compoundVariants: [
     // Secondary small 글자 `text/primary`(DS `36:24` small 전 변형 — Ready `767:50048` · `980:24267` · `1372:18814` 등)
     { variants: { variant: 'secondary', size: 'sm' }, style: { color: vars.color.text.primary } },
+    // 원형 아이콘도 `text/primary`(DS `small-round` `1201:167`)
+    { variants: { variant: 'secondary', round: true }, style: { color: vars.color.text.primary } },
     // Secondary 아이콘만은 크기와 상관없이 `text/primary`(gui 선물 `2313:1683` · 문의 `2360:18357` — 글자 있는 판의 아이콘은 글자색 그대로)
     {
       variants: { variant: 'secondary', iconOnly: true },
