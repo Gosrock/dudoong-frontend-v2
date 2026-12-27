@@ -324,15 +324,15 @@ scenario(
   {
     kind: '에러',
     summary:
-      '옵션 없는 두둥 티켓(GUI 567:9159 — 옵션적용 줄 없음). 환불 규정 동의는 필수(L 스키마).',
+      '옵션 없는 두둥 티켓(GUI 567:9159 — 옵션 적용 줄 없음). 환불 규정 동의는 필수(L 스키마).',
     basis: ['GUI 567:9159', 'plan P7 V 범위(환불 규정 동의)'],
   },
   async ({ page, step }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions));
-    await step('옵션적용 줄이 없고, 동의 없이 누르면 "환불 규정에 동의해 주세요"', async () => {
+    await step('옵션 적용 줄이 없고, 동의 없이 누르면 "환불 규정에 동의해 주세요"', async () => {
       await expect(page.getByRole('button', { name: '결제하기' })).toBeVisible();
-      await expect(page.getByText('옵션적용')).toHaveCount(0);
+      await expect(page.getByText('옵션 적용', { exact: true })).toHaveCount(0);
       // 펼칠 것이 없는 티켓 줄은 이름과 번호만(⌄ 없음 — Design Sync #694)
       await expect(page.getByText('(1/1)', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: /\(1\/1\)/ })).toHaveCount(0);
