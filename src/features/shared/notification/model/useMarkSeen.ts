@@ -34,6 +34,8 @@ export function useMarkSeen() {
   const { mutateAsync } = useMutation({
     mutationKey: ['me', 'notifications', 'seen'],
     scope: NOTIFICATION_WRITE_SCOPE,
+    // 끊겨도 화면을 다시 읽어 확인할 것이 없다
+    meta: { rereadOnLost: false },
     mutationFn: ({ box, id }: SeenTarget, context) =>
       seenNotificationsMutation().mutationFn!({ box, lastNotificationId: id }, context),
     onMutate: ({ userId, box, id }) => {

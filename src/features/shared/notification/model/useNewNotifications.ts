@@ -17,6 +17,7 @@ export function useNewNotifications() {
   const {
     data: counts,
     isFetching,
+    isSuccess,
     refetch,
   } = useQuery({
     ...unreadNotificationCountQuery(),
@@ -28,8 +29,8 @@ export function useNewNotifications() {
     loggedIn,
     userId: session.me?.userId,
     counts,
-    /** 서버 값을 읽고 있지 않다(성공 · 실패가 정해졌다) */
-    settled: loggedIn && !isFetching,
+    /** 방금 읽은 서버 값이다. 읽는 중 · 실패(앞 값이 남아 있어도)면 false — `hasNew`의 false가 "없음"인지 "모름"인지 가른다 */
+    settled: loggedIn && isSuccess && !isFetching,
     hasNew: {
       audience: loggedIn && (counts?.hasNewAudience ?? false),
       host: loggedIn && (counts?.hasNewHost ?? false),

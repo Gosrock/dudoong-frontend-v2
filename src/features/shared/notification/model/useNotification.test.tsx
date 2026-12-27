@@ -703,6 +703,39 @@ describe('붉은 점(새 알림)과 읽음 — Design Sync #718, 서버 저장 B
     await waitFor(async () => expect(await seenBodies(sent)).toEqual([AUDIENCE_SEEN]));
   });
 
+  it('GN-2를 못 읽으면 PN-4를 보내지 않는다 — 다시 읽히면 점을 보이고 보낸다', async () => {
+    loggedIn();
+    server.use(...notificationHandlers.countServerError);
+    const sent = recordRequests();
+    const { wrapper, queryClient } = setup();
+    const { result } = renderHook(useBellAndPopover, { wrapper });
+    const key = unreadNotificationCountQuery().queryKey;
+    await waitFor(() => expect(result.current?.inbox.items).toHaveLength(20));
+    await waitFor(() => expect(queryClient.getQueryState(key)?.status).toBe('error'));
+    await settle();
+    expect(await seenBodies(sent)).toEqual([]);
+    server.resetHandlers();
+    act(() => result.current.bell.refresh());
+    await waitFor(() => expect(newIds(result.current.inbox.items)).toHaveLength(4));
+    await waitFor(async () => expect(await seenBodies(sent)).toEqual([AUDIENCE_SEEN]));
+  });
+
+  it('머무는 동안 다른 창에 온 새 알림도 그 창으로 바꾸면 카드에 점이 붙는다', async () => {
+    loggedIn();
+    readNotifications('all', 'HOST');
+    const sent = recordRequests();
+    const { wrapper } = setup();
+    const { result } = renderHook(useBellAndPopover, { wrapper });
+    await waitFor(async () => expect(await seenBodies(sent)).toEqual([AUDIENCE_SEEN]));
+    await waitFor(() => expect(result.current.bell.hasNew).toBe(false));
+    const arrived = addNotification('HOST');
+    act(() => result.current.inbox.setTab('host'));
+    await waitFor(() => expect(newIds(result.current.inbox.items)).toEqual([arrived]));
+    await waitFor(async () =>
+      expect((await seenBodies(sent)).at(-1)).toEqual({ box: 'HOST', lastNotificationId: arrived }),
+    );
+  });
+
   it('StrictMode · 다음 페이지 · 다시 조회에도 같은 id로 한 번만 보낸다', async () => {
     loggedIn();
     const sent = recordRequests();

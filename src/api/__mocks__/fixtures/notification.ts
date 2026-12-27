@@ -328,11 +328,20 @@ export function seeNotifications(box: NotificationBox, lastNotificationId: numbe
   lastSeen[box] = Math.max(lastSeen[box], Math.min(lastNotificationId, latest));
 }
 
-/** 테스트용 — 안 읽은 새 알림(관객 창)이 하나 온다. 그 id */
-export function addNotification() {
+/** 테스트용 — 안 읽은 새 알림이 하나 온다. 그 id */
+export function addNotification(box: NotificationBox = 'AUDIENCE') {
   const latest = store[0]!;
   const notificationId = latest.notificationId + 1;
-  store = [{ ...latest, notificationId, isRead: false, type: 'EVENT_REMINDER_D1' }, ...store];
+  store = [
+    {
+      ...latest,
+      notificationId,
+      isRead: false,
+      box,
+      type: box === 'HOST' ? 'HOST_MEMBER_ADDED' : 'EVENT_REMINDER_D1',
+    },
+    ...store,
+  ];
   return notificationId;
 }
 

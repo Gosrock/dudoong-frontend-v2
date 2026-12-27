@@ -113,22 +113,31 @@ export function useNotificationPopoverInbox() {
 
 export type NotificationInbox = ReturnType<typeof useInbox>;
 
-function useInbox([tab, setTab]: TabState, params: PageParams) {
+function useInbox([tab, setTabState]: TabState, params: PageParams) {
   const [sort, setSort] = useState<NotificationSort>('LATEST');
   const listTab = useDeferredValue(tab);
   const listSort = useDeferredValue(sort);
   const q = useSuspenseInfiniteQuery(
     notificationsQuery({ ...params, box: boxOfTab(listTab), sort: listSort }),
   );
-  const { userId, counts, settled, hasNew } = useNewNotifications();
+  const { userId, counts, settled, hasNew, refetch } = useNewNotifications();
   const { seenId, markSeen } = useMarkSeen();
   const { read, readBox } = useReadNotifications();
   const switchingTab = listTab !== tab;
 
+  // 새 창의 목록은 지금 읽는데 GN-2가 열 때 값이면, 그 사이 온 알림을 새것으로 가리지 못한 채 본 것으로 남긴다 — 같이 다시 읽는다
+  const setTab = useCallback(
+    (next: NotificationTab) => {
+      setTabState(next);
+      void refetch();
+    },
+    [setTabState, refetch],
+  );
+
   const listBox = boxOfTab(listTab);
   const rows = useMemo(() => flattenPages(q.data, (n) => n.notificationId), [q.data]);
   const latestId = rows.reduce((max, n) => Math.max(max, n.notificationId), 0);
-  // 서버는 "이 창에 새 알림이 있는지"만 준다 — PN-4를 보내기 전 값이어야 하므로 GN-2가 정해진 뒤에 기준을 잡고, 그다음에 보낸다.
+  // 서버는 "이 창에 새 알림이 있는지"만 준다 — PN-4를 보내기 전 값이어야 하므로 GN-2를 읽은 뒤에 기준을 잡고, 그다음에 보낸다(못 읽었으면 보내지 않는다 — 점을 못 본 채 꺼지지 않게).
   // 새 알림이 있으면 이 탭이 마지막으로 본 것보다 뒤(본 기록이 없으면 안 읽은 것 모두), 없으면 지금 최신보다 뒤에 올 것만.
   // 오래된순으로 처음 본 창은 최신 id를 몰라 점을 붙이지 않는다
   const newAfter = useNewAfter(userId, listBox, () => {
