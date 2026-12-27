@@ -36,7 +36,7 @@ import { OptionFields } from './OptionFields';
 import { SaleInfoAgreements } from './SaleInfoAgreements';
 
 /**
- * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션적용 / 예매정보(예매자명 · 승인방식 · 티켓 줄) /
+ * 체크아웃 폼 — 순서(GUI `564:4156` · `567:9159`, 2026-11-22 Design Sync #349~#352): 폼 위 안내 / 옵션 적용 / 예매정보(예매자명 · 승인방식 · 티켓 줄) /
  * 결제정보 · 결제금액 · 결제방식(두둥만) / 판매정보(전체 동의 · 호스트 제공 동의 · 환불/취소 규정 동의 — 처음 닫힘, #415 2026-12-06) / 하단 CTA. 두둥은 CTA 뒤 주문 확인 다이얼로그(요약)를 거친다.
  */
 export function CheckoutForm({
@@ -313,7 +313,7 @@ function SubmitBanners({
   );
 }
 
-/** 옵션적용 — "모든 티켓에 동일 옵션 적용"(수량 2 이상 + 옵션이 있을 때) */
+/** 옵션 적용 — "모든 티켓에 동일 옵션 적용"(수량 2 이상 + 옵션이 있을 때) */
 function OptionModeSection({ c, onIndividual }: { c: CheckoutState; onIndividual: () => void }) {
   const onToggleSame = async (same: boolean) => {
     if (!same) {
@@ -331,7 +331,7 @@ function OptionModeSection({ c, onIndividual }: { c: CheckoutState; onIndividual
   };
   return (
     <section aria-label="옵션 적용">
-      <InfoRow hierarchy="first" label="옵션적용" />
+      <InfoRow hierarchy="first" label="옵션 적용" />
       <InfoRow
         hierarchy="second"
         className={collapseTopLine}

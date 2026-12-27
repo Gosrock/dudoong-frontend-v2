@@ -25,10 +25,10 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
   return (
     <>
       <Divider variant="section" />
-      <section aria-label="승인거절 사유">
+      <section aria-label="승인 거절 사유">
         <InfoRow
           hierarchy="first"
-          label="승인거절사유"
+          label="승인 거절 사유"
           value={
             fixed ? (
               <Txt typography="labelMd" color={colors.textBrandLabel}>
