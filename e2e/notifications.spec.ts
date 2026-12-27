@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { NEW_APPROVED_ORDER_UUID, resetTicketStore } from '@/api/__mocks__/fixtures/my-ticket';
-import { resetNotificationStore } from '@/api/__mocks__/fixtures/notification';
+import { NOTIFICATION_ID, resetNotificationStore } from '@/api/__mocks__/fixtures/notification';
 
 import { setMockSession } from './support/auth';
 import { expect, test } from './support/fixtures';
@@ -24,6 +24,10 @@ const readDone = (page: Page) =>
   page.waitForResponse(
     (r) => r.request().method() === 'POST' && r.url().endsWith('/me/notifications/read'),
   );
+const seenDone = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/me/notifications/seen'),
+  );
 const readRequest = (page: Page) =>
   page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/me/notifications/read'));
 
@@ -43,23 +47,48 @@ test.describe('알림함', () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByTestId('notification')).toHaveCount(20);
     await expect(page.locator('[data-testid=notification][data-tab=host]')).toHaveCount(0);
+    // 붉은 점(새 알림)은 GN-2가 정한다 — 점 때문에 목록을 더 읽지 않는다(Backend #1110)
+    await expect(page.getByRole('tab', { name: '호스트 · 새 알림' })).toBeVisible();
     const lists = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/me/notifications?'));
-    const isPeek = (c: { path: string }) => c.path.includes('size=5');
-    expect(lists.filter((c) => !isPeek(c)).map((c) => [c.from, c.path])).toEqual([
+    expect(lists.map((c) => [c.from, c.path])).toEqual([
       ['browser', '/api/v2/me/notifications?page=0&box=AUDIENCE'],
     ]);
-    // 붉은 점(새 알림) 확인은 안 읽은 것이 있는 창마다 한 번 — 벨과 탭이 같이 쓴다(#718)
+  });
+
+  test('창을 열면 그 창의 최신 id로 PN-4를 한 번 — 새로고침해도 그 창 점은 꺼져 있고 다른 창 점은 남는다(Backend #1110)', async ({
+    page,
+  }) => {
+    await setMockSession(page, 'loggedIn');
+    const seen: unknown[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/me/notifications/seen')) {
+        seen.push(r.postDataJSON());
+      }
+    });
+    const dots = page.locator('[data-testid="notification"][data-new="true"]');
+    let done = seenDone(page);
+    await page.goto(PATH);
+    await done;
+    await expect(dots).toHaveCount(4);
+    await page.getByTestId('notification').last().scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('notification')).toHaveCount(24);
+    expect(seen).toEqual([{ box: 'AUDIENCE', lastNotificationId: NOTIFICATION_ID.approved }]);
+
+    done = seenDone(page);
+    await page.reload();
+    await done;
     await expect(page.getByRole('tab', { name: '호스트 · 새 알림' })).toBeVisible();
-    expect(
-      mockApi
-        .calls()
-        .filter(isPeek)
-        .map((c) => [c.from, c.path])
-        .sort(),
-    ).toEqual([
-      ['browser', '/api/v2/me/notifications?page=0&box=AUDIENCE&size=5'],
-      ['browser', '/api/v2/me/notifications?page=0&box=HOST&size=5'],
-    ]);
+    await expect(dots).toHaveCount(0);
+    await expect(page.locator('[data-testid="notification"][data-read="false"]')).toHaveCount(4);
+    done = seenDone(page);
+    await page.getByRole('tab', { name: /^호스트/ }).click();
+    expect((await done).request().postDataJSON()).toEqual({
+      box: 'HOST',
+      lastNotificationId: NOTIFICATION_ID.hostPendingApprove,
+    });
+    await page.goto(PATH);
+    await expect(page.getByTestId('notification')).toHaveCount(20);
+    await expect(page.getByRole('tab', { name: '호스트', exact: true })).toBeVisible();
   });
 
   test('관객 창을 열어도 읽지 않고, [모두 읽음]은 그 창만 PN-3 {readAll, box}로 읽어 티켓탭 공지 바가 풀린다(#535)', async ({

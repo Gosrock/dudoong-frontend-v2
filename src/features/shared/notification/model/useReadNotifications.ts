@@ -50,6 +50,10 @@ function setRead(data: InboxData | undefined, ids: Set<number>, isRead: boolean)
   };
 }
 
+/** PN-3 · PN-4 공용 — 하나씩 보내야 나중 응답이 언제나 더 최신이다 */
+export const NOTIFICATION_WRITE_SCOPE = { id: 'notifications-read' };
+export const READ_MUTATION_KEY = ['me', 'notifications', 'read'] as const;
+
 /**
  * PN-3 읽음(한 건 · 창 전체). 알림함 행과 벨이 같이 쓴다(patterns §21).
  *
@@ -58,7 +62,7 @@ function setRead(data: InboxData | undefined, ids: Set<number>, isRead: boolean)
  * - 성공하면 GN-2(벨 · 창별 점)를 응답 `unreadCount`로 바로 채운다(`countsAfterRead`) — 행 수로 차감을 추정하지 않는다
  * - `readBox(box)` — [모두 읽음] `{readAll: true, box}`(Api 2.5.28 — 이슈 #578). 아직 안 불러온 알림까지 그 창만 읽는다
  * - 승인·거절 알림(`ORDER_APPROVED`·`ORDER_REFUSED`)을 읽었거나 관객 창을 모두 읽었으면 티켓탭 공지 바(G11/T-3)를 다시 읽는다 — 그 알림을 읽으면 승인 띠·거절 띠가 풀린다(#208)
- * - 같은 `scope`로 묶어 하나씩 보낸다 — 나중 응답의 `unreadCount`가 언제나 더 최신이다
+ * - 봤음(PN-4, `useMarkSeen`)과 같은 `scope`로 묶어 하나씩 보낸다 — 나중 응답의 `unreadCount`가 언제나 더 최신이다
  * - 캐시 반영은 `useMutation` 옵션에 둔다 — 알림을 누르고 바로 다른 화면으로 가도(언마운트) 벨·공지 바가 갱신된다
  */
 export function useReadNotifications() {
@@ -66,8 +70,8 @@ export function useReadNotifications() {
   const bellKey = unreadNotificationCountQuery().queryKey;
 
   const { mutateAsync, isPending } = useMutation({
-    mutationKey: ['me', 'notifications', 'read'],
-    scope: { id: 'notifications-read' },
+    mutationKey: READ_MUTATION_KEY,
+    scope: NOTIFICATION_WRITE_SCOPE,
     mutationFn: (target: ReadTarget, context) =>
       readNotificationsMutation().mutationFn!(readRequestOf(target), context),
     onMutate: async (target): Promise<ReadContext> => {
@@ -102,6 +106,8 @@ export function useReadNotifications() {
       if (!ctx) return;
       if (typeof target !== 'number' && ctx.prevCounts) {
         queryClient.setQueryData<UnreadCount>(bellKey, ctx.prevCounts);
+        // 그 사이 봤음(PN-4)이 끝났으면 되돌린 점이 옛 값이다
+        void queryClient.invalidateQueries({ queryKey: bellKey, exact: true });
       }
       if (ctx.changedIds.length === 0) return;
       const ids = new Set(ctx.changedIds);

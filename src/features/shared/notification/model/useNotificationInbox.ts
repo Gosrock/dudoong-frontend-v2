@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 
 import { notificationsQuery } from '@/api/notification/queries';
-import type { NotificationSort } from '@/api/notification/schema';
+import type { NotificationBox, NotificationSort } from '@/api/notification/schema';
 import { flattenPages, type PageParams } from '@/api/shared/page';
 
 import {
@@ -17,7 +17,7 @@ import {
   parseNotificationTab,
   toNotificationView,
 } from './notification-kind';
-import { isNewNotification, markSeen, readSeenIds } from './seen-notifications';
+import { useMarkSeen } from './useMarkSeen';
 import { useNewNotifications } from './useNewNotifications';
 import { useReadNotifications } from './useReadNotifications';
 
@@ -63,16 +63,28 @@ export type InboxItem = NotificationView & {
   isNew: boolean;
 };
 
+/** 창별 기준 — 안 읽은 알림 중 이 id보다 뒤에 온 것에 붉은 점. 아직 정하지 않은 창은 없다 */
+type NewAfter = Partial<Record<NotificationBox, number>>;
+
 /**
- * 이번 방문 전까지 본 기록. 화면을 열 때 한 번 읽어 두고 방문 동안 그대로 쓴다 — 여는 순간 본 것으로 저장하지만(`markSeen`)
- * 점은 다음에 열 때 사라진다. 방문 중에 새로 온 알림은 기록보다 뒤라 점이 붙는다. 회원이 바뀌면 다시 읽는다
+ * 이번 방문의 붉은 점 기준. 창을 처음 보여 줄 때 한 번 정하고 방문 동안 그대로 쓴다 — 보여 주면 바로 본 것으로 남기지만(PN-4)
+ * 카드의 점은 다음에 열 때 사라진다. 방문 중에 새로 온 알림은 기준보다 뒤라 점이 붙는다. 회원이 바뀌면 다시 정한다.
+ * `next`가 `undefined`면 아직 정할 수 없다(GN-2 · 목록을 읽는 중)
  */
-function useSeenBeforeVisit(userId: number | undefined) {
-  const [visit, setVisit] = useState(() => ({ userId, seen: readSeenIds(userId) }));
-  if (visit.userId === userId) return visit.seen;
-  const next = { userId, seen: readSeenIds(userId) };
-  setVisit(next);
-  return next.seen;
+function useNewAfter(
+  userId: number | undefined,
+  box: NotificationBox,
+  next: () => number | undefined,
+) {
+  const [visit, setVisit] = useState<{ userId: typeof userId; after: NewAfter }>({
+    userId,
+    after: {},
+  });
+  const after = visit.userId === userId ? visit.after : {};
+  if (after[box] !== undefined) return after[box];
+  const decided = next();
+  if (decided !== undefined) setVisit({ userId, after: { ...after, [box]: decided } });
+  return decided;
 }
 
 /**
@@ -82,7 +94,7 @@ function useSeenBeforeVisit(userId: number | undefined) {
  * - **창(관객 / 호스트) · 정렬**: GN-1 `box` · `sort`(Api 2.5.28 — 이슈 #578)로 따로 읽는다. 창은 주소 `?tab=host`(관객은 기본), 정렬은
  *   화면 상태다. 바꾸면 탭 · 정렬 글자는 바로 바뀌고, 목록은 읽힐 때까지(`useDeferredValue`) 화면 전체가 멈춤 표시로 빠지지 않는다 —
  *   창을 바꾸면 `switchingTab`(목록 자리만 로딩), 정렬만 바꾸면 앞 목록을 그대로 둔다(`sorting`)
- * - **붉은 점과 읽음은 다르다**(#718): 창을 열면 그 창을 본 것으로 남겨(`markSeen`) 벨 · 탭 점이 빠지고, 카드의 점은 이번 방문 동안 남는다.
+ * - **붉은 점과 읽음은 다르다**(#718): 창을 열면 그 창을 본 것으로 서버에 남겨(PN-4, `useMarkSeen`) 벨 · 탭 점이 빠지고, 카드의 점은 이번 방문 동안 남는다.
  *   읽음(회색)은 누르거나 [모두 읽음]을 눌러야 한다
  * - **다른 창 빨간 점**: 그 창에 새 알림이 있음(`useNewNotifications`)
  * - **[모두 읽음]을 누를 수 있는지**: GN-2 창별 수. 아직 안 불러온 알림도 센다
@@ -108,25 +120,37 @@ function useInbox([tab, setTab]: TabState, params: PageParams) {
   const q = useSuspenseInfiniteQuery(
     notificationsQuery({ ...params, box: boxOfTab(listTab), sort: listSort }),
   );
-  const { userId, unread, hasNew } = useNewNotifications();
-  const seenBefore = useSeenBeforeVisit(userId);
+  const { userId, counts, settled, hasNew } = useNewNotifications();
+  const { seenId, markSeen } = useMarkSeen();
   const { read, readBox } = useReadNotifications();
   const switchingTab = listTab !== tab;
 
+  const listBox = boxOfTab(listTab);
+  const rows = useMemo(() => flattenPages(q.data, (n) => n.notificationId), [q.data]);
+  const latestId = rows.reduce((max, n) => Math.max(max, n.notificationId), 0);
+  // 서버는 "이 창에 새 알림이 있는지"만 준다 — PN-4를 보내기 전 값이어야 하므로 GN-2가 정해진 뒤에 기준을 잡고, 그다음에 보낸다.
+  // 새 알림이 있으면 이 탭이 마지막으로 본 것보다 뒤(본 기록이 없으면 안 읽은 것 모두), 없으면 지금 최신보다 뒤에 올 것만.
+  // 오래된순으로 처음 본 창은 최신 id를 몰라 점을 붙이지 않는다
+  const newAfter = useNewAfter(userId, listBox, () => {
+    if (userId === undefined || !settled || q.isFetching || latestId === 0) return undefined;
+    if (hasNew[listTab]) return seenId(userId, listBox);
+    return listSort === 'LATEST' ? latestId : Infinity;
+  });
+
   const items: InboxItem[] = useMemo(
     () =>
-      flattenPages(q.data, (n) => n.notificationId).map((n) => ({
+      rows.map((n) => ({
         ...toNotificationView(n),
-        isNew: userId !== undefined && isNewNotification(n, seenBefore[boxOfTab(listTab)]),
+        isNew: newAfter !== undefined && !n.isRead && n.notificationId > newAfter,
       })),
-    [q.data, userId, seenBefore, listTab],
+    [rows, newAfter],
   );
 
   // 보여 준 알림까지 본 것으로 남긴다 — 오래된순이면 아직 안 불러온 새 알림은 본 것이 아니라 점이 남는다. 숨은 화면(Activity)에서는 effect가 돌지 않는다
-  const latestId = items.reduce((max, i) => Math.max(max, i.id), 0);
+  const ready = newAfter !== undefined;
   useEffect(() => {
-    if (userId !== undefined && latestId > 0) markSeen(userId, boxOfTab(listTab), latestId);
-  }, [userId, listTab, latestId]);
+    if (ready && userId !== undefined && latestId > 0) void markSeen(userId, listBox, latestId);
+  }, [ready, userId, listBox, latestId, markSeen]);
 
   const tabs = NOTIFICATION_TABS.map((t) => ({
     ...t,
@@ -135,7 +159,7 @@ function useInbox([tab, setTab]: TabState, params: PageParams) {
   }));
   // GN-2를 못 읽었거나 그 뒤에 온 알림이면 불러온 행으로도 본다
   const hasUnreadInTab =
-    (unread?.[tab] ?? 0) > 0 || (!switchingTab && items.some((i) => !i.isRead));
+    (counts?.[tab] ?? 0) > 0 || (!switchingTab && items.some((i) => !i.isRead));
 
   const readAllInTab = useCallback(() => {
     if (hasUnreadInTab) readBox(boxOfTab(tab));
