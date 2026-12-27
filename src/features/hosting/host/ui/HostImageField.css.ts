@@ -1,6 +1,7 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -47,8 +48,15 @@ export const uploadingCover = style({
   background: `color-mix(in srgb, ${vars.color.background.normal} 60%, transparent)`,
 });
 
-/** 사진 위에 떠 있는 [이미지 업로드] */
+/** 상자 가운데 [이미지 업로드] — 올리는 중에는 사진 · 덮개 위 */
 export const upload = style({ position: 'relative' });
+
+/** 사진 오른쪽 위 연필 — 상자 바깥 모서리에서 8(`2649:69308` · `2649:69303`). 테두리 1 안쪽부터 재므로 7 */
+export const edit = style({
+  position: 'absolute',
+  top: insideBorder(vars.space[2]),
+  right: insideBorder(vars.space[2]),
+});
 
 /** 아이콘은 글자(#5F5E5A)와 달리 `text/primary-label`(`1496:12782`). 꺼지면 버튼의 비활성 색을 따른다 */
 export const uploadIcon = style({
