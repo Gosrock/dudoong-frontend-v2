@@ -96,6 +96,20 @@ test.describe('티켓탭', () => {
     await expect(others.filter({ visible: true })).toHaveCount(total);
   });
 
+  test('티켓이 한 장뿐인 묶음은 QR을 열어도 옆 포스터를 감추지 않는다', async ({ page }) => {
+    // GUI 2569:28930 `(1/1)` — 양옆 포스터가 딤 뒤로 비친다
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/tickets');
+    const received = page.locator('[id^="group-ticket:"]').first();
+    await centerCard(received);
+    await received.getByRole('button', { name: '입장 QR 보기' }).click();
+    await expect(page.getByRole('dialog', { name: '입장 QR' })).toContainText('(1/1)');
+    const others = page.locator('[data-testid="ticket-group"][data-active="false"]');
+    const total = await others.count();
+    expect(total).toBeGreaterThan(0);
+    await expect(others.filter({ visible: true })).toHaveCount(total);
+  });
+
   test('선물 보내기 → 링크 생성 → 같은 티켓은 QR 대신 선물 대기 안내', async ({
     page,
     mockApi,
