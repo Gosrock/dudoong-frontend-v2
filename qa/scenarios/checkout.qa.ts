@@ -148,6 +148,10 @@ scenario(
         ).toBeVisible();
         await expect(summary.getByText('19:00 ~ 21:00 (120분)')).toBeVisible();
         await expect(summary.getByText('홍대 롤링홀')).toBeVisible();
+        // 예매 안내 문구(중개자 고지, legal-copy A-1) — PC만(GUI `2657:21622`, 코멘트 `2059269688`)
+        await expect(summary.getByText(/두둥은 통신판매중개자로서/)).toBeVisible({
+          visible: desktop,
+        });
         if (desktop) {
           // PC 두 열(#363) — 오른쪽 최종 결제정보 패널에 총액과 [결제하기], 판매정보 패널에 두 동의
           await page.setViewportSize({ width: 1440, height: 1024 });
@@ -159,7 +163,8 @@ scenario(
           await expect(
             sale.getByRole('checkbox', { name: /주문내용과 환불\/취소 규정/ }),
           ).toBeVisible();
-          await expect(summary.getByText('#정기공연 #락밴드 #서울 #대학 동아리')).toBeVisible();
+          // 태그는 공연 상세와 같은 표기(낱말 안 공백 없음)
+          await expect(summary.getByText('#정기공연 #락밴드 #서울 #대학동아리')).toBeVisible();
         }
       },
     );

@@ -19,7 +19,7 @@ import { useScrollSpy, useStickyOffset } from '@/ui/hooks/useScrollSpy';
 import { Icon } from '@/ui/icons/Icon';
 import { Container } from '@/ui/primitives/Container';
 import { Flex } from '@/ui/primitives/Flex';
-import { Txt, type TxtProps } from '@/ui/primitives/Txt';
+import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 import { kakaoMapLink } from '@/utils/kakao-map';
 
@@ -30,6 +30,7 @@ import {
   PICK_TICKET_FIRST,
   useTicketSelection,
 } from '../model/useTicketSelection';
+import { IntermediaryNotice } from '../ui/IntermediaryNotice';
 import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
 import { SectionHeading } from './SectionHeading';
@@ -95,6 +96,22 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   }, [warning, dismissWarning]);
 
   const { checkoutHref } = tickets;
+  // 티켓을 고르면 결제 화면의 뼈대(공연 요약)를 미리 받아 둔다 — 안 받으면 누른 뒤 본문이 300ms쯤 비었다 나타난다
+  // (받아 둔 것은 5분 뒤 만료된다 — 고르고 오래 읽어도 남게 만료되면 다시 받는다)
+  useEffect(() => {
+    if (!checkoutHref) return;
+    let active = true;
+    const prefetch = () => {
+      if (!active) return;
+      // 타입은 `kind`가 필수라 하지만 문서(`prefetching.md`)대로 생략한다 — 값은 next 안쪽 경로에만 있다
+      const options = { onInvalidate: prefetch } as Parameters<typeof router.prefetch>[1];
+      router.prefetch(checkoutHref, options);
+    };
+    prefetch();
+    return () => {
+      active = false;
+    };
+  }, [checkoutHref, router]);
   const goCheckout = () => checkoutHref && router.push(checkoutHref);
   // 모바일 하단 [티켓 구매하기] — 고른 티켓이 있으면 결제로(#347), 없으면 시트를 연다(#343)
   const buyFromBar = () => (checkoutHref ? goCheckout() : setSheetOpen(true));
@@ -404,25 +421,6 @@ function EventPoster({ src, alt }: { src: string | null; alt: string }) {
       loading="eager"
       fetchPriority="high"
     />
-  );
-}
-
-/**
- * 중개자 고지 — legal-copy A-1 그대로(약관 제3조③·제19조③). 자리가 폭마다 달라 두 번 그리고 CSS로 하나만 보인다.
- * 마지막 문장 "'판매정보'와" → "호스트가 공연 상세에 안내한 환불 기준과"는 운영 확정본(B28 · 백엔드 #928, 2026-11-04).
- * 문구를 바꾸거나 빼지 않는다(legal-copy). 이용약관 링크는 v2 경로 `/meta/term`(새 창).
- */
-function IntermediaryNotice(style: Pick<TxtProps, 'typography' | 'color'>) {
-  return (
-    <Txt as="p" {...style}>
-      두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연의 내용과 진행은 호스트가 책임집니다.
-      두둥티켓(호스트 계좌 입금) 대금의 환불도 호스트가 직접 하며, 호스트가 공연 상세에 안내한 환불
-      기준이 우선합니다. 취소·환불 규정은 호스트가 공연 상세에 안내한 환불 기준과{' '}
-      <a href="/meta/term" target="_blank" rel="noopener noreferrer" className={s.textLink}>
-        이용약관
-      </a>
-      에서 확인할 수 있습니다.
-    </Txt>
   );
 }
 

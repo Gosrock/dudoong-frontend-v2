@@ -6,16 +6,13 @@ import { vars } from '@/ui/theme/tokens.css';
 
 export const form = style({ flex: '1 0 auto', display: 'flex', flexDirection: 'column' });
 
-/** PC 두 열(GUI `1999:2892` — 본문 1280 · 열 사이 24, 왼쪽 8열 845 · 오른쪽 4열 411) */
-export const formDesktop = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 845fr) minmax(0, 411fr)',
-  alignItems: 'start',
-  gap: vars.space[5],
-});
+/** PC 두 열 — 열은 화면(`CheckoutView` `layout`) 격자 것이다. 왼쪽은 공연 요약 아래(둘째 줄), 오른쪽은 두 줄에 걸친다 */
+export const formDesktop = style({ display: 'contents' });
 
 /** PC 왼쪽 열 — 묶음 사이 32(GUI `1999:2893`), 줄 좌우 0. 모바일의 회색 띠(`Divider section`)는 PC에 없다 */
 export const mainColumn = style({
+  gridColumn: 1,
+  gridRow: 2,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[6],
@@ -32,6 +29,8 @@ globalStyle(
 
 /** PC 오른쪽 열 — 패널 사이 24, 스크롤해도 상단 바 아래에 붙어 있다(🤖 GUI는 정지 화면) */
 export const sideColumn = style({
+  gridColumn: 2,
+  gridRow: '1 / span 2',
   position: 'sticky',
   top: belowBars(TOP_BAR_HEIGHT, vars.space[5]),
   display: 'flex',

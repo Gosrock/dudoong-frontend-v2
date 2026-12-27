@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Controller } from 'react-hook-form';
 
@@ -39,11 +39,8 @@ import { SaleInfoAgreements } from './SaleInfoAgreements';
 export function CheckoutForm({
   eventName,
   eventStartAt,
-  summary,
   ...props
 }: {
-  /** 맨 위 공연 요약(PC는 왼쪽 열 맨 위) */
-  summary?: ReactNode;
   eventId: number;
   checkout: Checkout;
   depositorName: string | null;
@@ -146,7 +143,6 @@ export function CheckoutForm({
 
   const main = (
     <>
-      {summary}
       {c.options.canChooseMode && <OptionModeSection c={c} onIndividual={openAllTickets} />}
       <TicketsSection c={c} openTickets={openTickets} setTicketOpen={setTicketOpen} />
 
