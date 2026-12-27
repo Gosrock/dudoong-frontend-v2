@@ -14,8 +14,7 @@ import { OptionRow } from './TicketParts';
 import * as s from './TicketParts.css';
 
 /**
- * "티켓 옵션이란?" 가이드 — GUI `924:1281`(모바일 시트) · `956:3157`(PC 모달), #49. DS `ResponsiveOverlay`.
- * 본문 둘째 줄의 "입금자명"은 뺐다(🤖 약관 제19조⑥ 금지 규칙 — 옵션으로 입금 정보를 받는 안내로 읽힐 수 있다, implementation-log P12-V)
+ * "티켓 옵션이란?" 가이드 — GUI `924:1281`(모바일 시트) · `956:3157`(PC 모달), #49. DS `ResponsiveOverlay`
  */
 export function openOptionGuide() {
   overlay.open(({ isOpen, close, unmount }) => (
@@ -43,7 +42,7 @@ export function openOptionGuide() {
           </Txt>
           <ul className={s.bullets}>
             <li>
-              <Txt typography="bodyMd">주관식 질문으로 학번 등을 입력받을 수 있어요.</Txt>
+              <Txt typography="bodyMd">주관식 질문으로 학번, 입금자명 등을 입력받을 수 있어요.</Txt>
             </li>
             <li>
               <Txt typography="bodyMd">

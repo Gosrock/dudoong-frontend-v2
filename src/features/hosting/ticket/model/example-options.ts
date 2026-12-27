@@ -4,14 +4,25 @@ import type { AppliedTicketOption } from '@/api/ticket-item/schema';
 /**
  * [티켓 옵션 추가] 시트의 예시 질문(#579 — 서버에 공용 목록이 없어 프론트가 둔다). 고르면 O-6으로 이 티켓에 새 옵션을 만든다.
  *
- * 질문 · 응답 형식 · 순서는 Ready 프레임 그대로 세 개다(모바일 `931:1291` · PC `956:3281`, Design Sync #649).
- * 입금자명 · 환불계좌처럼 서비스 밖에서 대금을 받게 이끄는 질문은 두지 않는다(약관 제19조⑥, legal-copy "v2 호스팅 금지 문구").
+ * 학번 · 어느 팀 · 뒤풀이는 Ready 프레임 그대로다(모바일 `931:1291` · PC `956:3281`, Design Sync #649).
+ * 입금자명 · 환불계좌는 디자이너 요청(Figma 코멘트 `2059270807`)으로 넣었다. 약관과 문제없다(사용자 결정 2026-12-27).
+ * 문구 · 순서는 프레임의 2026-12-26 전 판 그대로다
  * 🤖 설명은 Figma에 없는데 서버 필수(1~50자)라 정했다. 모두 추가금이 없어 무료 티켓에도 쓸 수 있다
  */
 export const EXAMPLE_OPTIONS: readonly CreateOptionRequest[] = [
   {
     name: '학번을 입력해 주세요.',
     description: '학번을 숫자로 적어 주세요.',
+    type: 'SUBJECTIVE',
+  },
+  {
+    name: '입금자명을 입력해 주세요.',
+    description: '입금하실 분의 이름을 적어 주세요.',
+    type: 'SUBJECTIVE',
+  },
+  {
+    name: '환불계좌를 입력해 주세요.',
+    description: '은행, 계좌번호, 예금주를 적어 주세요.',
     type: 'SUBJECTIVE',
   },
   {
