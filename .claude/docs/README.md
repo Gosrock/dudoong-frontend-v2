@@ -134,7 +134,7 @@ Next 동작은 설치된 버전의 문서(`node_modules/next/dist/docs/`)로 확
 |---|---|---|
 | 외부 링크로 보호 화면에 들어올 때의 쿠키 동작(`SameSite=Strict`)과 카카오 로그인 복귀 | 로컬에서 응답 쿠키를 `Strict`로 바꿔 재현(스테이징은 `Lax`라 대신하지 못한다). 운영은 컷오버 리허설에서 | P4b, P15 |
 | 카카오 스크랩 서버의 현재 UA와 미리보기 | 카카오 공유 디버거 + 공개 URL(P4b의 스테이징 첫 배포 뒤) | P5b |
-| 토스 송금 링크(`supertoss://send?…`)가 열리는지, `bankCode` → 토스 은행 값 매핑이 맞는지 | 토스 앱이 깔린 기기 | P7 |
+| 토스 송금 링크(`supertoss://send?…`)가 버튼 · 주문 직후 자동으로 열리는지, 은행 · 계좌 · 금액이 채워지는지(추정 은행 6개 — tech-decisions §22), PC QR이 기본 카메라로 열리는지, 카카오톡 인앱 · 토스 없는 기기에서 막히지 않는지 | 토스 앱이 깔린 iPhone · 안드로이드 | P7(QA CHK-7) |
 | 카카오톡 인앱 브라우저(iOS WKWebView · Android WebView)에서 Web Locks 동작과 `localStorage` 유지(세션 플래그) | 실기기. Web Locks가 없으면 대체 경로로 동작하는지 | P4b |
 | v1 본문 실데이터가 `marked`로 제대로 렌더되는지 | 백엔드 데이터 샘플 | P5b |
 | 실제로 들어오는 v1 경로 | nginx 접근 로그(CloudWatch) | P15 |
