@@ -113,7 +113,7 @@ test.describe('입장 QR 층 · 선물 결과(2-2 · 4-5 · 4-6 · 4-9)', () => 
     expect(hostCheckIn(101, TICKET_UUID.received).result).toBe('ENTERED');
     await sheet.getByRole('button', { name: '선물 돌려주기' }).click();
     await expect(page.getByTestId('ticket-back').first()).toHaveAttribute('data-state', 'ENTERED');
-    await expect(page.getByText('반환할 수 없는 티켓입니다.')).toBeVisible();
+    await expect(page.getByText('반환할 수 없는 티켓이에요.')).toBeVisible();
     await expect(sheet).toHaveCount(0);
   });
 });

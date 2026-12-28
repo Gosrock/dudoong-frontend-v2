@@ -19,17 +19,17 @@ import { errors, fail, hasAccessToken, ok, readId, requireAuth } from './respond
 
 /** 에러 코드 → 백엔드 문장(error-codes.md, `TicketGiftErrorCode`) */
 export const GIFT_ERROR_REASONS = {
-  Gift_404_1: [404, '선물을 찾을 수 없습니다.'],
-  Gift_400_1: [400, '선물할 수 없는 티켓입니다.'],
-  Gift_400_2: [400, '이미 선물 중인 티켓입니다.'],
-  Gift_400_3: [400, '이미 처리된 선물입니다.'],
-  Gift_400_4: [400, '내가 보낸 선물은 받을 수 없습니다.'],
-  Gift_400_5: [400, '선물을 받을 수 없는 공연입니다.'],
-  Gift_400_6: [400, '선물을 받을 수 없는 상태입니다.'],
-  Gift_400_7: [400, '반환할 수 없는 티켓입니다.'],
-  Gift_400_8: [400, '선물받은 티켓이 아닙니다.'],
-  Gift_400_9: [400, '메모는 50자까지 입력할 수 있습니다.'],
-  IssuedTicket_404_1: [404, '티켓을 찾을 수 없습니다.'],
+  Gift_404_1: [404, '선물을 찾을 수 없어요.'],
+  Gift_400_1: [400, '선물할 수 없는 티켓이에요.'],
+  Gift_400_2: [400, '이미 선물 중인 티켓이에요.'],
+  Gift_400_3: [400, '이미 처리된 선물이에요.'],
+  Gift_400_4: [400, '내가 보낸 선물은 받을 수 없어요.'],
+  Gift_400_5: [400, '선물을 받을 수 없는 공연이에요.'],
+  Gift_400_6: [400, '받을 수 없는 선물이에요.'],
+  Gift_400_7: [400, '반환할 수 없는 티켓이에요.'],
+  Gift_400_8: [400, '선물받은 티켓이 아니에요.'],
+  Gift_400_9: [400, '메모는 50자까지 입력할 수 있어요.'],
+  IssuedTicket_404_1: [404, '티켓을 찾을 수 없어요.'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type GiftErrorCode = keyof typeof GIFT_ERROR_REASONS;
 

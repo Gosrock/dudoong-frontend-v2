@@ -190,9 +190,15 @@ describe('주문 생성 에러 분기 — patterns §24 P7 행', () => {
   });
 
   it('결과를 모르는 실패의 문구 — 서버가 답했으면 서버 문구, 아니면 다시 눌러도 된다고', () => {
-    expect(uncertainMessageOf(new ApiError(400, 'Order_400_26', '처리하고 있습니다'))).toBe(
-      '처리하고 있습니다',
-    );
+    expect(
+      uncertainMessageOf(
+        new ApiError(
+          400,
+          'Order_400_26',
+          '같은 주문을 처리하고 있어요. 잠시 후 주문내역을 확인해 주세요.',
+        ),
+      ),
+    ).toBe('같은 주문을 처리하고 있어요. 잠시 후 주문내역을 확인해 주세요.');
     expect(uncertainMessageOf(new ApiError(0, 'TIMEOUT', ''))).toBe(ORDER_UNCERTAIN);
     expect(uncertainMessageOf(new ApiError(200, 'PARSE_ERROR', 'zod'))).toBe(ORDER_UNCERTAIN);
     expect(uncertainMessageOf(new ApiError(502, 'NON_JSON', '<html>'))).toBe(ORDER_UNCERTAIN);

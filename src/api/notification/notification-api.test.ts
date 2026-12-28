@@ -6,7 +6,7 @@ import { NOTIFICATION_ID, resetNotificationStore } from '@/api/__mocks__/fixture
 import { installLoggedInFetch } from '@/test/login-fetch';
 
 import { flattenPages } from '../shared/page';
-import { readNotificationsMutation } from './mutations';
+import { readNotificationsMutation, seenNotificationsMutation } from './mutations';
 import { notificationsQuery, unreadNotificationCountQuery } from './queries';
 import {
   NOTIFICATION_TARGET_TYPES,
@@ -14,6 +14,7 @@ import {
   NotificationSchema,
   NotificationTargetTypeSchema,
   NotificationTypeSchema,
+  UnreadCountSchema,
 } from './schema';
 
 /**
@@ -90,7 +91,13 @@ describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
   it('GN-2 안 읽은 수와 PN-3 응답 {updatedCount, unreadCount}', async () => {
     const qc = client();
     const before = await qc.fetchQuery(unreadNotificationCountQuery());
-    expect(before).toEqual({ count: 5, audience: 4, host: 1 });
+    expect(before).toEqual({
+      count: 5,
+      audience: 4,
+      host: 1,
+      hasNewAudience: true,
+      hasNewHost: true,
+    });
     const result = await readNotificationsMutation().mutationFn!(
       { notificationIds: [NOTIFICATION_ID.approved] },
       {} as never,
@@ -121,6 +128,35 @@ describe('mock 응답이 조회 정의의 스키마를 통과한다', () => {
       count: 4,
       audience: 4,
       host: 0,
+      hasNewAudience: true,
+      hasNewHost: false,
     });
+  });
+
+  it('GN-2에 hasNew*가 없는 응답(#1110 전 서버)도 읽는다 — 수는 그대로, 점은 없음', () => {
+    expect(UnreadCountSchema.parse({ count: 3, audience: 2, host: 1 })).toEqual({
+      count: 3,
+      audience: 2,
+      host: 1,
+      hasNewAudience: false,
+      hasNewHost: false,
+    });
+  });
+
+  it('PN-4 봤음 — 그 창의 점만 끄고 읽음은 그대로. 더 작은 id는 무시, 최신보다 큰 id는 최신으로, 0은 400', async () => {
+    const see = (box: 'AUDIENCE' | 'HOST', lastNotificationId: number) =>
+      seenNotificationsMutation().mutationFn!({ box, lastNotificationId }, {} as never);
+    const counts = { count: 5, audience: 4, host: 1 };
+    // 최신(125)보다 앞까지만 봤다 — 아직 새 알림이 있다
+    expect(await see('AUDIENCE', NOTIFICATION_ID.startingSoon)).toEqual({
+      ...counts,
+      hasNewAudience: true,
+      hasNewHost: true,
+    });
+    const seen = { ...counts, hasNewAudience: false, hasNewHost: true };
+    expect(await see('AUDIENCE', 9999)).toEqual(seen);
+    expect(await see('AUDIENCE', 1)).toEqual(seen);
+    expect(await client().fetchQuery(unreadNotificationCountQuery())).toEqual(seen);
+    await expect(see('HOST', 0)).rejects.toMatchObject({ status: 400 });
   });
 });

@@ -29,7 +29,7 @@ export type ShellMenuState =
  * 셸 메뉴 상태(plan P4s-L). 관객 햄버거 · 관객 PC 아바타 드롭다운 · 호스팅 드로어 · 호스팅 PC 아바타 드롭다운이 같이 쓴다.
  * UI 동작(열기·닫기)은 없다 — 데이터와 동작만 돌려준다(plan §0).
  *
- * - 세션은 `useSession`(GM-1, 캐시 한 벌), 벨은 `useNotificationBell`(P9b, 세션일 때만 GN-2 + 안 읽은 것이 있는 창의 GN-1), 로그아웃은 `useLogout`(P4a)
+ * - 세션은 `useSession`(GM-1, 캐시 한 벌), 벨은 `useNotificationBell`(P9b, 세션일 때만 GN-2), 로그아웃은 `useLogout`(P4a)
  * - 익명의 [로그인]은 지금 주소로 돌아오는 `/login?redirect=…`(`useLoginHref` — 서버·하이드레이션 때는 `/login`)
  */
 export function useShellMenu(): ShellMenuState {

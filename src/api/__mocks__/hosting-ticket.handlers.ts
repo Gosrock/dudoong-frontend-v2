@@ -59,37 +59,33 @@ import {
 
 /** 티켓·옵션 에러 코드(`TicketItemErrorCode`·`EventErrorCode`·`AgreementErrorCode`). 같은 코드에 사유가 둘인 `400_15`는 상황별로 */
 export const TICKET_ERROR_REASONS = {
-  Ticket_Item_404_1: '티켓 아이템을 찾을 수 없습니다.',
-  Option_Group_404_1: '옵션그룹을 찾을 수 없습니다.',
-  Ticket_Item_400_2: '티켓 아이템 재고가 0보다 작을 수 없습니다.',
-  Ticket_Item_400_3: '설정할 수 없는 티켓 가격입니다.',
-  Ticket_Item_400_7: '티켓상품 삭제가 불가능한 상태입니다.',
-  Ticket_Item_400_8: '계좌정보가 필요합니다.',
-  Ticket_Item_400_11: 'v2 에서는 두둥티켓·무료티켓만 만들거나 수정할 수 있습니다.',
-  Ticket_Item_400_12: '티켓 없음 공연에는 티켓을 만들 수 없습니다.',
-  Ticket_Item_400_13: '판매 기간이 올바르지 않습니다.',
+  Ticket_Item_404_1: '티켓을 찾을 수 없어요.',
+  Option_Group_404_1: '옵션을 찾을 수 없어요.',
+  Ticket_Item_400_2: '티켓 수량을 다시 확인해 주세요.',
+  Ticket_Item_400_3: '설정할 수 없는 티켓 가격이에요.',
+  Ticket_Item_400_7: '삭제할 수 없는 티켓이에요.',
+  Ticket_Item_400_8: '입금받을 계좌를 입력해 주세요.',
+  Ticket_Item_400_11: '두둥티켓과 무료티켓만 만들거나 수정할 수 있어요.',
+  Ticket_Item_400_12: '티켓 없는 공연에는 티켓을 만들 수 없어요.',
+  Ticket_Item_400_13: '판매 기간을 다시 확인해 주세요.',
   Ticket_Item_400_14:
-    '판매된 티켓은 설명·판매기간·재고공개·매수제한·수량 증가만 수정할 수 있습니다.',
-  Ticket_Item_400_15: '티켓 입력값이 올바르지 않습니다.',
+    '주문이 들어온 티켓은 설명, 판매 기간, 재고 공개, 1인 구매 수량만 바꾸거나 수량을 늘릴 수 있어요.',
+  Ticket_Item_400_15: '티켓 입력값을 다시 확인해 주세요.',
   Ticket_Item_400_16:
     '공개된 공연에는 티켓이 최소 1개 있어야 해요. 판매를 멈추려면 판매 중단을 이용해 주세요.',
   Ticket_Item_400_17: '계좌번호는 숫자와 하이픈만 입력해 주세요.',
-  Option_Group_400_2: '옵션그룹 삭제가 불가능한 상태입니다.',
-  Option_Group_400_3: '설정할 수 없는 추가 가격입니다.',
-  Option_Group_400_4: 'v2 에서는 주관식·네/아니오 옵션만 만들 수 있습니다.',
-  Option_Group_400_5: '판매된 티켓에 붙은 옵션은 이름·설명만 수정할 수 있습니다.',
-  Option_Group_400_6: '옵션 설명은 50자까지 입력할 수 있습니다.',
-  Item_Option_Group_400_2: '옵션 변경이 불가능한 상태입니다.',
-  Item_Option_Group_400_4: '유료 옵션을 적용할 수 없습니다.',
-  Item_Option_Group_400_5: '옵션은 티켓마다 10개까지 추가할 수 있습니다.',
-  Event_400_17: '종료된 공연은 수정할 수 없습니다.',
-  Agreement_400_1: '필수 동의 또는 확인이 필요합니다.',
+  Option_Group_400_2: '삭제할 수 없는 옵션이에요.',
+  Option_Group_400_3: '설정할 수 없는 추가 가격이에요.',
+  Option_Group_400_4: '주관식과 네/아니오 옵션만 만들 수 있어요.',
+  Option_Group_400_5: '주문이 들어온 티켓에 붙은 옵션은 이름과 설명만 수정할 수 있어요.',
+  Option_Group_400_6: '옵션 설명은 50자까지 입력할 수 있어요.',
+  Item_Option_Group_400_2: '지금은 옵션을 바꿀 수 없어요.',
+  Item_Option_Group_400_4: '무료 티켓에는 유료 옵션을 붙일 수 없어요.',
+  Item_Option_Group_400_5: '옵션은 티켓마다 10개까지 추가할 수 있어요.',
+  Event_400_17: '종료되거나 취소된 공연은 수정할 수 없어요.',
+  Agreement_400_1: '필수 항목을 확인하고 동의해 주세요.',
 } as const;
 export type TicketErrorCode = keyof typeof TICKET_ERROR_REASONS;
-
-/** 명시적 null(`TICKET_ITEM_NULL_FIELD`)은 같은 `Ticket_Item_400_15`지만 사유가 다르다 */
-const NULL_FIELD_REASON =
-  '값을 비우려면 null 대신 clear 에 필드 이름을 넣어 주세요 (무제한·제한 없음·등록 즉시·공연 시작까지·설명 없음).';
 
 const ticketError = (request: Request, code: TicketErrorCode) =>
   fail(request, code.includes('404') ? 404 : 400, code, TICKET_ERROR_REASONS[code]);
@@ -499,7 +495,7 @@ export const hostingTicketHandlers = [
       const g = guard(request, cookies, params.eventId, 'MANAGER');
       if ('response' in g) return g.response;
       const explicitNull = CLEARABLE_KEYS.some((k) => isObject(raw) && k in raw && raw[k] === null);
-      if (explicitNull) return fail(request, 400, 'Ticket_Item_400_15', NULL_FIELD_REASON);
+      if (explicitNull) return ticketError(request, 'Ticket_Item_400_15');
       const item = ticketIn(g.event.eventId, params.ticketItemId);
       if (!item) return ticketError(request, 'Ticket_Item_404_1');
       if (!isEditable(g.event)) return ticketError(request, 'Event_400_17');

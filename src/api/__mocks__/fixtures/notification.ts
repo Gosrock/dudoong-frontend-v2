@@ -7,7 +7,7 @@ import {
 } from './my-ticket';
 
 /**
- * 알림센터 mock 저장소(GN-1 · GN-2 · PN-3). 로그인한 mock 사용자(`me`, 고스락 마스터)의 알림만 있다.
+ * 알림센터 mock 저장소(GN-1 · GN-2 · PN-3 · PN-4). 로그인한 mock 사용자(`me`, 고스락 마스터)의 알림만 있다.
  * 문구는 백엔드 `V2NotificationDomainService`·`V2GiftNotificationDomainService`·`V2EventReminderDomainService`(dev 432cce4)를 따른다.
  *
  * - 티켓탭 저장소(`fixtures/my-ticket.ts`)와 이어진다: 승인 알림(`ORDER_APPROVED`)을 읽으면 그 주문이 T-3에서 빠지고,
@@ -283,9 +283,12 @@ function createdAt(hoursAgo: number) {
 }
 
 let store = seed();
+/** 창별로 마지막으로 본 알림 id(백엔드 `tbl_notification_seen`). 0 = 본 기록 없음 */
+let lastSeen: Record<NotificationBox, number> = { AUDIENCE: 0, HOST: 0 };
 
 export function resetNotificationStore() {
   store = seed();
+  lastSeen = { AUDIENCE: 0, HOST: 0 };
 }
 
 /** T-2로 승인 알림이 읽음 처리된 주문(T-3에서 빠진 주문)을 반영한다 — 서버는 같은 테이블을 본다 */
@@ -303,12 +306,43 @@ export function listNotifications(): MockNotification[] {
   return store.map((n) => ({ ...n }));
 }
 
-/** GN-2 — 전체 · 창별 */
+/** GN-2 — 전체 · 창별 수와 새 알림 여부(안 읽었고 본 기록보다 뒤 — 백엔드 `summarizeUnreadByBox`) */
 export function unreadNotificationCounts() {
   syncFromTickets();
   const unread = store.filter((n) => !n.isRead);
   const host = unread.filter((n) => n.box === 'HOST').length;
-  return { count: unread.length, audience: unread.length - host, host };
+  const hasNew = (box: NotificationBox) =>
+    unread.some((n) => n.box === box && n.notificationId > lastSeen[box]);
+  return {
+    count: unread.length,
+    audience: unread.length - host,
+    host,
+    hasNewAudience: hasNew('AUDIENCE'),
+    hasNewHost: hasNew('HOST'),
+  };
+}
+
+/** PN-4 — 이미 본 id 이하는 무시, 그 창의 최신보다 크면 최신으로 낮춘다. 창이 비었으면 저장하지 않는다. 읽음은 그대로 */
+export function seeNotifications(box: NotificationBox, lastNotificationId: number) {
+  const latest = Math.max(0, ...store.filter((n) => n.box === box).map((n) => n.notificationId));
+  lastSeen[box] = Math.max(lastSeen[box], Math.min(lastNotificationId, latest));
+}
+
+/** 테스트용 — 안 읽은 새 알림이 하나 온다. 그 id */
+export function addNotification(box: NotificationBox = 'AUDIENCE') {
+  const latest = store[0]!;
+  const notificationId = latest.notificationId + 1;
+  store = [
+    {
+      ...latest,
+      notificationId,
+      isRead: false,
+      box,
+      type: box === 'HOST' ? 'HOST_MEMBER_ADDED' : 'EVENT_REMINDER_D1',
+    },
+    ...store,
+  ];
+  return notificationId;
 }
 
 /** 테스트용 — 그 알림을 안 읽음으로 되돌린다(거절 띠는 `setUnreadRefused`와 같이 쓴다) */

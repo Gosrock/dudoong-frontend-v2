@@ -60,7 +60,7 @@ describe('호스팅 하위 화면의 비멤버 판정', () => {
   it('공연: 멤버 전용 조회가 403(HOST_400_2)이면 공용 403 안내, 돌아갈 곳은 공연준비 홈', async () => {
     server.use(
       http.get('*/api/v2/events/77/manage', ({ request }) =>
-        fail(request, 403, 'HOST_400_2', '해당 호스트에 대한 접근 권한이 없습니다.'),
+        fail(request, 403, 'HOST_400_2', '이 호스트에 접근할 권한이 없어요.'),
       ),
     );
     subRoute(<DummyEventScreen eventId={77} />);
@@ -74,7 +74,7 @@ describe('호스팅 하위 화면의 비멤버 판정', () => {
   it('공연: 없는·남의 공연(404)은 공용 404 안내', async () => {
     server.use(
       http.get('*/api/v2/events/78/manage', ({ request }) =>
-        fail(request, 404, 'Event_404_1', '공연을 찾을 수 없습니다.'),
+        fail(request, 404, 'Event_404_1', '공연을 찾을 수 없어요.'),
       ),
     );
     subRoute(<DummyEventScreen eventId={78} />);

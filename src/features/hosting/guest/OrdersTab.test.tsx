@@ -68,7 +68,7 @@ it('그 밖의 실패는 안내와 토스트가 같이 뜬다', async () => {
         orderUuid,
         success: false,
         errorCode: 'Ticket_Item_400_1',
-        reason: '재고가 부족합니다.',
+        reason: '지금 예매할 수 있는 티켓이 부족해요.',
       }));
       return ok({ succeeded: 0, failed: results.length, results });
     }),

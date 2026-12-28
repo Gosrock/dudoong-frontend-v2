@@ -208,7 +208,7 @@ describe('호스트 설정 — 저장(PH-4, 바뀐 필드만)', () => {
             success: false,
             status: 400,
             code: 'HOST_400_16',
-            reason: '연락처 형식이 올바르지 않습니다.',
+            reason: '연락처 형식을 다시 확인해 주세요.',
           },
           { status: 400 },
         ),
@@ -231,7 +231,7 @@ describe('호스트 설정 — 저장(PH-4, 바뀐 필드만)', () => {
     typeInto(result.current.form, 'name', '새 이름');
     await act(() => result.current.save());
     expect(errorToast).toHaveBeenCalledWith(
-      '서버 오류. 관리자에게 문의 부탁드립니다.',
+      '일시적인 오류가 발생했어요. 문제가 계속되면 고객센터로 문의해 주세요.',
       'mutation:GLOBAL_500_1',
     );
     expect(result.current.dirty).toBe(true);
@@ -318,7 +318,7 @@ describe('호스트 이미지 — PH-15 발급 → S3 PUT → PH-4', () => {
             success: false,
             status: 400,
             code: 'HOST_400_17',
-            reason: '이 호스트에 업로드한 이미지가 아닙니다.',
+            reason: '이미지를 다시 올려 주세요.',
           },
           { status: 400 },
         ),

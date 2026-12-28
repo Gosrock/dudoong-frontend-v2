@@ -156,7 +156,7 @@ test.describe('새 티켓 만들기', () => {
     await page.getByRole('button', { name: '티켓 만들기' }).click();
 
     const agree = page.getByRole('checkbox', { name: REFUND_AGREE });
-    await expect(page.getByText('필수 동의 또는 확인이 필요합니다.')).toBeVisible();
+    await expect(page.getByText('필수 항목을 확인하고 동의해 주세요.')).toBeVisible();
     await expect(agree).not.toBeChecked();
     await expect(page.getByRole('button', { name: '티켓 만들기' })).toBeDisabled();
     await expect(page).toHaveURL('/hosting/events/140/tickets/new');

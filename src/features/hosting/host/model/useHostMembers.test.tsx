@@ -233,7 +233,7 @@ describe('멤버 변경 — 응답(멤버 전체 목록)으로 캐시 갱신', (
     removeStoredMember(11, 3);
     const sent = recordRequests();
     await act(() => result.current.remove(3));
-    expectErrorToast('HOST_404_2', '가입된 호스트 유저가 아닙니다.');
+    expectErrorToast('HOST_404_2', '이 호스트의 멤버가 아니에요.');
     await waitFor(() => expect(result.current.members.map((x) => x.userId)).toEqual([1, 2, 4]));
     expect(await sent.lines()).toContain('GET /api/v2/hosts/11/members');
   });

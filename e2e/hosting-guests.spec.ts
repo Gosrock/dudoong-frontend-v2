@@ -185,7 +185,7 @@ test.describe('백엔드 #929 반영 — 일괄 API · 입장 취소', () => {
         orderUuid: GUEST_ORDER.pendingToss,
         success: false,
         errorCode: 'Ticket_Item_400_1',
-        reason: '재고가 부족합니다.',
+        reason: '지금 예매할 수 있는 티켓이 부족해요.',
       });
       body.data.failed += 1;
       await route.fulfill({ response: res, json: body });
