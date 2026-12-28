@@ -209,17 +209,20 @@ export function readTargetIncludes(
 }
 
 const COUNT_KEY = { AUDIENCE: 'audience', HOST: 'host' } as const;
+/** GN-2에서 그 창의 새 알림 여부(붉은 점) */
+export const HAS_NEW_KEY = { AUDIENCE: 'hasNewAudience', HOST: 'hasNewHost' } as const;
 
-/** 그 창을 모두 읽은 뒤의 안 읽은 수(낙관 표시) */
+/** 그 창을 모두 읽은 뒤의 안 읽은 수(낙관 표시). 안 읽은 것이 없으니 새 알림도 없다 */
 export function countsWithoutBox(counts: UnreadCount, box: NotificationBox): UnreadCount {
   const key = COUNT_KEY[box];
-  return { ...counts, count: counts.count - counts[key], [key]: 0 };
+  return { ...counts, count: counts.count - counts[key], [key]: 0, [HAS_NEW_KEY[box]]: false };
 }
 
 /**
  * PN-3 응답 `unreadCount`(창 구분 없는 전체 수) → 창별 수. 한 요청은 한 창의 알림만 읽으므로 다른 창의 수는 그대로다 —
  * 창 전체를 읽었으면 남은 전체 수가 곧 다른 창의 수, 한 건이면 전체 수에서 다른 창의 수를 뺀다.
- * 창을 알 수 없거나 앞선 창별 수가 없으면 null(GN-2를 다시 읽는다)
+ * 새 알림 여부는 응답에 없다 — 그 창에 안 읽은 것이 없으면 꺼지고, 남았으면 앞선 값 그대로(봤음은 PN-4가 바꾼다).
+ * 창을 알 수 없거나 앞선 GN-2가 없으면 null(GN-2를 다시 읽는다)
  */
 export function countsAfterRead(
   target: ReadTarget,
@@ -227,14 +230,18 @@ export function countsAfterRead(
   total: number,
   before: UnreadCount | undefined,
 ): UnreadCount | null {
+  if (!before) return null;
+  const withNew = (audience: number, host: number): UnreadCount => ({
+    count: total,
+    audience,
+    host,
+    hasNewAudience: before.hasNewAudience && audience > 0,
+    hasNewHost: before.hasNewHost && host > 0,
+  });
   if (typeof target !== 'number') {
-    return target.box === 'HOST'
-      ? { count: total, audience: total, host: 0 }
-      : { count: total, audience: 0, host: total };
+    return target.box === 'HOST' ? withNew(total, 0) : withNew(0, total);
   }
-  if (!before || readBox === null || readBox === 'UNKNOWN') return null;
+  if (readBox === null || readBox === 'UNKNOWN') return null;
   const other = Math.min(total, readBox === 'HOST' ? before.audience : before.host);
-  return readBox === 'HOST'
-    ? { count: total, audience: other, host: total - other }
-    : { count: total, audience: total - other, host: other };
+  return readBox === 'HOST' ? withNew(other, total - other) : withNew(total - other, other);
 }

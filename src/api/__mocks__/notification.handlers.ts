@@ -8,12 +8,14 @@ import {
 import {
   listNotifications,
   readNotifications,
+  seeNotifications,
   unreadNotificationCounts,
 } from './fixtures/notification';
 import { errors, ok, paginate, readPageParams, requireAuth } from './respond';
 
 /**
- * 알림센터 — GN-1 목록(Slice, 기본 20 · 상한 100, `box` · `sort`), GN-2 안 읽은 수(전체 · 창별), PN-3 읽음(멱등, `readAll` + `box`). 모두 로그인.
+ * 알림센터 — GN-1 목록(Slice, 기본 20 · 상한 100, `box` · `sort`), GN-2 안 읽은 수(전체 · 창별), PN-3 읽음(멱등, `readAll` + `box`),
+ * PN-4 봤음(창별 마지막으로 본 id — 응답은 GN-2와 같다). 모두 로그인.
  * 상태는 `fixtures/notification.ts` 저장소(승인 알림을 읽으면 티켓탭 T-3에서 빠진다).
  */
 
@@ -58,24 +60,41 @@ const read = http.post('*/api/v2/me/notifications/read', async ({ request, cooki
   return ok(readNotifications(ids as number[]));
 });
 
+const seen = http.post('*/api/v2/me/notifications/seen', async ({ request, cookies }) => {
+  const denied = requireAuth(request, cookies);
+  if (denied) return denied;
+  const body = (await request.json().catch(() => null)) as {
+    box?: unknown;
+    lastNotificationId?: unknown;
+  } | null;
+  const id = body?.lastNotificationId;
+  if (!isBox(body?.box) || !Number.isInteger(id) || (id as number) < 1) {
+    return errors.badRequest(request);
+  }
+  seeNotifications(body.box, id as number);
+  return ok(unreadNotificationCounts());
+});
+
+const NO_UNREAD = { count: 0, audience: 0, host: 0, hasNewAudience: false, hasNewHost: false };
+
 /**
  * 이름 붙인 세트(plan §0).
- * - `default` — 기본 목록에 들어 있는 GN-1 · GN-2 · PN-3(순서: 고정 경로 `unread-count`는 GN-1과 경로가 달라 겹치지 않는다)
+ * - `default` — 기본 목록에 들어 있는 GN-1 · GN-2 · PN-3 · PN-4(순서: 고정 경로 `unread-count`는 GN-1과 경로가 달라 겹치지 않는다)
  * - `empty` — 알림이 하나도 없음(벨 0)
  * - `listServerError` — GN-1 5xx
  * - `countServerError` — GN-2 5xx
  * - `readServerError` — PN-3 5xx(행 읽음 표시를 되돌린다)
+ * - `seenServerError` — PN-4 5xx(붉은 점이 그대로 남는다)
  */
 export const notificationHandlers = {
-  default: [list, count, read],
+  default: [list, count, read, seen],
   empty: [
     http.get('*/api/v2/me/notifications', ({ request }) => {
       const params = readPageParams(new URL(request.url), 20, 100) ?? { page: 0, size: 20 };
       return ok(paginate([], params.page, params.size, true));
     }),
-    http.get('*/api/v2/me/notifications/unread-count', () =>
-      ok({ count: 0, audience: 0, host: 0 }),
-    ),
+    http.get('*/api/v2/me/notifications/unread-count', () => ok(NO_UNREAD)),
+    http.post('*/api/v2/me/notifications/seen', () => ok(NO_UNREAD)),
     http.post('*/api/v2/me/notifications/read', () => ok({ updatedCount: 0, unreadCount: 0 })),
   ] satisfies HttpHandler[],
   listServerError: [
@@ -88,5 +107,8 @@ export const notificationHandlers = {
   ] satisfies HttpHandler[],
   readServerError: [
     http.post('*/api/v2/me/notifications/read', ({ request }) => errors.serverError(request)),
+  ] satisfies HttpHandler[],
+  seenServerError: [
+    http.post('*/api/v2/me/notifications/seen', ({ request }) => errors.serverError(request)),
   ] satisfies HttpHandler[],
 };

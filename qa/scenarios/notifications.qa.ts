@@ -2,7 +2,10 @@ import type { Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
 import { resetTicketStore } from '../../src/api/__mocks__/fixtures/my-ticket';
-import { resetNotificationStore } from '../../src/api/__mocks__/fixtures/notification';
+import {
+  NOTIFICATION_ID,
+  resetNotificationStore,
+} from '../../src/api/__mocks__/fixtures/notification';
 import { notificationHandlers } from '../../src/api/__mocks__/notification.handlers';
 import { envelope, expect, scenario } from '../scenario';
 
@@ -18,7 +21,7 @@ import { envelope, expect, scenario } from '../scenario';
  * - 크롤러: 해당 없음 — 보호 화면(브라우저 조회)
  * - 권한: 비로그인 → 로그인(redirect 알림함)은 e2e `notifications.spec`이 본다. 창은 역할이 아니라 서버가 알림마다 준 `box`로 나뉜다
  *   (호스트가 받은 주문 알림의 이동 경로는 e2e가 링크 주소로 본다)
- * - 에러: GN-1 5xx(첫 페이지 · 다음 페이지). PN-3 실패 되돌림 · 창 읽음 실패(토스트 없음)는 훅 테스트(`useNotification.test`)가 본다
+ * - 에러: GN-1 5xx(첫 페이지 · 다음 페이지). PN-4 5xx(NOTI-9). PN-3 실패 되돌림 · 창 읽음 실패는 훅 테스트(`useNotification.test`)가 본다
  */
 
 const PATH = '/mypage/notifications';
@@ -31,6 +34,12 @@ const readBody = (page: Page) =>
   page
     .waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/me/notifications/read'))
     .then((r) => r.postDataJSON() as unknown);
+
+/** 창을 보여 준 뒤의 PN-4(봤음) 응답 */
+const seenDone = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/me/notifications/seen'),
+  );
 
 async function open(page: Page, path = PATH) {
   resetTicketStore();
@@ -369,7 +378,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '#718(2026-12-27): 붉은 점 = 안 읽음 + 알림함에서 본 적 없음. 연 동안은 점이 보이고, 다시 열면 점은 없지만 읽지 않았으므로 흐려지지 않는다. 벨 점은 두 창을 모두 보면 꺼진다.',
+      '#718(2026-12-27): 붉은 점 = 안 읽음 + 알림함에서 본 적 없음. 연 동안은 점이 보이고, 다시 열면 점은 없지만 읽지 않았으므로 흐려지지 않는다. 벨 점은 두 창을 모두 보면 꺼진다. 본 것은 서버에 남는다(PN-4, Backend #1110) — 새로고침해도 꺼져 있다.',
     basis: ['GUI 1047:4070(#718)', 'GUI 2025:1471(#719)', 'patterns §21'],
   },
   async ({ page, step, testInfo }) => {
@@ -377,8 +386,13 @@ scenario(
     const news = page.locator('[data-testid=notification][data-new=true]');
     const unread = page.locator('[data-testid=notification][data-read=false]');
     await step('처음 열면 구역 제목과 안 읽은 4건에 붉은 점', async () => {
+      const seen = seenDone(page);
       await open(page);
       await expect(news).toHaveCount(4);
+      expect((await seen).request().postDataJSON()).toEqual({
+        box: 'AUDIENCE',
+        lastNotificationId: NOTIFICATION_ID.approved,
+      });
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([
         '오늘',
         '지난 7일',
@@ -395,8 +409,10 @@ scenario(
       await expect(await bellName(page, isMobile)).toHaveAccessibleName('알림(새 알림 있음)');
     });
     await step('호스트 창까지 보면 벨 점이 꺼진다 — 읽지 않았어도', async () => {
+      const seen = seenDone(page);
       await page.goto(`${PATH}?tab=host`);
       await expect(news).toHaveCount(1);
+      await seen;
       await expect(await bellName(page, isMobile)).toHaveAccessibleName('알림');
     });
     await step('오래된순이면 구역도 이전부터', async () => {
@@ -404,6 +420,55 @@ scenario(
       await page.getByRole('button', { name: '정렬: 최신순' }).click();
       await page.getByRole('menuitem', { name: '오래된순' }).click();
       await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('이전');
+    });
+  },
+);
+
+scenario(
+  'NOTI-9',
+  '봤음 저장이 실패하면 조용히 점이 남고, 다시 열면 다시 저장한다. 빈 창은 저장하지 않는다',
+  {
+    kind: '에러',
+    summary:
+      'PN-4 5xx — 토스트 없이 벨 점이 그대로, 목록은 정상. 서버가 돌아온 뒤 다시 열면 PN-4를 다시 보내 점이 꺼진다. 알림이 없는 창에서는 PN-4를 보내지 않는다.',
+    basis: ['patterns §21', 'Backend #1110'],
+    mocks: notificationHandlers.seenServerError,
+  },
+  async ({ page, step, mockApi, testInfo }) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    await step('열었는데 저장이 실패 — 토스트 없이 목록 그대로', async () => {
+      const seen = seenDone(page);
+      await open(page);
+      expect((await seen).status()).toBe(500);
+      await page.waitForTimeout(300);
+      await expect(page.getByText('서버 오류')).toHaveCount(0);
+      await expect(rows(page)).toHaveCount(20);
+    });
+    await step('호스트 창에서도 관객 탭에 점이 남아 있다', async () => {
+      await tab(page, '호스트').click();
+      await expect(rows(page)).toHaveCount(5);
+      await expect(tab(page, '관객')).toHaveAccessibleName('관객 · 새 알림');
+      await expect(await bellName(page, isMobile)).toHaveAccessibleName('알림(새 알림 있음)');
+    });
+    await step('다시 열면 다시 저장해 그 창 점이 꺼진다', async () => {
+      mockApi.use(...notificationHandlers.default);
+      const seen = seenDone(page);
+      await page.goto(PATH);
+      expect((await seen).status()).toBe(200);
+      await tab(page, '호스트').click();
+      await expect(rows(page)).toHaveCount(5);
+      await expect(tab(page, '관객')).toHaveAccessibleName('관객');
+    });
+    await step('빈 창에서는 저장하지 않는다', async () => {
+      mockApi.use(...notificationHandlers.empty);
+      const sent: string[] = [];
+      page.on('request', (r) => {
+        if (r.url().endsWith('/me/notifications/seen')) sent.push(r.url());
+      });
+      await page.goto(PATH);
+      await expect(page.getByText('아직 받은 알림이 없어요')).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(sent).toEqual([]);
     });
   },
 );

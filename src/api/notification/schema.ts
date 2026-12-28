@@ -4,7 +4,7 @@ import { openEnum } from '../shared/open-enum';
 import { pageSchema } from '../shared/page';
 
 /**
- * 알림센터(GN-1 · GN-2 · PN-3) 스키마. 기준: 백엔드 dev 432cce4
+ * 알림센터(GN-1 · GN-2 · PN-3 · PN-4) 스키마. 기준: 백엔드 dev 432cce4
  * `v2/notification/dto/V2NotificationDtos.kt`, `domains/notification/domain/NotificationType.kt`·`NotificationTargetType.kt`.
  * 문구(`title`·`body`)는 서버가 완성해서 준다 — FE는 그대로 그리고 `type`으로 카테고리·아이콘·이동만 정한다(api-contract §10).
  */
@@ -87,11 +87,17 @@ export type Notification = z.infer<typeof NotificationSchema>;
 export const NotificationPageSchema = pageSchema(NotificationSchema);
 export type NotificationPage = z.infer<typeof NotificationPageSchema>;
 
-/** GN-2 `V2UnreadCountResponse` — 벨 빨간 점은 `count > 0`, 알림함 탭의 점은 창별 수(`count = audience + host`) */
+/**
+ * GN-2 · PN-4 `V2UnreadCountResponse` — 안 읽은 수(`count = audience + host`)와 창별 새 알림 여부(붉은 점 — 벨 · 알림함 탭).
+ * 새 알림 = 안 읽었고 그 창에서 마지막으로 본 알림(PN-4)보다 뒤에 왔다(Backend #1110).
+ * `hasNew*`가 없는 응답(#1110 전 서버)은 점 없음으로 읽는다 — 점 때문에 안 읽은 수까지 잃지 않게
+ */
 export const UnreadCountSchema = z.object({
   count: z.number().int(),
   audience: z.number().int(),
   host: z.number().int(),
+  hasNewAudience: z.boolean().default(false),
+  hasNewHost: z.boolean().default(false),
 });
 export type UnreadCount = z.infer<typeof UnreadCountSchema>;
 
@@ -110,3 +116,6 @@ export const ReadNotificationsResultSchema = z.object({
   unreadCount: z.number().int(),
 });
 export type ReadNotificationsResult = z.infer<typeof ReadNotificationsResultSchema>;
+
+/** PN-4 본문 — 그 창에서 본 가장 최근 알림 id(1 이상). 이미 저장된 값 이하는 무시된다. 응답은 GN-2와 같다 */
+export type SeenNotificationsRequest = { box: NotificationBox; lastNotificationId: number };

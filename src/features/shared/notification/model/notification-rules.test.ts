@@ -226,7 +226,7 @@ describe('행 값·PN-3 본문', () => {
 });
 
 describe('안 읽은 수 — PN-3 응답은 창 구분 없는 전체 수(#578)', () => {
-  const before = { count: 5, audience: 4, host: 1 };
+  const before = { count: 5, audience: 4, host: 1, hasNewAudience: true, hasNewHost: true };
   it.each([
     ['관객 창 전체 → 남은 수는 모두 호스트', { box: 'AUDIENCE' }, null, 1, [1, 0, 1]],
     ['호스트 창 전체 → 남은 수는 모두 관객', { box: 'HOST' }, null, 4, [4, 4, 0]],
@@ -234,22 +234,46 @@ describe('안 읽은 수 — PN-3 응답은 창 구분 없는 전체 수(#578)',
     ['호스트 알림 한 건', 7, 'HOST', 4, [4, 4, 0]],
     ['다른 기기에서 다 읽음 — 음수가 되지 않는다', 7, 'HOST', 0, [0, 0, 0]],
   ] as const)('%s', (_, target, box, total, [count, audience, host]) => {
-    expect(countsAfterRead(target, box, total, before)).toEqual({ count, audience, host });
+    expect(countsAfterRead(target, box, total, before)).toMatchObject({ count, audience, host });
   });
 
-  it('창 전체는 앞선 수가 없어도 정해지고, 한 건은 창이나 앞선 수를 모르면 null(다시 읽는다)', () => {
-    expect(countsAfterRead({ box: 'HOST' }, null, 3, undefined)).toEqual({
-      count: 3,
-      audience: 3,
-      host: 0,
-    });
+  it('앞선 GN-2나 창을 모르면 null(다시 읽는다)', () => {
+    expect(countsAfterRead({ box: 'HOST' }, null, 3, undefined)).toBeNull();
     expect(countsAfterRead(7, 'HOST', 3, undefined)).toBeNull();
     expect(countsAfterRead(7, null, 3, before)).toBeNull();
     expect(countsAfterRead(7, 'UNKNOWN', 3, before)).toBeNull();
   });
 
-  it('낙관 표시는 그 창만 0', () => {
-    expect(countsWithoutBox(before, 'AUDIENCE')).toEqual({ count: 1, audience: 0, host: 1 });
-    expect(countsWithoutBox(before, 'HOST')).toEqual({ count: 4, audience: 4, host: 0 });
+  it('붉은 점 — 안 읽은 것이 없어진 창만 꺼지고, 남았거나 다른 창이면 그대로', () => {
+    expect(countsAfterRead({ box: 'AUDIENCE' }, null, 1, before)).toMatchObject({
+      hasNewAudience: false,
+      hasNewHost: true,
+    });
+    expect(countsAfterRead(7, 'HOST', 4, before)).toMatchObject({
+      hasNewAudience: true,
+      hasNewHost: false,
+    });
+    expect(countsAfterRead(7, 'AUDIENCE', 4, before)).toMatchObject({ hasNewAudience: true });
+    // 이미 본 창의 점을 다시 켜지 않는다
+    expect(countsAfterRead(7, 'AUDIENCE', 4, { ...before, hasNewAudience: false })).toMatchObject({
+      hasNewAudience: false,
+    });
+  });
+
+  it('낙관 표시는 그 창만 0 · 점 없음', () => {
+    expect(countsWithoutBox(before, 'AUDIENCE')).toEqual({
+      count: 1,
+      audience: 0,
+      host: 1,
+      hasNewAudience: false,
+      hasNewHost: true,
+    });
+    expect(countsWithoutBox(before, 'HOST')).toEqual({
+      count: 4,
+      audience: 4,
+      host: 0,
+      hasNewAudience: true,
+      hasNewHost: false,
+    });
   });
 });
