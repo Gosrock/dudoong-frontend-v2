@@ -270,13 +270,13 @@ scenario(
     await page.goto('/hosting');
     const prep = page.getByTestId('my-event').filter({ hasText: '고스락 신입 환영 공연(준비중)' });
     await step(
-      '⋮ → [삭제] → 확인하면 창이 닫히고 토스트 "준비중인 공연만 삭제할 수 있습니다."',
+      '⋮ → [삭제] → 확인하면 창이 닫히고 토스트 "준비 중인 공연만 삭제할 수 있어요."',
       async () => {
         await prep.getByRole('button', { name: '공연 메뉴' }).click();
         await page.getByRole('menuitem', { name: '삭제' }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: '삭제' }).click();
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
-        await expect(page.getByText('준비중인 공연만 삭제할 수 있습니다.')).toBeVisible();
+        await expect(page.getByText('준비 중인 공연만 삭제할 수 있어요.')).toBeVisible();
       },
     );
   },
@@ -373,7 +373,7 @@ scenario(
     basis: ['patterns §24 P10a', 'error-codes HOST_400_16', 'plan P10a L'],
     mocks: [
       http.post('*/api/v2/hosts', () =>
-        HttpResponse.json(envelope.error(400, 'HOST_400_16', '연락처 형식이 올바르지 않습니다.'), {
+        HttpResponse.json(envelope.error(400, 'HOST_400_16', '연락처 형식을 다시 확인해 주세요.'), {
           status: 400,
         }),
       ),

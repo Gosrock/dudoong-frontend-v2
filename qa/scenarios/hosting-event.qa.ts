@@ -950,7 +950,11 @@ scenario(
     mocks: [
       http.post('*/api/v2/events/101/cancel', () =>
         HttpResponse.json(
-          envelope.error(400, 'Event_400_29', '이미 시작했거나 끝난 공연은 취소할 수 없습니다.'),
+          envelope.error(
+            400,
+            'Event_400_29',
+            '이미 시작했거나 끝났거나 정산된 공연은 취소 처리할 수 없어요.',
+          ),
           { status: 400 },
         ),
       ),
@@ -965,7 +969,9 @@ scenario(
       await dialog.getByRole('textbox', { name: '취소 사유' }).fill('사유');
       await dialog.getByRole('checkbox').check();
       await dialog.getByRole('button', { name: '취소하기', exact: true }).click();
-      await expect(page.getByText('이미 시작했거나 끝난 공연은 취소할 수 없습니다.')).toBeVisible();
+      await expect(
+        page.getByText('이미 시작했거나 끝났거나 정산된 공연은 취소 처리할 수 없어요.'),
+      ).toBeVisible();
       await expect(dialog).toHaveCount(0);
     });
     await step('매니저: [공연 취소하기]가 없다', async () => {

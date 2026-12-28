@@ -265,13 +265,13 @@ describe('T-3 부분 수정', () => {
     });
   });
 
-  it('명시적 null은 400 Ticket_Item_400_15(clear를 쓰라는 사유), 같은 필드에 값과 clear도 400_15', async () => {
+  it('명시적 null은 400 Ticket_Item_400_15, 같은 필드에 값과 clear도 400_15', async () => {
     const t = await create(PREPARING, free({ supplyCount: 30 }));
     const nullBody = await update(PREPARING, t.ticketItemId, { supplyCount: null }).catch(
       (e: ApiError) => e,
     );
     expect(nullBody).toMatchObject({ code: 'Ticket_Item_400_15' });
-    expect((nullBody as ApiError).reason).toContain('clear');
+    expect((nullBody as ApiError).reason).toBe('티켓 입력값을 다시 확인해 주세요.');
     expect(
       await codeOf(update(PREPARING, t.ticketItemId, { supplyCount: 10, clear: ['SUPPLY_COUNT'] })),
     ).toEqual([400, 'Ticket_Item_400_15']);

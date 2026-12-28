@@ -61,10 +61,10 @@ export const eventDetailHandlers = {
   /** 준비중·삭제·없음 — 공개 API는 모두 같은 404 */
   notFound: (eventId: number) => [
     http.get(detailPath(eventId), ({ request }) =>
-      fail(request, 404, 'Event_404_1', '이벤트를 찾을 수 없습니다.'),
+      fail(request, 404, 'Event_404_1', '공연을 찾을 수 없어요.'),
     ),
     http.get(sectionsPath(eventId), ({ request }) =>
-      fail(request, 404, 'Event_404_1', '이벤트를 찾을 수 없습니다.'),
+      fail(request, 404, 'Event_404_1', '공연을 찾을 수 없어요.'),
     ),
   ],
 };

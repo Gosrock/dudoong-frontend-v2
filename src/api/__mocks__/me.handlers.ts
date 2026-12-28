@@ -45,9 +45,9 @@ export function resetMeStore() {
 export const readMockProfile = () => profile;
 
 export const USER_ERROR_REASONS = {
-  USER_400_4: [400, '이름은 공백만으로 지을 수 없습니다.'],
-  USER_400_5: [400, '본인에게 업로드한 이미지가 아닙니다.'],
-  USER_400_6: [400, '마스터인 호스트가 있어 탈퇴할 수 없습니다. 마스터를 양도한 뒤 탈퇴해 주세요.'],
+  USER_400_4: [400, '닉네임은 공백만으로 지을 수 없어요.'],
+  USER_400_5: [400, '이미지를 다시 올려 주세요.'],
+  USER_400_6: [400, '마스터인 호스트가 있어 탈퇴할 수 없어요. 마스터를 양도한 뒤 탈퇴해 주세요.'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type UserErrorCode = keyof typeof USER_ERROR_REASONS;
 
@@ -76,7 +76,7 @@ async function updateProfile(request: Request) {
   }
   if (name !== undefined && name !== null) {
     if (typeof name !== 'string' || !NOT_BLANK.test(name) || name.length < 2 || name.length > 7) {
-      return errors.badRequest(request, { name: '크기가 2에서 7 사이여야 합니다' });
+      return errors.badRequest(request, { name: '이름은 2~7자로 입력해 주세요.' });
     }
   }
   if (profileImageKey !== undefined && profileImageKey !== null) {
