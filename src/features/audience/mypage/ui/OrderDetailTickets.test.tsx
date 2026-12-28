@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { P9_ORDER } from '@/api/__mocks__/fixtures/order';
@@ -53,6 +53,13 @@ describe('주문상세 예매정보(Design Sync #705)', () => {
     expect(info.queryByText(/\+ [\d,]+원/)).not.toBeInTheDocument();
     expect(info.getByText('승인완료(선물중)')).toBeInTheDocument();
     expect(info.getAllByRole('textbox', { name: /답$/ }).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('무료 주문은 입금자명이 없어 예매자명에 내 닉네임을 쓴다', async () => {
+    const info = await openInfo(P9_ORDER.refusedFree);
+    await waitFor(() =>
+      expect(info.getByText('예매자명').nextElementSibling).toHaveTextContent('두둥이'),
+    );
   });
 
   it('선물한 티켓에 메모가 없으면 선물메모 "-"', async () => {
