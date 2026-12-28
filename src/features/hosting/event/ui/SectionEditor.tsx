@@ -30,6 +30,7 @@ export function SectionEditor({
   label,
 }: {
   content: string;
+  /** 사용자가 본문을 고쳤을 때만(에디터가 스스로 정리한 것은 부르지 않는다) */
   onChange: (html: string) => void;
   readOnly: boolean;
   /** PE-10(SECTION) → S3 → 주소. 실패면 null(오류 문구는 훅이 낸다) */
@@ -85,7 +86,11 @@ export function SectionEditor({
         return true;
       },
     },
-    onUpdate: ({ editor: e }) => onChange(e.getHTML()),
+    // 사용자가 고친 것만 알린다. 누르기만 해도 에디터가 끝에 빈 문단을 붙이고(TrailingNode — `appendedTransactions`) `editable`이 바뀌어도
+    // `update`가 온다. 그것까지 알리면 v1 본문이 고친 것으로 바뀌어 원문을 잃는다(`SectionInput.source`)
+    onUpdate: ({ editor: e, transaction }) => {
+      if (transaction.docChanged) onChange(e.getHTML());
+    },
   });
   useEffect(() => {
     editorRef.current = editor;

@@ -298,7 +298,7 @@ function EventDetail({ eventId }: { eventId: string }) {
                     hidden={sec.key !== selectedKey}
                   >
                     <SectionEditor
-                      key={`${sec.key}:${form.revision}`}
+                      key={form.editorKeyOf(sec.key)}
                       label={`${sec.title || '새 탭'} 본문`}
                       content={sec.content}
                       readOnly={readOnly}

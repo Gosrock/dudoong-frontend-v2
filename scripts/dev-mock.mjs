@@ -19,6 +19,7 @@
 //   /api/__mock/gift-memo-missing — 주문상세의 선물한 티켓에 메모가 없다(선물메모 "-", #705).
 //   /api/__mock/order-detail?name=&status=&refund= — 주문상세의 공연 이름 · 주문 상태를 바꾼다(#713~#717).
 //   /api/__mock/event-today?eventId=101 — 그 공연을 당일(dDay 0)로("D-DAY").
+//   /api/__mock/v1-sections?eventId=101 — 그 공연 본문을 v1(MARKDOWN — 링크 · 글자색 · 표)로. 다른 탭을 고쳐 저장해도 원문이 남는지(Backend #1111).
 //   기본 고스락(11)은 등록한 공연이 있어 막힌다. dev 서버를 다시 띄우면 풀린다
 import './ts-import.mjs';
 
@@ -37,6 +38,7 @@ const { orderHandlers } = await import('../src/api/__mocks__/order.handlers.ts')
 const { saveStoredEvent, storedEvent } = await import('../src/api/__mocks__/event-store.ts');
 const { hostingSets } = await import('../src/api/__mocks__/hosting.handlers.ts');
 const { addCanceledTickets } = await import('../src/api/__mocks__/fixtures/my-ticket.ts');
+const { v1RichContent } = await import('../src/api/__mocks__/fixtures/v1-sections.ts');
 const { setMockS3Origin } = await import('../src/api/__mocks__/upload-handlers.ts');
 
 const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 4200);
@@ -153,6 +155,28 @@ backend.use(
     const eventId = Number(new URL(request.url).searchParams.get('eventId') ?? 101);
     const event = storedEvent(eventId);
     if (event) saveStoredEvent({ ...event, dDay: 0 });
+    return sessionPage(request, [], 'keep');
+  }),
+  // 공연(기본 101) 본문을 v1에서 옮겨 온 것으로 — 상세 정보 저장이 원문을 지키는지 볼 때. 되돌리려면 dev:mock을 다시 띄운다
+  http.get('*/api/__mock/v1-sections', ({ request }) => {
+    const eventId = Number(new URL(request.url).searchParams.get('eventId') ?? 101);
+    const event = storedEvent(eventId);
+    const section = (sectionId, title, content, contentFormat) => ({
+      sectionId,
+      title,
+      content,
+      contentFormat,
+      sortOrder: sectionId,
+    });
+    if (event) {
+      saveStoredEvent({
+        ...event,
+        sections: [
+          section(1, '공연소개', v1RichContent, 'MARKDOWN'),
+          section(2, '예매안내', '<p>현장 예매는 없어요</p>', 'HTML'),
+        ],
+      });
+    }
     return sessionPage(request, [], 'keep');
   }),
 );

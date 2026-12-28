@@ -49,7 +49,9 @@
 
 ---
 
-### B108. 섹션 저장이 본문 형식(`contentFormat`)을 받기(2026-12-27, #600) — **전달함([Backend #1111](https://github.com/Gosrock/DuDoong-Backend/issues/1111), 2026-12-27)**
+### B108. 섹션 저장이 본문 형식(`contentFormat`)을 받기(2026-12-27, #600) → **답 받음 · 반영([Backend #1111](https://github.com/Gosrock/DuDoong-Backend/issues/1111) · PR #1125, 2026-12-28 `section-format`)**
+
+> 반영: 고치지 않은 v1 본문은 받은 원문을 `MARKDOWN`으로 그대로 돌려보내고, 고친 본문은 `HTML`로 보낸다(api-contract PE-6). 2026-12-27 기준 스테이징에는 아직 없다. 아래는 옛 질문.
 
 - 조회는 섹션마다 `contentFormat`(마크다운 · HTML)을 주는데 저장은 형식을 받지 않고 항상 HTML로 남긴다(Backend dev 2026-12-27 확인). 그래서 v1 마크다운 공연을 v2 편집기에서 저장하면 고치지 않은 섹션도 HTML로 바뀐다. 저장 요청에 섹션별 `contentFormat`(선택)을 받아 원문을 그대로 돌려보낼 수 있게 해 달라고 물었다. **답이 없으면**: 지금처럼 편집기가 HTML로 바꿔 저장한다(전수 리뷰 5-6 보류).
 
