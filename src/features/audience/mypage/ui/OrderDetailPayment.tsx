@@ -1,12 +1,13 @@
 'use client';
 
 import type { MyOrderDetail } from '@/api/order/schema';
+import { orderTossLink } from '@/features/audience/checkout/model/toss-transfer';
 import {
   AmountRows,
   DepositAccountRows,
   DEPOSITOR_NOTICE,
 } from '@/features/audience/checkout/ui/PaymentBlocks';
-import { orderTossLink, TossTransferButton } from '@/features/audience/checkout/ui/TossTransfer';
+import { TossTransfer } from '@/features/audience/checkout/ui/TossTransfer';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { formatPrice, formatWon } from '@/utils/money';
 
@@ -23,6 +24,7 @@ export function OrderPaymentInfo({ order }: { order: MyOrderDetail }) {
   const account = order.payment?.account ?? null;
   const askDeposit =
     account !== null && (order.status === 'PENDING_APPROVE' || order.status === 'APPROVED');
+  const tossLink = orderTossLink(order);
   return (
     <section aria-label="결제정보">
       <InfoRow
@@ -37,10 +39,10 @@ export function OrderPaymentInfo({ order }: { order: MyOrderDetail }) {
         label="결제방식"
         value={order.paymentChannel ? (PAYMENT_CHANNEL_LABEL[order.paymentChannel] ?? '—') : '—'}
       />
-      {/* B23 — 주문을 입금 전에 만들므로 앱이 꺼진 뒤에도 여기서 송금을 이어 간다(승인 대기 + 토스 송금만) */}
-      {order.status === 'PENDING_APPROVE' && orderTossLink(order) && (
+      {/* B23 — 주문을 입금 전에 만들므로 앱이 꺼진 뒤에도 여기서 송금을 이어 간다(승인 대기 + 토스 송금만, `orderTossLink`) */}
+      {tossLink && (
         <div className={p.tossTransfer}>
-          <TossTransferButton order={order} />
+          <TossTransfer link={tossLink} />
         </div>
       )}
     </section>

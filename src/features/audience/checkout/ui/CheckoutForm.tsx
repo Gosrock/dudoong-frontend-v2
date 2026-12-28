@@ -416,6 +416,8 @@ function OrderConfirmPopup({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  // 토스 송금은 주문한 다음에 보낸다 — "입금완료" · "안내하는 계좌로"가 맞지 않아 두 문구만 바꾼다(🤖 Q341, 디자인 없음)
+  const toss = c.paymentChannel === 'TOSS_TRANSFER';
   return (
     <Popup
       open={open}
@@ -432,11 +434,11 @@ function OrderConfirmPopup({
       // `Label/md` 진한색으로 그리고 글자 prop을 넘기지 않아 이 창만 안쪽 Txt로 덮는다(Ready 다시 2026-12-12 RF2-A4)
       description={
         <Txt typography="labelSm" color={colors.textSecondary} className={s.depositDescription}>
-          아래 버튼을 누르면 즉시 호스트에게 주문이 전달됩니다. 화면에서 안내하는 계좌로
-          입금해주세요.
+          아래 버튼을 누르면 즉시 호스트에게 주문이 전달됩니다.{' '}
+          {toss ? '이어서 토스로 송금해주세요.' : '화면에서 안내하는 계좌로 입금해주세요.'}
         </Txt>
       }
-      confirmLabel="입금완료"
+      confirmLabel={toss ? '주문하고 토스로 송금하기' : '입금완료'}
       onConfirm={onConfirm}
       loading={c.submission.pending}
     >

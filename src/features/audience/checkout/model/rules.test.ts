@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { banks } from '@/api/__mocks__/fixtures/bank';
 import { seededOrders } from '@/api/__mocks__/fixtures/order';
 import { ORDER_ERROR_REASONS } from '@/api/__mocks__/order.handlers';
 import { ApiError } from '@/api/errors';
@@ -13,13 +14,13 @@ import {
 } from './checkout-errors';
 import { checkoutHref, parseCheckoutParams } from './checkout-params';
 import { isCreatedParam, orderCreatedHref, orderResultKind } from './order-result';
+import { checkoutKind, ctaLabel, needsOrderConfirm, selectablePaymentChannels } from './payment';
 import {
-  checkoutKind,
-  ctaLabel,
-  needsOrderConfirm,
-  selectablePaymentChannels,
+  orderTossLink,
+  reserveTossAutoOpen,
+  takeTossAutoOpen,
   tossTransferLink,
-} from './payment';
+} from './toss-transfer';
 
 const account = {
   bankName: '신한은행',
@@ -60,38 +61,92 @@ describe('3분기 · CTA', () => {
 });
 
 describe('토스 송금 링크', () => {
-  it('금액 = 총액, 계좌번호는 숫자만, 은행명은 계좌 값 그대로(B3 미정)', () => {
+  const query = (link: string) =>
+    Object.fromEntries(
+      new URL(link.replace('supertoss://send', 'https://x.test/send')).searchParams,
+    );
+
+  it('금액 = 총액, 계좌번호는 숫자만, 은행은 bankCode의 토스 이름(서버 bankName이 아니라)', () => {
     const link = tossTransferLink(account, 50_000)!;
     expect(link.startsWith('supertoss://send?')).toBe(true);
-    const q = new URL(link.replace('supertoss://send', 'https://x.test/send')).searchParams;
-    expect(Object.fromEntries(q)).toEqual({
-      bank: '신한은행',
-      accountNo: '110123456789',
-      amount: '50000',
-    });
+    expect(query(link)).toEqual({ bank: '신한', accountNo: '110123456789', amount: '50000' });
   });
 
-  it.each([
-    ['088(추정 성공)', '088'],
-    ['null(자유 입력이라 추정 실패)', null],
-  ])(
-    'bankCode가 %s여도 은행 값은 아직 bankName — 토스 매핑은 근거가 없어 미정(B3, #804)',
-    (_, bankCode) => {
-      const link = tossTransferLink({ ...account, bankCode }, 1000)!;
-      const q = new URL(link.replace('supertoss://send', 'https://x.test/send')).searchParams;
-      expect(q.get('bank')).toBe('신한은행');
-    },
-  );
+  // `GET /api/v2/banks` 25개 전부. null = 토스 이름 근거가 없어 토스 송금을 숨긴다
+  const TOSS_NAMES: Record<string, string | null> = {
+    '002': '산업',
+    '003': '기업',
+    '004': '국민',
+    '007': '수협',
+    '011': '농협',
+    '012': null,
+    '020': '우리',
+    '023': 'SC제일',
+    '027': '씨티',
+    '031': '대구',
+    '032': '부산',
+    '034': '광주',
+    '035': '제주',
+    '037': '전북',
+    '039': '경남',
+    '045': '새마을',
+    '048': '신협',
+    '050': null,
+    '064': null,
+    '071': '우체국',
+    '081': '하나',
+    '088': '신한',
+    '089': '케이뱅크',
+    '090': '카카오뱅크',
+    '092': '토스뱅크',
+  };
+  it('서버 은행 목록의 모든 은행에 정한 값이 있다', () => {
+    expect(banks.map((b) => b.code).sort()).toEqual(Object.keys(TOSS_NAMES).sort());
+    for (const { code } of banks) {
+      const link = tossTransferLink({ ...account, bankCode: code }, 1000);
+      expect([code, link && query(link).bank]).toEqual([code, TOSS_NAMES[code]]);
+    }
+  });
 
   it.each([
     ['금액 0(무료)', account, 0],
     ['금액이 정수가 아님', account, 1.5],
     ['계좌 없음', null, 1000],
+    ['은행 코드 없음(서버 추정 실패)', { ...account, bankCode: null }, 1000],
+    ['모르는 은행 코드', { ...account, bankCode: '999' }, 1000],
     ['은행명 없음', { ...account, bankName: null }, 1000],
     ['예금주 공백', { ...account, accountHolder: ' ' }, 1000],
     ['계좌번호에 숫자가 없음', { ...account, accountNumber: '---' }, 1000],
   ])('%s → 링크 없음', (_, acc, amount) => {
     expect(tossTransferLink(acc, amount)).toBeNull();
+  });
+
+  it('주문 링크는 토스 송금을 고른 승인 대기 주문만', () => {
+    const payment = {
+      ...seededOrders.transfer.payment!,
+      account,
+      totalAmount: 1000,
+    };
+    const order = {
+      status: 'PENDING_APPROVE',
+      paymentChannel: 'TOSS_TRANSFER',
+      payment,
+    } as const;
+    expect(orderTossLink(order)).not.toBeNull();
+    expect(orderTossLink({ ...order, paymentChannel: 'BANK_TRANSFER' })).toBeNull();
+    expect(orderTossLink({ ...order, status: 'APPROVED' })).toBeNull();
+    expect(orderTossLink({ ...order, status: 'CANCELED' })).toBeNull();
+    expect(orderTossLink({ ...order, payment: null })).toBeNull();
+  });
+
+  it('자동으로 여는 예약은 그 주문에 한 번만', () => {
+    expect(takeTossAutoOpen('a')).toBe(false);
+    reserveTossAutoOpen('a');
+    expect(takeTossAutoOpen('a')).toBe(true);
+    expect(takeTossAutoOpen('a')).toBe(false);
+    reserveTossAutoOpen('a');
+    expect(takeTossAutoOpen('b')).toBe(false);
+    expect(takeTossAutoOpen('a')).toBe(false);
   });
 });
 

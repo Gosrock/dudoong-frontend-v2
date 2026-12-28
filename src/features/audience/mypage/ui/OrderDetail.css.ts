@@ -80,7 +80,7 @@ export const refuseBody = style({
   borderBottom: `1px solid ${vars.color.surface.defaultBorder}`,
 });
 
-/** 주문상세 결제정보 아래 [토스 앱에서 송금하기](B23) — 행 좌우 여백에 맞춘다 */
+/** 주문상세 결제정보 아래 토스 송금(휴대폰 버튼 · PC QR, B23) — 행 좌우 여백에 맞춘다 */
 export const tossTransfer = style({
   padding: `${vars.space[2]} ${rowInline} ${vars.space[3]}`,
 });

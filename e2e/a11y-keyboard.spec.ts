@@ -129,7 +129,8 @@ test('상세 → 티켓 선택 → 체크아웃 → 주문 완료를 키보드�
   const confirm = page.getByRole('alertdialog', { name: '주문 완료하기' });
   await expect(confirm).toBeVisible();
   await expect.poll(() => focusIsInside(confirm)).toBe(true);
-  await tabTo(page, confirm.getByRole('button', { name: '입금완료' }));
+  // 첫 칸이 토스간편송금이라 확인 버튼도 토스 문구다(Q341)
+  await tabTo(page, confirm.getByRole('button', { name: '주문하고 토스로 송금하기' }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
   await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();

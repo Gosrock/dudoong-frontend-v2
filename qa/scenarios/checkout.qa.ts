@@ -422,58 +422,64 @@ scenario(
 
 scenario(
   'CHK-6',
-  '[토스간편송금]을 고르고 주문하면 완료 화면에는 송금 링크가 없고, 주문상세에 계좌와 토스 앱 송금 링크(금액 = 총액)가 나온다',
+  '[토스간편송금]을 고르고 주문하면 완료 화면에서 바로 송금한다 — 휴대폰은 토스 버튼, PC는 QR(금액 = 총액)',
   {
     kind: '정상',
     summary:
-      'B23(2026-11-02) — 입금은 주문 뒤라 [토스 앱에서 송금하기]는 체크아웃이 아니라 승인 대기 주문상세에 있다(완료 화면의 입금 안내는 Q252 사용자 결정 2026-11-22 "디자인대로"로 뺐다). 링크(`supertoss://send`)의 금액은 화면 총액 = 서버 `totalAmount`. 은행 코드(`bankCode`)가 없는 계좌면 [토스간편송금]을 숨긴다(plan P7 L · B3). 버튼·안내는 디자인 없음(Figma 코멘트 567:8004 · Q97).',
+      '주문을 먼저 만들고 송금한다(B23). 확인 창 버튼은 [주문하고 토스로 송금하기], 완료 화면에 토스 버튼(휴대폰) · QR(PC)과 입금정보(계좌 복사 · 입금할 금액)가 있다(사용자 결정 2026-12-29 — 토스 주문만 Q252를 바꿈, 계좌이체 · 무료는 그대로). 입금했는지는 말하지 않는다. 승인 대기 주문상세에도 같은 버튼 · QR. 디자인 없음(Q341 — Figma 시안).',
     basis: [
       'plan P7 L 범위(토스 송금 링크)',
       'tech-decisions §19·§22',
       'Backend #914 답 2(B23)',
-      'Figma 코멘트 567:8004',
+      'design-requests Q341',
     ],
   },
-  async ({ page, step }) => {
+  async ({ page, step, testInfo }) => {
+    const phone = testInfo.project.name !== 'desktop';
     await setMockSession(page, 'loggedIn');
     await page.goto(href(CHECKOUT_TICKET.paidNoOptions, 2));
     let amount = '';
-    await step('[토스간편송금]을 골라도 체크아웃에는 송금 링크가 없다(주문 전)', async () => {
+    const expectTransfer = async () => {
+      const shown = page.getByTestId(phone ? 'toss-link' : 'toss-qr');
+      await expect(shown).toBeVisible();
+      await expect(shown).toHaveAttribute(
+        phone ? 'href' : 'data-value',
+        new RegExp(`^supertoss://send\\?.*amount=${amount}$`),
+      );
+      await expect(page.getByTestId(phone ? 'toss-qr' : 'toss-link')).toHaveCount(0);
+    };
+    await step('[토스간편송금]을 골라도 체크아웃에는 송금 버튼 · QR이 없다(주문 전)', async () => {
       await page.getByRole('radio', { name: '토스간편송금' }).click();
       await expect(page.getByTestId('toss-link')).toHaveCount(0);
+      await expect(page.getByTestId('toss-qr')).toHaveCount(0);
       amount = (await page.getByTestId('checkout-amount').textContent())!.replace(/\D/g, '');
     });
-    await step(
-      '[결제하기] → [입금완료] 뒤 완료 화면에는 송금 링크 · 계좌가 없다(Q252)',
-      async () => {
-        await agree(page);
-        await page.getByRole('button', { name: '결제하기' }).click();
-        await confirmDeposit(page);
-        await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();
-        await expect(page.getByTestId('toss-link')).toHaveCount(0);
-        await expect(page.getByTestId('deposit-guide')).toHaveCount(0);
-      },
-    );
-    await step(
-      '주문상세(같은 주문)에서 계좌와 [토스 앱에서 송금하기](금액 = 총액)를 본다',
-      async () => {
-        await page.goto(new URL(page.url()).pathname);
-        await expect(page.getByRole('region', { name: '결제정보', exact: true })).toBeVisible();
-        const link = page.getByTestId('toss-link');
-        await expect(link).toBeVisible();
-        await expect(link).toHaveAttribute(
-          'href',
-          new RegExp(`^supertoss://send\\?.*amount=${amount}`),
-        );
-      },
-    );
+    await step('확인 창의 버튼은 [주문하고 토스로 송금하기]다', async () => {
+      await agree(page);
+      await page.getByRole('button', { name: '결제하기' }).click();
+      await expect(
+        confirmDialog(page).getByRole('button', { name: '주문하고 토스로 송금하기' }),
+      ).toBeVisible();
+    });
+    await step('누르면 주문이 만들어지고 완료 화면에 토스 송금과 입금정보가 있다', async () => {
+      await confirmDialog(page).getByRole('button', { name: '주문하고 토스로 송금하기' }).click();
+      await expect(page.getByRole('heading', { name: '주문 접수 완료!' })).toBeVisible();
+      await expectTransfer();
+      await expect(page.getByTestId('deposit-amount')).toBeVisible();
+    });
+    await step('주문상세(같은 주문)에서도 다시 송금할 수 있다', async () => {
+      await page.goto(new URL(page.url()).pathname);
+      await expect(page.getByRole('region', { name: '결제정보', exact: true })).toBeVisible();
+      await expectTransfer();
+      await page.getByTestId(phone ? 'toss-link' : 'toss-qr').scrollIntoViewIfNeeded();
+    });
   },
 );
 
-scenario.manual('CHK-7', '토스 앱이 깔린 실기기에서 송금 링크가 열리고 은행명이 인식된다', {
+scenario.manual('CHK-7', '실기기에서 토스 송금 화면이 열리고 은행 · 계좌 · 금액이 채워진다', {
   kind: '정상',
-  basis: ['plan P7 완료 기준 V(토스 실기기)', 'backend-questions B3'],
-  how: 'D2 스테이징 배포 뒤 iPhone·Android 실기기에서 두둥 티켓 체크아웃 → [토스간편송금] → 주문 뒤 주문상세의 [토스 앱에서 송금하기](Q252 — 완료 화면에는 없음). 토스 송금 화면에 은행·계좌·금액(총액)이 채워지는지 본다. 은행이 비면 `bankCode` → 토스 은행 값 매핑을 정한다(payment.ts TODO B3).',
+  basis: ['plan P7 완료 기준 V(토스 실기기)', 'backend-questions B3', 'design-requests Q341'],
+  how: 'iPhone · 안드로이드에서 두둥 티켓 체크아웃 → [토스간편송금] → 주문. ① 토스가 저절로(또는 버튼으로) 열리는지 ② 은행 · 계좌 · 금액이 채워지는지 ③ PC 완료 화면의 QR이 기본 카메라로 열리는지 ④ 카카오톡 안에서 연 화면에서도 되는지 ⑤ 토스가 없는 기기에서 화면이 막히지 않는지. 은행이 비면 `toss-transfer.ts`의 은행 표를 고친다.',
 });
 
 scenario(

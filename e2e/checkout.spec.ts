@@ -449,6 +449,95 @@ test.describe('빈 제출 — 접힌 자리의 첫 오류로 첫 클릭에 이�
   });
 });
 
+test.describe('토스간편송금(Q341)', () => {
+  /** 토스 링크를 누른(또는 화면이 저절로 연) 횟수. 가짜 브라우저에는 토스가 없어 이동은 막는다 */
+  const tossOpens = (page: Page) =>
+    page.evaluate(() => Number(sessionStorage.getItem('test:toss-opens') ?? 0));
+
+  test('주문을 만든 뒤 휴대폰은 토스를 한 번 열고 버튼을 남긴다 · PC는 QR — 새로고침 · 주문상세도 같다', async ({
+    page,
+    mockApi,
+  }, testInfo) => {
+    const phone = testInfo.project.name === 'mobile';
+    await page.addInitScript(() => {
+      document.addEventListener(
+        'click',
+        (e) => {
+          if (!(e.target as Element).closest?.('a[href^="supertoss:"]')) return;
+          e.preventDefault();
+          const n = Number(sessionStorage.getItem('test:toss-opens') ?? 0);
+          sessionStorage.setItem('test:toss-opens', String(n + 1));
+        },
+        true,
+      );
+    });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(
+      checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 2 }),
+    );
+    await page.getByRole('radio', { name: '토스간편송금' }).click();
+    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+    const amount = (await page.getByTestId('checkout-amount').textContent())!.replace(/\D/g, '');
+    await page.getByRole('button', { name: '결제하기' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '주문 완료하기' });
+    await expect(dialog.getByRole('button', { name: '입금완료' })).toHaveCount(0);
+    // 주문 전에는 토스를 열지도, 링크를 보이지도 않는다(B23)
+    await expect(page.locator('a[href^="supertoss:"]')).toHaveCount(0);
+    expect(await tossOpens(page)).toBe(0);
+    await dialog.getByRole('button', { name: '주문하고 토스로 송금하기' }).click();
+
+    await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
+    const expectTransfer = async () => {
+      const app = page.getByTestId('toss-link');
+      const qr = page.getByTestId('toss-qr');
+      await expect(phone ? app : qr).toBeVisible();
+      await expect(phone ? qr : app).toHaveCount(0);
+      const link = await (phone ? app.getAttribute('href') : qr.getAttribute('data-value'));
+      expect(Object.fromEntries(new URL(link!).searchParams)).toEqual({
+        bank: '신한',
+        accountNo: '110123456789',
+        amount,
+      });
+    };
+    await expectTransfer();
+    await expect(page.getByTestId('deposit-amount')).toHaveText(
+      `${Number(amount).toLocaleString('ko-KR')}원`,
+    );
+    await expect(page.getByRole('button', { name: '계좌번호 복사' })).toBeVisible();
+    expect(await tossOpens(page)).toBe(phone ? 1 : 0);
+    expect(
+      mockApi.calls().filter((c) => c.method === 'POST' && c.path === '/api/v2/me/orders'),
+    ).toHaveLength(1);
+
+    // 토스에 다녀와 탭이 새로 열려도 같은 화면 — 저절로 다시 열지는 않는다
+    await page.reload();
+    await expectTransfer();
+    expect(await tossOpens(page)).toBe(phone ? 1 : 0);
+
+    await page.goto(new URL(page.url()).pathname);
+    await expect(page.getByRole('region', { name: '결제정보', exact: true })).toBeVisible();
+    await expectTransfer();
+    expect(await tossOpens(page)).toBe(phone ? 1 : 0);
+  });
+
+  test('창을 좁힌 PC는 폭이 휴대폰이어도 QR이다', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', '마우스가 주 입력인 기기만');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(
+      checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 1 }),
+    );
+    await page.getByRole('radio', { name: '토스간편송금' }).click();
+    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await page.getByRole('button', { name: '주문하고 토스로 송금하기' }).click();
+    await expect(page.getByTestId('toss-qr')).toBeVisible();
+    await expect(page.getByTestId('toss-link')).toHaveCount(0);
+  });
+});
+
 test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
   test.beforeEach(resetHostingStore);
   test.afterEach(resetHostingStore);
