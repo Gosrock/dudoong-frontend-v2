@@ -1,11 +1,12 @@
 'use client';
 
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
 import { toastError } from '@/api/error-toast';
 import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-error';
+import { meQuery } from '@/api/me/queries';
 import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
 import { cancelMyOrderMutation, putRefundAccountMutation } from '@/api/order/mutations';
 import { MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order/queries';
@@ -36,12 +37,16 @@ import {
  * 주문상세(`/orders/[orderUuid]`, G11/O-3). 보호 화면이라 `<AsyncBoundary>` 안에서 `useSuspenseQuery`로 읽는다.
  * 남의 주문·없는 주문은 404 → 경계의 공용 404 안내(patterns §11). 삭제된 공연은 200 + `event: null`(#789) — `eventRemoved`로
  * 공연 정보 없이 그리고, 취소 입구·호스트 문의가 없다.
+ * 예매자명은 입금자명이고, 무료 주문은 서버가 입금자명을 null로 줘 내 닉네임을 쓴다(결제 화면 예매정보와 같은 값).
  */
 export function useOrderDetail(orderUuid: string) {
   const { data: order } = useSuspenseQuery(myOrderQuery(orderUuid));
+  const { data: me } = useQuery(meQuery());
+  const buyerName = order.depositorName ?? me?.name ?? null;
   return useMemo(
     () => ({
       order,
+      buyerName,
       statusView: orderStatusView(order.status, order.refundStatus),
       eventRemoved: order.event === null,
       /** 호스트 문의(GP-3 viewer)를 읽을 공연 id. 삭제된 공연은 null — 문의 입구 없음 */
@@ -56,7 +61,7 @@ export function useOrderDetail(orderUuid: string) {
       amounts: orderAmounts(order),
       optionMode: optionMode(order),
     }),
-    [order],
+    [order, buyerName],
   );
 }
 

@@ -50,7 +50,7 @@ export function OrderOptionMode({ detail }: { detail: OrderDetailState }) {
  * FIGMA-CUSTOM: 펼친 티켓 줄 아래 선 없음(gui `2360:20651` · PC `2390:33038`) → 결제 화면 `optionTicketRow`로 `Accordion` 아래 선을 덮음
  */
 export function OrderTickets({ detail }: { detail: OrderDetailState }) {
-  const { order } = detail;
+  const { order, buyerName } = detail;
   const ticketName = order.ticket.name ?? '티켓';
   const issued = order.issuedTickets;
   return (
@@ -64,7 +64,7 @@ export function OrderTickets({ detail }: { detail: OrderDetailState }) {
           </Txt>
         }
       />
-      <InfoRow label="예매자명" value={order.depositorName ?? '—'} />
+      <InfoRow label="예매자명" value={buyerName ?? '—'} />
       <InfoRow
         label="승인방식"
         value={order.approvalRequired ? '호스트 승인 후 확정' : '신청 즉시 확정'}
