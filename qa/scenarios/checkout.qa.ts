@@ -71,7 +71,7 @@ async function fillPaidOptions(page: Page, answer: '예' | '아니오' = '예') 
 
 /**
  * 결제방식(두둥 — 처음엔 아무것도 안 고름, GUI 564:4156 2026-12-06)을 아직 안 골랐으면 [계좌이체]를 고르고, 환불/취소 규정 · 호스트 제공 동의를 체크한다.
- * 환불/취소 규정 동의 글자는 모바일 · PC 모두 확정 문구 "주문내용과 환불/취소 규정을 확인하였으며…"(GUI 글자와 의도된 차이 — B76-2 대기)
+ * 환불/취소 규정 동의 글자는 모바일 · PC 모두 확정 문구 "주문내용과 환불/취소 규정을 확인하였으며…"(GUI 글자와 의도된 차이 — 운영 승인 없이 바꾸지 않는다)
  */
 async function agree(page: Page) {
   const refund = page.getByRole('checkbox', { name: /환불\/취소 규정/ });
@@ -903,7 +903,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '약관 제24조① · 제3조③ 예매 확인 화면 중개자 지위. GUI 규정 목록 아래(옛 하단 바 — Q151). 모바일 판매정보는 처음 닫힘(#415) — 중개자 문장은 약관상 늘 보여야 해 접히는 영역 밖. 취소 기한 줄은 A-7 공통 행 그대로 + 공연 시작 일시(B76 답 전).',
+      '약관 제24조① · 제3조③ 예매 확인 화면 중개자 지위. GUI 규정 목록 아래(옛 하단 바 — Q151). 모바일 판매정보는 처음 닫힘(#415) — 중개자 문장은 약관상 늘 보여야 해 접히는 영역 밖. 취소 기한은 모바일만 한 줄 "{공연 시작 일시} 이전까지"(운영 답 B76-1), PC는 목록 1번뿐.',
     basis: ['legal-copy A-5 · A-7', 'v1-additions C-3', 'Design Sync #349 · #415'],
   },
   async ({ page, step, testInfo }) => {
@@ -931,11 +931,15 @@ scenario(
             '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.',
           ),
         ).toBeVisible();
-        await expect(saleInfo.getByText('공연 시작 전 까지')).toHaveCount(0);
+        await expect(saleInfo.getByText(/이전까지$/)).toHaveCount(0);
         await policy.click();
         await expect(policy).toHaveAttribute('aria-expanded', 'true');
+        await expect(
+          saleInfo.getByText(/^\d{4}\.\d{2}\.\d{2} \(.\) \d{2}:\d{2} 이전까지$/),
+        ).toBeVisible();
       }
-      await expect(saleInfo.getByText('공연 시작 전 까지')).toBeVisible();
+      if (desktop) await expect(saleInfo.getByText('취소 기한', { exact: true })).toHaveCount(0);
+      await expect(saleInfo.getByText(/^취소 기한: 공연 시작 전까지/)).toBeVisible();
       await expect(saleInfo.getByRole('link', { name: '호스트 환불 기준' })).toHaveAttribute(
         'href',
         '/events/101',
@@ -964,7 +968,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ 환불/취소 규정 동의*(글자는 확정 문구 "주문내용과 …" — GUI "DUDOONG 구매 및 환불/취소 규정 동의"와 의도된 차이, B76-2 대기), 아래 두 줄은 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위(하단 바) 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의 줄은 체크만 — ⌄ 없음(디자이너 Figma 코멘트 2036079117). PC 패널은 Q273 답 전이라 지금 판.',
+      'GUI `564:4156`(Design Sync #415): ○ 전체 동의* · ○ 호스트에게 개인정보 제공 동의* · ○ 환불/취소 규정 동의*(글자는 확정 문구 "주문내용과 …" — GUI "DUDOONG 구매 및 환불/취소 규정 동의"와 의도된 차이), 아래 두 줄은 각 ⌄로 내용을 편다(처음 닫힘). 결제하기 위(하단 바) 동의 줄은 없다. 전체 동의는 화면 편의 칸(서버에 보내지 않음) — 켜면 두 동의가 켜지고, 하나를 끄면 전체 동의도 꺼진다. 전체 동의 줄은 체크만 — ⌄ 없음(디자이너 Figma 코멘트 2036079117). PC 패널은 Q273 답 전이라 지금 판.',
     basis: [
       'GUI 564:4156 · 567:9316 · 567:9159 · 567:8532',
       'Design Sync #415',
@@ -1016,9 +1020,9 @@ scenario(
     await step('아래 두 줄의 ⌄는 각자 내용을 편다', async () => {
       await saleInfo.getByRole('button', { name: '호스트에게 개인정보 제공 동의 내용' }).click();
       await expect(saleInfo.getByText(/^제공받는 자:/)).toBeVisible();
-      await expect(saleInfo.getByText('공연 시작 전 까지')).toHaveCount(0);
+      await expect(saleInfo.getByText(/이전까지$/)).toHaveCount(0);
       await saleInfo.getByRole('button', { name: 'DUDOONG 구매 및 환불/취소 규정 내용' }).click();
-      await expect(saleInfo.getByText('공연 시작 전 까지')).toBeVisible();
+      await expect(saleInfo.getByText(/이전까지$/)).toBeVisible();
     });
   },
 );

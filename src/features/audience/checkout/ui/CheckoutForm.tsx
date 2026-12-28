@@ -182,7 +182,6 @@ export function CheckoutForm({
               c={c}
               eventId={props.eventId}
               eventName={eventName}
-              eventStartAt={eventStartAt}
               agreeField={<AgreeRefundPolicyField c={c} />}
               open={saleOpen}
               onOpenChange={setSaleOpen}

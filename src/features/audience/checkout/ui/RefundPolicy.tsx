@@ -1,11 +1,14 @@
 'use client';
 
-import { formatKstDotDateTimeWeekday } from '@/api/shared/date';
 import type { TicketPayType } from '@/api/ticket-item/schema';
 import { eventHref } from '@/features/shared/routes';
 import { Flex } from '@/ui/primitives/Flex';
 
-import { DUDOONG_NOTICE_ITEMS, REFUND_DEADLINE } from '../model/refund-policy';
+import {
+  DUDOONG_NOTICE_ITEMS,
+  REFUND_DEADLINE_LABEL,
+  refundDeadlineText,
+} from '../model/refund-policy';
 import { bodyList, bodyText, textLink } from './checkout.css';
 import * as s from './RefundPolicy.css';
 
@@ -20,36 +23,26 @@ export const CHECKOUT_INTERMEDIARY_NOTICE =
   '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.';
 
 /**
- * 규정 상자 안 — 취소 기한 줄(A-7 공통 행) · 공연 시작 · A-7 목록. 모바일 회색 상자와 PC 판매정보 카드가 같이 쓴다.
- * PC(GUI `1999:3043`)는 위에 "환불/취소 규정" 제목이 있고 취소 기한 줄이 없지만, 공통 행은 약관 문구라 남긴다(Figma 코멘트 2026-11-22)
+ * 취소 기한 한 줄 — 모바일 회색 상자만(GUI "2026.12.05 (토) 18:00 이전까지"). PC 판매정보 카드(GUI `1999:2832`)에는 이 줄이 없고
+ * 목록 1번에 같은 내용이 있다(운영 답 B76-1, Backend #969)
  */
-export function RefundPolicyBody({
-  startAt,
-  items,
-}: {
-  startAt: string | null;
-  items: readonly string[];
-}) {
+export function RefundDeadline({ startAt }: { startAt: string | null }) {
   return (
-    <>
-      <Flex direction="column" gap={2}>
-        <div className={s.deadlineRow}>
-          <span>{REFUND_DEADLINE.label}</span>
-          <span>{REFUND_DEADLINE.value}</span>
-        </div>
-        {startAt && (
-          <div className={s.deadlineRow}>
-            <span>공연 시작</span>
-            <span>{formatKstDotDateTimeWeekday(startAt)}</span>
-          </div>
-        )}
-      </Flex>
-      <ol className={bodyList}>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ol>
-    </>
+    <div className={s.deadlineRow}>
+      <span>{REFUND_DEADLINE_LABEL}</span>
+      <span>{refundDeadlineText(startAt)}</span>
+    </div>
+  );
+}
+
+/** 규정 목록(A-7) — 모바일 회색 상자와 PC 판매정보 카드가 같이 쓴다 */
+export function RefundPolicyList({ items }: { items: readonly string[] }) {
+  return (
+    <ol className={bodyList}>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ol>
   );
 }
 

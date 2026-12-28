@@ -29,12 +29,12 @@ export function hostProvisionItems(eventName: string, dudoong: boolean) {
   ];
 }
 
-/** 동의 문구 — "(필수)"는 Backend #939 승인 문구라 B76-2(Backend #969) 답 전에는 그대로(GUI 글자에는 없음) */
+/** 동의 문구 — "(필수)"는 Backend #939 승인 문구. 필수 · 선택은 글자로 구분한다(운영 답 B76-2, Backend #969 — GUI 글자에는 없음) */
 export const HOST_PROVISION_LABEL = '(필수) 호스트에게 개인정보 제공 동의';
 
 /**
  * 환불/취소 규정 동의(`agreeRefundPolicy`) 글자 — 운영 승인 확정 문구(Backend #939 §1 · legal-copy A-5). 모바일은 #415로 판매정보 셋째 줄,
- * PC는 판매정보 패널. GUI `2251:12614` 글자 "DUDOONG 구매 및 환불/취소 규정 동의"와는 의도된 차이 — B76-2(Backend #969) 답 전에는 바꾸지 않는다
+ * PC는 판매정보 패널. GUI `2251:12614` 글자 "DUDOONG 구매 및 환불/취소 규정 동의"와는 의도된 차이 — 확정 문구라 운영 승인 없이 바꾸지 않는다(B76-2에서는 이 문구를 묻지 않았다)
  * (바꾸면 `AGREEMENT_VERSION`을 올린다)
  */
 export const REFUND_AGREE_LABEL = '주문내용과 환불/취소 규정을 확인하였으며 이에 동의합니다.';
