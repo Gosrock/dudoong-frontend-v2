@@ -58,7 +58,7 @@ scenario(
         ).toBeVisible();
         await expect(page.getByRole('button', { name: /^태그(\s*,|$)/ })).toBeVisible();
         await expect(page.getByRole('switch', { name: '지난공연보기' })).not.toBeChecked();
-        await expect(page.getByText('공연임박순', { exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: '정렬: 공연임박순' })).toBeVisible();
       },
       { fullPage: false },
     );
@@ -281,6 +281,56 @@ scenario(
       async () => {
         await page.getByRole('button', { name: '검색어 지우기' }).click();
         await expect.poll(() => here(page)).toBe('?includePast=true');
+      },
+      { fullPage: false },
+    );
+  },
+);
+
+scenario(
+  'EVL-3b',
+  '정렬 메뉴에서 최근등록순을 고르면 목록 순서와 주소가 바뀌고 필터는 남는다',
+  {
+    kind: '정상',
+    summary:
+      'GUI `2168:5503`(#672): 정렬 버튼 아래 8 · 오른쪽 끝 맞춤 메뉴에 공연임박순(✓) · 최근등록순. 고르면 `?sort=RECENT`로 다시 읽는다(백엔드 #1126). 기본(공연임박순)은 주소에 쓰지 않는다.',
+    basis: ['GUI 2168:5503', 'patterns §13', 'api-contract GP-2'],
+  },
+  async ({ page, step }) => {
+    const sortButton = (label: string) => page.getByRole('button', { name: `정렬: ${label}` });
+    const firstTitle = () => cards(page).first().textContent();
+    let before: string | null = null;
+    await step(
+      '정렬 버튼을 누르면 두 줄 메뉴가 열리고 공연임박순이 골라져 있다',
+      async () => {
+        await page.goto('/events?tagIds=2');
+        await expect(cards(page).first()).toBeVisible();
+        before = await firstTitle();
+        await sortButton('공연임박순').click();
+        await expect(page.getByRole('menuitem')).toHaveText(['공연임박순', '최근등록순']);
+        await expect(page.getByRole('menuitem', { name: '공연임박순' })).toHaveAttribute(
+          'data-selected',
+          'true',
+        );
+      },
+      { fullPage: false },
+    );
+    await step(
+      '최근등록순을 고르면 주소에 sort=RECENT가 붙고 태그는 남은 채 순서가 바뀐다',
+      async () => {
+        await page.getByRole('menuitem', { name: '최근등록순' }).click();
+        await expect.poll(() => here(page)).toBe('?tagIds=2&sort=RECENT');
+        await expect(sortButton('최근등록순')).toBeVisible();
+        await expect(cards(page).first()).toBeVisible();
+        await expect.poll(firstTitle).not.toBe(before);
+      },
+      { fullPage: false },
+    );
+    await step(
+      '태그를 [초기화]해도 정렬은 남는다',
+      async () => {
+        await page.getByRole('button', { name: '태그 선택 초기화' }).click();
+        await expect.poll(() => here(page)).toBe('?sort=RECENT');
       },
       { fullPage: false },
     );

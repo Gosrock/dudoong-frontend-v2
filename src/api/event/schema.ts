@@ -34,8 +34,11 @@ export type EventStatus = z.infer<typeof EventStatusSchema>;
 export const SECTION_CONTENT_FORMATS = ['HTML', 'MARKDOWN'] as const;
 export const SectionContentFormatSchema = openEnum('SectionContentFormat', SECTION_CONTENT_FORMATS);
 
-/** GP-2 정렬. 지금은 공연임박순 하나(patterns §13) */
-export const EVENT_SORTS = ['UPCOMING'] as const;
+/**
+ * GP-2 정렬 — `UPCOMING` 공연임박순(기본) · `RECENT` 최근등록순(처음 공개한 시각 최신순, 백엔드 #1126 · B106).
+ * 어느 쪽이든 지난 공연은 뒤로 묶인다(patterns §13)
+ */
+export const EVENT_SORTS = ['UPCOMING', 'RECENT'] as const;
 export type EventSort = (typeof EVENT_SORTS)[number];
 
 // ─── 태그 (GE-11) ────────────────────────────────────────────
@@ -342,14 +345,22 @@ export const UpdateEventBasicRequestSchema = z
   .strict();
 export type UpdateEventBasicRequest = z.infer<typeof UpdateEventBasicRequestSchema>;
 
-/** PE-6 섹션 하나. `content`는 에디터 HTML(서버가 sanitize해 HTML로 저장) */
+/**
+ * PE-6 섹션 하나. `contentFormat`이 없으면 서버는 `HTML`(에디터 HTML)로 본다. `MARKDOWN`은 GE-5로 받은 v1 본문을 **한 글자도 바꾸지 않고**
+ * 돌려보낼 때만(순서 · 제목은 바꿔도 된다) — 다르면 `Event_400_32`. v1에는 상한이 없어 본문 길이는 HTML만 본다(Backend #1111 · #1125)
+ */
 export const EventSectionRequestSchema = z
   .object({
     title: z.string().trim().min(1).max(EVENT_SECTION_TITLE_MAX),
-    content: z.string().max(EVENT_SECTION_CONTENT_MAX).nullable(),
+    content: z.string().nullable(),
     sortOrder: z.number().int(),
+    contentFormat: z.enum(SECTION_CONTENT_FORMATS).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (s) => s.contentFormat === 'MARKDOWN' || (s.content?.length ?? 0) <= EVENT_SECTION_CONTENT_MAX,
+    { path: ['content'] },
+  );
 /** PE-6 섹션 전체 교체 `{sections}`(1~10개, 빠진 섹션은 지워진다 — #755로 객체로 감쌌다) */
 export const UpdateEventSectionsRequestSchema = z
   .object({

@@ -49,7 +49,9 @@
 
 ---
 
-### B108. 섹션 저장이 본문 형식(`contentFormat`)을 받기(2026-12-27, #600) — **전달함([Backend #1111](https://github.com/Gosrock/DuDoong-Backend/issues/1111), 2026-12-27)**
+### B108. 섹션 저장이 본문 형식(`contentFormat`)을 받기(2026-12-27, #600) → **답 받음 · 반영([Backend #1111](https://github.com/Gosrock/DuDoong-Backend/issues/1111) · PR #1125, 2026-12-28 `section-format`)**
+
+> 반영: 고치지 않은 v1 본문은 받은 원문을 `MARKDOWN`으로 그대로 돌려보내고, 고친 본문은 `HTML`로 보낸다(api-contract PE-6). 2026-12-27 기준 스테이징에는 아직 없다. 아래는 옛 질문.
 
 - 조회는 섹션마다 `contentFormat`(마크다운 · HTML)을 주는데 저장은 형식을 받지 않고 항상 HTML로 남긴다(Backend dev 2026-12-27 확인). 그래서 v1 마크다운 공연을 v2 편집기에서 저장하면 고치지 않은 섹션도 HTML로 바뀐다. 저장 요청에 섹션별 `contentFormat`(선택)을 받아 원문을 그대로 돌려보낼 수 있게 해 달라고 물었다. **답이 없으면**: 지금처럼 편집기가 HTML로 바꿔 저장한다(전수 리뷰 5-6 보류).
 
@@ -58,7 +60,9 @@
 - 디자이너가 붉은 점(새 알림)과 읽음(회색)을 나눴다 — 알림함을 열어 보면 점은 사라지고, 읽음은 누르거나 [모두 읽음]을 눌러야 한다. 서버에는 `isRead`(GN-1)와 안 읽은 수(GN-2)뿐이다(Backend dev 2026-12-27 확인). ① 회원별 · 창(`box`)별 "마지막으로 본 알림 id"를 저장하는 API(제안: `POST /me/notifications/seen {box, lastNotificationId}`) ② GN-2에 창별 새 알림 여부(또는 수) — 있으면 벨이 GN-1을 더 읽지 않아도 된다. ~~**답이 없으면**: 브라우저에 본 id를 저장한다 — 다른 기기 · 다른 브라우저에서는 점이 다시 보인다.~~
 - **답**(2026-12-28): PN-4 `POST /me/notifications/seen {box, lastNotificationId}` · GN-2 `hasNewAudience` · `hasNewHost`(api-contract §6). 브라우저 저장과 벨의 GN-1 추가 조회를 지웠다. dev 머지, 스테이징은 아직(배포되면 #1110에 적는다고 함).
 
-### B106. 공개 공연 리스트(GP-2) "최근등록순" 정렬(2026-12-26, #672) — **전달함([Backend #1109](https://github.com/Gosrock/DuDoong-Backend/issues/1109), 2026-12-27)**
+### B106. 공개 공연 리스트(GP-2) "최근등록순" 정렬(2026-12-26, #672) — 전달함([Backend #1109](https://github.com/Gosrock/DuDoong-Backend/issues/1109)) → **답 받음 · 반영(백엔드 #1126, 2026-12-27 `sort-recent`)**
+
+> 반영: `sort=RECENT` — 처음 공개한 시각 최신순(기록이 없는 옛 공연은 만든 시각), 지난 공연은 뒤로 묶고 그 안에서도 최신순. 공연 둘러보기에 정렬 메뉴를 붙였다. dev에만 머지돼 있어 스테이징 · 운영에는 백엔드 배포가 먼저다(옛 서버는 400).
 
 - 디자이너가 공연 둘러보기에 정렬 메뉴(공연임박순 · 최근등록순)를 더했다. `V2EventSort`는 `UPCOMING` 하나다(Backend dev 2026-12-26 확인). ① `sort`에 최근 등록순 값 ② "등록"의 기준 시각(만든 때 · 공개한 때 — 프론트 제안: 공개한 때) ③ `includePast=true`일 때 순서(제안: 지난 공연은 지금처럼 뒤). **답이 없으면**: 메뉴 없이 "공연임박순" 고정 라벨 그대로.
 

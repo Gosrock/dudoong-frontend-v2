@@ -1,11 +1,13 @@
 import { http } from 'msw';
 
+import { EVENT_SORTS, type EventSort } from '../event/schema';
 import { mockNow, storedEvent, storedPublicEvent } from './event-store';
 import {
   events,
   homeEvents,
   knownTagIds,
   liveDisplayStatus,
+  recentOrder,
   tagGroups,
   toDetail,
   toListItem,
@@ -38,6 +40,8 @@ function readTagIds(url: URL) {
   return ids.every((n) => Number.isInteger(n)) ? ids : null;
 }
 
+const isEventSort = (v: string): v is EventSort => (EVENT_SORTS as readonly string[]).includes(v);
+
 /** 공연 탐색(공개) — GE-11, GP-1, GP-2, GP-3, GP-5, GE-5 */
 export const eventHandlers = [
   http.get('*/api/v2/tags', () => ok(tagGroups)),
@@ -53,7 +57,7 @@ export const eventHandlers = [
     const keyword = url.searchParams.get('keyword')?.trim() ?? '';
     const tagIds = readTagIds(url);
     const sort = url.searchParams.get('sort') ?? 'UPCOMING';
-    if (!paging || keyword.length > 50 || !tagIds || tagIds.length > 50 || sort !== 'UPCOMING') {
+    if (!paging || keyword.length > 50 || !tagIds || tagIds.length > 50 || !isEventSort(sort)) {
       return errors.badRequest(request);
     }
     if (tagIds.some((id) => !knownTagIds.has(id))) {
@@ -81,7 +85,7 @@ export const eventHandlers = [
           (e.place?.name ?? '').includes(keyword),
       )
       .filter((e) => [...wanted.values()].every((ids) => e.tags.some((t) => ids.has(t.tagId))))
-      .sort(upcomingOrder)
+      .sort(sort === 'RECENT' ? recentOrder : upcomingOrder)
       .map(toListItem);
     return ok(paginate(matched, paging.page, paging.size));
   }),

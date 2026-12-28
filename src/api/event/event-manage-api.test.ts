@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installLoggedInFetch } from '@/test/login-fetch';
 
 import {
+  saveStoredEvent,
   setEventCancelScenario,
   setStoredStatus,
   setStoredValidTicket,
+  storedEvent,
 } from '../__mocks__/event-store';
 import { GUEST_ORDER, guestOrdersOf, storedGuestOrder } from '../__mocks__/guest-store';
 import { resetHostMockState } from '../__mocks__/host.handlers';
@@ -40,6 +42,7 @@ import {
   EventCancelResultSchema,
   type EventManage,
   EventManageSchema,
+  type EventSection,
   UpdateEventBasicRequestSchema,
   UpdateEventSectionsRequestSchema,
 } from './schema';
@@ -326,6 +329,33 @@ describe('GE-5 · PE-6 섹션', () => {
     expect(await get(eventSectionsQuery(OPEN))).toMatchObject([
       { title: '첫째' },
       { title: '둘째' },
+    ]);
+  });
+
+  it('MARKDOWN은 지금 있는 v1 본문을 그대로 돌려보낼 때만 — 고침 · 복제 · 새 섹션은 Event_400_32', async () => {
+    const content = '**v1** [링크](https://a.b)';
+    const v1: EventSection = {
+      sectionId: 1,
+      title: '소개',
+      content,
+      contentFormat: 'MARKDOWN',
+      sortOrder: 0,
+    };
+    saveStoredEvent({ ...storedEvent(OPEN)!, sections: [v1] });
+    const put = (contents: (string | null)[]) =>
+      call(updateEventSectionsMutation(OPEN), {
+        sections: contents.map((content, sortOrder) => ({
+          title: `탭 ${sortOrder}`,
+          content,
+          sortOrder,
+          contentFormat: 'MARKDOWN' as const,
+        })),
+      });
+    for (const bad of [[`${content} `], [content, content], [content, null], [null]]) {
+      expect(await codeOf(put(bad))).toEqual([400, 'Event_400_32']);
+    }
+    expect(await put([content])).toMatchObject([
+      { title: '탭 0', content, contentFormat: 'MARKDOWN' },
     ]);
   });
 
