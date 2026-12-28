@@ -17,15 +17,16 @@ import { Popover } from '@/ui/components/Popover/Popover';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { SearchField } from '@/ui/components/SearchField/SearchField';
 import { Skeleton, SkeletonText } from '@/ui/components/Skeleton/Skeleton';
+import { SortButton } from '@/ui/components/SortButton/SortButton';
 import { Toggle } from '@/ui/components/Toggle/Toggle';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
-import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import * as s from './EventListView.css';
 import { concertCardDate } from './model/card-date';
+import { EVENT_SORT_OPTIONS } from './model/event-list-filter';
 import { useEventList } from './model/useEventList';
 import { useRecommendedEvents } from './model/useRecommendedEvents';
 import { SelectedTagBar } from './ui/SelectedTagBar';
@@ -36,7 +37,7 @@ const SKELETON_COUNT = 6;
 
 /**
  * 공연 리스트(GP-2 + GE-11, GUI `759:7895` 예매하기 · `939:34039` 예매하기(2줄) · `2170:3574` 태그선택 · `2168:5298` 선택 칩 · `2168:5503` 태그선택된 상태 · `1184:33829` · `1270:36348` 결과 없음 · PC 와이어 `640:1032`·`640:1425`).
- * 검색칸 → [태그 ▾] · 지난공연보기 · 공연임박순(고정) → 고른 태그 줄 → ConcertCard 격자(모바일 2 · 600~ 3 · PC 4열) → 무한 스크롤 → ↑.
+ * 검색칸 → [태그 ▾] · 지난공연보기 · 정렬 메뉴(공연임박순 · 최근등록순, #672) → 고른 태그 줄 → ConcertCard 격자(모바일 2 · 600~ 3 · PC 4열) → 무한 스크롤 → ↑.
  * 상태는 L 훅(`useEventList`)이 주소와 맞춘다. 헤더의 검색 아이콘은 숨긴다(`NO_SEARCH_ATTR`). PC 상단 바는 "공연 준비하기"만 회색(`BROWSE_NAV_ATTR`).
  */
 export function EventListView() {
@@ -106,14 +107,13 @@ export function EventListView() {
             />
           </span>
         </div>
-        {/* DS SortButton(GUI `759:8031` — 라벨 + chevron-down 12, 간격 4). 서버 정렬이 하나라 고정 라벨, 누를 수 없다
-            (design-system §3 · patterns §13). ▾는 Figma대로 그린다 — 사용자 지정 근거 2026-11-08(옛: ▾ 없음) */}
-        <span className={s.sort}>
-          <Txt typography="labelSm" color={colors.textPrimary}>
-            공연임박순
-          </Txt>
-          <Icon name="chevron-down" size={12} />
-        </span>
+        {/* DS SortButton 글자 12(GUI `2168:5517`) + 메뉴(`2535:34844` — 버튼 아래 8 · 오른쪽 끝 맞춤, #672) */}
+        <SortButton
+          size="sm"
+          options={EVENT_SORT_OPTIONS}
+          value={list.filter.sort}
+          onChange={list.setSort}
+        />
       </div>
 
       {/* 고른 태그 줄(GUI `2168:5503` "태그선택된 상태", #396) — 칩 ✕로 하나씩, [초기화]로 모두 뺀다.

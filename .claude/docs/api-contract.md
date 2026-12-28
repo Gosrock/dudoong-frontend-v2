@@ -317,7 +317,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | ID | 메서드 · 경로 | 권한 |
 |---|---|---|
 | GP-1 | GET `/home` | P |
-| GP-2 | GET `/events` (`keyword`, `tagIds`, `includePast`, `sort=UPCOMING`) | P |
+| GP-2 | GET `/events` (`keyword`, `tagIds`, `includePast`, `sort=UPCOMING`(기본) · `RECENT`(백엔드 #1126)) | P |
 | GP-3 | GET `/events/{eventId}` | P |
 | GP-5 | GET `/events/{eventId}/ticket-items` | P |
 
@@ -392,6 +392,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 새 공연은 서버에 섹션이 없다. 기본 4탭(공연소개 · 예매안내 · 세트리스트 · 유의사항)은 **프론트가 그린다**(`DEFAULT_SECTION_TITLES`). 첫 섹션 = 공연소개(v1 본문과 동기화). **기본 제목은 '공연소개'(붙여 씀)로 통일**(2.5.4 스테이징, #909 — 백엔드 `EventSection.DEFAULT_TITLES`도 같음). 서버가 만드는 제목은 섹션 없는 옛 공연의 대체 표시뿐이고, 이미 저장된 '공연 소개' 제목은 그대로 둔다(호스트가 고칠 수 있다 — FE는 저장된 제목을 그대로 그린다).
 - GP-2 목록 항목(`V2EventListItemResponse`)에 **`hostId: Long?`·`updatedAt: "yyyy.MM.dd HH:mm"?`**(2.5.3 — #900). `updatedAt`은 공연 행 기준이라 티켓·태그만 바뀌면 그대로일 수 있다. sitemap의 GP-3 팬아웃을 지울 수 있다(`src/api/server/sitemap-source.ts` — 후속).
 - 준비중·삭제 공연은 사용자 API(GP-3, GP-5, G11/O-0)에서 호스트 멤버여도 404다. 멤버는 호스팅 센터 GE-3으로 본다.
+- **GP-2 `sort`**(백엔드 #1126, dev 2026-12-27 — 스테이징 · 운영 배포 전에는 `RECENT`가 400): `UPCOMING`(기본) 공연임박순 · `RECENT` 최근등록순 = 처음 공개(OPEN)한 시각 최신순, 기록이 없으면 만든 시각, 같은 시각이면 id 역순. 어느 쪽이든 지난 공연(`includePast=true`)은 뒤로 묶고, `RECENT`는 그 안에서도 최신순. 페이지를 넘기는 사이 새 공연이 공개되면 한 건이 겹칠 수 있다 → `eventId`로 중복 제거(`flattenPages`).
 - **GP-1 홈 · GP-2 목록 항목 카드 가격 값**(#925 — 2.5.6 스테이징만, FE는 optional): `hasTicket`(티켓 판매 공연), `minPrice`(판매 중 티켓 최저가 원 — 판매 중 티켓이 없거나 지난 공연이면 null), `isFree`(판매 중 티켓이 있고 모두 0원), `isSoldOut`(판매 중 티켓이 있고 모두 매진 — GP-5 기준). '판매 중' = 판매 중단 아님 + 판매 기간 안(O-0과 같음), 잔여 = 재고 − 승인 대기. 카드 가격 줄(design-requests Q63 기본안): 매진 → 무료 → `15,000원~` → 티켓 없음 → 없음.
 - 리스트 검색 = 공연명 OR 호스트명 OR **공연장 이름**(#922 — 2.5.6) 부분일치. 태그는 같은 분류 OR / 분류끼리 AND.
 - 상세의 문의처는 공연 문의처, 없으면 호스트 연락처.

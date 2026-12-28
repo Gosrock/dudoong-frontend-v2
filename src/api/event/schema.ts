@@ -34,8 +34,11 @@ export type EventStatus = z.infer<typeof EventStatusSchema>;
 export const SECTION_CONTENT_FORMATS = ['HTML', 'MARKDOWN'] as const;
 export const SectionContentFormatSchema = openEnum('SectionContentFormat', SECTION_CONTENT_FORMATS);
 
-/** GP-2 정렬. 지금은 공연임박순 하나(patterns §13) */
-export const EVENT_SORTS = ['UPCOMING'] as const;
+/**
+ * GP-2 정렬 — `UPCOMING` 공연임박순(기본) · `RECENT` 최근등록순(처음 공개한 시각 최신순, 백엔드 #1126 · B106).
+ * 어느 쪽이든 지난 공연은 뒤로 묶인다(patterns §13)
+ */
+export const EVENT_SORTS = ['UPCOMING', 'RECENT'] as const;
 export type EventSort = (typeof EVENT_SORTS)[number];
 
 // ─── 태그 (GE-11) ────────────────────────────────────────────

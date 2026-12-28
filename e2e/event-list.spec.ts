@@ -75,6 +75,27 @@ test.describe('공연 리스트 /events', () => {
     await expect(chip(page, '정기공연')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('정렬 메뉴에서 최근등록순을 고르면 필터는 남고, 상세 → 뒤로가기에서도 그대로다(#672)', async ({
+    page,
+    mockApi,
+  }) => {
+    await page.goto('/events?tagIds=2');
+    await page.getByRole('button', { name: '정렬: 공연임박순' }).click();
+    await page.getByRole('menuitem', { name: '최근등록순' }).click();
+    await expect.poll(() => here(page)).toBe('?tagIds=2&sort=RECENT');
+    await expect(page.getByRole('button', { name: '정렬: 최근등록순' })).toBeVisible();
+    await page.getByRole('region', { name: '공연 목록' }).getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/events\/\d+$/);
+    await page.goBack();
+    await expect.poll(() => here(page)).toBe('?tagIds=2&sort=RECENT');
+    await page.getByRole('button', { name: '정렬: 최근등록순' }).click();
+    await page.getByRole('menuitem', { name: '공연임박순' }).click();
+    await expect.poll(() => here(page)).toBe('?tagIds=2');
+    const list = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/events?'));
+    expect(decodeURIComponent(list[0]!.path)).toBe('/api/v2/events?tagIds=2&page=0');
+    expect(list.map((c) => c.path)).toContain('/api/v2/events?tagIds=2&sort=RECENT&page=0');
+  });
+
   test('필터를 바꿔도 기록이 쌓이지 않는다(뒤로가기는 이전 화면)', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('main').getByRole('link', { name: '공연 둘러보기' }).click();

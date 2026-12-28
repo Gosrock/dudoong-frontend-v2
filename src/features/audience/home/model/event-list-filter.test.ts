@@ -19,16 +19,23 @@ const parse = (qs: string) => parseEventListFilter(new URLSearchParams(qs));
 describe('주소 쿼리 → 필터', () => {
   it.each<[string, EventListFilter]>([
     ['', EMPTY_FILTER],
-    ['keyword=고스락', { keyword: '고스락', tagIds: [], includePast: false }],
-    ['keyword=%20%20고스락%20', { keyword: '고스락', tagIds: [], includePast: false }],
+    ['keyword=고스락', { keyword: '고스락', tagIds: [], includePast: false, sort: 'UPCOMING' }],
+    [
+      'keyword=%20%20고스락%20',
+      { keyword: '고스락', tagIds: [], includePast: false, sort: 'UPCOMING' },
+    ],
     ['keyword=%20%20', EMPTY_FILTER],
-    ['tagIds=2,1,2', { keyword: '', tagIds: [1, 2], includePast: false }],
-    ['tagIds=2%2C1', { keyword: '', tagIds: [1, 2], includePast: false }],
-    ['tagIds=a,0,-1,3,1.5,', { keyword: '', tagIds: [3], includePast: false }],
+    ['tagIds=2,1,2', { keyword: '', tagIds: [1, 2], includePast: false, sort: 'UPCOMING' }],
+    ['tagIds=2%2C1', { keyword: '', tagIds: [1, 2], includePast: false, sort: 'UPCOMING' }],
+    ['tagIds=a,0,-1,3,1.5,', { keyword: '', tagIds: [3], includePast: false, sort: 'UPCOMING' }],
     ['tagIds=12345678901234567', EMPTY_FILTER],
-    ['includePast=true', { keyword: '', tagIds: [], includePast: true }],
+    ['includePast=true', { keyword: '', tagIds: [], includePast: true, sort: 'UPCOMING' }],
     ['includePast=1', EMPTY_FILTER],
     ['includePast=TRUE', EMPTY_FILTER],
+    ['sort=RECENT', { ...EMPTY_FILTER, sort: 'RECENT' }],
+    ['sort=UPCOMING', EMPTY_FILTER],
+    ['sort=recent', EMPTY_FILTER],
+    ['sort=LATEST', EMPTY_FILTER],
   ])('%s', (qs, expected) => {
     expect(parse(qs)).toEqual(expected);
   });
@@ -47,25 +54,38 @@ describe('주소 쿼리 → 필터', () => {
 describe('필터 → 주소 쿼리', () => {
   it.each<[EventListFilter, string | undefined, string]>([
     [EMPTY_FILTER, undefined, ''],
-    [{ keyword: ' 락 ', tagIds: [], includePast: false }, undefined, '?keyword=%EB%9D%BD'],
     [
-      { keyword: '', tagIds: [3, 1, 3], includePast: true },
+      { keyword: ' 락 ', tagIds: [], includePast: false, sort: 'UPCOMING' },
+      undefined,
+      '?keyword=%EB%9D%BD',
+    ],
+    [
+      { keyword: '', tagIds: [3, 1, 3], includePast: true, sort: 'UPCOMING' },
       undefined,
       '?tagIds=1,3&includePast=true',
     ],
     [EMPTY_FILTER, '?keyword=x&tagIds=1&includePast=true', ''],
     [
-      { keyword: '', tagIds: [2], includePast: false },
+      { keyword: '', tagIds: [2], includePast: false, sort: 'UPCOMING' },
       '?utm_source=kakao',
       '?utm_source=kakao&tagIds=2',
     ],
+    [{ ...EMPTY_FILTER, tagIds: [2], sort: 'RECENT' }, undefined, '?tagIds=2&sort=RECENT'],
+    [EMPTY_FILTER, '?sort=RECENT', ''],
   ])('%j (기존 %s) → %s', (filter, base, expected) => {
     expect(eventListSearch(filter, base)).toBe(expected);
   });
 
   it('주소로 썼다가 다시 읽으면 같은 필터다', () => {
-    const filter = { keyword: '고스락 정기', tagIds: [1, 2, 7], includePast: true };
+    const filter = {
+      keyword: '고스락 정기',
+      tagIds: [1, 2, 7],
+      includePast: true,
+      sort: 'UPCOMING' as const,
+    };
     expect(parse(eventListSearch(filter).slice(1))).toEqual(filter);
+    const recent = { ...filter, sort: 'RECENT' as const };
+    expect(parse(eventListSearch(recent).slice(1))).toEqual(recent);
   });
 });
 
@@ -85,8 +105,11 @@ describe('필터 조작', () => {
   });
 
   it('같은 필터 비교', () => {
-    expect(sameFilter(EMPTY_FILTER, { keyword: '', tagIds: [], includePast: false })).toBe(true);
+    expect(
+      sameFilter(EMPTY_FILTER, { keyword: '', tagIds: [], includePast: false, sort: 'UPCOMING' }),
+    ).toBe(true);
     expect(sameFilter(EMPTY_FILTER, { ...EMPTY_FILTER, tagIds: [1] })).toBe(false);
+    expect(sameFilter(EMPTY_FILTER, { ...EMPTY_FILTER, sort: 'RECENT' })).toBe(false);
   });
 });
 
