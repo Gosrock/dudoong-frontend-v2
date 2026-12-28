@@ -38,7 +38,10 @@ import {
   sectionInputsOf,
   toUpdateSectionsBody,
   validateSections,
+  withEditedContent,
   withKeysKept,
+  withLatestSources,
+  withSavedSources,
 } from './sections-form';
 import type { SavedNotice } from './useEventBasicInfo';
 
@@ -59,7 +62,9 @@ const sectionFieldErrors = ({ sections }: SectionsValues) => {
  *   GE-7·GE-3(체크리스트 ②)·관객 공연 상세 공개 키를 무효화. 등록된 공연이면 `savedNotice: 'registeredChanged'`
  * - 본문 이미지: `uploadImage(file)` = 브라우저에서 줄이기(#465) → PE-10 발급(SECTION) → S3 PUT(`uploadShrunkImage`) → 받은 `url`(에디터가 HTML에 넣는다). 실패하면 `null` + `imageError`
  * - 읽기 전용(일반 멤버·정산중·지난 공연)은 저장·업로드하지 않는다
- * - 에러: 서버 문구 토스트. `Event_400_17`은 GE-3을 다시 읽어 읽기 전용으로
+ * - v1(MARKDOWN) 본문은 고치기 전까지 원문 그대로 돌려보낸다(`SectionInput.source`). `setContent`는 **사용자가 고쳤을 때만** 부른다
+ * - 에러: 서버 문구 토스트. `Event_400_17`은 GE-3을 다시 읽어 읽기 전용으로, `Event_400_32`(그새 다른 사람이 v1 본문을 바꿈)는 섹션을
+ *   다시 읽어 그 본문만 최신으로 — 쓰던 내용은 남는다(`withLatestSources`)
  */
 export function useEventSections(eventId: string) {
   const queryClient = useQueryClient();
@@ -88,9 +93,10 @@ export function useEventSections(eventId: string) {
   const dirty = isDirty && isSectionsDirty(base, sections);
 
   const indexOf = (key: string) => form.getValues('sections').findIndex((s) => s.key === key);
-  const setField = (key: string, field: 'title' | 'content', value: string) => {
+  const edit = (key: string, change: (section: SectionInput) => SectionInput) => {
     const i = indexOf(key);
-    if (canEdit && i >= 0) form.setValue(`sections.${i}.${field}`, value, { shouldDirty: true });
+    if (!canEdit || i < 0) return;
+    form.setValue(`sections.${i}`, change(form.getValues(`sections.${i}`)), { shouldDirty: true });
   };
 
   // ─── 본문 이미지 ───
@@ -139,6 +145,26 @@ export function useEventSections(eventId: string) {
     },
   });
 
+  /**
+   * `Event_400_32` — 최신 섹션을 읽어, 서버에 더는 없는 v1 원문만 바꾼다. 읽지 못했거나 그사이 이미지를 올리기 시작했으면 폼은 그대로
+   * (다시 저장하면 다시 온다). 에디터는 본문이 바뀐 섹션만 새로 만든다 — 쓰던 탭의 커서 · 올리는 이미지를 잃지 않게
+   */
+  const [replaced, setReplaced] = useState<Readonly<Record<string, number>>>({});
+  const adoptLatestSources = async () => {
+    const latest = await queryClient
+      .fetchQuery({ ...eventSectionsManageQuery(eventId), staleTime: 0 })
+      .catch(() => null);
+    if (!latest || queryClient.isMutating({ mutationKey: imageKey }) > 0) return;
+    const current = form.getValues('sections');
+    const next = withLatestSources(current, base, sectionInputsOf(latest));
+    form.setValue('sections', next, { shouldDirty: true });
+    const changed = next.filter((s, i) => s.content !== current[i]!.content);
+    setReplaced((prev) => ({
+      ...prev,
+      ...Object.fromEntries(changed.map((s) => [s.key, (prev[s.key] ?? 0) + 1])),
+    }));
+  };
+
   const blocked = !canEdit || uploading || saveMutation.isPending;
 
   /** 저장했으면 `true`. 읽기 전용·바뀐 것 없음·칸 오류·업로드·저장 중이면 요청하지 않고 `false` */
@@ -158,6 +184,10 @@ export function useEventSections(eventId: string) {
             toastError(error);
             void invalidateEventStatus(queryClient, eventId);
           },
+          Event_400_32: (error) => {
+            toastError(error);
+            void adoptLatestSources();
+          },
         });
       }
     })();
@@ -165,11 +195,13 @@ export function useEventSections(eventId: string) {
     // `handleSubmit`이 끝난 뒤에 새 기준으로 — 그래야 `isSubmitted`(칸 오류 표시)도 풀린다
     // 고른 탭·에디터가 그대로 남게 지금 키를 잇는다(`withKeysKept`)
     // 요청 중에 이어 쓴 본문 · 더하거나 뺀 탭은 남는다(전수 리뷰 5-5)
-    resetToSaved(form, {
-      saved: { sections: withKeysKept(result.sent.sections, result.next) },
-      sent: result.sent,
-      fields: ['sections'],
-    });
+    const next = withKeysKept(result.sent.sections, result.next);
+    resetToSaved(form, { saved: { sections: next }, sent: result.sent, fields: ['sections'] });
+    const current = form.getValues('sections');
+    const synced = withSavedSources(current, next);
+    if (synced.some((s, i) => s !== current[i])) {
+      form.setValue('sections', synced, { shouldDirty: true });
+    }
     markSeen(result.next);
     setSavedNotice(wasRegistered ? 'registeredChanged' : 'saved');
     return true;
@@ -184,12 +216,14 @@ export function useEventSections(eventId: string) {
     canEdit,
     /** 지금 섹션(순서대로) */
     sections,
-    /** 서버 값을 따라가 본문이 바뀔 때마다 는다 — 에디터 `key`에 넣는다 */
+    /** 서버 값을 따라가 본문이 바뀔 때마다 는다 */
     revision,
+    /** 에디터 `key` — 서버 본문으로 바뀐 섹션의 에디터만 새로 만든다 */
+    editorKeyOf: (key: string) => `${key}:${revision}:${replaced[key] ?? 0}`,
     /** 탭 고치기 — 섹션 키로. 읽기 전용이면 무시 */
     tabs: {
-      setTitle: (key: string, title: string) => setField(key, 'title', title),
-      setContent: (key: string, content: string) => setField(key, 'content', content),
+      setTitle: (key: string, title: string) => edit(key, (s) => ({ ...s, title })),
+      setContent: (key: string, content: string) => edit(key, (s) => withEditedContent(s, content)),
       add: () => {
         if (canEdit && canAddSection(form.getValues('sections'))) rows.append(emptySection());
       },

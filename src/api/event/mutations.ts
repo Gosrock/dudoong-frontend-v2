@@ -44,7 +44,8 @@ export const updateEventBasicMutation = (eventId: string | number) =>
 
 /**
  * PE-6 섹션 전체 교체(`{sections}` — 빠진 섹션은 지워진다). 응답은 저장된 섹션 목록(GE-5 모양, sortOrder 0부터 다시).
- * - `Event_400_21` 형식(1~10개, 제목 1~20자, 본문 20,000자) · `Event_400_17` 정산중·지난 공연
+ * - `Event_400_21` 형식(1~10개, 제목 1~20자, 본문 20,000자 — HTML만) · `Event_400_17` 정산중·지난 공연
+ * - `Event_400_32` `MARKDOWN`으로 보낸 본문이 지금 서버에 있는 v1 본문과 다름(고침 · 새 섹션 · 복제 · 그새 다른 사람이 바꿈)
  */
 export const updateEventSectionsMutation = (eventId: string | number) =>
   mutationOptions({
