@@ -59,6 +59,29 @@ export const Default: Story = {
   },
 };
 
+/** 공연 둘러보기(GUI `2168:5503`, #672) — 라벨 글자 12, 메뉴는 그대로 14 */
+export const Small: Story = {
+  render: () => (
+    <SortButton
+      size="sm"
+      options={[
+        { value: 'UPCOMING', label: '공연임박순' },
+        { value: 'RECENT', label: '최근등록순' },
+      ]}
+      value="UPCOMING"
+      onChange={onChange}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const label = within(canvasElement).getByText('공연임박순');
+    await expect(getComputedStyle(label).fontSize).toBe('12px');
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '정렬: 공연임박순' }));
+    const menu = await screen.findByRole('menu');
+    await expect(getComputedStyle(within(menu).getByText('최근등록순')).fontSize).toBe('14px');
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 /** 서버에 아직 없는 정렬 — 메뉴에 보이되 고를 수 없다 */
 export const WithDisabled: Story = {
   render: () => (

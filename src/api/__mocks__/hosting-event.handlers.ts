@@ -77,6 +77,8 @@ export const EVENT_ERROR_REASONS = {
   Event_400_29: '이미 시작했거나 끝났거나 정산된 공연은 취소 처리할 수 없어요.',
   Event_400_30: '취소된 공연이에요.',
   Event_400_31: '취소 사유는 1~100자로 입력해 주세요.',
+  // PE-6 `contentFormat: MARKDOWN`(백엔드 #1125)
+  Event_400_32: '이전 형식의 본문은 그대로 두거나 새 편집기로 다시 써 주세요.',
 } as const;
 export type EventErrorCode = keyof typeof EVENT_ERROR_REASONS;
 const eventError = (request: Request, code: EventErrorCode) =>
@@ -405,15 +407,20 @@ function readSections(body: unknown): EventSection[] | 'badRequest' | null {
   if (!Array.isArray(sections) || sections.length === 0 || sections.length > EVENT_SECTIONS_MAX) {
     return null;
   }
-  const list: { title: string; content: string | null; sortOrder: number; index: number }[] = [];
+  const list: (Pick<EventSection, 'title' | 'content' | 'contentFormat' | 'sortOrder'> & {
+    index: number;
+  })[] = [];
   for (const [index, s] of (sections as unknown[]).entries()) {
     if (!isObject(s)) return null;
     const title = isText(s.title) ? s.title.trim() : '';
     const content = isText(s.content) ? s.content : null;
     if (!title || title.length > EVENT_SECTION_TITLE_MAX) return null;
-    if ((content?.length ?? 0) > EVENT_SECTION_CONTENT_MAX) return null;
+    // 모르는 형식은 역직렬화 실패(본문 검증 400)
+    const contentFormat = s.contentFormat ?? 'HTML';
+    if (contentFormat !== 'HTML' && contentFormat !== 'MARKDOWN') return 'badRequest';
+    if (contentFormat === 'HTML' && (content?.length ?? 0) > EVENT_SECTION_CONTENT_MAX) return null;
     const sortOrder = Number.isInteger(s.sortOrder) ? (s.sortOrder as number) : Number.MAX_VALUE;
-    list.push({ title, content, sortOrder, index });
+    list.push({ title, content, contentFormat, sortOrder, index });
   }
   return list
     .sort((a, b) => a.sortOrder - b.sortOrder || a.index - b.index)
@@ -421,9 +428,21 @@ function readSections(body: unknown): EventSection[] | 'badRequest' | null {
       sectionId: ++sectionSeq,
       title: s.title,
       content: s.content,
-      contentFormat: 'HTML',
+      contentFormat: s.contentFormat,
       sortOrder: i,
     }));
+}
+
+/** MARKDOWN으로 온 본문이 모두 지금 이 공연에 있는 MARKDOWN 본문인지(하나에 하나씩 — 복제는 막는다). `validateKeptMarkdown`, 백엔드 #1125 */
+function keepsMarkdown(saved: readonly EventSection[], next: readonly EventSection[]): boolean {
+  const markdownOf = (sections: readonly EventSection[]) =>
+    sections.filter((s) => s.contentFormat === 'MARKDOWN').map((s) => s.content ?? '');
+  const left = markdownOf(saved);
+  return markdownOf(next).every((content) => {
+    const i = left.indexOf(content);
+    if (i >= 0) left.splice(i, 1);
+    return i >= 0;
+  });
 }
 
 /** 기본 목록에 들어가는 핸들러(`handlers.ts`) */
@@ -495,6 +514,8 @@ export const hostingEventHandlers = [
     if (sections === 'badRequest') return errors.badRequest(request);
     if (!isEditable(g.event)) return eventError(request, 'Event_400_17');
     if (!sections) return eventError(request, 'Event_400_21');
+    if (!keepsMarkdown(g.event.sections ?? [], sections))
+      return eventError(request, 'Event_400_32');
     saveStoredEvent({ ...g.event, sections });
     return ok(sections);
   }),

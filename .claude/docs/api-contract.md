@@ -178,7 +178,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 체크인 `result` | `ENTERED` · `ALREADY_ENTERED` · `OTHER_EVENT` · `CANCELED` · `GIFT_PENDING` · `SELECT_TICKET`(셀프 전용) |
 | 연락처 `type` | `PHONE` · `EMAIL` · `INSTAGRAM` · `OPEN_CHAT` · `YOUTUBE` · `ETC` |
 | 태그 분류 | `EVENT_TYPE` · `GENRE` · `AREA` · `TEAM` (22종, 시드로만 관리) |
-| 섹션 `contentFormat` | `HTML`(v2 에디터) · `MARKDOWN`(v1 이관분) |
+| 섹션 `contentFormat` | `HTML`(v2 에디터) · `MARKDOWN`(v1 이관분). 저장(PE-6)에도 섹션마다 보낸다 — 없으면 `HTML`. `MARKDOWN`은 GE-5로 받은 v1 본문을 한 글자도 바꾸지 않고 돌려보낼 때만(순서 · 제목은 바꿔도 된다), 고침 · 새 섹션 · 복제는 `Event_400_32`(Backend #1111 · #1125) |
 | 선물 취소 사유 `cancelReason` | `SENDER`(보낸 사람 회수) · `ORDER_CANCELED` · `SENDER_WITHDRAWN`(탈퇴 · 정지) · `EVENT_REMOVED`(공연 삭제 · 비공개) · `ADMIN`(운영자 강제 회수, 대기 중일 때만, 알림 없음 — #826). **GG-3 랜딩에도 온다(Api 2.5.15, 백엔드 #957 · PR #958 — `viewState == CANCELED`일 때만, 그 밖 null)** — 랜딩 설명을 이유별로(이슈 #274 §1-3, 모르는 값은 "선물이 취소되었어요") |
 | 알림 `target.type` | `HOST` · `ORDER` · `GIFT` · `EVENT`(#810, `targetId` = eventId) |
 | 공지 `target` | `ALL` · `HOST`(#832) |
@@ -191,7 +191,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 |---|---|
 | 호스트 | 이름 1~15자, 소개글 255자(Figma의 100자는 수정 요청 중), 연락처 1~10개(값 200자, `PHONE`은 15자) |
 | 공연 | 이름 1~25자. 간편 생성의 시작 일시는 현재 이후(`@Future`), 종료 > 시작. 장소 `{name, address, latitude, longitude}` 필수(이름·주소 255자) + `detailAddress`(선택, 255자). 태그 10개 이하. 공연 문의처 0~10개(값 200자) |
-| 섹션 | 1~10개, 제목 1~20자, 본문 20,000자(어기면 `Event_400_21`) |
+| 섹션 | 1~10개, 제목 1~20자, 본문 20,000자(어기면 `Event_400_21`). 돌려보내는 `MARKDOWN` 본문은 길이를 보지 않는다 |
 | 티켓 | 이름 12자, 설명 30자. 가격은 두둥 티켓 1원~1,000만 원, 무료 티켓 0원(어기면 `Ticket_Item_400_3`). 수량 1~999,999 또는 무제한. 티켓당 옵션 10개 이하. 계좌의 은행명·예금주 30자, 계좌번호 50자 · 숫자와 하이픈만(앞뒤 공백을 뺀 값 `^[0-9][0-9-]*[0-9]$`, **2.5.30** #1069 8번 — 어기면 `Ticket_Item_400_17`, 저장된 값 그대로면 통과. 환불 계좌와 달리 가운데 공백도 안 된다). 은행은 `bankCode`(선택, `GET /banks`의 `code`)를 보내면 우선하고 `bankName`은 무시된다(서버가 표시 이름으로 채움). `bankCode`가 없으면 `bankName` 필수(자유 입력). 모르는 코드·둘 다 없음은 400(#804, `V2TicketAccountRequest` @432cce4) |
 | 옵션 | 이름 20자, 설명 50자(**필수**). 네/아니오 추가금 0~1,000만 원. 응답 형식은 만든 뒤 못 바꾼다 |
 | 주문 | 수량 1~100(`perTicketOptions`도 100개 이하), 입금자명 1~20자, 거절 `reasonText` 20자, 호스트 취소 사유 100자 |
@@ -317,7 +317,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | ID | 메서드 · 경로 | 권한 |
 |---|---|---|
 | GP-1 | GET `/home` | P |
-| GP-2 | GET `/events` (`keyword`, `tagIds`, `includePast`, `sort=UPCOMING`) | P |
+| GP-2 | GET `/events` (`keyword`, `tagIds`, `includePast`, `sort=UPCOMING`(기본) · `RECENT`(백엔드 #1126)) | P |
 | GP-3 | GET `/events/{eventId}` | P |
 | GP-5 | GET `/events/{eventId}/ticket-items` | P |
 
@@ -358,8 +358,9 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | GM-4 | GET `/me/following-hosts` (`status=ALL\|ACTIVE\|ENDED`, `sort=FOLLOWED\|LATEST_EVENT` — **2.5.16**, #348 B68 · `NAME` — **2.5.28**, #581 B74) | U |
 | GM-5 | GET `/me/archive` (`year`) | U |
 | GN-1 | GET `/me/notifications` (`box=AUDIENCE\|HOST` 없으면 전체, `sort=LATEST\|OLDEST` 기본 LATEST — **2.5.28**, #578. 항목마다 `box`. 틀린 `box`는 400) | U |
-| GN-2 | GET `/me/notifications/unread-count` → `{count, audience, host}`(`count` = 전체, 창별 수는 **2.5.28** #578) | U |
+| GN-2 | GET `/me/notifications/unread-count` → `{count, audience, host, hasNewAudience, hasNewHost}`(`count` = 전체, 창별 수는 **2.5.28** #578 · `hasNew*` = 창별 새 알림(붉은 점)은 Backend #1110) | U |
 | PN-3 | POST `/me/notifications/read` (`{notificationIds}` 또는 `{readAll: true, box?}` — `box`가 있으면 그 창만, **2.5.28** #578) | U |
+| PN-4 | POST `/me/notifications/seen` (`{box: AUDIENCE\|HOST, lastNotificationId}` 둘 다 필수, id는 1 이상 — 아니면 400) → GN-2와 같은 응답. 백엔드 이름은 N-4(Backend #1110 · #1129, dev 2026-12-28 — 스테이징 전) | U |
 | SYS-1 | GET `/health` | P |
 | G10/T-7 | GET `/banks` — 은행 목록 `[{code, name}]` 25개(금융결제원 3자리, 코드 순). 티켓 입금 계좌·환불 계좌 공통(#804). Swagger summary는 아직 "(로그인)"이지만 실제는 공개(#813, `SecurityConfig`) | P |
 
@@ -392,6 +393,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 새 공연은 서버에 섹션이 없다. 기본 4탭(공연소개 · 예매안내 · 세트리스트 · 유의사항)은 **프론트가 그린다**(`DEFAULT_SECTION_TITLES`). 첫 섹션 = 공연소개(v1 본문과 동기화). **기본 제목은 '공연소개'(붙여 씀)로 통일**(2.5.4 스테이징, #909 — 백엔드 `EventSection.DEFAULT_TITLES`도 같음). 서버가 만드는 제목은 섹션 없는 옛 공연의 대체 표시뿐이고, 이미 저장된 '공연 소개' 제목은 그대로 둔다(호스트가 고칠 수 있다 — FE는 저장된 제목을 그대로 그린다).
 - GP-2 목록 항목(`V2EventListItemResponse`)에 **`hostId: Long?`·`updatedAt: "yyyy.MM.dd HH:mm"?`**(2.5.3 — #900). `updatedAt`은 공연 행 기준이라 티켓·태그만 바뀌면 그대로일 수 있다. sitemap의 GP-3 팬아웃을 지울 수 있다(`src/api/server/sitemap-source.ts` — 후속).
 - 준비중·삭제 공연은 사용자 API(GP-3, GP-5, G11/O-0)에서 호스트 멤버여도 404다. 멤버는 호스팅 센터 GE-3으로 본다.
+- **GP-2 `sort`**(백엔드 #1126, dev 2026-12-27 — 스테이징 · 운영 배포 전에는 `RECENT`가 400): `UPCOMING`(기본) 공연임박순 · `RECENT` 최근등록순 = 처음 공개(OPEN)한 시각 최신순, 기록이 없으면 만든 시각, 같은 시각이면 id 역순. 어느 쪽이든 지난 공연(`includePast=true`)은 뒤로 묶고, `RECENT`는 그 안에서도 최신순. 페이지를 넘기는 사이 새 공연이 공개되면 한 건이 겹칠 수 있다 → `eventId`로 중복 제거(`flattenPages`).
 - **GP-1 홈 · GP-2 목록 항목 카드 가격 값**(#925 — 2.5.6 스테이징만, FE는 optional): `hasTicket`(티켓 판매 공연), `minPrice`(판매 중 티켓 최저가 원 — 판매 중 티켓이 없거나 지난 공연이면 null), `isFree`(판매 중 티켓이 있고 모두 0원), `isSoldOut`(판매 중 티켓이 있고 모두 매진 — GP-5 기준). '판매 중' = 판매 중단 아님 + 판매 기간 안(O-0과 같음), 잔여 = 재고 − 승인 대기. 카드 가격 줄(design-requests Q63 기본안): 매진 → 무료 → `15,000원~` → 티켓 없음 → 없음.
 - 리스트 검색 = 공연명 OR 호스트명 OR **공연장 이름**(#922 — 2.5.6) 부분일치. 태그는 같은 분류 OR / 분류끼리 AND.
 - 상세의 문의처는 공연 문의처, 없으면 호스트 연락처.
@@ -515,7 +517,8 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 탈퇴하면 내가 보낸 대기 중 선물이 취소된다. 탈퇴 확인 문구에 넣는다.
 - 탈퇴는 마스터인 호스트에 다른 활성 멤버나 OPEN·정산중 공연이 있으면 400 `USER_400_6` — "마스터를 양도한 뒤 탈퇴해 주세요".
 - 알림은 커밋 후 비동기로 저장돼 API 응답 직후 목록에 바로 없을 수 있다. 호스팅 센터와 사용자 앱이 같은 알림함을 쓴다.
-- 벨 빨간 점은 GN-2 `count`(전체), 알림함 탭 빨간 점은 창별 수(`audience` · `host`). PN-3 응답은 `{updatedCount, unreadCount}`이고 `unreadCount`는 **창 구분 없는 전체 수**다(2.5.28에서도) — 창별 수는 앞선 GN-2에서 계산하고, 모르면 GN-2를 다시 읽는다.
+- 붉은 점(벨 · 알림함 탭)은 GN-2 `hasNewAudience` · `hasNewHost` — 안 읽었고 그 창에서 마지막으로 본 알림(PN-4)보다 id가 크다. 본 기록이 없으면 안 읽은 알림이 있을 때 `true`. PN-4는 이미 저장된 값 이하를 무시하고, 그 창의 최신보다 큰 id는 최신으로 낮춘다(빈 창이면 저장 안 함). `isRead`는 PN-4로 바뀌지 않고, PN-3도 본 기록을 바꾸지 않는다. **마지막으로 본 id 자체는 어느 응답에도 없다.**
+- PN-3 응답은 `{updatedCount, unreadCount}`이고 `unreadCount`는 **창 구분 없는 전체 수**다(2.5.28에서도) — 창별 수는 앞선 GN-2에서 계산하고, 모르면 GN-2를 다시 읽는다.
 
 ## 7. 예정된 변경
 

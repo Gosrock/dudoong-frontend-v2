@@ -92,7 +92,12 @@ describe('공연 리스트 — 조회', () => {
   it('주소의 필터(검색어·태그·지난공연)로 첫 요청을 보낸다 — 새로고침·뒤로가기 복구', async () => {
     const sent = recordRequests();
     const { result } = await loaded('?keyword=고스락&tagIds=2,1,2&includePast=true');
-    expect(result.current.filter).toEqual({ keyword: '고스락', tagIds: [1, 2], includePast: true });
+    expect(result.current.filter).toEqual({
+      keyword: '고스락',
+      tagIds: [1, 2],
+      includePast: true,
+      sort: 'UPCOMING',
+    });
     expect(result.current.keywordInput).toBe('고스락');
     expect(result.current.tags.selectedCount).toBe(2);
     expect((await listRequests(sent)).map((r) => r.query)).toEqual([
@@ -234,6 +239,49 @@ describe('공연 리스트 — 필터와 주소', () => {
     expect(search()).toBe('');
   });
 
+  it('정렬을 바꾸면 필터는 두고 새 키의 첫 페이지부터 읽는다. 기본으로 돌리면 sort를 보내지 않는다(#672)', async () => {
+    const sent = recordRequests();
+    const { result } = await loaded('?tagIds=2&includePast=true');
+    act(() => result.current.setSort('RECENT'));
+    expect(search()).toBe('?tagIds=2&includePast=true&sort=RECENT');
+    await waitFor(() => expect(result.current.events.status).toBe('success'));
+    act(() => result.current.setSort('UPCOMING'));
+    expect(search()).toBe('?tagIds=2&includePast=true');
+    await waitFor(() => expect(result.current.events.status).toBe('success'));
+    const queries = (await listRequests(sent)).map((r) => r.query);
+    expect(queries[1]).toEqual({ tagIds: '2', includePast: 'true', sort: 'RECENT', page: '0' });
+    expect([queries[0], ...queries.slice(2)].every((q) => !('sort' in q!))).toBe(true);
+  });
+
+  it('필터를 바꾸거나 초기화해도 정렬은 남고, 정렬만으로는 조건이 걸린 것이 아니다(#672)', async () => {
+    const { result } = await loaded('?sort=RECENT');
+    expect(result.current.filter.sort).toBe('RECENT');
+    expect(result.current.hasConditions).toBe(false);
+    act(() => result.current.toggleTag(2));
+    expect(search()).toBe('?tagIds=2&sort=RECENT');
+    act(() => result.current.setIncludePast(true));
+    act(() => result.current.resetTags());
+    expect(search()).toBe('?includePast=true&sort=RECENT');
+  });
+
+  it('최근등록순에서 페이지 사이에 새 공연이 끼어 같은 id가 다시 와도 한 번만 남긴다(#672)', async () => {
+    const { result } = await loaded('?sort=RECENT');
+    const first = result.current.events.items;
+    // 새 공연이 맨 앞에 공개돼 한 칸 밀린 둘째 페이지 — 첫 페이지 마지막 공연이 또 온다
+    const content = [first.at(-1)!, { ...first[0]!, eventId: 101 }];
+    server.use(
+      http.get('*/api/v2/events', () =>
+        ok({ content, page: 1, size: 10, totalElements: 12, totalPages: 2, hasNext: false }),
+      ),
+    );
+    act(() => result.current.events.loadMore());
+    await waitFor(() => expect(result.current.events.hasNextPage).toBe(false));
+    expect(result.current.events.items.map((e) => e.eventId)).toEqual([
+      ...first.map((e) => e.eventId),
+      101,
+    ]);
+  });
+
   it('필터와 무관한 쿼리는 남긴다', async () => {
     const { result } = await loaded('?utm_source=kakao');
     act(() => result.current.toggleTag(7));
@@ -297,7 +345,12 @@ describe('공연 리스트 — 없는 태그(Event_400_23)', () => {
     const { result } = open('?keyword=고스락&tagIds=1,999');
     await waitFor(() => expect(search()).toBe('?keyword=고스락'));
     await waitFor(() => expect(result.current.events.status).toBe('success'));
-    expect(result.current.filter).toEqual({ keyword: '고스락', tagIds: [], includePast: false });
+    expect(result.current.filter).toEqual({
+      keyword: '고스락',
+      tagIds: [],
+      includePast: false,
+      sort: 'UPCOMING',
+    });
     const lines = (await sent.list()).map(
       (r) => `${r.path} ${new URLSearchParams(r.query).toString()}`,
     );

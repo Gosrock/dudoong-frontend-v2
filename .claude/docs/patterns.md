@@ -498,13 +498,13 @@ infiniteQueryOptions({
 
 **확정**: 드롭다운 1개 안에 4분류(`EVENT_TYPE` · `GENRE` · `AREA` · `TEAM`), 다중선택 칩, 초기화(`128:859`). 태그는 GE-11이 분류별로 묶어 준다. 서버 의미는 같은 분류 OR / 분류끼리 AND, `keyword`는 공연명 OR 호스트명, 지난공연은 `includePast`.
 
-- 적용 필터는 **URL 쿼리**(`?keyword=&tagIds=1,2&includePast=true`), 드롭다운 열림은 로컬 상태.
+- 적용 필터는 **URL 쿼리**(`?keyword=&tagIds=1,2&includePast=true&sort=RECENT`), 드롭다운 열림은 로컬 상태.
 - 칩 클릭 즉시 적용 + shallow `replace`. 적용 버튼은 Figma에 없다.
 - shallow 교체는 `window.history.replaceState(null, '', url)`로 한다(Next의 Native History API). **첫 인자는 `null`** — `history.state`(Next 내부 `__NA` 포함)를 넘기면 `useSearchParams`가 갱신되지 않는다(P5a-L e2e에서 확인).
 - `tagIds`는 정렬·중복 제거 후 queryKey에 넣는다(순서만 다른 캐시를 만들지 않는다).
 - 없는 태그 id로 `Event_400_23`이 오면 GE-11을 다시 받아 **태그 필터만** 비운다(검색어·지난공연은 둔다).
 - 검색어는 50자에서 입력을 막는다. debounce 후 URL 반영.
-- "공연임박순"은 드롭다운이 아니라 고정 라벨이다. 서버 정렬값이 `UPCOMING` 하나뿐이다(티켓탭도 같다). 공연 둘러보기는 GUI에 정렬 메뉴가 생겼다(#672 — "최근등록순" 추가). 서버가 값을 주면 드롭다운으로 바꾸고 고른 값은 URL `sort`에 둔다(B106).
+- 정렬은 메뉴(`SortButton size="sm"`)로 공연임박순 · 최근등록순을 고른다(#672, B106). 고른 값은 URL `sort`에 두고, 기본(`UPCOMING`)은 주소에도 요청에도 쓰지 않는다. 태그 [초기화]는 정렬을 지우지 않는다. 티켓탭은 정렬이 하나라 고정 라벨이다.
 
 ## 14. P5b — 공연 상세: 서버 조회 · 섹션 · 공유
 
@@ -515,6 +515,7 @@ infiniteQueryOptions({
 - **섹션 탭**: 서버 섹션이 있으면 그대로, 없으면 기본 4탭 라벨을 프론트가 그리고 빈 상태를 보여 준다. 끝에는 늘 고정 "판매정보"(legal-copy A-2) — 서버 섹션이 아니다(호스팅 상세 정보에도 고정 마지막 탭, 저장 · 개수 한도 밖).
 - **섹션은 이어 그리고 탭은 섹션 이동 내비게이션**(사용자 요청 2026-12-20): 탭 패널(Radix Tabs)이 아니라 `TabNav`(`src/ui/components/Tabs` — `nav` + 링크, 지금 섹션 `aria-current`, 모양은 `tab` 레시피) + `useScrollSpy`(`src/ui/hooks` — IntersectionObserver 띠 · 바닥이면 마지막 · 누른 뒤 `scrollend`까지 선택 고정 · 섹션으로 포커스) + `useStickyOffset`(붙은 탭 줄 높이). 섹션에는 `id` · `tabIndex={-1}` · `scroll-margin-top` = 탭 줄 높이(셸 머리는 문서 `scroll-padding-top`이 더함). 한 페이지에 이어진 긴 내용을 탭으로 오가는 다른 화면도 이 둘을 쓴다.
 - **섹션 뷰어**(`features/shared/section-viewer`): `contentFormat`으로 렌더러를 고른다(`HTML` → sanitize 후 렌더 / `MARKDOWN` → 마크다운 렌더 후 같은 sanitize). 클라이언트 컴포넌트다(`isomorphic-dompurify`는 서버 렌더와 브라우저 양쪽에서 돈다). 미리보기가 같은 컴포넌트를 쓴다.
+- **v1 본문은 고치기 전까지 원문 그대로 저장한다**(사용자 결정 2026-12-27, Backend #1111): 호스팅 상세 정보 폼은 화면용 HTML(`content`)과 서버 원문(`source`)을 따로 든다. 본문을 고치면 `source`를 버리고 HTML로 보낸다. 에디터는 **사용자가 고쳤을 때만** `onChange`를 부른다(`transaction.docChanged`) — 누르기만 해도 Tiptap이 끝에 빈 문단을 붙이며 `onUpdate`를 부른다.
 - 문의처는 GP-3이 준다(공연 문의처, 없으면 호스트 연락처). 연락처 `type` 6종 → 아이콘·링크 매핑은 한 곳에서(`contact-link.ts`).
 - **문의처는 사용자별 값이다**(백엔드 #846): 서버 조회(익명) 값은 전화·이메일이 가려져 있다. 연락처 시트는 `useEventContacts(eventId, {open})`로 읽는다 — 로그인 사용자는 시트를 열 때 `eventDetailViewerQuery`(쿠키)로 원문, 익명은 가린 값(§4-2). 가린 값은 링크로 만들지 않는다. 비로그인에게 가린 값을 그대로 보일지 "로그인하면 볼 수 있어요" 안내를 둘지는 design-requests Q41.
 - **약관 표시 의무 — v2 계획에 위치 없음(위험)**: 2026-10-25 시행 약관은 공연 상세에 중개자 고지(제3조③)와 두둥티켓 호스트 환불 기준 우선 안내(제19조③)를 표시한다고 약속한다. v2 계획(P5b)에는 그 자리가 없다(계획은 바꾸지 않았다). v1 운영 문구·위치(참고)는 [`legal-copy.md`](./legal-copy.md) A-1·A-2 — 넣게 되면 V 착수 때 약관 원문과 대조한다.
@@ -552,7 +553,7 @@ G11/O-0의 `account`가 `null`(무료·매진·지난 공연)이면 결제 정�
 - **목록**: G11/T-1은 페이지 없이 전부 온다. 묶음 `groupKey` 단위 카드, 묶음 안 티켓은 좌우 스와이프 + `N/M` 텍스트 페이저(도트 근거 없음).
 - 묶음 카드 오른쪽 위 상태 칩은 **하나 · 개수 없음**(GUI `908:11275` — 사용자 결정 2026-11-08, 옛 와이어 `455:8958` "승인완료 ③" 대신). 섞인 주문은 지금 페이저로 보는 티켓의 상태, 티켓 없는 주문(승인 대기·거절)은 `counts`의 상태(`cardChip` — design-requests Q223).
 - 목록에는 `canGift`·`canReturn`이 없다. 버튼은 카드를 눌러 연 G11/T-2로 판단한다. **G11/T-2는 카드를 눌러 상세·QR을 열 때만 조회한다. 캐러셀에 보이는 카드마다 미리 읽지 않는다** — T-2를 읽으면 서버가 그 주문의 승인 알림을 읽음 처리해서, 미리 읽으면 티켓탭 진입만으로 공지 바가 풀린다(기획서: 진입만으로는 풀리지 않는다). [선물하기]·[선물 반환]은 상세 화면에 둔다.
-- 정렬은 고정 라벨 "공연임박순"(§13).
+- 정렬은 고정 라벨 "공연임박순"(서버 정렬이 하나).
 - **캐러셀**: CSS `scroll-snap`(추가 의존성 없음). 선택 티켓은 `ticketUuid`가 아니라 **묶음 안 인덱스**로 기억한다 — uuid는 선물 수락·반환 때 바뀐다.
 - **`state` → 카드**: 11값을 한 매핑 테이블에서 라벨·색·가능 액션으로 바꾼다. 모르는 값이 와도 깨지지 않게 기본 분기를 둔다.
 - 받은 티켓 묶음은 `orderUuid`가 `null`이라 [주문상세]가 없다. 승인 대기·거절 주문은 티켓 없이 주문만 온다.
@@ -644,12 +645,12 @@ useEffect(() => {
 
 벨·알림함·읽음은 P9b-L이 먼저 만들었다(S7, 2026-10-25). 코드 `src/api/notification`, `features/shared/notification/model`.
 
-- **쿼리 키**: 모두 `['me','notifications', …]` 아래 — 벨 `['me','notifications','unread-count']`, 새 알림 확인 `['me','notifications','latest',{box,unread}]`, 알림함 `['me','notifications','infinite',{box,sort,size}]`(접두 `NOTIFICATIONS_INFINITE_KEY`). 접두 `NOTIFICATIONS_KEY`는 `src/api/notification/queries.ts`에 정의됐다. 선물·티켓 변경이 이 접두로 미리 무효화를 걸어 두었다(`features/audience/gift/model/gift-cache.ts`의 `NOTIFICATIONS_KEY`, P8-L — 값이 같은 상수가 두 곳에 있다, implementation-log P9b-L).
+- **쿼리 키**: 모두 `['me','notifications', …]` 아래 — 벨 `['me','notifications','unread-count']`, 알림함 `['me','notifications','infinite',{box,sort,size}]`(접두 `NOTIFICATIONS_INFINITE_KEY`). 접두 `NOTIFICATIONS_KEY`는 `src/api/notification/queries.ts`에 정의됐다. 선물·티켓 변경이 이 접두로 미리 무효화를 걸어 두었다(`features/audience/gift/model/gift-cache.ts`의 `NOTIFICATIONS_KEY`, P8-L — 값이 같은 상수가 두 곳에 있다, implementation-log P9b-L).
 - **벨**(`useNotificationBell`): 세션이 있을 때만 부르고, **새 알림이 있으면**(`hasNew`) 빨간 점(숫자는 그리지 않는다 — 옛 `count > 0`은 #718로 바뀜). 확정 전·실패면 점 없음(벨은 화면을 막지 않는다). 벨 조회는 `meta.silent`라 배경 재조회가 실패해도 전역 토스트를 띄우지 않는다(§4-5). GN-2의 창별 수는 [모두 읽음] 활성에도 쓴다(#578).
 - **붉은 점(새 알림) ≠ 읽음**(#718): 새 알림 = 안 읽음 + 아직 알림함에서 본 적 없음. 읽음(회색)은 서버 값(PN-3) — 누르거나 [모두 읽음]. 창을 열어도 읽지 않는다.
-  - 서버에 "봤음"이 없어 `localStorage`에 회원별 · 창별로 본 가장 큰 `notificationId`만 둔다(`seen-notifications.ts` 🤖 — GN-1 순서가 id 순). 다른 기기에서는 점이 다시 보인다(B107).
-  - 창을 보여 주면 바로 본 것으로 남기고(벨 · 탭 점이 빠진다), 카드의 점은 **그 방문 동안** 남는다(`useSeenBeforeVisit`). 방문 = 화면은 `bfcacheId`, 팝오버는 열 때마다.
-  - 벨 · 탭 점(`useNewNotifications`): GN-2로 안 읽은 수를 보고, **안 읽은 것이 있는 창만** GN-1 최신 5건(`latestNotificationsQuery`)을 본 기록과 비교한다. 1건이 아닌 이유 — 가장 새 알림만 이미 읽은 경우(티켓을 열면 서버가 승인 알림을 읽음 처리)를 놓치지 않게. 호출은 셸이 뜰 때 GN-2 1 + GN-1 0~2. 다시 읽기: GN-2는 창 포커스 · 메뉴/드로어 열기(`refresh()`), GN-1은 안 읽은 수가 바뀔 때와 5분 지난 뒤 창 포커스.
+  - "봤음"은 서버에 있다(Backend #1110). 창 목록이 보이면 그 창에서 받은 가장 큰 `notificationId`로 PN-4를 보내고(`useMarkSeen`), 응답(GN-2와 같음)으로 벨 캐시를 채운다. 빈 창이면 보내지 않고, 이 탭이 이미 보낸 id 이하도 보내지 않는다(메모리만). 실패는 조용히 — 점이 남고 다음에 열 때 다시 보낸다. PN-3과 같은 `scope`로 하나씩 보낸다.
+  - 창을 보여 주면 본 것으로 남기고(벨 · 탭 점이 빠진다), 카드의 점은 **그 방문 동안** 남는다(`useNewAfter`). 방문 = 화면은 `bfcacheId`, 팝오버는 열 때마다. 서버는 창에 새 알림이 **있는지만** 주므로 **PN-4를 보내기 전의 `hasNew*`** 로 기준을 정한다(GN-2를 읽을 때까지 PN-4를 미루고, 못 읽었으면 보내지 않는다. 창을 바꿀 때도 GN-2를 같이 다시 읽는다): 새 알림이 있으면 이 탭이 마지막으로 본 id 뒤(기록이 없으면 안 읽은 것 모두 🤖), 없으면 지금 최신 뒤에 온 것만.
+  - 벨 · 탭 점(`useNewNotifications`): GN-2 `hasNewAudience` · `hasNewHost`만 본다 — GN-1을 더 부르지 않는다. 다시 읽기는 창 포커스 · 메뉴/드로어 열기(`refresh()`), 읽음 · 봤음 뒤에는 응답이 채운다. 같은 브라우저의 다른 탭도 포커스 때 따라온다.
 - **PC 벨은 팝오버**(#721 · #725, `ShellBellPopover`): 벨은 링크 그대로 두고 누르기만 가로챈다(⌘/Ctrl 누르기는 새 탭). 폭 판정은 없다 — PC 상단 바가 CSS로 1024부터만 보인다. 기록을 쌓지 않고(프로필 메뉴와 같음, §6) 뒤로가기 · 1024 아래로 줄면 닫는다. 창(탭)은 주소에 쓰지 않는다. 이미 알림함 화면이면 열지 않는다(🤖). 목록 코드는 누를 때 `import()`. 모바일 · 드로어 벨은 화면으로 간다. 안쪽 스크롤 상자에는 `data-scroll-root`(`LoadMoreSentinel` 관찰 기준). `useLeaveGuard`는 `aria-haspopup="dialog"` 링크를 이동으로 보지 않는다.
 - **알림함**(`useNotificationInbox`): GN-1 무한 스크롤(Slice — 건수 없이 `hasNext`로 끝). 창(`box`)과 정렬(`sort`)은 서버가 나눈다 — `type`으로 나누지 않는다(#578). 항목 `{notificationId, type, box, title, body, target{type, targetId, eventId}, extra, isRead, createdAt}`. `extra` 값은 nullable(`string | null` — 서버가 null 사유를 그대로 직렬화).
 - **읽음**(`useReadNotifications`): PN-3 `{notificationIds: [id]}` 또는 `{readAll: true, box}` — 화면은 늘 지금 창만 읽는다(`box`를 빼면 다른 창까지 읽힌다). 응답 `{updatedCount, unreadCount}`로 벨 캐시를 바로 갱신한다. `unreadCount`는 창 구분 없는 전체 수라 창별 수는 앞선 GN-2에서 계산하고(`countsAfterRead`), 모르면 GN-2를 다시 읽는다. 읽음 요청은 같은 `scope`(`notifications-read`)로 묶어 순서대로 보낸다 — 나중 응답의 `unreadCount`가 언제나 더 최신이다. 캐시 반영은 `useMutation` 옵션(`onMutate`·`onError`·`onSuccess`)에 둔다 — 알림을 누르고 바로 화면을 떠나도(언마운트) 벨·공지 바가 갱신된다. 이미 읽은 알림은 PN-3을 보내지 않는다.
@@ -795,6 +796,7 @@ useEffect(() => {
 | P11 | 공연 삭제 | `Event_400_19` | 준비중이 아닌 공연. 등록 후 카드에는 ⋮ 삭제를 두지 않는다. 오면 목록 다시 읽기 |
 | P11 | 기본 정보 | `Event_400_24` | "등록된 공연은 지금 이후로만 바꿀 수 있어요" |
 | P11 | 상세 정보 | `Event_400_21` | 섹션 형식(1~10개, 제목 20자, 본문 20,000자) |
+| P11 | 상세 정보 | `Event_400_32` | 돌려보낸 v1 본문이 서버와 다름(그새 다른 사람이 바꿈). 토스트 + GE-5를 다시 읽어 그 본문만 최신으로, 쓰던 내용은 남긴다 |
 | P11 | 공연 등록 | `Event_400_7` | 조건 미충족. GE-7을 다시 읽어 빠진 항목 표시 |
 | P11 | 공연 등록 | `Event_400_8` | 이미 오픈됨. GE-3 다시 읽기 |
 | P11 | 공연 등록 | `Event_400_15` | 체크리스트는 찼지만 시작 시각이 지남(`Event.validateStartAt` — 2026-10-26 P11-L 소스 확인으로 추가). 토스트 + GE-7·GE-3 다시 읽기. `canOpen`이 시작 전을 보므로 정상 흐름에서는 버튼이 막혀 있다. `Event.open()`은 시작 시각을 "이미 오픈"(`Event_400_8`)보다 먼저 보므로 다른 멤버가 이미 등록했고 시작도 지난 공연이면 이 코드가 온다 — 다시 읽은 GE-3이 등록 후 화면으로 바꾼다 |
