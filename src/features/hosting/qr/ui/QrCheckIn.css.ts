@@ -108,6 +108,9 @@ export const fill = style({
   background: vars.color.brand.primary,
 });
 
+/** 마감 임박 안내 자리(알림 영역) — 비었을 때는 본문의 사이 간격을 차지하지 않게 흐름에서 뺀다 */
+export const closingNotice = style({ selectors: { '&:empty': { position: 'absolute' } } });
+
 /* ── 탭 + 카메라 / QR 자리 ─────────────────────────── */
 
 export const panel = style({ display: 'flex', flexDirection: 'column' });

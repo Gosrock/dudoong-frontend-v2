@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 
-import { setStoredStatus } from '@/api/__mocks__/event-store';
+import { setStoredEndAt, setStoredStatus } from '@/api/__mocks__/event-store';
 import {
   resetTicketStore as resetMyTicketStore,
   TICKET_UUID,
 } from '@/api/__mocks__/fixtures/my-ticket';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
+import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 
 import { setMockSession } from './support/auth';
@@ -122,6 +123,38 @@ test.describe('[호스트가 스캔]', () => {
     );
     await stats(page).toHaveText('입장 1/3 · 미입장 2 · 33.3%');
     expect(scanCalls(mockApi.calls(), 90)).toEqual([]);
+  });
+});
+
+test.describe('체크인 마감 임박 안내(#769)', () => {
+  const closing = (page: Page) => page.getByTestId('checkin-closing');
+
+  test('켜 둔 채 종료 1시간 전이 되면 두 탭 위에 나오고, [종료 시각 변경]은 기본 정보로', async ({
+    page,
+  }) => {
+    setStoredEndAt(101, '2026.12.29 22:30');
+    await page.clock.setFixedTime('2026-12-29T21:29:00+09:00');
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/events/101/qr');
+    await stats(page).toBeVisible();
+    await expect(closing(page)).toBeEmpty();
+    await page.clock.setFixedTime('2026-12-29T21:30:00+09:00');
+    await expect(closing(page)).toContainText('오늘 23:00에 체크인이 마감돼요.');
+    await page.getByRole('tab', { name: '관객이 스캔' }).click();
+    await expect(closing(page)).toContainText('종료 시각을 늦춰 주세요.');
+    await closing(page).getByRole('button', { name: '종료 시각 변경' }).click();
+    await expect(page).toHaveURL('/hosting/events/101/info');
+  });
+
+  test('일반 멤버에게는 요청 안내만', async ({ page }) => {
+    setStoredEndAt(101, '2026.12.29 23:30');
+    actAsRole(11, 'GUEST');
+    await page.clock.setFixedTime('2026-12-29T22:40:00+09:00');
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/events/101/qr');
+    await expect(closing(page)).toContainText('내일 22:00에 체크인이 마감돼요.');
+    await expect(closing(page)).toContainText('마스터나 매니저에게');
+    await expect(closing(page).getByRole('button')).toHaveCount(0);
   });
 });
 

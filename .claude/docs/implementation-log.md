@@ -5972,3 +5972,15 @@ Ready 재비교에서 나온 호스팅 18건. 390 · 1440에서 고치기 전 ·
 **결정**
 - 🤖 Claude 판단 — PC에도 같은 메뉴 / 근거: 이슈 프레임은 모바일뿐이지만 PC 프레임(`1979:2271` · `1970:2106`)에 같은 정렬 버튼이 닫힌 모양으로 있다 / 되돌리려면 `EventListView`에서 PC만 고정 라벨로.
 - 🤖 Claude 판단 — 결과 없음의 "이런 공연은 어때요?"는 고른 정렬과 상관없이 공연임박순 / 근거: 추천은 조건 없는 목록 앞 6개로 정해 둔 것이다(Q91) / 되돌리려면 `useRecommendedEvents`에 정렬을 넘긴다.
+
+## QR 체크인 — 체크인 마감 임박 안내(2026-12-29, `design-769`, Design Sync #769 · #665 · Q335)
+
+- 입장률 아래 · 탭 위 노란 상자(`CheckInClosingNotice`). 두 탭에 모두 보이고 전체화면에는 없다. `NoticeBox`에 버튼 자리(`action`)를 더했다 — 모바일은 글 아래, PC는 오른쪽 끝(CSS).
+- 규칙은 `qr-check-in-rules.ts`: `nextClosingAfter`(종료보다 뒤인 첫 22:00 · 23:00), `checkInClosingOf`(OPEN만 · 종료 1시간 전부터 마감까지), `checkInClosingMessage`(오늘 · 내일).
+- 켜 둔 화면에서도 나오도록 `useNowMinute`(분이 바뀔 때만 다시 그림)를 새로 만들었다. 말단 컴포넌트만 다시 그려 카메라에는 닿지 않는다.
+- 알림 영역(`role="status"`)은 비어 있을 때도 둔다 — 나타날 때 한 번 읽히고, 문구가 그대로면 다시 읽지 않는다.
+- 가짜 백엔드: `setStoredEndAt`, `pnpm dev:mock`의 `/api/__mock/check-in-closing?minutes=30&role=GUEST`. QA QR-12는 브라우저 시각을 고정해 찍는다.
+
+**결정**
+- 🤖 Claude 판단 — 마감 시각이 지나면 안내를 감추고, 5분 뒤 공연 상태를 한 번 다시 읽는다. 그래도 OPEN이면 다음 배치 시각으로 넘긴다 / 근거: 화면이 아는 OPEN은 마감 전에 읽은 것이라 이미 닫혔을 수 있다. 바로 다음 시각을 말하면 틀린 안내가 된다 / 되돌리려면 `checkInClosingOf`의 `statusAt` 판정과 `CLOSING_GRACE_MS`를 뺀다.
+- 🤖 Claude 판단 — [종료 시각 변경]은 기본 정보 화면 맨 위로 간다(종료 시각 칸으로 바로 가지 않음) / 근거: 칸으로 보내는 장치가 없다 / 되돌리려면 기본 정보 화면에 주소 조각을 더한다.

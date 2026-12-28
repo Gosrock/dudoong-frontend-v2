@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/api/errors';
+import { parseKstDateTime } from '@/api/shared/date';
 
 import {
+  checkInClosingMessage,
+  checkInClosingOf,
   hostScanBlockOf,
   hostScanErrorOutcome,
   isRepeatedScan,
   markSeen,
+  nextClosingAfter,
   normalizeScanValue,
   normalizeTicketNoInput,
   SCAN_COOLDOWN_MS,
@@ -154,5 +158,81 @@ describe('티켓 번호 입력(PQ-2b) — T + 숫자만 보낸다(P13b-GUI 번�
     ['T'.padEnd(21, '1'), { kind: 'invalid' }],
   ] as const)('%j', (raw, expected) => {
     expect(normalizeTicketNoInput(raw)).toEqual(expected);
+  });
+});
+
+describe('체크인 마감 임박 안내(#769)', () => {
+  const at = parseKstDateTime;
+  const open = (endAt: string | null) => ({ status: 'OPEN' as const, endAt });
+  /** 방금 읽은 상태로 판정 */
+  const closing = (endAt: string, now: string) => checkInClosingOf(open(endAt), at(now), at(now));
+
+  it.each([
+    ['2026.12.29 21:59', '2026.12.29 22:00'],
+    ['2026.12.29 22:00', '2026.12.29 23:00'],
+    ['2026.12.29 22:30', '2026.12.29 23:00'],
+    ['2026.12.29 23:00', '2026.12.30 22:00'],
+    ['2026.12.29 23:30', '2026.12.30 22:00'],
+    ['2026.12.30 01:00', '2026.12.30 22:00'],
+    ['2026.12.31 23:30', '2027.01.01 22:00'],
+  ])('종료 %s → 마감 %s', (endAt, expected) => {
+    expect(nextClosingAfter(at(endAt))).toEqual(at(expected));
+  });
+
+  it('종료 1시간 전부터 마감 직전까지 보인다', () => {
+    expect(closing('2026.12.29 21:30', '2026.12.29 20:29')).toEqual({ kind: 'hidden' });
+    const soon = { kind: 'soon', closesAt: at('2026.12.29 22:00') };
+    expect(closing('2026.12.29 21:30', '2026.12.29 20:30')).toEqual(soon);
+    expect(closing('2026.12.29 21:30', '2026.12.29 21:59')).toEqual(soon);
+  });
+
+  it.each(['PREPARING', 'CALCULATING', 'CLOSED', 'DELETED', 'UNKNOWN'] as const)(
+    '%s 공연에는 없다',
+    (status) => {
+      const now = at('2026.12.29 21:00');
+      expect(checkInClosingOf({ status, endAt: '2026.12.29 21:30' }, now, now)).toEqual({
+        kind: 'hidden',
+      });
+    },
+  );
+
+  it('종료 시각이 없으면 없다', () => {
+    const now = at('2026.12.29 21:00');
+    expect(checkInClosingOf(open(null), now, now)).toEqual({ kind: 'hidden' });
+  });
+
+  it('마감이 지났는데 그 전에 읽은 상태면 지난 시각도 다음 시각도 말하지 않고 5분 뒤 다시 읽는다', () => {
+    const readBefore = at('2026.12.29 21:00');
+    const passed = { kind: 'passed', recheckAt: at('2026.12.29 22:05') };
+    expect(checkInClosingOf(open('2026.12.29 21:30'), readBefore, at('2026.12.29 22:00'))).toEqual(
+      passed,
+    );
+    // 배치가 도는 중(5분 안)에 읽은 OPEN도 믿지 않는다
+    expect(closing('2026.12.29 21:30', '2026.12.29 22:04')).toEqual(passed);
+  });
+
+  it('마감 뒤에 다시 읽어도 OPEN이면 다음 배치로 넘긴다', () => {
+    expect(closing('2026.12.29 21:30', '2026.12.29 22:05')).toEqual({
+      kind: 'soon',
+      closesAt: at('2026.12.29 23:00'),
+    });
+    expect(closing('2026.12.29 21:30', '2026.12.29 23:05')).toEqual({
+      kind: 'soon',
+      closesAt: at('2026.12.30 22:00'),
+    });
+  });
+
+  it('문구 — 오늘 · 내일, 수정 가능 · 불가', () => {
+    const closesAt = at('2026.12.29 23:00');
+    expect(checkInClosingMessage(closesAt, at('2026.12.29 22:10'), true)).toBe(
+      '오늘 23:00에 체크인이 마감돼요. 마감 뒤에는 입장 처리를 할 수 없어요. 공연이 늦어지면 종료 시각을 늦춰 주세요.',
+    );
+    expect(checkInClosingMessage(at('2026.12.30 22:00'), at('2026.12.29 23:10'), false)).toBe(
+      '내일 22:00에 체크인이 마감돼요. 마감 뒤에는 입장 처리를 할 수 없어요. 공연이 늦어지면 마스터나 매니저에게 종료 시각 변경을 요청해 주세요.',
+    );
+    // 자정을 넘기면 같은 마감이 오늘이 된다
+    expect(checkInClosingMessage(at('2026.12.30 22:00'), at('2026.12.30 00:00'), true)).toMatch(
+      /^오늘 22:00에/,
+    );
   });
 });

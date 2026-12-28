@@ -43,6 +43,31 @@ export const dismissible = style([
   },
 ]);
 
+/**
+ * 버튼 있는 변형 — GUI "안내_체크인 마감 임박"(모바일 `2696:7746` 342×116 — 버튼이 글 아래 8, 글 왼쪽에 맞춤 ·
+ * PC `2696:8144` 1124×48 — 같은 줄 오른쪽 끝, 가운데 맞춤)
+ */
+export const withAction = style([notice]);
+globalStyle(`${withAction} > svg`, {
+  '@media': { [media.desktop]: { alignSelf: 'center' } },
+});
+export const actionBody = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: vars.space[2],
+  flex: '1 1 auto',
+  minWidth: 0,
+  '@media': {
+    [media.desktop]: { flexDirection: 'row', alignItems: 'center', gap: vars.space[1] },
+  },
+});
+
+/** 글이 남은 폭을 차지해 PC에서 버튼이 오른쪽 끝에 선다 */
+export const actionText = style({ flex: '1 1 auto', minWidth: 0 });
+
+export const action = style({ flexShrink: 0 });
+
 export const dismissibleText = style({ flex: '1 1 auto', minWidth: 0 });
 
 export const dismiss = style({

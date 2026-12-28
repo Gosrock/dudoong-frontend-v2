@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { setMockSession } from '../../e2e/support/auth';
-import { setStoredStatus } from '../../src/api/__mocks__/event-store';
+import { setStoredEndAt, setStoredStatus } from '../../src/api/__mocks__/event-store';
 import {
   markTicketCanceled,
   resetTicketStore as resetMyTicketStore,
   TICKET_UUID,
 } from '../../src/api/__mocks__/fixtures/my-ticket';
 import { resetHostMockState } from '../../src/api/__mocks__/host.handlers';
+import { actAsRole } from '../../src/api/__mocks__/host-store';
 import { resetHostingStore } from '../../src/api/__mocks__/hosting.handlers';
 import { ZXING_WASM_PATH } from '../../src/features/hosting/qr/ui/zxing-wasm';
 import { expect, scenario } from '../scenario';
@@ -18,6 +19,7 @@ import { expect, scenario } from '../scenario';
  * - 탭 이름 [호스트가 스캔] · [관객이 스캔](#247), 정산중 관객 `1447:24001`(#246)
  * - 결과 카드 10종(`1362:1295`, 매핑 가이드 `1411:7760` — 13 → 10) · 카메라 켜는 중 · 실패 5종(`1349:713` · `1360:23457` 등)
  * - 끝난 공연 안내 노란 상자(`2495:46547` · `2495:46614`, #605)
+ * - 체크인 마감 임박 안내(`2696:7661` · `2696:7762` · `2696:7858` · `2696:8159`, #769) — 브라우저 시각을 고정해 찍는다
  * - 공연 상태 막힘(`1360:25576` · `1360:25745`) · 티켓 번호 결과 카드 · 입장 취소(`1368:4838` · `1372:18887` · `1372:19151`)
  * - 카메라: 브라우저 `getUserMedia`를 캔버스 영상으로 바꿔 스캐너가 켜진 모양을 찍고, 판독 값은 주입 어댑터(`dd:qr-scan`)로 넣는다.
  *
@@ -632,6 +634,72 @@ scenario(
       await dialog.getByRole('button', { name: '입장 취소' }).click();
       await expect(page.getByText('입장 처리를 취소했어요.')).toBeVisible();
       await expectFullscreenButton();
+    });
+  },
+);
+
+scenario(
+  'QR-12',
+  '체크인 마감이 가까우면 안내 — 수정 가능(버튼) · 수정 불가(요청 안내)',
+  {
+    kind: '권한',
+    summary:
+      '종료 1시간 전부터 마감(종료 뒤 첫 22:00 · 23:00)까지, 입장률 아래 · 탭 위 노란 상자. 매니저 이상은 [종료 시각 변경](모바일 글 아래 · PC 오른쪽 끝) → 기본 정보, 일반 멤버는 문구만. 두 탭에 모두 보이고 전체화면 카메라에는 없다.',
+    basis: ['GUI 2696:7661 · 2696:7762 · 2696:7858 · 2696:8159(#769)', '마감 배치 #665'],
+  },
+  async ({ page, step }) => {
+    await setUp(page);
+    setStoredEndAt(101, '2026.12.29 22:30');
+    await page.clock.setFixedTime('2026-12-29T21:29:00+09:00');
+    const closing = page.getByTestId('checkin-closing');
+    const button = closing.getByRole('button', { name: '종료 시각 변경' });
+    await step('종료 1시간 전보다 이르면 안내가 없다', async () => {
+      await page.goto(QR);
+      await expect(page.getByTestId('host-scan')).toHaveAttribute('data-camera', 'live');
+      await expect(closing).toBeEmpty();
+    });
+    await step('1시간 전이 되면 새로고침 없이 나온다(수정 가능)', async () => {
+      await page.clock.setFixedTime('2026-12-29T21:30:00+09:00');
+      await expect(closing).toHaveText(
+        '오늘 23:00에 체크인이 마감돼요. 마감 뒤에는 입장 처리를 할 수 없어요. 공연이 늦어지면 종료 시각을 늦춰 주세요.종료 시각 변경',
+      );
+      await expect(page.getByTestId('host-scan')).toHaveAttribute('data-camera', 'live');
+      const [box, b, text] = await Promise.all([
+        closing.boundingBox(),
+        button.boundingBox(),
+        closing.locator('p').boundingBox(),
+      ]);
+      if ((page.viewportSize()?.width ?? 0) >= 1024) {
+        expect(Math.round(box!.height)).toBe(48);
+        expect(Math.round(box!.x + box!.width - b!.x - b!.width)).toBe(8);
+      } else {
+        expect(Math.round(b!.x)).toBe(Math.round(text!.x));
+        expect(Math.round(b!.y - text!.y - text!.height)).toBe(8);
+      }
+    });
+    await step('[관객이 스캔]에도 보인다', async () => {
+      await page.getByRole('tab', { name: '관객이 스캔' }).click();
+      await expect(page.getByTestId('self-check-in-qr')).toBeVisible();
+      await expect(button).toBeVisible();
+    });
+    await step('[종료 시각 변경]을 누르면 기본 정보 화면', async () => {
+      await button.click();
+      await expect(page).toHaveURL('/hosting/events/101/info');
+      await expect(page.getByLabel('종료 시각')).toBeVisible();
+    });
+    actAsRole(11, 'GUEST');
+    await step('일반 멤버에게는 요청 안내만(수정 불가)', async () => {
+      await page.goto(QR);
+      await expect(page.getByTestId('host-scan')).toHaveAttribute('data-camera', 'live');
+      await expect(closing).toHaveText(
+        '오늘 23:00에 체크인이 마감돼요. 마감 뒤에는 입장 처리를 할 수 없어요. 공연이 늦어지면 마스터나 매니저에게 종료 시각 변경을 요청해 주세요.',
+      );
+      await expect(button).toHaveCount(0);
+    });
+    await step('수정 불가 — [관객이 스캔]에도 보인다', async () => {
+      await page.getByRole('tab', { name: '관객이 스캔' }).click();
+      await expect(page.getByTestId('self-check-in-qr')).toBeVisible();
+      await expect(closing).toContainText('마스터나 매니저에게');
     });
   },
 );

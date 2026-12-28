@@ -1,6 +1,7 @@
 import { CHECK_IN_TICKET_NO_MAX, CHECK_IN_TICKET_UUID_MAX } from '@/api/check-in/schema';
 import { getErrorCode, getErrorStatus, isValidationError } from '@/api/errors';
 import type { EventStatus } from '@/api/event/schema';
+import { formatKstDateTime, formatKstTime, kstDayDiff, parseKstDateTime } from '@/api/shared/date';
 
 /**
  * QR 체크인(`/hosting/events/[eventId]/qr`, plan P13b) 규칙 — 공연 상태별 안내, 스캔 값 정리, 연속 스캔 스로틀, PQ-2 실패 분류,
@@ -53,6 +54,68 @@ export const SELF_CHECK_IN_BLOCK_MESSAGE: Record<CheckInBlock, string> = {
   ended: '정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요.',
   unknown: '지금은 셀프 체크인을 할 수 없는 공연 상태예요',
 };
+
+// ─── 체크인 마감 임박 안내(#769 · #665) ───────────────────────
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** 백엔드 `이벤트_자동만료` 배치가 도는 시각(매일, KST) — `endAt < 실행 시각`인 OPEN 공연을 CLOSED로 닫는다 */
+const CLOSING_TIMES = ['22:00', '23:00'] as const;
+
+/** 종료 시각 이만큼 전부터 안내한다(디자이너에게 제안한 값, Q335) */
+const NOTICE_LEAD_MS = HOUR_MS;
+
+/** 배치가 늦게 끝날 수 있는 여유 🤖 — 배치 시각 뒤 이만큼 지나 읽은 상태가 아직 OPEN이어야 "그 배치는 지나갔다"고 본다 */
+export const CLOSING_GRACE_MS = 5 * 60 * 1000;
+
+/** `after`보다 **뒤인**(같으면 아님) 첫 배치 시각 */
+export function nextClosingAfter(after: Date): Date {
+  // 23:00 이후면 다음 날 22:00이라 이틀이면 충분하다
+  for (const day of [0, 1]) {
+    const date = formatKstDateTime(new Date(after.getTime() + day * 24 * HOUR_MS)).slice(0, 10);
+    for (const time of CLOSING_TIMES) {
+      const at = parseKstDateTime(`${date} ${time}`);
+      if (at > after) return at;
+    }
+  }
+  throw new RangeError('잘못된 Date');
+}
+
+export type CheckInClosing =
+  | { kind: 'hidden' }
+  /** 안내를 보인다 */
+  | { kind: 'soon'; closesAt: Date }
+  /** 마감 시각이 지났는데 아는 상태는 그 전 것이다 — 안내하지 않고 `recheckAt`에 공연 상태를 다시 읽는다 */
+  | { kind: 'passed'; recheckAt: Date };
+
+/**
+ * 체크인 마감 안내를 보일지. 마감 = 종료 시각 뒤 첫 배치. 종료 1시간 전부터 마감까지, OPEN 공연만.
+ * `statusAt`은 `status`를 서버에서 읽은 시각이다: 마감 뒤에 다시 읽어도 OPEN이면(배치를 걸렀다) 다음 배치 시각으로 넘기고,
+ * 다시 읽기 전에는 이미 닫혔을 수 있어 아무 시각도 말하지 않는다 🤖
+ */
+export function checkInClosingOf(
+  event: { status: EventStatus; endAt: string | null },
+  statusAt: Date,
+  now: Date,
+): CheckInClosing {
+  if (event.status !== 'OPEN' || event.endAt === null) return { kind: 'hidden' };
+  const endAt = parseKstDateTime(event.endAt);
+  if (now.getTime() < endAt.getTime() - NOTICE_LEAD_MS) return { kind: 'hidden' };
+  const settledUntil = new Date(statusAt.getTime() - CLOSING_GRACE_MS);
+  const closesAt = nextClosingAfter(settledUntil > endAt ? settledUntil : endAt);
+  if (now < closesAt) return { kind: 'soon', closesAt };
+  return { kind: 'passed', recheckAt: new Date(closesAt.getTime() + CLOSING_GRACE_MS) };
+}
+
+/** 안내 문구 — GUI `2696:7748`(수정 가능) · `2696:7847`(수정 불가) 그대로, 날짜 말만 바뀐다. 마감은 늘 하루 안이라 오늘 · 내일뿐이다 */
+export function checkInClosingMessage(closesAt: Date, now: Date, canEditEndAt: boolean): string {
+  const at = formatKstDateTime(closesAt);
+  const day = kstDayDiff(at, now) === 0 ? '오늘' : '내일';
+  const next = canEditEndAt
+    ? '종료 시각을 늦춰 주세요.'
+    : '마스터나 매니저에게 종료 시각 변경을 요청해 주세요.';
+  return `${day} ${formatKstTime(at)}에 체크인이 마감돼요. 마감 뒤에는 입장 처리를 할 수 없어요. 공연이 늦어지면 ${next}`;
+}
 
 // ─── 셀프 체크인 QR 주소(GQ-4) ────────────────────────────────
 
