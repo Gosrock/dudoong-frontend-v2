@@ -18,10 +18,10 @@ import { errors, fail, ok, readId, requireAuth } from './respond';
  * 잘못된 토큰 `Event_400_26` → OPEN 아님 `Event_400_5` → (ticketUuid 지정) 남의 티켓 `IssuedTicket_400_1` → 200 + `result`.
  */
 export const CHECK_IN_ERROR_REASONS = {
-  Event_400_26: [400, '유효하지 않은 체크인 QR 입니다.'],
-  Event_400_27: [400, '입장 처리를 할 수 없는 공연 상태입니다.'],
-  Event_400_5: [400, '아직 오픈되지 않은 이벤트에는 접근할 수 없습니다.'],
-  IssuedTicket_400_1: [400, 'IssuedTicket User Not Matched'],
+  Event_400_26: [400, '사용할 수 없는 체크인 QR이에요.'],
+  Event_400_27: [400, '지금은 입장 처리를 할 수 없는 공연이에요.'],
+  Event_400_5: [400, '지금은 이용할 수 없는 공연이에요.'],
+  IssuedTicket_400_1: [400, '내 티켓이 아니에요.'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type CheckInErrorCode = keyof typeof CHECK_IN_ERROR_REASONS;
 

@@ -37,8 +37,8 @@
 - 변경 응답은 화면을 다시 그릴 값이다. 수정은 수정된 리소스, 목록에서 지우면 남은 목록, 상태 전이는 전이 결과.
 - 필드는 항상 키가 있고 값이 없으면 `null`. 그 역할에게 안 보이는 값도 `null`.
 - 에러 `{success: false, status, code, reason, timeStamp, path}`. `code` = `{도메인}_{HTTP}_{번호}`(예: `Order_400_24`). 도메인 접두는 대소문자가 섞여 있다(`HOST_`, `USER_`, `Order_`, `Event_`, `Ticket_Item_`, `Option_Group_`, `IssuedTicket_`, `Gift_`).
-- `reason`은 보여도 되는 한국어 문장이다 — 변경 실패는 **그대로 토스트**로 보인다(사용자 결정 2026-12-27). `code`로는 동작만 나눈다. 영어 · 내부 용어가 섞인 몇 코드만 `src/api/error-toast.ts` `REASON_OVERRIDES`가 덮는다(Backend #1122가 고치면 지움).
-- **409는 없다.** 중복·이미 처리됨도 400. 형식·길이 검증 실패(Bean Validation·파라미터·경로 타입)는 400 **`code: "BAD_REQUEST"`**다 — `GLOBAL_400_1`은 정의만 있고 나오지 않는다(소스 확인 @432cce4, 2026-10-26, error-codes). 이때 `reason`은 사용자용 문장이 아니다(필드→메시지 JSON 또는 "Bad Request").
+- `reason`은 보여도 되는 한국어 문장이다 — 변경 실패는 **그대로 토스트**로 보인다(사용자 결정 2026-12-27). `code`로는 동작만 나눈다. 문구는 Backend #1130(2026-12-28)에서 전부 해요체로 바뀌었다 — 프론트가 덮어쓰지 않는다.
+- **v2 화면이 받는 409는 없다.** 중복·이미 처리됨도 400(`HOST_409_1`은 v1 초대 수락만). 형식·길이 검증 실패(Bean Validation·파라미터·경로 타입)는 400 **`code: "BAD_REQUEST"`**다 — `GLOBAL_400_1`은 정의만 있고 나오지 않는다(소스 확인 @432cce4, 2026-10-26, error-codes). 이때 `reason`은 사용자용 문장이 아니다(필드→메시지 JSON 또는 스프링 기본 문구 "요청을 처리할 수 없어요. 입력한 내용을 다시 확인해 주세요.").
 
 ### 401 · 403 · 404
 
@@ -358,8 +358,9 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 | GM-4 | GET `/me/following-hosts` (`status=ALL\|ACTIVE\|ENDED`, `sort=FOLLOWED\|LATEST_EVENT` — **2.5.16**, #348 B68 · `NAME` — **2.5.28**, #581 B74) | U |
 | GM-5 | GET `/me/archive` (`year`) | U |
 | GN-1 | GET `/me/notifications` (`box=AUDIENCE\|HOST` 없으면 전체, `sort=LATEST\|OLDEST` 기본 LATEST — **2.5.28**, #578. 항목마다 `box`. 틀린 `box`는 400) | U |
-| GN-2 | GET `/me/notifications/unread-count` → `{count, audience, host}`(`count` = 전체, 창별 수는 **2.5.28** #578) | U |
+| GN-2 | GET `/me/notifications/unread-count` → `{count, audience, host, hasNewAudience, hasNewHost}`(`count` = 전체, 창별 수는 **2.5.28** #578 · `hasNew*` = 창별 새 알림(붉은 점)은 Backend #1110) | U |
 | PN-3 | POST `/me/notifications/read` (`{notificationIds}` 또는 `{readAll: true, box?}` — `box`가 있으면 그 창만, **2.5.28** #578) | U |
+| PN-4 | POST `/me/notifications/seen` (`{box: AUDIENCE\|HOST, lastNotificationId}` 둘 다 필수, id는 1 이상 — 아니면 400) → GN-2와 같은 응답. 백엔드 이름은 N-4(Backend #1110 · #1129, dev 2026-12-28 — 스테이징 전) | U |
 | SYS-1 | GET `/health` | P |
 | G10/T-7 | GET `/banks` — 은행 목록 `[{code, name}]` 25개(금융결제원 3자리, 코드 순). 티켓 입금 계좌·환불 계좌 공통(#804). Swagger summary는 아직 "(로그인)"이지만 실제는 공개(#813, `SecurityConfig`) | P |
 
@@ -516,7 +517,8 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 탈퇴하면 내가 보낸 대기 중 선물이 취소된다. 탈퇴 확인 문구에 넣는다.
 - 탈퇴는 마스터인 호스트에 다른 활성 멤버나 OPEN·정산중 공연이 있으면 400 `USER_400_6` — "마스터를 양도한 뒤 탈퇴해 주세요".
 - 알림은 커밋 후 비동기로 저장돼 API 응답 직후 목록에 바로 없을 수 있다. 호스팅 센터와 사용자 앱이 같은 알림함을 쓴다.
-- 벨 빨간 점은 GN-2 `count`(전체), 알림함 탭 빨간 점은 창별 수(`audience` · `host`). PN-3 응답은 `{updatedCount, unreadCount}`이고 `unreadCount`는 **창 구분 없는 전체 수**다(2.5.28에서도) — 창별 수는 앞선 GN-2에서 계산하고, 모르면 GN-2를 다시 읽는다.
+- 붉은 점(벨 · 알림함 탭)은 GN-2 `hasNewAudience` · `hasNewHost` — 안 읽었고 그 창에서 마지막으로 본 알림(PN-4)보다 id가 크다. 본 기록이 없으면 안 읽은 알림이 있을 때 `true`. PN-4는 이미 저장된 값 이하를 무시하고, 그 창의 최신보다 큰 id는 최신으로 낮춘다(빈 창이면 저장 안 함). `isRead`는 PN-4로 바뀌지 않고, PN-3도 본 기록을 바꾸지 않는다. **마지막으로 본 id 자체는 어느 응답에도 없다.**
+- PN-3 응답은 `{updatedCount, unreadCount}`이고 `unreadCount`는 **창 구분 없는 전체 수**다(2.5.28에서도) — 창별 수는 앞선 GN-2에서 계산하고, 모르면 GN-2를 다시 읽는다.
 
 ## 7. 예정된 변경
 

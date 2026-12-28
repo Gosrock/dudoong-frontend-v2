@@ -30,6 +30,9 @@ export function fail(
   );
 }
 
+/** 스프링이 만든 400(경로 타입 오류 · 깨진 본문)의 `reason`(Backend #1130 — 전에는 "Bad Request") */
+export const FRAMEWORK_BAD_REQUEST = '요청을 처리할 수 없어요. 입력한 내용을 다시 확인해 주세요.';
+
 /** `badRequest` 기본 `reason`(필드를 따로 주지 않을 때) */
 const INVALID_FIELDS = { request: '올바르지 않은 값입니다' };
 
@@ -41,20 +44,24 @@ export const errors = {
    */
   badRequest: (request: Request, fields: Record<string, string> = INVALID_FIELDS) =>
     fail(request, 400, 'BAD_REQUEST', JSON.stringify(fields)),
-  /** 경로 id 타입 오류(Spring TypeMismatch) — 로그인 상태면 HTTP 400 `BAD_REQUEST`, `reason` "Bad Request"(B7) */
-  typeMismatch: (request: Request) => fail(request, 400, 'BAD_REQUEST', 'Bad Request'),
+  /** 경로 id 타입 오류(Spring TypeMismatch) — 로그인 상태면 HTTP 400 `BAD_REQUEST`, `reason`은 `FRAMEWORK_BAD_REQUEST`(B7) */
+  typeMismatch: (request: Request) => fail(request, 400, 'BAD_REQUEST', FRAMEWORK_BAD_REQUEST),
   /** 토큰 없음(쿠키 만료 포함)·정지·탈퇴 계정(익명 처리). HTTP 401 + 본문 401 `AUTH_401_2`(#808, `TokenAuthenticationEntryPoint` @432cce4) */
-  noToken: (request: Request) =>
-    fail(request, 401, 'AUTH_401_2', '알맞은 accessToken을 넣어주세요.'),
+  noToken: (request: Request) => fail(request, 401, 'AUTH_401_2', '로그인이 필요해요.'),
   /** 만료된 액세스 토큰(보호 경로만, #792). 재발급 대상. 쿠키는 지우지 않는다 */
   expiredToken: (request: Request) =>
-    fail(request, 401, 'AUTH_401_1', '인증 토큰이 만료되었습니다.'),
+    fail(request, 401, 'AUTH_401_1', '로그인 시간이 지났어요. 다시 로그인해 주세요.'),
   /**
    * 위조·형식 오류 액세스 토큰(보호 경로만, #792). 토큰이 쿠키로 왔으면 `accessToken` 삭제 `Set-Cookie`를 붙인다
    * (`TokenAuthenticationEntryPoint` @432cce4 — mock은 쿠키로만 토큰을 받으므로 언제나 붙인다)
    */
   invalidToken: (request: Request) => {
-    const res = fail(request, 401, 'GLOBAL_401_1', '잘못된 토큰입니다. 재 로그인 해주세요');
+    const res = fail(
+      request,
+      401,
+      'GLOBAL_401_1',
+      '로그인 정보가 올바르지 않아요. 다시 로그인해 주세요.',
+    );
     res.headers.append('set-cookie', 'accessToken=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
     return res;
   },
@@ -63,50 +70,50 @@ export const errors = {
    * 기기별 세션이라 "다른 기기에서 덮어씀"은 없다(#807). 백엔드는 쿠키를 지우지 않는다
    */
   refreshRejected: (request: Request) =>
-    fail(request, 403, 'AUTH_403_1', '리프레시 토큰이 유효하지 않습니다.'),
+    fail(request, 403, 'AUTH_403_1', '로그인 시간이 지났어요. 다시 로그인해 주세요.'),
   serverError: (request: Request) =>
-    fail(request, 500, 'GLOBAL_500_1', '서버 오류. 관리자에게 문의 부탁드립니다.'),
+    fail(
+      request,
+      500,
+      'GLOBAL_500_1',
+      '일시적인 오류가 발생했어요. 문제가 계속되면 고객센터로 문의해 주세요.',
+    ),
   /**
    * 필수 동의·확인 누락(`AgreementRequiredException`, #840). 백엔드 `agreement.enforce=true`일 때만 난다(지금 기본 false).
    * 기본 핸들러는 강제하지 않고, 이름 붙인 세트(`authHandlers.registerAgreementEnforced`·`orderHandlers.agreementEnforced`)만 낸다
    */
   agreementRequired: (request: Request) =>
-    fail(request, 400, 'Agreement_400_1', '필수 동의 또는 확인이 필요합니다.'),
+    fail(request, 400, 'Agreement_400_1', '필수 항목을 확인하고 동의해 주세요.'),
   /** OAuth `state` 파라미터와 쿠키가 다름 */
   stateMismatch: (request: Request) =>
     fail(
       request,
       400,
       'AUTH_400_1',
-      '로그인 요청이 만료되었거나 올바르지 않습니다. 다시 로그인해 주세요.',
+      '로그인 요청이 만료됐거나 올바르지 않아요. 다시 로그인해 주세요.',
     ),
   /** 정지 계정의 로그인·재발급(`User.login()`) */
-  suspended: (request: Request) => fail(request, 403, 'USER_403_1', '접근이 제한된 유저입니다.'),
+  suspended: (request: Request) => fail(request, 403, 'USER_403_1', '이용이 제한된 계정이에요.'),
   userNotFound: (request: Request) =>
-    fail(request, 404, 'USER_404_1', '유저 정보를 찾을 수 없습니다.'),
+    fail(request, 404, 'USER_404_1', '회원 정보를 찾을 수 없어요.'),
   alreadyRegistered: (request: Request) =>
-    fail(request, 400, 'USER_400_1', '이미 회원가입한 유저입니다.'),
+    fail(request, 400, 'USER_400_1', '이미 가입한 회원이에요.'),
   /** 가입 전화번호가 무효(백엔드 #896 `PhoneNumberVo.validate`) */
   userPhoneInvalid: (request: Request) =>
-    fail(
-      request,
-      400,
-      'USER_400_2',
-      '유저의 휴대폰 전화번호가 올바르지않습니다. 두둥 관리자에게 문의주세요',
-    ),
+    fail(request, 400, 'USER_400_2', '휴대전화 번호가 올바르지 않아요. 고객센터로 문의해 주세요.'),
   /** 가입 닉네임이 2~7자가 아니거나 공백뿐(Backend #1070 `RegisterNameLengthException`) */
   registerNameLength: (request: Request) =>
     fail(request, 400, 'USER_400_10', '닉네임은 2~7자로 입력해 주세요.'),
   /** 가입 id_token에 카카오 이메일이 없음(Backend #991 `KakaoEmailRequiredException`) */
   kakaoEmailRequired: (request: Request) =>
-    fail(request, 400, 'USER_400_9', '카카오 계정 이메일 제공에 동의해야 가입할 수 있습니다.'),
+    fail(request, 400, 'USER_400_9', '카카오 계정 이메일 제공에 동의해야 가입할 수 있어요.'),
   /** 카카오 인가 코드 재사용·만료(백엔드 `KakaoKauthErrorCode.KOE320`) */
   kakaoCodeInvalid: (request: Request) =>
     fail(
       request,
       400,
       'KAKAO_KOE320',
-      '동일한 인가 코드를 두 번 이상 사용하거나, 이미 만료된 인가 코드를 사용한 경우, 혹은 인가 코드를 찾을 수 없는 경우',
+      '카카오 로그인을 마치지 못했어요. 처음부터 다시 로그인해 주세요.',
     ),
   /** 카카오 id 토큰 형식 오류(`KOE400`) */
   kakaoIdTokenInvalid: (request: Request) =>
@@ -114,11 +121,11 @@ export const errors = {
       request,
       400,
       'KAKAO_KOE400',
-      'ID 토큰 값이 전달되지 않았거나 올바른 형식이 아닌 ID 토큰인 경우',
+      '카카오 로그인을 마치지 못했어요. 처음부터 다시 로그인해 주세요.',
     ),
   /** 카카오 사용자 정보 조회가 401(잘못된 카카오 액세스 토큰). 백엔드 `KakaoInfoErrorDecoder`는 HTTP 400으로 바꾼다 */
   kakaoAccessTokenInvalid: (request: Request) =>
-    fail(request, 400, 'FEIGN_400_2', 'Other server unauthorized'),
+    fail(request, 400, 'FEIGN_400_2', '카카오 로그인을 확인하지 못했어요. 다시 로그인해 주세요.'),
 };
 
 /** 배열을 `V2PageResponse`로 자른다. `slice`면 Slice 응답(totalElements·totalPages null, GN-1) */

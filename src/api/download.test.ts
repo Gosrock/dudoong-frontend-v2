@@ -49,7 +49,7 @@ describe('api.download', () => {
             success: false,
             status: 400,
             code: 'Order_400_19',
-            reason: '엑셀로 내려받을 주문이 너무 많습니다.',
+            reason: '엑셀로 내려받을 주문이 너무 많아요. 필터로 줄여 주세요.',
             timeStamp: '',
           },
           { status: 400 },

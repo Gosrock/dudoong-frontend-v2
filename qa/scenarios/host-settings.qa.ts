@@ -837,7 +837,7 @@ scenario(
     basis: ['patterns §24 P10b HOST_404_2'],
     mocks: [
       http.patch('*/api/v2/hosts/11/members/:userId/role', () =>
-        HttpResponse.json(envelope.error(404, 'HOST_404_2', '가입된 호스트 유저가 아닙니다.'), {
+        HttpResponse.json(envelope.error(404, 'HOST_404_2', '이 호스트의 멤버가 아니에요.'), {
           status: 404,
         }),
       ),
@@ -846,14 +846,14 @@ scenario(
   async ({ page, mockApi, step }) => {
     reset();
     await setMockSession(page, 'loggedIn');
-    await step('권한 변경을 확인하면 토스트 "가입된 호스트 유저가 아닙니다."', async () => {
+    await step('권한 변경을 확인하면 토스트 "이 호스트의 멤버가 아니에요."', async () => {
       await page.goto(MEMBERS);
       await (await openMenu(page, '이드럼')).filter({ hasText: '권한 변경' }).click();
       await page
         .getByRole('alertdialog', { name: '멤버 권한 변경' })
         .getByRole('button', { name: '변경하기' })
         .click();
-      await expect(page.getByText('가입된 호스트 유저가 아닙니다.')).toBeVisible();
+      await expect(page.getByText('이 호스트의 멤버가 아니에요.')).toBeVisible();
       await expect(page.getByText('멤버의 권한을 변경하였습니다.')).toHaveCount(0);
       await expect
         .poll(

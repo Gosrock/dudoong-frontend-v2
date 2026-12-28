@@ -132,9 +132,9 @@ scenario(
     await layer.getByRole('button', { name: '선물하기' }).click();
     const sheet = page.getByRole('dialog', { name: '티켓을 선물할까요?' });
     await sheet.getByRole('checkbox', { name: '티켓 선물하기 관련 유의사항 확인' }).check();
-    await step('[티켓 선물하기] → 토스트 "선물할 수 없는 티켓입니다."', async () => {
+    await step('[티켓 선물하기] → 토스트 "선물할 수 없는 티켓이에요."', async () => {
       await sheet.getByRole('button', { name: '티켓 선물하기' }).click();
-      await expect(page.getByText('선물할 수 없는 티켓입니다.')).toBeVisible();
+      await expect(page.getByText('선물할 수 없는 티켓이에요.')).toBeVisible();
       await expect(sheet).toHaveCount(0);
     });
   },
@@ -407,7 +407,7 @@ scenario(
     await page.goto(landing(GIFT_TOKEN.forMe));
     await step('[선물받기] → 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '선물받기' }).click();
-      await expect(page.getByText('이미 처리된 선물입니다.')).toBeVisible();
+      await expect(page.getByText('이미 처리된 선물이에요.')).toBeVisible();
     });
   },
 );

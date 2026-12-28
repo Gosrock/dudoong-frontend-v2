@@ -751,9 +751,7 @@ scenario(
       await page.getByRole('button', { name: '주문취소' }).click();
       await fillAccount(page);
       await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
-      await expect(
-        page.getByText('아직 오픈되지 않은 이벤트에는 접근할 수 없습니다.'),
-      ).toBeVisible();
+      await expect(page.getByText('지금은 이용할 수 없는 공연이에요.')).toBeVisible();
       await expect(dialog(page)).toHaveCount(0);
     });
   },

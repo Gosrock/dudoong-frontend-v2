@@ -571,7 +571,7 @@ scenario(
 // ─── 주문 생성 에러(patterns §24 P7 행) ────────────────────────
 
 const formErrors = [
-  ['CHK-11', 'Ticket_Item_400_1', '재고 부족', '남은 티켓이 부족해요.'],
+  ['CHK-11', 'Ticket_Item_400_1', '재고 부족', ORDER_ERROR_REASONS.Ticket_Item_400_1[1]],
   ['CHK-12', 'Ticket_Item_400_6', '1인 제한(발급 기준)', ORDER_ERROR_REASONS.Ticket_Item_400_6[1]],
   ['CHK-13', 'Order_400_15', '승인형 1인 제한', ORDER_ERROR_REASONS.Order_400_15[1]],
   ['CHK-14', 'Order_400_22', '입금자명 오류', ORDER_ERROR_REASONS.Order_400_22[1]],
@@ -770,7 +770,7 @@ scenario(
     await agree(page);
     await step('[신청하기]를 누르면 토스트가 뜨고 버튼은 다시 눌린다', async () => {
       await page.getByRole('button', { name: '신청하기' }).click();
-      await expectToastAboveCta(page, '남은 티켓이 부족해요.', '신청하기');
+      await expectToastAboveCta(page, ORDER_ERROR_REASONS.Ticket_Item_400_1[1], '신청하기');
       await expect(page.getByRole('button', { name: '신청하기' })).toBeEnabled();
     });
   },

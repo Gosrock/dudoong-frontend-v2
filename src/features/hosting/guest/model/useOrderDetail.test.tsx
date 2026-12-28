@@ -94,12 +94,9 @@ const actionKeys = (result: Result) =>
 const startEvent = () =>
   saveStoredEvent({ ...storedEvent(Number(EVENT))!, displayStatus: 'ONGOING' });
 
-/** 서버 문구 토스트 — 재고 부족만 `REASON_OVERRIDES`가 덮어쓴다 */
+/** 서버 문구 그대로 토스트 */
 const expectReasonToast = (code: keyof typeof GUEST_ERROR_REASONS) =>
-  expectErrorToast(
-    code,
-    code === 'Ticket_Item_400_1' ? '남은 티켓이 부족해요.' : GUEST_ERROR_REASONS[code][1],
-  );
+  expectErrorToast(code, GUEST_ERROR_REASONS[code][1]);
 
 describe('주문 상세(GR-2) · 승인(PR-3)', () => {
   it('승인 → 상세가 APPROVED + 발급 티켓, 상태 탭 counts가 갱신된다(승인 대기 2 → 1)', async () => {
