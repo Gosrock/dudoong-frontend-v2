@@ -1,3 +1,4 @@
+import { formatKstDotDateTimeWeekday } from '@/api/shared/date';
 import type { TicketPayType } from '@/api/ticket-item/schema';
 
 /**
@@ -8,7 +9,16 @@ import type { TicketPayType } from '@/api/ticket-item/schema';
  * - 이전 A-7(v1 원문 + B18 ⑤ · B28 ④, 2026-11-02~11-16)은 legal-copy에 기록으로 남겼다
  * - v1 운영에서 이 목록은 체크아웃 "판매정보" 아코디언에 있었다. v2 체크아웃 GUI(`564:4156`)에는 자리가 없어 이슈 #105로 붙였다(design-requests Q79)
  */
-export const REFUND_DEADLINE = { label: '취소 기한', value: '공연 시작 전 까지' } as const;
+
+export const REFUND_DEADLINE_LABEL = '취소 기한';
+
+/**
+ * 취소 기한 값 — "{공연 시작 일시} 이전까지"(운영 답 B76-1, Backend #969: 서버 취소 마감이 공연 시작 시각 전이라 `startAt` 그대로).
+ * 시작 시각을 모르면 원래 공통 행 문구
+ */
+export function refundDeadlineText(startAt: string | null): string {
+  return startAt ? `${formatKstDotDateTimeWeekday(startAt)} 이전까지` : '공연 시작 전 까지';
+}
 
 /** 백엔드 #274 §2 "결제 화면 환불 규정" 제안 원문 네 줄 */
 export const REFUND_POLICY_ITEMS = [
