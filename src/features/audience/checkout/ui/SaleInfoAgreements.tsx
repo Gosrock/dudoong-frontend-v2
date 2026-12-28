@@ -13,7 +13,12 @@ import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { bodyList, collapseTopLine, grayBox } from './checkout.css';
 import { HOST_PROVISION_LABEL, hostProvisionItems, REFUND_AGREE_LABEL } from './CheckoutAgreements';
-import { DudoongNotice, RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
+import {
+  DudoongNotice,
+  RefundDeadline,
+  RefundPolicyList,
+  RefundPolicyNotice,
+} from './RefundPolicy';
 import * as s from './SaleInfoAgreements.css';
 
 // ─── 모바일 판매정보 동의(Design Sync #415 — GUI `564:4156` · `567:9316` · `567:9159` · `567:8532`, 2026-12-06) ─────────
@@ -21,11 +26,11 @@ import * as s from './SaleInfoAgreements.css';
 /**
  * 판매정보 동의 세 줄(DS list `second-radio` · `drop down/up` — `2251:12608` · `1952:51389` · `2251:12614`): ○ 전체 동의* ·
  * ○ 호스트에게 개인정보 제공 동의* · ○ DUDOONG 구매 및 환불/취소 규정 동의*. 체크는 왼쪽, 아래 두 줄은 오른쪽 ⌄로 내용을 편다 — **처음엔 모두 닫힘**(#415).
- * 동의 칸 글자는 운영 승인 확정 문구 그대로(`HOST_PROVISION_LABEL` "(필수) …" · `REFUND_AGREE_LABEL` "주문내용과 …") — GUI 글자와 의도된 차이(B76-2 대기).
+ * 동의 칸 글자는 운영 승인 확정 문구 그대로(`HOST_PROVISION_LABEL` "(필수) …" · `REFUND_AGREE_LABEL` "주문내용과 …") — GUI 글자와 의도된 차이(운영 답 B76-2: "(필수)"를 남긴다).
  * 전체 동의 줄은 체크만 — ⌄ 없음(디자이너 Figma 코멘트 `2036079117` "전체동의에서 드롭다운 기능 빼기", 2026-12-06).
  *
  * 중개자 문장(legal-copy A-5)은 약관상 결제 화면에 늘 보여야 해 접히는 영역 밖 — 규정 줄 아래 회색 상자에 둔다(GUI는 규정 상자 끝).
- * 취소 기한 줄은 B76(Backend #969) 답 전이라 지금 두 줄("취소 기한 · 공연 시작 전 까지" + "공연 시작 · 일시") 그대로
+ * 취소 기한은 한 줄 "{공연 시작 일시} 이전까지"(운영 답 B76-1, Backend #969)
  */
 export function SaleInfoAgreements({
   c,
@@ -136,7 +141,8 @@ export function SaleInfoAgreements({
       />
       {refundItems && open.refund && (
         <div id={refundBoxId} className={`${grayBox} ${s.boxHead}`}>
-          <RefundPolicyBody startAt={eventStartAt} items={refundItems} />
+          <RefundDeadline startAt={eventStartAt} />
+          <RefundPolicyList items={refundItems} />
         </div>
       )}
       {/* 두둥티켓 고지 · 중개자 문장(A-5) · 링크 — 접어도 보인다. 펼치면 위 상자와 한 판으로 이어진다 */}

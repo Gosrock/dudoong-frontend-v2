@@ -15,7 +15,7 @@ import type { CheckoutState } from '../model/useCheckout';
 import { HostProvisionCheck } from './CheckoutAgreements';
 import { AmountInfo, FreeAmountInfo } from './CheckoutPayment';
 import * as s from './CheckoutSidePanel.css';
-import { DudoongNotice, RefundPolicyBody, RefundPolicyNotice } from './RefundPolicy';
+import { DudoongNotice, RefundPolicyList, RefundPolicyNotice } from './RefundPolicy';
 
 /**
  * PC 오른쪽 열(GUI `[WEB] 공연결제` `1999:3012` — Design Sync #363): "최종 결제정보" 패널(금액 + CTA) · "판매정보" 패널.
@@ -54,7 +54,6 @@ export function CheckoutSaleInfoPanel({
   c,
   eventId,
   eventName,
-  eventStartAt,
   agreeField,
   open,
   onOpenChange,
@@ -62,7 +61,6 @@ export function CheckoutSaleInfoPanel({
   c: CheckoutState;
   eventId: number;
   eventName: string;
-  eventStartAt: string | null;
   /** 환불/취소 규정 동의 칸(폼이 그린다 — 모바일은 하단 바) */
   agreeField: ReactNode;
   /** 펼침(제어형) — 동의하지 않고 내면 폼이 다시 펼친다 */
@@ -107,7 +105,7 @@ export function CheckoutSaleInfoPanel({
               <Txt as="h3" typography="labelMd" className={s.policyTitle}>
                 환불/취소 규정
               </Txt>
-              <RefundPolicyBody startAt={eventStartAt} items={items} />
+              <RefundPolicyList items={items} />
             </div>
           )}
         </Collapsible.Content>

@@ -710,7 +710,7 @@ scenario(
 async function failBulkApprove(
   page: Page,
   failUuids: readonly string[],
-  error = { errorCode: 'Ticket_Item_400_1', reason: '재고가 부족합니다.' },
+  error = { errorCode: 'Ticket_Item_400_1', reason: '지금 예매할 수 있는 티켓이 부족해요.' },
 ) {
   await page.route(/\/api\/v2\/events\/101\/orders\/approve$/, async (route) => {
     const { orderUuids } = route.request().postDataJSON() as { orderUuids: string[] };
@@ -786,7 +786,7 @@ scenario(
       reset();
       await failBulkApprove(page, [GUEST_ORDER.pendingToss], {
         errorCode: 'Event_400_6',
-        reason: '이미 시작된 공연입니다.',
+        reason: '공연 시작 시각이 지나 처리할 수 없어요.',
       });
       await page.goto(GUESTS);
       await page.getByRole('checkbox', { name: '승인 대기 주문 모두 선택' }).click();

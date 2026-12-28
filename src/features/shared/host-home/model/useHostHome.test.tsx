@@ -411,7 +411,7 @@ describe('호스트 홈 — 관심(♡, PH-13)', () => {
     await waitFor(() => expect(result.current.follow.isFollowing).toBe(false));
     expect(await sent.lines()).toEqual(['PUT /api/v2/hosts/11/follow', 'GET /api/v2/hosts/11']);
     expect(errorToast).toHaveBeenCalledWith(
-      '서버 오류. 관리자에게 문의 부탁드립니다.',
+      '일시적인 오류가 발생했어요. 문제가 계속되면 고객센터로 문의해 주세요.',
       'mutation:GLOBAL_500_1',
     );
   });

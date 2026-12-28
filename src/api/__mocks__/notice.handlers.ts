@@ -37,7 +37,7 @@ const detailOf = (n: MockNotice) => ({
 });
 
 export const noticeNotFound = (request: Request) =>
-  fail(request, 404, 'Notice_404_1', '공지사항을 찾을 수 없습니다.');
+  fail(request, 404, 'Notice_404_1', '공지사항을 찾을 수 없어요.');
 
 const list = http.get('*/api/v2/notices', ({ request }) => {
   const url = new URL(request.url);

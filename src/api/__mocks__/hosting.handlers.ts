@@ -187,9 +187,9 @@ export const hostingHandlers = [...listHandlers(withCreated(defaultMemberships))
 
 /** 호스트 만들기 실패 코드(백엔드 `HostErrorCode`, 432cce4) */
 const CREATE_ERROR_REASONS = {
-  HOST_400_16: '연락처 형식이 올바르지 않습니다.',
+  HOST_400_16: '연락처 형식을 다시 확인해 주세요.',
   /** Bean Validation — `reason`은 필드→메시지 JSON 문자열 */
-  BAD_REQUEST: JSON.stringify({ name: '크기가 1에서 15 사이여야 합니다' }),
+  BAD_REQUEST: JSON.stringify({ name: '글자 수나 개수를 1~15 범위로 맞춰 주세요.' }),
 } as const;
 export type CreateHostErrorCode = keyof typeof CREATE_ERROR_REASONS;
 

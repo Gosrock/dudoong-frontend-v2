@@ -369,7 +369,7 @@ describe('공연 리스트 — 없는 태그(Event_400_23)', () => {
             success: false,
             status: 400,
             code: 'BAD_REQUEST',
-            reason: '{"keyword":"크기가 0에서 50 사이여야 합니다"}',
+            reason: '{"keyword":"글자 수나 개수를 0~50 범위로 맞춰 주세요."}',
             timeStamp: '',
             path: request.url,
           },

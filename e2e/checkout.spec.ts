@@ -248,7 +248,7 @@ test.describe('체크아웃 → 주문 완료', () => {
     await expect(dialog.getByRole('checkbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: '입금완료' }).click();
 
-    await expect(page.getByText('필수 동의 또는 확인이 필요합니다.')).toBeVisible();
+    await expect(page.getByText('필수 항목을 확인하고 동의해 주세요.')).toBeVisible();
     await expect(dialog).toHaveCount(0);
     await expect(host).not.toBeChecked();
     await expect(refund).not.toBeChecked();
@@ -358,7 +358,7 @@ test.describe('결과를 모르는 주문 · 폼 오류(전수 리뷰 3-2 ~ 3-5,
     await order(page);
 
     await expect(
-      page.getByText('티켓 금액이 바뀌었습니다. 금액을 다시 확인한 뒤 주문해 주세요.'),
+      page.getByText('티켓 금액이 바뀌었어요. 바뀐 금액을 확인하고 다시 주문해 주세요.'),
     ).toBeInViewport();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: '응원하는 멤버' })).toHaveValue('드럼');
@@ -476,7 +476,7 @@ test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
     await dialog.getByRole('button', { name: '입금완료' }).click();
 
     await expect(page).toHaveURL(/\/events\/101$/);
-    await expect(page.getByText('취소된 공연입니다.')).toBeVisible();
+    await expect(page.getByText('취소된 공연이에요.')).toBeVisible();
     await expect(page.getByTestId('event-canceled')).toBeVisible();
     await expect(page.getByRole('button', { name: '티켓 구매하기' })).toHaveCount(0);
     expect(

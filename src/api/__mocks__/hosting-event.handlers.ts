@@ -47,36 +47,35 @@ import { acceptUploadedKey, fileError } from './upload-handlers';
 export const RANK: Record<HostRole, number> = { GUEST: 1, MANAGER: 2, MASTER: 3, UNKNOWN: 0 };
 
 const eventNotFound = (request: Request) =>
-  fail(request, 404, 'Event_404_1', '이벤트를 찾을 수 없습니다.');
+  fail(request, 404, 'Event_404_1', '공연을 찾을 수 없어요.');
 const hostNotFound = (request: Request) =>
-  fail(request, 404, 'Host_404_1', '해당 호스트를 찾을 수 없습니다.');
+  fail(request, 404, 'Host_404_1', '호스트를 찾을 수 없어요.');
 const notMember = (request: Request) =>
-  fail(request, 403, 'HOST_400_2', '해당 호스트에 대한 접근 권한이 없습니다.');
+  fail(request, 403, 'HOST_400_2', '이 호스트에 접근할 권한이 없어요.');
 const notManager = (request: Request) =>
-  fail(request, 403, 'HOST_400_1', '매니저 권한이 없는 유저입니다.');
-const notMaster = (request: Request) =>
-  fail(request, 403, 'HOST_400_4', '마스터 호스트 권한이 없는 유저입니다.');
+  fail(request, 403, 'HOST_400_1', '매니저 이상만 할 수 있어요.');
+const notMaster = (request: Request) => fail(request, 403, 'HOST_400_4', '마스터만 할 수 있어요.');
 
 /** 공연 에러 코드(`EventErrorCode`, 432cce4) */
 export const EVENT_ERROR_REASONS = {
-  Event_400_2: '시작 시각은 종료 시각보다 빨라야 합니다.',
-  Event_400_7: '이벤트 오픈 조건을 충족하지 않았습니다.',
-  Event_400_8: '이미 오픈 중인 이벤트입니다.',
-  Event_400_13: '발급 티켓이 있는 이벤트는 삭제할 수 없습니다.',
-  Event_400_15: '오픈 예정 시간이 현재 시간보다 빠릅니다.',
-  Event_400_17: '종료된 공연은 수정할 수 없습니다.',
-  Event_400_18: '등록된 공연은 티켓 여부를 바꿀 수 없습니다.',
-  Event_400_19: '준비중인 공연만 삭제할 수 있습니다.',
-  Event_400_20: '문의처 형식이 올바르지 않습니다.',
-  Event_400_21: '섹션 형식이 올바르지 않습니다.',
-  Event_400_22: '이 공연에 업로드한 이미지가 아닙니다.',
-  Event_400_23: '태그가 올바르지 않습니다.',
-  Event_400_24: '등록된 공연의 시작 시각은 현재 이후여야 합니다.',
-  Event_400_25: '티켓이 있는 공연은 티켓 없음으로 바꿀 수 없습니다.',
+  Event_400_2: '종료 시각은 시작 시각보다 늦어야 해요.',
+  Event_400_7: '아직 채우지 않은 항목이 있어 등록할 수 없어요.',
+  Event_400_8: '이미 등록된 공연이에요.',
+  Event_400_13: '발급된 티켓이 있는 공연은 삭제할 수 없어요.',
+  Event_400_15: '공연 시작 시각이 지나 등록할 수 없어요. 일정을 바꿔 주세요.',
+  Event_400_17: '종료되거나 취소된 공연은 수정할 수 없어요.',
+  Event_400_18: '등록된 공연은 티켓 여부를 바꿀 수 없어요.',
+  Event_400_19: '준비 중인 공연만 삭제할 수 있어요.',
+  Event_400_20: '문의처 형식을 다시 확인해 주세요.',
+  Event_400_21: '상세 정보 형식을 다시 확인해 주세요.',
+  Event_400_22: '이미지를 다시 올려 주세요.',
+  Event_400_23: '태그를 다시 골라 주세요.',
+  Event_400_24: '등록된 공연의 시작 시각은 지금 이후로만 바꿀 수 있어요.',
+  Event_400_25: '티켓이 있는 공연은 티켓 없음으로 바꿀 수 없어요.',
   // E-11 공연 취소(Api 2.5.8, 백엔드 #932)
-  Event_400_28: '준비중인 공연은 취소 대신 삭제해 주세요.',
-  Event_400_29: '이미 시작했거나 끝난 공연은 취소할 수 없습니다.',
-  Event_400_30: '취소된 공연입니다.',
+  Event_400_28: '준비 중인 공연은 취소 대신 삭제해 주세요.',
+  Event_400_29: '이미 시작했거나 끝났거나 정산된 공연은 취소 처리할 수 없어요.',
+  Event_400_30: '취소된 공연이에요.',
   Event_400_31: '취소 사유는 1~100자로 입력해 주세요.',
   // PE-6 `contentFormat: MARKDOWN`(백엔드 #1125)
   Event_400_32: '이전 형식의 본문은 그대로 두거나 새 편집기로 다시 써 주세요.',
@@ -456,19 +455,19 @@ export const hostingEventHandlers = [
     if (!isObject(body)) return errors.badRequest(request);
     const { hostId, name, startAt, endAt, hasTicket } = body;
     if (typeof hostId !== 'number' || !Number.isInteger(hostId) || hostId <= 0) {
-      return errors.badRequest(request, { hostId: '0보다 커야 합니다' });
+      return errors.badRequest(request, { hostId: '0보다 큰 수를 입력해 주세요.' });
     }
     if (!isText(name) || !notBlank(name) || name.length > EVENT_NAME_MAX) {
-      return errors.badRequest(request, { name: '크기가 1에서 25 사이여야 합니다' });
+      return errors.badRequest(request, { name: '글자 수나 개수를 1~25 범위로 맞춰 주세요.' });
     }
     if (!isText(startAt) || !isKstDateTime(startAt) || !isText(endAt) || !isKstDateTime(endAt)) {
       return errors.badRequest(request, { startAt: '날짜 형식이 올바르지 않습니다' });
     }
     if (!(startAt > mockNow())) {
-      return errors.badRequest(request, { startAt: '미래 날짜여야 합니다' });
+      return errors.badRequest(request, { startAt: '지금 이후의 시각을 입력해 주세요.' });
     }
     if (typeof hasTicket !== 'boolean') {
-      return errors.badRequest(request, { hasTicket: '널이어서는 안됩니다' });
+      return errors.badRequest(request, { hasTicket: '필수 항목을 입력해 주세요.' });
     }
     const host = hostSummaryOf(hostId);
     if (!host) return hostNotFound(request);
@@ -564,7 +563,7 @@ export const hostingEventSets = {
   createFails: (code: EventErrorCode | 'BAD_REQUEST') => [
     http.post('*/api/v2/events', ({ request }) =>
       code === 'BAD_REQUEST'
-        ? errors.badRequest(request, { startAt: '미래 날짜여야 합니다' })
+        ? errors.badRequest(request, { startAt: '지금 이후의 시각을 입력해 주세요.' })
         : eventError(request, code),
     ),
   ],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DUDOONG_NOTICE_ITEMS, REFUND_DEADLINE, refundPolicyItems } from './refund-policy';
+import { DUDOONG_NOTICE_ITEMS, refundDeadlineText, refundPolicyItems } from './refund-policy';
 
 /** 백엔드 #274 §2 제안 원문(legal-copy A-7 "BE-274 확정 문구") */
 const BE_274 = [
@@ -11,8 +11,9 @@ const BE_274 = [
 ];
 
 describe('체크아웃 환불 규정(legal-copy A-7 — BE-274 확정 문구, 이슈 #105 · #274)', () => {
-  it('취소 기한 행은 A-7 공통 행 원문', () => {
-    expect(REFUND_DEADLINE).toEqual({ label: '취소 기한', value: '공연 시작 전 까지' });
+  it('취소 기한은 공연 시작 일시 "이전까지"(B76-1). 시작 시각을 모르면 공통 행 원문', () => {
+    expect(refundDeadlineText('2026.12.05 18:00')).toBe('2026.12.05 (토) 18:00 이전까지');
+    expect(refundDeadlineText(null)).toBe('공연 시작 전 까지');
   });
 
   it.each(['DUDOONG', 'FREE'] as const)('%s — 제안 원문 네 줄 그대로', (payType) => {
