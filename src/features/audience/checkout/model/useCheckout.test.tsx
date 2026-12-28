@@ -26,7 +26,6 @@ import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 import { toast } from '@/ui/components/Toast/Toast';
 
-import { orderTossLink } from '../ui/TossTransfer';
 import {
   AMOUNT_REREAD_FAILED,
   DEPOSITOR_NAME_MISSING,
@@ -34,6 +33,7 @@ import {
   orderMayExist,
 } from './checkout-errors';
 import type { AnswerValue } from './option-form';
+import { orderTossLink, takeTossAutoOpen } from './toss-transfer';
 import { useCheckout, useCheckoutData, type UseCheckoutInput } from './useCheckout';
 
 const router = { replace: vi.fn(), push: vi.fn() };
@@ -361,6 +361,7 @@ describe('계약 — 클라이언트 총액 == 주문 응답 totalAmount(mock은
     expect(Number(amount)).toBe(shown);
     expect(Number(amount)).toBe(order.payment?.totalAmount);
     expect(order.paymentChannel).toBe('TOSS_TRANSFER');
+    expect(takeTossAutoOpen(created()!)).toBe(true);
   });
 });
 
@@ -840,15 +841,21 @@ describe('결과를 모르는 주문 — 전수 리뷰 3-2 · 보안 L1 · L2(20
     expect(toast).not.toHaveBeenCalled();
     const order = readMockOrder(created()!)!;
 
+    // 토스 송금이어도 금액이 다르면 토스를 저절로 열지 않는다
     const changed = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     fill(changed.result);
     const totalAmount = order.payment!.totalAmount + 3_000;
     server.use(
       http.post('*/api/v2/me/orders', () =>
-        ok({ ...order, payment: { ...order.payment!, totalAmount } }),
+        ok({
+          ...order,
+          paymentChannel: 'TOSS_TRANSFER',
+          payment: { ...order.payment!, totalAmount },
+        }),
       ),
     );
     await submitAndWait(changed.result);
+    expect(takeTossAutoOpen(order.orderUuid)).toBe(false);
     expect(toast).toHaveBeenCalledWith(
       expect.stringContaining(`${totalAmount.toLocaleString('ko-KR')}원`),
       expect.anything(),

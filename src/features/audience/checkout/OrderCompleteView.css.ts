@@ -40,3 +40,6 @@ export const actions = style({
   width: '100%',
   '@media': { [media.desktop]: { gap: vars.space[5] } },
 });
+
+/** 토스 주문의 입금정보 카드 — 묶음 폭을 채운다 */
+export const deposit = style({ width: '100%' });

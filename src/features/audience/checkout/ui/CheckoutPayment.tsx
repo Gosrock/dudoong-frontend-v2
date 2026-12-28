@@ -12,7 +12,7 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 import { formatCount } from '@/utils/money';
 
-import { tossTransferLink } from '../model/payment';
+import { tossTransferLink } from '../model/toss-transfer';
 import type { CheckoutState } from '../model/useCheckout';
 import { textLink } from './checkout.css';
 import * as s from './CheckoutPayment.css';
@@ -90,10 +90,9 @@ export function AmountInfo({ c, divider = true }: { c: CheckoutState; divider?: 
 export function PaymentChannelField({ c }: { c: CheckoutState }) {
   const titleId = useId();
   const errorId = useId();
-  // 토스 송금은 링크를 만들 수 있고 은행 코드가 있을 때만(plan P7 L — `bankCode`가 null이면 토스 버튼을 숨긴다, B3).
-  // 토스 앱 열기 버튼은 주문을 만든 뒤 완료 화면에 있다(B23)
-  const tossAvailable =
-    tossTransferLink(c.account, c.amount) !== null && Boolean(c.account?.bankCode);
+  // 토스 송금은 링크를 만들 수 있을 때만(토스 은행 이름을 모르는 은행이면 숨긴다 — `toss-transfer.ts`).
+  // 토스 앱 열기 버튼 · QR은 주문을 만든 뒤 완료 화면에 있다(B23)
+  const tossAvailable = tossTransferLink(c.account, c.amount) !== null;
   const channels: ('TOSS_TRANSFER' | 'BANK_TRANSFER')[] = tossAvailable
     ? ['TOSS_TRANSFER', 'BANK_TRANSFER']
     : ['BANK_TRANSFER'];

@@ -51,6 +51,7 @@ import {
 } from './option-form';
 import { orderCreatedHref } from './order-result';
 import { checkoutKind, ctaLabel, needsOrderConfirm } from './payment';
+import { orderTossLink, reserveTossAutoOpen } from './toss-transfer';
 
 // ─── 1단계: 결제 화면 조회 ─────────────────────────────────────
 
@@ -140,7 +141,7 @@ const AMOUNT_TOAST_MS = 10_000;
 /**
  * 체크아웃 한 화면의 상태(plan P7). 오버레이를 열지 않는다 — 주문 확인 모달은 V가 `needsOrderConfirm`이면 열고 확인에서 `submit`을 부른다.
  * 두둥티켓은 **입금 전에 주문을 먼저 만든다**(B23, 사용자 결정 2026-11-02): [주문 완료하기] → O-1(승인 대기 · 재고 잡힘) →
- * 주문 완료 화면의 계좌·금액 안내 → 은행 앱. 앱이 꺼져도 주문내역(O-3)에서 계좌를 다시 본다.
+ * 은행 앱(토스 송금이면 완료 화면이 토스를 열거나 QR을 보인다 — `toss-transfer.ts`). 앱이 꺼져도 주문내역(O-3)에서 계좌를 다시 본다.
  *
  * - 폼: RHF + zod(`option-form.ts`). 옵션이 없으면 옵션 칸을 쓰지 않는다(`hasOptions`)
  * - 금액: `orderTotalAmount` 하나에서(화면에서 다시 계산하지 않는다). 토스 링크 금액도 같은 값
@@ -365,6 +366,9 @@ export function useCheckout({
           `주문 금액이 화면과 달라요. 입금할 금액은 ${formatWon(total)}이에요. 주문내역에서 확인해 주세요.`,
           { id: 'checkout:amount', duration: AMOUNT_TOAST_MS },
         );
+      } else if (orderTossLink(order)) {
+        // 주문이 확실히 생겼고 금액도 화면과 같을 때만 — 완료 화면이 토스를 한 번 연다
+        reserveTossAutoOpen(order.orderUuid);
       }
       router.replace(orderCreatedHref(order.orderUuid));
     } catch (e) {
