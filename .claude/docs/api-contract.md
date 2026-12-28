@@ -178,7 +178,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 체크인 `result` | `ENTERED` · `ALREADY_ENTERED` · `OTHER_EVENT` · `CANCELED` · `GIFT_PENDING` · `SELECT_TICKET`(셀프 전용) |
 | 연락처 `type` | `PHONE` · `EMAIL` · `INSTAGRAM` · `OPEN_CHAT` · `YOUTUBE` · `ETC` |
 | 태그 분류 | `EVENT_TYPE` · `GENRE` · `AREA` · `TEAM` (22종, 시드로만 관리) |
-| 섹션 `contentFormat` | `HTML`(v2 에디터) · `MARKDOWN`(v1 이관분) |
+| 섹션 `contentFormat` | `HTML`(v2 에디터) · `MARKDOWN`(v1 이관분). 저장(PE-6)에도 섹션마다 보낸다 — 없으면 `HTML`. `MARKDOWN`은 GE-5로 받은 v1 본문을 한 글자도 바꾸지 않고 돌려보낼 때만(순서 · 제목은 바꿔도 된다), 고침 · 새 섹션 · 복제는 `Event_400_32`(Backend #1111 · #1125) |
 | 선물 취소 사유 `cancelReason` | `SENDER`(보낸 사람 회수) · `ORDER_CANCELED` · `SENDER_WITHDRAWN`(탈퇴 · 정지) · `EVENT_REMOVED`(공연 삭제 · 비공개) · `ADMIN`(운영자 강제 회수, 대기 중일 때만, 알림 없음 — #826). **GG-3 랜딩에도 온다(Api 2.5.15, 백엔드 #957 · PR #958 — `viewState == CANCELED`일 때만, 그 밖 null)** — 랜딩 설명을 이유별로(이슈 #274 §1-3, 모르는 값은 "선물이 취소되었어요") |
 | 알림 `target.type` | `HOST` · `ORDER` · `GIFT` · `EVENT`(#810, `targetId` = eventId) |
 | 공지 `target` | `ALL` · `HOST`(#832) |
@@ -191,7 +191,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 |---|---|
 | 호스트 | 이름 1~15자, 소개글 255자(Figma의 100자는 수정 요청 중), 연락처 1~10개(값 200자, `PHONE`은 15자) |
 | 공연 | 이름 1~25자. 간편 생성의 시작 일시는 현재 이후(`@Future`), 종료 > 시작. 장소 `{name, address, latitude, longitude}` 필수(이름·주소 255자) + `detailAddress`(선택, 255자). 태그 10개 이하. 공연 문의처 0~10개(값 200자) |
-| 섹션 | 1~10개, 제목 1~20자, 본문 20,000자(어기면 `Event_400_21`) |
+| 섹션 | 1~10개, 제목 1~20자, 본문 20,000자(어기면 `Event_400_21`). 돌려보내는 `MARKDOWN` 본문은 길이를 보지 않는다 |
 | 티켓 | 이름 12자, 설명 30자. 가격은 두둥 티켓 1원~1,000만 원, 무료 티켓 0원(어기면 `Ticket_Item_400_3`). 수량 1~999,999 또는 무제한. 티켓당 옵션 10개 이하. 계좌의 은행명·예금주 30자, 계좌번호 50자 · 숫자와 하이픈만(앞뒤 공백을 뺀 값 `^[0-9][0-9-]*[0-9]$`, **2.5.30** #1069 8번 — 어기면 `Ticket_Item_400_17`, 저장된 값 그대로면 통과. 환불 계좌와 달리 가운데 공백도 안 된다). 은행은 `bankCode`(선택, `GET /banks`의 `code`)를 보내면 우선하고 `bankName`은 무시된다(서버가 표시 이름으로 채움). `bankCode`가 없으면 `bankName` 필수(자유 입력). 모르는 코드·둘 다 없음은 400(#804, `V2TicketAccountRequest` @432cce4) |
 | 옵션 | 이름 20자, 설명 50자(**필수**). 네/아니오 추가금 0~1,000만 원. 응답 형식은 만든 뒤 못 바꾼다 |
 | 주문 | 수량 1~100(`perTicketOptions`도 100개 이하), 입금자명 1~20자, 거절 `reasonText` 20자, 호스트 취소 사유 100자 |

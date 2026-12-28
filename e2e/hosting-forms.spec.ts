@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { storedEvent } from '@/api/__mocks__/event-store';
+import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
+import { v1RichContent } from '@/api/__mocks__/fixtures/v1-sections';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { MOCK_S3_ORIGIN } from '@/api/__mocks__/upload-handlers';
@@ -107,6 +108,66 @@ test('상세 정보: 본문 이미지를 올리는 중 탭을 바꿔도 고른 �
   await expect(editor.locator('img[src]:not(.ProseMirror-separator)')).toHaveCount(1);
   await saveButton(page).click();
   await expect.poll(() => storedEvent(140)!.sections![0]!.content).toContain('<img');
+});
+
+test('상세 정보: v1 본문을 누르기만 하고 다른 섹션을 고쳐 저장하면 관객 화면에 링크 · 색 · 표가 그대로다(5-6)', async ({
+  page,
+}) => {
+  const section = { contentFormat: 'MARKDOWN' as const, content: v1RichContent };
+  saveStoredEvent({
+    ...storedEvent(101)!,
+    sections: [
+      { ...section, sectionId: 1, title: '소개', sortOrder: 0 },
+      { sectionId: 2, title: '안내', content: null, contentFormat: 'HTML', sortOrder: 1 },
+    ],
+  });
+  await page.goto('/hosting/events/101/detail');
+  const editor = page.getByRole('textbox', { name: /본문$/ });
+  // 누르면 에디터가 끝에 빈 문단을 붙인다 — 사용자가 고친 것이 아니다
+  await editor.getByText('우천 시에도 진행해요').click();
+  await expect(editor.locator('> p').last()).toHaveText('');
+  await expect(saveButton(page)).toBeDisabled();
+  await page.getByRole('tab', { name: '안내' }).click();
+  await editor.click();
+  await page.keyboard.type('현장 예매도 있어요');
+  await saveButton(page).click();
+  await expect(page.getByRole('alertdialog', { name: '저장했어요' })).toBeVisible();
+  expect(storedEvent(101)!.sections).toMatchObject([
+    section,
+    { content: '<p>현장 예매도 있어요</p>', contentFormat: 'HTML' },
+  ]);
+  await page.goto('/events/101');
+  await expect(page.getByRole('link', { name: '예매 문의' })).toHaveAttribute(
+    'href',
+    'https://open.kakao.com/o/v1-booking',
+  );
+  await expect(page.getByRole('cell', { name: '15,000원' })).toBeVisible();
+  await expect(page.getByText('일시 : 10월 31일').first()).toHaveCSS('color', 'rgb(252, 0, 0)');
+  await expect(page.getByText('현장 예매도 있어요')).toBeVisible();
+});
+
+test('상세 정보: v1 본문에 한 글자라도 쓰면 그 섹션은 HTML로 저장된다', async ({ page }) => {
+  saveStoredEvent({
+    ...storedEvent(101)!,
+    sections: [
+      {
+        sectionId: 1,
+        title: '소개',
+        content: '**굵게**',
+        contentFormat: 'MARKDOWN',
+        sortOrder: 0,
+      },
+    ],
+  });
+  await page.goto('/hosting/events/101/detail');
+  await page.getByRole('textbox', { name: /본문$/ }).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('!');
+  await saveButton(page).click();
+  await expect(page.getByRole('alertdialog', { name: '저장했어요' })).toBeVisible();
+  const [saved] = storedEvent(101)!.sections!;
+  expect(saved!.contentFormat).toBe('HTML');
+  expect(saved!.content).toContain('<strong>굵게');
 });
 
 test('QR 체크인: 다시 들어오면 번호 입장 칸이 비어 있다(3-1과 같은 꼴)', async ({ page }) => {

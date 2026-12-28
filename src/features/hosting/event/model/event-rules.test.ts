@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EventManage, EventStatus } from '@/api/event/schema';
+import {
+  type EventManage,
+  type EventStatus,
+  UpdateEventSectionsRequestSchema,
+} from '@/api/event/schema';
 import type { HostRole } from '@/api/shared/common-schema';
 import {
   canDeleteEvent,
@@ -45,6 +49,7 @@ import {
   toUpdateSectionsBody,
   validateSections,
   withAddedSection,
+  withEditedContent,
   withKeysKept,
   withMovedSection,
   withoutSection,
@@ -527,13 +532,60 @@ describe('상세 정보 섹션 — 전체 교체', () => {
     const filled = moved.map((s, i) => (i === 1 ? { ...s, content: '<p>소개</p>' } : s));
     expect(toUpdateSectionsBody(filled)).toEqual({
       sections: [
-        { title: '유의사항', content: null, sortOrder: 0 },
-        { title: '공연소개', content: '<p>소개</p>', sortOrder: 1 },
-        { title: '예매안내', content: null, sortOrder: 2 },
+        { title: '유의사항', content: null, contentFormat: 'HTML', sortOrder: 0 },
+        { title: '공연소개', content: '<p>소개</p>', contentFormat: 'HTML', sortOrder: 1 },
+        { title: '예매안내', content: null, contentFormat: 'HTML', sortOrder: 2 },
       ],
     });
     expect(isSectionsDirty(start, filled)).toBe(true);
     expect(isSectionsDirty(start, start)).toBe(false);
+  });
+
+  it.each([['**굵게** [링크](https://a.b)'], [''], ['  \n'], [null], ['<script>1</script>']])(
+    'v1 원문 %j는 고치기 전까지 받은 그대로 MARKDOWN, 고치면 HTML(비면 null)',
+    (content) => {
+      const [s] = sectionInputsOf([
+        { sectionId: 1, title: 'a', content, contentFormat: 'MARKDOWN', sortOrder: 0 },
+      ]);
+      const sent = (x: typeof s) => toUpdateSectionsBody([x!]).sections[0];
+      expect(sent({ ...s!, title: '새 제목' })).toEqual({
+        title: '새 제목',
+        content,
+        contentFormat: 'MARKDOWN',
+        sortOrder: 0,
+      });
+      expect(sent(withEditedContent(s!, '<p>새 글</p>'))).toMatchObject({
+        content: '<p>새 글</p>',
+        contentFormat: 'HTML',
+      });
+      expect(sent(withEditedContent(s!, '<p></p>'))).toMatchObject({
+        content: null,
+        contentFormat: 'HTML',
+      });
+      // 보이는 HTML이 같아도 형식이 바뀌면 바뀐 것이다
+      expect(isSectionsDirty([s!], [withEditedContent(s!, s!.content)])).toBe(true);
+    },
+  );
+
+  it('20,000자 검사는 HTML로 보낼 섹션에만 — 고친 v1 본문은 검사한다', () => {
+    const [s] = sectionInputsOf([
+      {
+        sectionId: 1,
+        title: 'a',
+        content: `<p>${'가'.repeat(20_001)}</p>`,
+        contentFormat: 'MARKDOWN',
+        sortOrder: 0,
+      },
+    ]);
+    expect(validateSections([s!])[s!.key]!.content).toBeNull();
+    expect(UpdateEventSectionsRequestSchema.safeParse(toUpdateSectionsBody([s!])).success).toBe(
+      true,
+    );
+    const edited = withEditedContent(s!, s!.content);
+    expect(validateSections([edited])[s!.key]!.content).toMatch(/본문이 너무 길어요/);
+    expect(UpdateEventSectionsRequestSchema.safeParse(toUpdateSectionsBody([edited])).success).toBe(
+      false,
+    );
   });
 
   it('저장 응답을 넣을 때 개수가 같으면 지금 키를 자리대로 잇고, 다르면 응답 키 그대로', () => {
