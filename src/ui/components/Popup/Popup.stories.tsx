@@ -99,7 +99,7 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
 
 /**
  * 삭제(`intent="delete"`) — [확인]이 Warning(DS `다이얼로그_데스크탑` `Property 1=삭제` `843:375`, #185 · #187).
- * 모양은 Ready 확인 창(Q275): 모바일 · PC 모두 342 · 제목 16 · 같은 폭 버튼, PC만 오른쪽 위 ✕(`1496:10812` "다이얼로그 + 닫기")
+ * 모양은 Ready 확인 창(Q275): 모바일 · PC 모두 342 · 제목 16 · 본문 14 · 같은 폭 버튼, PC만 오른쪽 위 ✕(`1496:10812` "다이얼로그 + 닫기")
  */
 export const Delete: Story = {
   args: {
@@ -118,6 +118,13 @@ export const Delete: Story = {
     const title = within(dialog).getByText('[얼리버드] 티켓을 삭제할까요?');
     await expect(css.maxWidth).toBe('342px');
     await expect(getComputedStyle(title).fontSize).toBe('16px');
+    // 본문 `Label/md` 14/500 보조색, 제목 아래 8(DS `758:1714` · `843:449`, #770)
+    const body = getComputedStyle(within(dialog).getByText('삭제한 티켓은 복구할 수 없어요.'));
+    await expect([body.fontSize, body.fontWeight, body.color]).toEqual([
+      '14px',
+      '500',
+      'rgb(95, 94, 90)',
+    ]);
     await expect(getComputedStyle(confirm).flexGrow).toBe('1');
     // ✕는 PC만(흐름 밖에 떠서 계산값은 flex)
     const close = within(dialog).getByRole('button', { name: '닫기', hidden: true });
