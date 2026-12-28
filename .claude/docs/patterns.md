@@ -421,6 +421,7 @@ src/app → src/features → src/ui → src/api → src/utils
 | 로딩 상태 | `useState(false)` + try/finally | mutation의 `isPending`(`useLoading` 훅은 아직 없다 — 필요해지면 `src/ui/hooks`에 먼저 만든다) |
 | delay · debounce · throttle | 직접 구현(`setTimeout` effect) | `es-toolkit`(설치됨 — 2026-11-02 사용자 결정, A8). 입력값을 따라가는 값은 `useDebouncedValue(value, ms)`(`src/ui/hooks`, es-toolkit `debounce` 위) |
 | 마운트 뒤에만 실행 | `useEffect` + `useState` 조합 | `useIsClient()`(`src/ui/hooks/useIsClient.ts`) — 셸에 넣는 클라이언트 컴포넌트가 `Date`·localStorage를 읽으면 이것으로 마운트 뒤에만 그린다 |
+| 시각이 되면 나타나는 것 | `setInterval` + `useState` | `useNowMinute()`(`src/ui/hooks/useNowMinute.ts`) — 분이 바뀔 때만 다시 그리고, 서버 · 하이드레이션 첫 렌더는 `null`. 말단 컴포넌트에서 쓴다(#769) |
 | 확인 다이얼로그 | `window.confirm()` | `openConfirm()`·`EasyOverlay`(`src/ui/components/EasyOverlay`, §6) — 모양은 DS 다이얼로그(`Popup`) |
 | 토스트 | 훅이나 직접 구현 | 명령형 `toast()`(`src/ui/components/Toast`). 렌더러는 루트 `Providers`에 하나 |
 | 클립보드 | `navigator.clipboard.writeText()` 직접 | `copyText()`(`src/utils/copy-text.ts`, 실패 폴백 포함 — P5b-V에서 만듦) |

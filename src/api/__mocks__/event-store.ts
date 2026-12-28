@@ -153,6 +153,12 @@ export function setStoredStatus(eventId: number, status: StoredEvent['status']) 
   store.set(eventId, { ...e, status, displayStatus });
 }
 
+/** 이 공연의 종료 시각을 바꾼다(체크인 마감 임박 안내 시나리오 — #769). `yyyy.MM.dd HH:mm` */
+export function setStoredEndAt(eventId: number, endAt: string) {
+  const e = store.get(eventId);
+  if (e) store.set(eventId, { ...e, endAt });
+}
+
 // ─── 규칙(`V2EventDomainService`, 432cce4) ───────────────────
 
 /** 유효(삭제 안 된) 티켓이 있는지(`ticketItemAdaptor.existsValidByEventId`) — 체크리스트 ③과 `Event_400_25` */

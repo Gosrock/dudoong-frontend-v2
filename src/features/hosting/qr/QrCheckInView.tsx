@@ -25,6 +25,7 @@ import { useHostScan } from './model/useHostScan';
 import { useSelfCheckInQr } from './model/useSelfCheckInQr';
 import { CameraNotice } from './ui/CameraNotice';
 import type { CameraPhase } from './ui/CameraScanner';
+import { CheckInClosingNotice } from './ui/CheckInClosingNotice';
 import * as s from './ui/QrCheckIn.css';
 import { subscribeInjectedScan } from './ui/scan-injection';
 import { ScanGuide } from './ui/ScanGuide';
@@ -75,6 +76,7 @@ function QrCheckIn({ eventId }: { eventId: string }) {
       {/* 끝난 공연(정산중 · 지난 · 모르는 상태) 안내 — `안내_끝난 공연`(PC `2495:46547` · 모바일 `2495:46614`, #605) */}
       {readOnlyReason === 'ended' && <NoticeBox icon="important">{EVENT_ENDED_MESSAGE}.</NoticeBox>}
       <CheckInStats eventId={eventId} />
+      <CheckInClosingNotice eventId={eventId} />
       <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
         {/* 탭 — DS tab(밑줄 없음 · 두 폭 모두 16, gui 1360:13500). DS 덮어쓴 모양은 TabList `underline={false}`. 이름은 #247 */}
         <TabList aria-label="체크인 방식" size="md" underline={false}>
