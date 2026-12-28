@@ -1,5 +1,10 @@
-import { QueryClientProvider, useQuery, useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import {
+  type QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { delay, http } from 'msw';
 import { type ReactNode, StrictMode, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +56,7 @@ vi.mock('next/navigation', async () => {
 
 const realReplace = window.history.replaceState.bind(window.history);
 let restore: (() => void) | null = null;
+const clients: QueryClient[] = [];
 beforeEach(() => {
   resetTicketStore();
   resetNotificationStore();
@@ -60,7 +66,11 @@ beforeEach(() => {
     urlListeners.forEach((cb) => cb());
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  // 떠난 읽음 · 봤음 요청이 다음 테스트의 가짜 서버 상태를 바꾸지 않게 끝나기를 기다린다
+  cleanup();
+  const used = clients.splice(0);
+  await waitFor(() => expect(used.map((c) => c.isMutating())).toEqual(used.map(() => 0)));
   vi.restoreAllMocks();
   restore?.();
   restore = null;
@@ -72,6 +82,7 @@ const loggedIn = () => {
 
 function setup() {
   const queryClient = createTestQueryClient();
+  clients.push(queryClient);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <Suspense fallback={null}>{children}</Suspense>
