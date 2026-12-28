@@ -117,6 +117,20 @@ describe('공연 탐색', () => {
     expect(live.pages[0]!.content.map((e) => e.eventId)).not.toContain(102);
   });
 
+  it('GP-2 sort=RECENT(백엔드 #1126): 최근 등록순, 지난 공연은 뒤로 묶고 그 안에서도 최신순. 키는 정렬마다 다르다', async () => {
+    const recent = eventListQuery({ includePast: true, size: 50, sort: 'RECENT' });
+    const { pages } = await client().fetchInfiniteQuery(recent);
+    const list = pages[0]!.content;
+    const past = list.map((e) => e.displayStatus === 'PAST');
+    expect(past).toEqual([...past].sort());
+    for (const group of [true, false]) {
+      const ids = list.filter((e) => (e.displayStatus === 'PAST') === group).map((e) => e.eventId);
+      expect(ids.length).toBeGreaterThan(1);
+      expect(ids).toEqual([...ids].sort((a, b) => b - a));
+    }
+    expect(recent.queryKey).not.toEqual(eventListQuery({ includePast: true, size: 50 }).queryKey);
+  });
+
   it('GP-2 없는 태그는 400 Event_400_23', async () => {
     const e = await rejection(client().fetchInfiniteQuery(eventListQuery({ tagIds: [9999] })));
     expect(e).toMatchObject({ status: 400, code: 'Event_400_23' });

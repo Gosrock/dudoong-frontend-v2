@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getErrorCode } from '@/api/errors';
 import { eventListQuery, eventTagsQuery } from '@/api/event/queries';
+import type { EventSort } from '@/api/event/schema';
 import { infiniteListControls } from '@/api/shared/page';
 import { flattenPages } from '@/api/shared/page';
 import { queryStatus } from '@/api/shared/query-status';
@@ -43,7 +44,7 @@ function replaceFilter(filter: EventListFilter) {
 /**
  * 공연 리스트 화면 상태(UI 무관, plan P5a). 게이트 없는 `(app)` 화면이라 조회는 브라우저 `useQuery` 계열만 쓴다.
  * - 적용 필터는 주소(`useSearchParams`)에서 읽는다. 칩·토글은 즉시, 검색어는 입력 뒤 300ms에 주소로
- * - 정렬은 "공연임박순" 고정 — 정렬 상태를 두지 않는다
+ * - 정렬(공연임박순 · 최근등록순, #672)도 다른 필터처럼 주소에 둔다 — 정렬과 필터는 서로를 지우지 않는다
  * - 목록은 GP-2 무한 목록(필터가 바뀌면 새 키의 첫 페이지부터), 렌더 전에 id로 중복 제거
  * - 태그 패널은 GE-11 응답으로 만든다. GP-2가 `Event_400_23`이면 GE-11을 다시 받고 태그 필터를 비운다
  */
@@ -91,6 +92,7 @@ export function useEventList() {
       keyword: filter.keyword,
       tagIds: filter.tagIds,
       includePast: filter.includePast,
+      sort: filter.sort,
     }),
   );
 
@@ -142,6 +144,7 @@ export function useEventList() {
     /** 검색어나 태그가 걸려 있는지 — 결과가 없을 때 "검색된 공연이 없습니다." + 추천을 보일지(GUI `1184:33829`, #158) */
     hasConditions: filter.keyword !== '' || filter.tagIds.length > 0,
     setIncludePast: (includePast: boolean) => update({ includePast }),
+    setSort: (sort: EventSort) => update({ sort }),
     tags: {
       status: queryStatus(tagsQuery),
       groups: tagPanel.groups,
