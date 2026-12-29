@@ -20,7 +20,7 @@
 - 고치는 동안: typecheck · 바꾼 파일 lint · `vitest related <바꾼 파일> --run` · 브라우저 눈 비교.
 - PR 직전: `pnpm qa <feature>` 한 번. 로컬 전체 게이트는 돌리지 않고 PR CI에 맡긴다.
 - **셸·메뉴·드로어·셸 API 호출을 바꾸면** `pnpm qa shell`과 `e2e/shell.spec.ts`도 돌린다(호출 목록 정확히 일치·메뉴 항목 검사가 깨진다 — #78). QA가 실패하면 먼저 `git log origin/main`에서 그 시나리오를 고친 커밋이 있는지 본다.
-- **병렬 세션과 포트**(회고 6개): 기본 포트를 쓰지 않는다 — `E2E_APP_PORT=31xx E2E_MOCK_PORT=41xx`, dev:mock은 `PORT=… MOCK_API_PORT=…`. `pnpm qa` 전에는 dev 서버를 내린다(`.next`를 같이 쓴다). 남은 서버는 `lsof -i :<포트>`로 PID를 찾아 끈다. `E2E_SKIP_BUILD=1`은 `.next/standalone`이 있을 때만.
+- **병렬 세션과 포트**(회고 6개): 기본 포트를 쓰지 않는다 — `E2E_APP_PORT=31xx E2E_MOCK_PORT=41xx`(4190은 쓰지 않는다 — fetch가 막는 포트라 서버 조회가 `NETWORK`로 실패), dev:mock은 `PORT=… MOCK_API_PORT=…`. `pnpm qa` 전에는 dev 서버를 내린다(`.next`를 같이 쓴다). 남은 서버는 `lsof -i :<포트>`로 PID를 찾아 끈다. `E2E_SKIP_BUILD=1`은 `.next/standalone`이 있을 때만.
 - **PR 직전에 자기 라우트에 닿는 e2e spec은 반드시 돌린다**(2026-11-01 — V 마크업 변경으로 그룹 A 회귀 e2e 14건, #43). `grep -l <라우트> e2e/*.ts`로 찾는다. 테스트를 지우거나 약하게 만들지 않고 선택자·기대값만 고친다.
 - **셸 명령은 단순하게**(2026-11-01 — 세션이 권한 확인으로 멈춘 일): zsh 전용 문법(`${arr:#…}` 필터, `F=($(…))` 배열), `eval`, 변수 안에 든 명령을 쓰지 않는다. Claude Code가 해석하지 못한 명령은 bypass 모드에서도 권한 확인으로 멈추고, 아무도 없으면 자동 거절된다. 파일 목록은 파이프·`xargs`로: `git diff --name-only --diff-filter=d | grep -v '\.md$' | xargs pnpm exec eslint`.
   zsh에서 `--include=*.ts` 같은 글롭 인자는 따옴표로 감싼다. macOS에는 `timeout`이 없다(Bash 도구의 timeout 인자를 쓴다). `sleep`을 이어 붙이지 말고 횟수를 정한 폴링으로.
