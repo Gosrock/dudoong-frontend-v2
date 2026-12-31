@@ -8,7 +8,7 @@ import { expiredHref } from './login-href';
 import { isInProtectedArea } from './protected-area';
 
 /**
- * 세션 상실(`onSessionLost`, tech-decisions §4 인증 표). `src/api`가 한 번만 부른다.
+ * 세션 상실(`onSessionLost`, tech-decisions §4 인증 표). `src/api`가 한 번만 부르고, 체크아웃이 주문 요청의 401에서 한 번 더 부른다(아래 `context`) — 여러 번 불려도 되는 일만 둔다.
  * 캐시 비우기 → `dd:session` 제거 → 보호 영역이면 `/login/expired?redirect=…`, 그 밖이면 같은 주소를 익명으로 다시 그린다.
  * 토스트·에러 화면은 없다(`SessionLostError`는 전역 onError·AsyncBoundary·게이트가 거른다).
  *

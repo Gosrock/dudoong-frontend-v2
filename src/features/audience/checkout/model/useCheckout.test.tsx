@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { authHandlers } from '@/api/__mocks__/auth.handlers';
 import { me } from '@/api/__mocks__/fixtures/me';
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
 import {
@@ -21,9 +22,11 @@ import { meQuery } from '@/api/me/queries';
 import { IDEMPOTENCY_KEY_PATTERN } from '@/api/order/mutations';
 import { checkoutQuery, myOrderQuery } from '@/api/order/queries';
 import { CreateOrderRequestSchema, type MyOrderDetail } from '@/api/order/schema';
+import { startSession } from '@/api/session-flag';
 import { browserLocation } from '@/features/shared/auth/model/browser-location';
 import { heldSessionLostContext } from '@/features/shared/auth/model/expired-notice';
 import { useProtectedArea } from '@/features/shared/auth/model/protected-area';
+import { registerAuth } from '@/features/shared/auth/model/register-auth';
 import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -803,6 +806,22 @@ describe('계좌를 보이기 전 로그인 확인(#783)', () => {
     const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
     expect(await check(r)).toBe(false);
     expect(r.result.current.submission.checkingSession).toBe(true);
+  });
+
+  it('재발급까지 거절돼 세션 상실이 캐시를 비워도(조회가 취소로 끝난다) 막는다', async () => {
+    const assign = vi.spyOn(browserLocation, 'assign').mockImplementation(() => {});
+    renderHook(() => useProtectedArea());
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    startSession();
+    const cleanup = registerAuth(r.queryClient);
+    server.use(
+      http.get('*/api/v2/me', ({ request }) => errors.noToken(request)),
+      ...authHandlers.refreshRejected,
+    );
+    expect(await check(r)).toBe(false);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign.mock.calls[0]![0]).not.toContain('notice=');
+    cleanup();
   });
 
   it.each([

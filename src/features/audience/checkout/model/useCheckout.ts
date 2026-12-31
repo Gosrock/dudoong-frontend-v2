@@ -1,11 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isCancelledError, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { withTimeout } from 'es-toolkit';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
+import { hasSessionLostFired } from '@/api/auth-handlers';
 import { notifyError, toastError } from '@/api/error-toast';
 import {
   type ApiError,
@@ -362,19 +364,21 @@ export function useCheckout({
    */
   const checkSession = useCallback(async (): Promise<boolean> => {
     setCheckingSession(true);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const alive = await Promise.race([
-      queryClient
-        .fetchQuery({ ...meQuery(), staleTime: 0, retry: false, meta: { silent: true } })
-        .then(
-          (me) => me !== null,
-          () => true,
-        ),
-      new Promise<true>((resolve) => {
-        timer = setTimeout(() => resolve(true), SESSION_CHECK_WAIT_MS);
-      }),
-    ]);
-    clearTimeout(timer);
+    const answered = await withTimeout(
+      () =>
+        queryClient.fetchQuery({
+          ...meQuery(),
+          staleTime: 0,
+          retry: false,
+          meta: { silent: true },
+        }),
+      SESSION_CHECK_WAIT_MS,
+    ).then(
+      (me) => me !== null,
+      // 취소 = 세션 상실이나 계정 바뀜이 캐시를 비웠다(곧 이동 · 새로고침). 네트워크 오류로 보면 이동 직전에 계좌가 보인다
+      (e: unknown) => !isCancelledError(e),
+    );
+    const alive = answered && !hasSessionLostFired();
     if (alive) setCheckingSession(false);
     return alive;
   }, [queryClient]);

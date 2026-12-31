@@ -330,7 +330,7 @@ try {
 | 재발급 결과 | 2xx = 성공. **429·408을 뺀 4xx = 세션 상실** — 401(코드 무관), 403(`AUTH_403_1`, 정지 계정 `USER_403_1`), `USER_404_1`, 400. 재시도하지 않는다(예전의 "낡은 액세스 쿠키 401이면 한 번 더"는 백엔드 #792로 재발급이 `permitAll` 익명이 돼 2026-10-25 지웠다, api-contract §9). 429(IP 요청 제한 `GLOBAL_429_1`)·408·5xx·네트워크·타임아웃 = 일시 오류 — **재발급 응답의 에러**를 던지고 세션은 유지한다(5xx 재시도 규칙이 그대로 적용된다) |
 | Web Locks가 없을 때 | 탭 안 single-flight만. 재발급이 403이어도 그 사이 `dd:refreshedAt`이 바뀌었으면(다른 탭이 먼저 갱신) 원 요청을 한 번 재시도한다 |
 | 세션 쿼리(GM-1) | 결과는 셋이다. **세션** / **`null`**(`dd:session` 없음의 401, 또는 재발급이 세션 상실) / **throw**(GM-1의 5xx·네트워크, 재발급 일시 오류) |
-| 로그인 게이트(`(protected)`·`hosting` 레이아웃) | pending = 스켈레톤. `null` = `/login?redirect=…`. error = children 대신 전체 화면 재시도(`AsyncBoundary`의 재시도 UI), **이동하지 않는다**. `/login/expired`로는 보내지 않는다 — 그건 `onSessionLost`만 한다 |
+| 로그인 게이트(`(protected)`·`hosting` 레이아웃) | pending = 스켈레톤. `null` = `/login?redirect=…`. error = children 대신 전체 화면 재시도(`AsyncBoundary`의 재시도 UI), **이동하지 않는다**. `/login/expired`로는 보내지 않는다 — 그건 `handleSessionLost`만 한다(`onSessionLost` · 체크아웃의 주문 401, #783) |
 | 공개 GET(`{ public: true }`) | 항상 `credentials: 'omit'`. 401이 올 일이 없다 |
 | `authApi` | 401 가로채기 없음. 잠금 안에서 재발급을 부르므로 같은 잠금을 다시 요청하는 교착이 없다 |
 | 로그인 콜백 | 성공 → `dd:session`을 새 값으로 세우고 `location.assign(redirect)`(하드 이동 — 익명으로 캐시된 GM-1·viewer를 버린다). `USER_403_1` → "이용이 제한된 계정이에요". `AUTH_400_1`(OAuth `state` 불일치) → 로그인 다시 시작. 그 밖(401 포함) → 일반 실패(`failed`), 재시도 없음(예전의 401 "잠시 후 다시" 분기는 #792로 원인이 없어져 2026-10-25 지웠다) |
@@ -340,7 +340,7 @@ try {
 
 1. `queryClient.clear()`
 2. `dd:session` 제거
-3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다. 하던 일의 상태를 알려야 하는 화면은 `holdSessionLostContext`로 안내를 걸어 둔다(체크아웃 — §24 P7)
+3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다. 하던 일의 상태를 알려야 하는 화면은 `holdSessionLostContext`로 안내를 걸어 둔다. 체크아웃은 주문 요청이 401이면(세션 표시가 없던 401 포함) `handleSessionLost`를 직접 한 번 더 불러 안내를 확정한다(§24 P7)
 
 **다른 탭·뒤로가기**
 

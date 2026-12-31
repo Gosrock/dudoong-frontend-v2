@@ -656,10 +656,18 @@ test.describe('주문하는 사이 로그인이 풀림(#783)', () => {
   }) => {
     await openPaid(page);
     await page.context().clearCookies();
+    // 이동하기 직전에 잠깐 열렸다 사라지는 것도 잡는다
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('[role="alertdialog"]'))
+          sessionStorage.setItem('test:dialog', '1');
+      }).observe(document.body, { childList: true, subtree: true });
+    });
     await page.getByRole('button', { name: '결제하기' }).click();
     await expect(page).toHaveURL(/\/login\/expired\?redirect=[^&]+$/);
     await expect(page.getByText(EXPIRED)).toBeVisible();
     await expect(page.getByText(/^주문이/)).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('test:dialog'))).toBeNull();
     expect(mockApi.calls().filter(isOrder)).toEqual([]);
   });
 
