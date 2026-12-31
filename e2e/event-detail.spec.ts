@@ -208,15 +208,32 @@ test.describe('공연 상세 — 브라우저', () => {
     await expect(page.locator('main [onerror], main script')).toHaveCount(0);
   });
 
-  test('서버 섹션이 없는 공연은 기본 4탭 빈 상태', async ({ page, mockApi }) => {
+  test('내용이 없는 섹션은 탭과 본문을 모두 숨긴다(#782-2)', async ({ page, mockApi }) => {
+    mockApi.use(
+      ...eventDetailHandlers.sectionsOf(103, {
+        공연소개: '<p>소개 글</p>',
+        예매안내: null,
+        세트리스트: '<p></p>',
+        유의사항: '<p>유의 글</p>',
+      }),
+    );
+    await page.goto('/events/103');
+    await expect(sectionNav(page).getByRole('link')).toHaveText([
+      '공연소개',
+      '유의사항',
+      '판매정보',
+    ]);
+    await expect(section(page, '예매안내')).toHaveCount(0);
+    await expect(section(page, '세트리스트')).toHaveCount(0);
+    await expect(page.getByText('아직 등록된 내용이 없어요')).toHaveCount(0);
+  });
+
+  test('모두 비었으면 탭 줄 없이 판매정보만', async ({ page, mockApi }) => {
     mockApi.use(...eventDetailHandlers.noSections(103));
     await page.goto('/events/103');
-    const tabs = sectionNav(page).getByRole('link');
-    await expect(tabs).toHaveText(['공연소개', '예매안내', '세트리스트', '유의사항', '판매정보']);
-    // 섹션마다 빈 상태(모두 이어 그린다)
-    for (const title of ['공연소개', '예매안내', '세트리스트', '유의사항']) {
-      await expect(section(page, title).getByText('아직 등록된 내용이 없어요')).toBeAttached();
-    }
+    await expect(section(page, '판매정보')).toBeVisible();
+    await expect(sectionNav(page)).toHaveCount(0);
+    await expect(page.getByText('아직 등록된 내용이 없어요')).toHaveCount(0);
   });
 });
 
@@ -229,8 +246,17 @@ test.describe('공연 상세 — 좁은 화면의 탭 줄', () => {
 
   test('스크롤로 판매정보가 골라지면 탭 줄이 옮겨져 다 보이고, 세로 스크롤은 그대로', async ({
     page,
+    mockApi,
   }) => {
-    await page.goto('/events/103'); // 기본 4탭 + 판매정보
+    mockApi.use(
+      ...eventDetailHandlers.sectionsOf(103, {
+        공연소개: '<p>글</p>',
+        예매안내: '<p>글</p>',
+        세트리스트: '<p>글</p>',
+        유의사항: '<p>글</p>',
+      }),
+    );
+    await page.goto('/events/103'); // 4탭 + 판매정보
     const last = sectionTab(page, '판매정보');
     // 맨 위에서는 탭 줄이 화면 아래에 있다 — 탭 줄이 보이는 자리까지 내려서 잰다
     const showTabRow = () => page.evaluate(() => window.scrollTo(0, 400));

@@ -331,22 +331,19 @@ scenario(
 
 scenario(
   'EVT-6',
-  '섹션·티켓·연락처가 없는 공연은 기본 4탭 빈 상태, "판매 중인 티켓이 없어요", 비활성 [티켓 구매하기]',
+  '섹션·티켓·연락처가 없는 공연은 판매정보만, "판매 중인 티켓이 없어요", 비활성 [티켓 구매하기]',
   {
     kind: '빈 상태',
     summary:
-      '서버 섹션이 없으면 기본 4탭(공연소개·예매안내·세트리스트·유의사항) + "아직 등록된 내용이 없어요". 연락처가 없으면 [문의하기]가 없다.',
+      '내용이 있는 섹션이 없으면 탭 줄 없이 판매정보만(#782-2). 연락처가 없으면 [문의하기]가 없다.',
     basis: ['plan P5b 섹션 탭 규칙', 'patterns §14', 'fixtures event 103'],
   },
   async ({ page, step }) => {
     await page.goto('/events/103');
-    await step('기본 4탭과 빈 본문 문구가 보인다', async () => {
-      await expect(
-        page.getByRole('navigation', { name: '공연 안내' }).getByRole('link'),
-      ).toHaveText(['공연소개', '예매안내', '세트리스트', '유의사항', '판매정보']);
-      await expect(
-        page.getByRole('region', { name: '공연소개' }).getByText('아직 등록된 내용이 없어요'),
-      ).toBeVisible();
+    await step('탭 줄과 빈 항목이 없고 판매정보만 보인다', async () => {
+      await expect(page.getByRole('region', { name: '판매정보' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: '공연 안내' })).toHaveCount(0);
+      await expect(page.getByText('아직 등록된 내용이 없어요')).toHaveCount(0);
     });
     await step('티켓이 없으면 안내 문구와 비활성 [티켓 구매하기], [문의하기]는 없다', async () => {
       await expect(page.getByText('판매 중인 티켓이 없어요').locator('visible=true')).toBeVisible();

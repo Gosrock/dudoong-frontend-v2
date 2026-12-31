@@ -121,7 +121,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
     checkoutHref ? goCheckout() : toast(PICK_TICKET_FIRST, { id: 'pick-ticket-first' });
   const placeMap = kakaoMapLink(event.place?.name ? event.place : null);
 
-  // 섹션 이동 탭 — 호스트 섹션들 + 고정 마지막 "판매정보"
+  // 섹션 이동 탭 — 내용이 있는 호스트 섹션들 + 고정 마지막 "판매정보"
   const navItems = useMemo(
     () => [
       ...tabs.map((t) => ({ id: sectionAnchor(t.key), label: t.title })),
@@ -280,15 +280,18 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           {/* 섹션들(사용자 요청 2026-12-20) — 탭 줄은 이 묶음 안에서 머리 아래 붙고(#340), 섹션은 모두 이어서 그린다.
               마지막은 판매정보(legal-copy A-2 — 약관 제19조③ 굵은 문단 · 청약철회 제한, 늘 펼쳐 보임 · 호스트가 고칠 수 없음) */}
           <div className={`${s.sheetPart} ${s.sheetEnd} ${s.sections}`}>
-            <TabNav
-              ref={navRef}
-              aria-label="공연 안내"
-              items={navItems}
-              active={spy.active}
-              onSelect={spy.scrollTo}
-              size="responsive"
-              className={s.tabList}
-            />
+            {/* 내용이 있는 섹션이 없으면 판매정보뿐이라 탭 줄도 없다(#782-2) */}
+            {tabs.length > 0 && (
+              <TabNav
+                ref={navRef}
+                aria-label="공연 안내"
+                items={navItems}
+                active={spy.active}
+                onSelect={spy.scrollTo}
+                size="responsive"
+                className={s.tabList}
+              />
+            )}
             {tabs.map((t) => (
               <section
                 key={t.key}
