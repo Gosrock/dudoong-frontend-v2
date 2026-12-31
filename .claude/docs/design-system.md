@@ -543,7 +543,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 
 **디자이너 확인**: 일러스트 벡터 단순화(가능하면 SVG로 — 2026-10-25 해결, SVG 전환), 칩 모서리 6과 neutral·danger 색, 딤 색·투명도 통일과 시트 모서리 0, dropdown item hover 색, Toggle·Radio·SelectButton·TagButton disabled 모양, 간격 10, Tabs 높이, 날짜·시간 placeholder 문구, 403·404 문구·일러스트, Avatar 사진 변형, Header 제목 줄 수.
 
-**미확인(실기기)**: iOS Safari 바텀시트 스크롤 잠금·키보드 회피(vaul `repositionInputs` 켬 — BottomSheet 스토리 `WithInput`·`LongContent`로 확인), 안드로이드 하드웨어 백·iOS 스와이프 백으로 오버레이 닫힘, DatePicker의 iOS placeholder·`showPicker`.
+**미확인(실기기)**: iOS Safari 바텀시트 스크롤 잠금·키보드 회피(`useSheetKeyboard` — 2026-12-31 아이폰에서 깨진 것을 고침, 다시 확인 대기 · BottomSheet 스토리 `WithInput`·`LongContent`로 확인), 안드로이드 하드웨어 백·iOS 스와이프 백으로 오버레이 닫힘, DatePicker의 iOS placeholder·`showPicker`.
 
 
 ### 4-3. Figma 동일화 M-2 — 디자인 시스템 컴포넌트 기본값(2026-11-08, `fm-ds-components`)
