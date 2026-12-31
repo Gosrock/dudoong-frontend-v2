@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { dismissToast, toast } from '@/ui/components/Toast/Toast';
+import { toast } from '@/ui/components/Toast/Toast';
 
 const TOAST_ID = 'offline';
 /** 이만큼 끊겨 있어야 알린다 — 잠깐 끊겼다 이어질 때 깜빡이지 않게 */
@@ -19,7 +19,7 @@ export function OfflineNotice() {
     const sync = () => {
       clearTimeout(timer);
       if (navigator.onLine) {
-        dismissToast(TOAST_ID);
+        toast.dismiss(TOAST_ID);
         return;
       }
       timer = setTimeout(
