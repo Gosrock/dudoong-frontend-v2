@@ -26,14 +26,15 @@ test('상세 → 결제: 본문이 비지 않고, PC에서는 공연 요약이 �
   const mobile = (page.viewportSize()?.width ?? 0) < 1024;
   if (mobile) await buy.click();
   // 고르면 결제 화면의 뼈대를 미리 받는다(EventDetailView) — 응답을 읽은 뒤 이어 받는 JS까지 끝나야 바로 그려진다
+  // 세기 전에 이미 받던 스크립트가 끝나는 것은 세지 않는다 — 숫자로 빼면 -1이 되어 0에 닿지 않는다(main 53014720791)
   let started = 0;
-  let loading = 0;
+  const loading = new Set<Request>();
   page.on('request', (r) => {
     if (r.resourceType() !== 'script') return;
     started += 1;
-    loading += 1;
+    loading.add(r);
   });
-  const done = (r: Request) => void (r.resourceType() === 'script' && (loading -= 1));
+  const done = (r: Request) => void loading.delete(r);
   page.on('requestfinished', done);
   page.on('requestfailed', done);
   const shell = page.waitForResponse(
@@ -47,7 +48,7 @@ test('상세 → 결제: 본문이 비지 않고, PC에서는 공연 요약이 �
     .last()
     .click();
   await (await shell).finished();
-  await expect.poll(() => started > 0 && loading === 0).toBe(true);
+  await expect.poll(() => started > 0 && loading.size === 0).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // 화면에 그려진 프레임마다 공연 제목 자리를 적는다
