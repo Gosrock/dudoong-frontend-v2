@@ -1,5 +1,10 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
+import {
+  SHEET_BOTTOM_VAR,
+  SHEET_KEYBOARD_ATTR,
+  SHEET_VISIBLE_VAR,
+} from '../../hooks/sheet-keyboard';
 import { vars } from '../../theme/tokens.css';
 
 const reduced = '(prefers-reduced-motion: reduce)';
@@ -21,7 +26,9 @@ export const content = style({
   position: 'fixed',
   left: 0,
   right: 0,
-  bottom: 0,
+  // vaul이 키보드에 맞춰 인라인으로 넣는 bottom · height를 덮는다 — 자리는 `useSheetKeyboard`가 정한다
+  bottom: `var(${SHEET_BOTTOM_VAR}, 0px) !important`,
+  height: 'auto !important',
   zIndex: vars.zIndex.sheet,
   display: 'flex',
   flexDirection: 'column',
@@ -246,3 +253,26 @@ export const bottomSpace = styleVariants({
 
 /** 누르거나 탭해서 연 시트는 첫 포커스 테두리를 키를 누를 때까지 감춘다(`useQuietOpenFocus` — `1336:957`) */
 globalStyle(`${content}[data-quiet-focus] :focus-visible`, { outline: 'none' });
+
+/**
+ * 키보드가 올라온 동안(`useSheetKeyboard`) — 보이는 높이 안에서 시트 전체가 스크롤되고 버튼 줄은 아래에 남는다.
+ * 본문만 스크롤하면 긴 제목 · 설명과 버튼이 자리를 다 차지해 입력칸이 0이 된다(환불 계좌 시트).
+ */
+const withKeyboard = `${content}[${SHEET_KEYBOARD_ATTR}]`;
+globalStyle(withKeyboard, {
+  maxHeight: `calc(var(${SHEET_VISIBLE_VAR}) - ${vars.space[2]})`,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  // vaul은 시트에 `touch-action: none`을 준다 — 스크롤하는 칸이 시트 자신이라 풀어야 손가락으로 밀린다
+  touchAction: 'pan-y !important',
+});
+// vaul이 시트 아래로 잇는 흰 판(높이 200%)이 스크롤 길이에 들어가지 않게
+globalStyle(`${withKeyboard}::after`, { display: 'none !important' });
+globalStyle(`${withKeyboard} > ${body}`, { flex: 'none', overflow: 'visible' });
+globalStyle(`${withKeyboard} > ${footer}`, {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 1,
+  paddingTop: vars.space[2],
+  paddingBottom: vars.space[3],
+});
