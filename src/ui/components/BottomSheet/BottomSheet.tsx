@@ -8,6 +8,7 @@ import { useCloseOnBack } from '../../hooks/useCloseOnBack';
 import { useOnExited } from '../../hooks/useOnExited';
 import { useQuietOpenFocus } from '../../hooks/useQuietOpenFocus';
 import { useReturnFocus } from '../../hooks/useReturnFocus';
+import { useSheetKeyboard } from '../../hooks/useSheetKeyboard';
 import { Icon } from '../../icons/Icon';
 import { Txt } from '../../primitives/Txt';
 import {
@@ -67,8 +68,8 @@ export type BottomSheetProps = {
 
 /**
  * 모바일 바텀시트(vaul — Radix Dialog 기반). 높이는 내용에 맞추고, 본문만 스크롤되며 버튼 영역은 아래에 남는다.
- * 키보드 회피는 vaul `repositionInputs`(입력칸에 포커스가 가면 visualViewport에 맞춰 시트 높이를 줄인다),
- * 스크롤 잠금은 vaul(iOS 대응) + Radix Dialog가 한다.
+ * 키보드 회피는 `useSheetKeyboard`(보이는 범위 아래 끝에 맞추고 시트 전체를 스크롤, 버튼 줄은 남는다). vaul `repositionInputs`는
+ * Safari가 화면을 밀지 않게 하는 처리 때문에 켜 두고, 그 자리 계산은 css가 덮는다. 스크롤 잠금은 vaul(iOS 대응) + Radix Dialog가 한다.
  */
 export function BottomSheet({
   open,
@@ -93,6 +94,7 @@ export function BottomSheet({
   useOnExited(open, onExited, 550); // vaul 기본 전환 0.5s
   const focus = useReturnFocus();
   const quiet = useQuietOpenFocus();
+  const { setSheet, setOverlay, setFooter } = useSheetKeyboard();
 
   const bar = variant !== 'default';
   const bottom = bar && s.bottomSpace[bottomSpace];
@@ -140,8 +142,9 @@ export function BottomSheet({
       autoFocus
     >
       <Drawer.Portal>
-        <Drawer.Overlay className={s.overlay} />
+        <Drawer.Overlay ref={setOverlay} className={s.overlay} />
         <Drawer.Content
+          ref={setSheet}
           className={[s.content, s.contentVariant[variant]].join(' ')}
           {...focus}
           // 누르거나 탭해서 열었으면 첫 포커스(✕ · 숨은 [닫기])의 테두리는 키를 누를 때까지 감춘다(`1336:957`)
@@ -209,7 +212,10 @@ export function BottomSheet({
             </div>
           )}
           {footer && (
-            <div className={[s.footer, s.footerVariant[variant], bottom].filter(Boolean).join(' ')}>
+            <div
+              ref={setFooter}
+              className={[s.footer, s.footerVariant[variant], bottom].filter(Boolean).join(' ')}
+            >
               {footer}
             </div>
           )}

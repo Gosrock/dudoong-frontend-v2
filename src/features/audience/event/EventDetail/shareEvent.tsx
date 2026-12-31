@@ -32,7 +32,7 @@ const canNativeShare = () =>
 /**
  * 공유 버튼(모바일 포스터 위 · PC 정사각 버튼 — Q22 기본안). 이슈 #106 §7 ⭐ — 카카오톡만 열려 카톡을 안 쓰면 공유할 수 없었다.
  * 고르는 시트: [카카오톡] · [링크 복사] · [다른 앱으로 공유](`navigator.share`가 있을 때만).
- * FIGMA-CUSTOM: 와이어(121:1216)의 공유 버튼은 바로 카카오 공유 — 선택 시트는 디자인 없음 → DS ResponsiveOverlay + Button.
+ * FIGMA-CUSTOM: 와이어(121:1216)의 공유 버튼은 바로 카카오 공유 — 선택 시트는 디자인 없음(2026-12-31 GUI 파일에서 다시 확인) → DS ResponsiveOverlay + Button.
  * 🤖 Claude 판단(2026-11-02), design-requests Q83. 되돌리려면 `shareEvent`가 `shareKakao`를 바로 부르게 한다
  */
 export function shareEvent(event: EventDetail) {

@@ -116,6 +116,8 @@ vanilla-extract 함정(회고 2026-11-01): `display`를 지정한 요소는 `&[h
 - 화면 높이를 채울 때 `100dvh`·`calc(100dvh - 58px)`를 쓰지 않는다 — 셸 안 본문은 `flex`로 남은 높이, 대기 화면은 `FULL_SCREEN_MIN_HEIGHT`(`src/ui/theme/bars.ts`).
 - 그림·내용과 같이 움직여야 하는 늘 열린 말풍선은 흐름 안에 그린다. 포털 fixed로 띄우면 따로 논다.
 - 화면 위 sticky 카드(공연 상세 PC 오른쪽 카드 · 공연 사이드바)는 `maxHeight: calc(100dvh - 바 …)` + `overflowY: auto` — 낮은 화면에서 아래가 안 닿지 않게.
+- **iOS 키보드(실기기 2026-12-31)** — iOS Safari는 키보드가 올라와도 `position: fixed`의 기준 높이가 그대로고, 보이는 범위만 `visualViewport`(`height` · `offsetTop` · `scale`)로 알려 준다. 아래에 붙는 것을 키보드 위로 올릴 때는 `offsetTop`까지 빼고, `innerHeight`(확대하면 줄어든다)로 계산하지 않는다. 바텀시트는 `useSheetKeyboard`가 한다 — 시트 안에서 따로 하지 않는다.
+- **빈 필수 칸으로 데려가기**는 `focusField`(`src/utils/focus-field.ts`) — 스크롤과 포커스를 같이. `.focus()`만 부르면 따라 스크롤하지 않는 브라우저가 있다.
 - **공지 배너도 상단 바 바로 아래 고정**(사용자 요청 2026-12-20). 배너가 그려지는 동안 그 높이가 문서 변수 `--notice-banner-h`(`NOTICE_BANNER_HEIGHT`, 없거나 닫으면 0 · 모바일 몰입 화면 `SHELL_IMMERSIVE_ATTR`은 배너가 흐름 안이라 0)다. **바 아래에 붙는 것은 바 높이에 이 값을 더한다** — sticky `top`은 `belowBars(TOP_BAR_HEIGHT | HEADER_HEIGHT, 더할 값?)`, `maxHeight`는 `- NOTICE_BANNER_HEIGHT`, 문서 `scroll-padding-top`(global.css)과 `useStickyOffset`(문서 변수가 바뀌면 다시 잰다)은 이미 더한다. 아래(`bottom: 0`)에 붙는 바 · 시트 · 모달 안은 해당 없음.
 
 ## 4. 조회와 변경 — TanStack Query

@@ -95,7 +95,7 @@ export const LongContent: Story = {
   },
 };
 
-/** 입력칸 — iOS 키보드 회피(repositionInputs)는 실기기에서 확인 */
+/** 입력칸 — iOS 키보드 회피(`useSheetKeyboard`)는 실기기에서 확인 */
 export const WithInput: Story = {
   args: {
     defaultOpen: true,

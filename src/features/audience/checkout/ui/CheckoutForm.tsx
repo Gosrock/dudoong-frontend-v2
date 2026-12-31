@@ -20,6 +20,7 @@ import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { focusField } from '@/utils/focus-field';
 import { formatSignedWon } from '@/utils/money';
 
 import { firstInvalidTicket } from '../model/option-form';
@@ -67,6 +68,7 @@ export function CheckoutForm({
   // PC 판매정보 패널 펼침(처음 펼침) — 동의 오류면 다시 펼쳐 칸이 보이고 포커스가 가게
   const [saleOpen, setSaleOpen] = useState(true);
   const formRef = useRef<HTMLFormElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
 
   const focusFirstError = () => {
     // 방금 검사한 오류는 `getFieldState`로 읽는다 — `formState`는 다시 그려진 뒤에야 바뀌어 첫 클릭에는 비어 있다
@@ -81,7 +83,7 @@ export function CheckoutForm({
         : null;
     const target = ticket ?? (errorOf('options') ? 0 : null);
     if (target !== null) setTicketOpen(target, true);
-    // 다음 틱에(펼친 칸이 그려진 뒤) **화면 순서로** 첫 오류 칸에 포커스한다. RHF의 `shouldFocus`는 칸이 등록된 순서를 따르는데,
+    // 다음 틱에(펼친 칸이 그려진 뒤) **화면 순서로** 첫 오류 칸으로 스크롤하고 포커스한다(`focusField`). RHF의 `shouldFocus`는 칸이 등록된 순서를 따르는데,
     // 주관식(`register`)이 예/아니오(`Controller`)보다 먼저 등록되고 개별 옵션 칸은 모드를 바꿀 때 결제방식보다 늦게 등록돼
     // 화면 아래 칸으로 갔다(직접 써 보기 2026-12-19). 오류 칸은 모두 `aria-invalid`를 단다. 못 찾으면 RHF에 맡긴다
     window.setTimeout(() => {
@@ -93,7 +95,7 @@ export function CheckoutForm({
           ? (first.querySelector<HTMLElement>('[role="radio"][data-state="checked"]') ??
             first.querySelector<HTMLElement>('[role="radio"]:not([disabled])'))
           : null;
-      (radio ?? first).focus();
+      focusField(radio ?? first, { bottomBar: bottomBarRef.current });
     }, 0);
   };
 
@@ -129,6 +131,10 @@ export function CheckoutForm({
         handledRejections.current = rejections;
         flushSync(() => setSaleOpen(true));
         form.setFocus(hostShown ? 'hostProvisionAgreed' : 'agreeRefundPolicy');
+        const field = document.activeElement;
+        if (field instanceof HTMLElement && formRef.current?.contains(field)) {
+          focusField(field, { bottomBar: bottomBarRef.current });
+        }
       },
       hasPopup ? OVERLAY_EXIT_MS : 0,
     );
@@ -200,7 +206,7 @@ export function CheckoutForm({
 
           {/* 하단 바는 CTA만 — 환불/취소 규정 동의는 판매정보 안으로 옮겼다(#415 "결제하기 버튼 위 동의 방식 수정") */}
           <div className={s.bottomBarSpace} aria-hidden />
-          <div className={s.bottomBar}>
+          <div ref={bottomBarRef} className={s.bottomBar}>
             <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
               {c.ctaLabel}
             </Button>
