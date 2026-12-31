@@ -58,6 +58,18 @@ export const initialCreateEventValues = (): CreateEventValues => ({
   hasTicket: true,
 });
 
+/** 처음 값에서 하나라도 바꿨는지(이탈 확인 기준) */
+export const isCreateEventTouched = (values: CreateEventValues) => {
+  const initial = initialCreateEventValues();
+  return (
+    values.name.trim() !== '' ||
+    values.schedule.date !== initial.schedule.date ||
+    values.schedule.startTime !== initial.schedule.startTime ||
+    values.schedule.endTime !== initial.schedule.endTime ||
+    values.hasTicket !== initial.hasTicket
+  );
+};
+
 /**
  * [완료]를 누를 수 있는지 — 이름 · 날짜 · 시작 · 종료 칸이 모두 찼다(GUI `55:3164` 빈 폼은 Disabled, `82:2978` 입력됨은 Normal).
  * 형식 오류(지난 시각 등)는 누른 뒤 칸 아래에 보인다(호스트 만들기 `isCreateHostFilled`와 같은 방식)

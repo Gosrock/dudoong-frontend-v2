@@ -22,6 +22,9 @@ const STATE_CHIP: Partial<Record<TicketView['state'], string>> = {
   NOT_ON_SALE: '판매종료',
 };
 
+/** 지난 공연 — 목록 자리와 모바일 하단 구매 버튼이 같은 말을 쓴다 */
+export const EVENT_ENDED_TEXT = '지난 공연이에요';
+
 /** 살 수 없는 티켓의 글자색 — 화면 카드 `#5F5E5A`(`2569:17197`) · 시트 `#B8B7B3`(`2569:17088`) */
 const UNAVAILABLE_TEXT = { card: colors.textSecondary, sheet: colors.textTertiary } as const;
 
@@ -49,7 +52,7 @@ export function TicketListFallback({ selection }: { selection: TicketListStatus 
   if (!canListTickets(selection)) {
     return (
       <Txt as="p" typography="bodyMd" color={colors.textTertiary}>
-        {selection.listState === 'EVENT_ENDED' ? '지난 공연이에요' : '판매 중인 티켓이 없어요'}
+        {selection.listState === 'EVENT_ENDED' ? EVENT_ENDED_TEXT : '판매 중인 티켓이 없어요'}
       </Txt>
     );
   }

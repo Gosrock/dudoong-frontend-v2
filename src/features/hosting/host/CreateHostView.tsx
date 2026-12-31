@@ -7,6 +7,7 @@ import { useCreateHost } from '@/features/hosting/shared/model/useCreateHost';
 import { HOSTING_HOME_HOSTS_HREF } from '@/features/hosting/shared/routes';
 import { CreateHostForm } from '@/features/hosting/shared/ui/CreateHostForm';
 import * as frame from '@/features/hosting/shared/ui/CreatePageFrame.css';
+import { useLeaveGuard } from '@/features/hosting/shared/ui/EditorParts';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Header } from '@/ui/components/Header/Header';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
@@ -27,6 +28,7 @@ export function CreateHostView() {
 
 function CreateHost() {
   const host = useCreateHost();
+  useLeaveGuard(host.unsaved);
   return (
     <main className={`${s.page} ${frame.page}`}>
       <CreateHostHeader />

@@ -18,6 +18,7 @@ import {
   CREATE_HOST_ERROR_MESSAGE,
   type CreateHostValues,
   initialCreateHostValues,
+  isCreateHostTouched,
   toCreateHostBody,
   validateCreateHost,
 } from './create-host-form';
@@ -95,6 +96,9 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
     onCreated(createdId);
   }, [form, mutation, onCreated, router]);
 
+  /** 만들어서 이동하는 중(`onCreated`면 이동하지 않는다) */
+  const leaving = mutation.isSuccess && !onCreated;
+
   return {
     /** RHF 폼 — 이름·소개는 `register`, 연락처 유형은 `Controller`(V) */
     form,
@@ -124,7 +128,9 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
     /** [만들기]를 한 번이라도 눌렀는지 — 칸 오류를 보일 시점의 기준 */
     attempted: isSubmitted,
     // 이동하는 동안(성공 뒤)도 막는다. `onCreated`면 이동하지 않으므로 요청 중만
-    submitting: mutation.isPending || (mutation.isSuccess && !onCreated),
+    submitting: mutation.isPending || leaving,
+    /** 쓰다 만 내용이 있는지 — 나가기 전에 묻는다. 만든 뒤에는 묻지 않는다 */
+    unsaved: isCreateHostTouched(values) && !leaving,
     submit,
   };
 }

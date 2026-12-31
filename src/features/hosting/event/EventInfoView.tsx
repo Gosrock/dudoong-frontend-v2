@@ -9,6 +9,7 @@ import {
   FormSection,
   useLeaveGuard,
 } from '@/features/hosting/shared/ui/EditorParts';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { Input } from '@/ui/components/Input/Input';
 import { Txt } from '@/ui/primitives/Txt';
@@ -53,6 +54,7 @@ function EventInfo({ eventId }: { eventId: string }) {
         <h1 id="info-title" className={s.desktopTitle}>
           <Txt typography="headingLgEmphasized">기본 정보</Txt>
         </h1>
+        <ReadOnlyNotice eventId={eventId} className={s.readOnly} />
         <form
           id={formId}
           noValidate

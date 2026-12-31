@@ -175,7 +175,7 @@ test.describe('공연 스코프 — 접근', () => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/events/140/info');
     await expect(page.getByTestId('read-only')).toHaveText(
-      '일반 멤버는 공연 정보를 볼 수만 있어요',
+      '일반 멤버는 공연 정보를 볼 수만 있어요.',
     );
     await expect(page.getByLabel('공연 이름')).toHaveAttribute('readonly', '');
     await expect(page.getByRole('button', { name: '저장하기' })).toHaveCount(0);

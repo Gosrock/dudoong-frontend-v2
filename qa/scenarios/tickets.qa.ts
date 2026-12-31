@@ -702,7 +702,7 @@ scenario.manual('TIX-10', '실제 폰에서 카드 스와이프 · QR 판독 · 
 
 scenario(
   'TIX-11',
-  '거절 공지 바 — "티켓 주문 승인이 거절되었습니다." + [티켓보기]는 주문 상세(O-3)로, 열면 풀린다',
+  '거절 공지 바 — "티켓 주문이 거절·취소되었습니다." + [티켓보기]는 주문 상세(O-3)로, 열면 풀린다',
   {
     kind: '정상',
     summary:
@@ -720,7 +720,11 @@ scenario(
     await page.goto(TAB);
     const bar = page.getByRole('status');
     await step('승인 공지가 있어도 거절 바가 먼저 보인다', async () => {
-      await expect(bar).toContainText('NEW 티켓 주문 승인이 거절되었습니다.');
+      await expect(bar).toContainText('NEW 티켓 주문이 거절·취소되었습니다.');
+      // 390에서 [티켓보기 →]와 겹치지 않고 한 줄에 들어간다
+      const text = await bar.getByText('티켓 주문이 거절·취소되었습니다.').boundingBox();
+      const link = await bar.getByRole('link', { name: '티켓보기 →' }).boundingBox();
+      expect(text!.x + text!.width).toBeLessThanOrEqual(link!.x);
       await expect(bar.getByRole('link', { name: '티켓보기 →' })).toHaveAttribute(
         'href',
         `/orders/${P9_ORDER.refusedDeposit}`,

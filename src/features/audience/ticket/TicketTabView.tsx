@@ -49,7 +49,8 @@ export function TicketTabView() {
 }
 
 const NOTICE_TEXT: Record<Exclude<TicketNoticeBar['kind'], 'DEFAULT' | 'PENDING'>, string> = {
-  REFUSED: '티켓 주문 승인이 거절되었습니다.',
+  // FIGMA-CUSTOM: 거절 띠 글자(gui 939:25571 "티켓 주문 승인이 거절되었습니다.") — 공연 취소로 거절된 주문도 같은 띠라 두 경우에 맞는 말로(이슈 #784-1). Figma 코멘트 2026-12-31
+  REFUSED: '티켓 주문이 거절·취소되었습니다.',
   APPROVED: '티켓 주문이 승인되었습니다!',
   ONGOING: '공연이 시작되었습니다!',
 };

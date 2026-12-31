@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { button } from '@/ui/components/Button/Button.css';
 import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
 import { Fab } from '@/ui/components/Fab/Fab';
@@ -54,6 +55,7 @@ function TicketList({ eventId }: { eventId: string }) {
             *예매가 발생한 티켓은 삭제할 수 없어요. 필요하면 판매 중단 기능을 이용해 주세요.
           </Txt>
         </div>
+        <ReadOnlyNotice eventId={eventId} />
         <NoticeBox icon="lightbulb" onClick={openOptionGuide} className={parts.noticeInline}>
           티켓 옵션이란?
         </NoticeBox>

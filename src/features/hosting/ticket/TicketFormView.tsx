@@ -12,6 +12,7 @@ import {
   HIDE_EVENT_HEADER_ATTR,
 } from '@/features/hosting/shared/ui/event-scope-attrs';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { Button } from '@/ui/components/Button/Button';
 import { Header } from '@/ui/components/Header/Header';
 import { Icon } from '@/ui/icons/Icon';
@@ -117,6 +118,7 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
         </h1>
 
         <div className={s.notices}>
+          <ReadOnlyNotice eventId={eventId} />
           {(access.readOnlyReason === 'noTicketEvent' ||
             access.readOnlyReason === 'priceTicket') && (
             <p data-testid="ticket-form-read-only">

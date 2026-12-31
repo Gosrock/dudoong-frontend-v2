@@ -110,7 +110,7 @@ export const clampIndex = (index: number, total: number) =>
 
 /**
  * 티켓탭 공지 바(GUI `908:3276` — 승인 `2301:69515` · 승인거절 `2301:70229` · 공연중 `2301:70352`, design-requests Q55).
- * - `REFUSED`: T-3 `refusedOrderUuids`(2.5.4~)가 있으면 "티켓 주문 승인이 거절되었습니다." + [티켓보기] → **O-3 주문 상세**
+ * - `REFUSED`: T-3 `refusedOrderUuids`(2.5.4~)가 있으면 "티켓 주문이 거절·취소되었습니다." + [티켓보기] → **O-3 주문 상세**
  *   (`refusedOrderUuids[0]`). O-3을 열어야 서버가 푼다(백엔드 #905 §2-2) — 티켓탭 묶음으로 넘기지 않는다
  * - `APPROVED`: `hasNew`면 "티켓 주문이 승인되었습니다!" + [티켓보기] → `orderUuids[0]`의 묶음(목록에 없으면 버튼 없이).
  *   티켓탭 진입만으로는 풀리지 않는다 — T-2를 열거나 알림을 읽어야 서버가 푼다

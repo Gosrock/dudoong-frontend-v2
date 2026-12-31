@@ -98,7 +98,13 @@ export const noticeBar = style({
   minWidth: 0,
 });
 
-export const noticeText = style({ flex: '1 1 auto', minWidth: 0 });
+/** 자리가 모자라면(360 이하) 말줄임 — 넘친 글자가 [티켓보기]를 덮지 않게 */
+export const noticeText = style({
+  flex: '1 1 auto',
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+});
 
 export const noticeLink = style({
   flexShrink: 0,

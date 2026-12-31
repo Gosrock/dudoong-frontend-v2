@@ -8,6 +8,7 @@ import {
   hasCreateHostErrors,
   initialCreateHostValues,
   isCreateHostFilled,
+  isCreateHostTouched,
   toCreateHostBody,
   validateCreateHost,
 } from './create-host-form';
@@ -20,6 +21,21 @@ import {
   introduceError,
   nameError,
 } from './host-fields';
+
+describe('쓰다 만 내용이 있는지 — 나가기 확인 기준(이슈 #784-2)', () => {
+  const initial = initialCreateHostValues();
+  it.each<[string, Partial<CreateHostValues>, boolean]>([
+    ['처음 폼', {}, false],
+    ['빈 연락처 줄만 늘림', { contacts: [...initial.contacts, ...initial.contacts] }, false],
+    ['공백만', { name: '  ' }, false],
+    ['이름', { name: '밴드' }, true],
+    ['소개글', { introduce: '안녕' }, true],
+    ['연락처 유형만 고름', { contacts: [{ type: 'EMAIL', value: '' }] }, true],
+    ['연락처 값만 씀', { contacts: [{ type: null, value: 'a' }] }, true],
+  ])('%s', (_, patch, expected) => {
+    expect(isCreateHostTouched({ ...initial, ...patch })).toBe(expected);
+  });
+});
 
 describe('연락처 유형 6종과 유형별 placeholder(plan P10a, Q8)', () => {
   it('서버 enum 6종(YOUTUBE 포함)을 모두, 서버 순서로', () => {

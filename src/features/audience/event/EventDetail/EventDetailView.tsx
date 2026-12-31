@@ -35,7 +35,7 @@ import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
 import { SectionHeading } from './SectionHeading';
 import { shareEvent } from './shareEvent';
-import { TicketOptionList } from './TicketOptionList';
+import { EVENT_ENDED_TEXT, TicketOptionList } from './TicketOptionList';
 import { PickedTicket, TicketSelector } from './TicketSelector';
 import { BuyButtons, TicketSheet } from './TicketSheet';
 
@@ -363,6 +363,9 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               onBuy={sellsTickets ? buyFromBar : undefined}
               buyDisabled={!canBuy}
               buyHasPopup={!checkoutHref}
+              // 모바일 첫 화면에는 티켓 카드가 안 보여 회색 버튼의 이유를 버튼에 적는다(이슈 #782-1). PC는 바로 위 옵션 칸에 같은 말이 있어 그대로.
+              // 재고 조회를 기다리지 않게 공연 상태로 판정한다(서버 HTML부터 맞는 글자)
+              buyLabel={event.displayStatus === 'PAST' ? EVENT_ENDED_TEXT : undefined}
             />
           </div>
         )}

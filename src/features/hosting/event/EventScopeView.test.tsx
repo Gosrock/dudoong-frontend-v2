@@ -169,36 +169,11 @@ describe('공연 스코프 — 메뉴 · 읽기 전용', () => {
     ]);
   });
 
-  it('일반 멤버는 읽기 전용 안내', async () => {
+  it('읽기 전용 안내는 틀이 아니라 화면이 제목 아래에 그린다(`ReadOnlyNotice`)', async () => {
     actAsRole(11, 'GUEST');
-    renderWithProviders(<EventScopeView eventId="140">x</EventScopeView>);
-    expect(await screen.findByTestId('read-only')).toHaveTextContent(
-      '일반 멤버는 공연 정보를 볼 수만 있어요',
-    );
-  });
-
-  it('끝난 공연 안내는 회색 줄 — QR 체크인(#605) · 예매자 관리(#614)는 그 화면의 노란 상자에 맡긴다', async () => {
-    const { unmount } = renderWithProviders(<EventScopeView eventId="90">x</EventScopeView>);
-    expect(await screen.findByTestId('read-only')).toHaveTextContent(
-      '끝난 공연은 수정할 수 없어요',
-    );
-    unmount();
-    for (const key of ['qr', 'guests']) {
-      segment.current = key;
-      const view = renderWithProviders(<EventScopeView eventId="90">하위 화면</EventScopeView>);
-      expect(await screen.findByText('하위 화면')).toBeInTheDocument();
-      expect(screen.queryByTestId('read-only')).not.toBeInTheDocument();
-      view.unmount();
-    }
-  });
-
-  it('일반 멤버 안내는 QR 체크인에서도 회색 줄 그대로', async () => {
-    segment.current = 'qr';
-    actAsRole(11, 'GUEST');
-    renderWithProviders(<EventScopeView eventId="101">x</EventScopeView>);
-    expect(await screen.findByTestId('read-only')).toHaveTextContent(
-      '일반 멤버는 공연 정보를 볼 수만 있어요',
-    );
+    renderWithProviders(<EventScopeView eventId="101">하위 화면</EventScopeView>);
+    expect(await screen.findByText('하위 화면')).toBeInTheDocument();
+    expect(screen.queryByTestId('read-only')).not.toBeInTheDocument();
   });
 });
 

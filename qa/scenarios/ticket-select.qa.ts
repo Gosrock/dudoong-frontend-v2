@@ -360,19 +360,25 @@ scenario(
 
 scenario(
   'TKS-7',
-  '지난 공연이면 티켓이 남아 있어도 목록 대신 "지난 공연이에요"이고 [티켓 구매하기]가 잠긴다',
+  '지난 공연이면 티켓이 남아 있어도 목록 대신 "지난 공연이에요"이고 구매 버튼이 잠긴다(모바일은 버튼 글자도)',
   {
     kind: '빈 상태',
-    summary: '지난 공연(GP-3 displayStatus PAST)은 서버가 티켓을 남겨 줘도 목록 대신 문구.',
+    summary:
+      '지난 공연(GP-3 displayStatus PAST)은 서버가 티켓을 남겨 줘도 목록 대신 문구. 모바일 하단 버튼은 "지난 공연이에요"(이슈 #782-1), PC 버튼은 그대로.',
     basis: ['plan P6 완료 기준 V(PAST)', 'ticket-state ticketListState'],
     mocks: [...ticketItemHandlers.pastEvent],
   },
   async ({ page, step }) => {
-    await step('지난 공연(90)을 열면 "지난 공연이에요"와 잠긴 [티켓 구매하기]', async () => {
+    await step('지난 공연(90)을 열면 "지난 공연이에요"와 잠긴 구매 버튼', async () => {
       await page.goto('/events/90');
-      await expect(page.getByText('지난 공연이에요').locator('visible=true')).toBeVisible();
+      const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
       await expect(
-        page.getByRole('button', { name: '티켓 구매하기' }).locator('visible=true'),
+        page.getByRole('paragraph').filter({ hasText: '지난 공연이에요' }).locator('visible=true'),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole('button', { name: desktop ? '티켓 구매하기' : '지난 공연이에요' })
+          .locator('visible=true'),
       ).toBeDisabled();
     });
   },

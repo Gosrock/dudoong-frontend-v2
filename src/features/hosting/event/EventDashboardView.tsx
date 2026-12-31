@@ -13,6 +13,7 @@ import {
 } from '@/api/shared/date';
 import { eventChipOf } from '@/features/hosting/shared/model/home-cards';
 import { EventPanelLayout } from '@/features/hosting/shared/ui/EventScopeFrame';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { Button } from '@/ui/components/Button/Button';
 import { CheckboxMark } from '@/ui/components/Checkbox/Checkbox';
@@ -52,25 +53,34 @@ type Dashboard = ReturnType<typeof useEventDashboard>;
 export function EventDashboardView({ eventId }: { eventId: string }) {
   const dashboard = useEventDashboard(eventId);
   // 등록 후만 우측 일정 패널(P4s-V 슬롯 · 본문 GUI `일정 패널_v2`)
-  return dashboard.mode === 'registered' ? (
-    <EventPanelLayout
-      panel={dashboard.stats ? <DashboardSchedule timeline={dashboard.stats.timeline} /> : null}
-    >
-      <RegisteredDashboard d={dashboard} eventId={eventId} />
-    </EventPanelLayout>
-  ) : (
-    <div className={s.prePanel}>
-      <DashboardPage
-        d={dashboard}
-        head={
-          <div className={s.headBlock}>
-            <EventHead event={dashboard.event} preRegistration />
-          </div>
-        }
+  const page =
+    dashboard.mode === 'registered' ? (
+      <EventPanelLayout
+        panel={dashboard.stats ? <DashboardSchedule timeline={dashboard.stats.timeline} /> : null}
       >
-        <ChecklistSection d={dashboard} />
-      </DashboardPage>
-    </div>
+        <RegisteredDashboard d={dashboard} eventId={eventId} />
+      </EventPanelLayout>
+    ) : (
+      <div className={s.prePanel}>
+        <DashboardPage
+          d={dashboard}
+          head={
+            <div className={s.headBlock}>
+              <EventHead event={dashboard.event} preRegistration />
+            </div>
+          }
+        >
+          <ChecklistSection d={dashboard} />
+        </DashboardPage>
+      </div>
+    );
+  return (
+    <>
+      <div className={s.readOnly}>
+        <ReadOnlyNotice eventId={eventId} />
+      </div>
+      {page}
+    </>
   );
 }
 

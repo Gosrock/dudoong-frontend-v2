@@ -10,7 +10,7 @@ import { parseEventIdParam } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { EventScopeFrame } from '@/features/hosting/shared/ui/EventScopeFrame';
 
-import { EventMobileHeader, EventSidebar, ReadOnlyNotice } from './ui/EventScopeNav';
+import { EventMobileHeader, EventSidebar } from './ui/EventScopeNav';
 
 /**
  * `/hosting/events/[eventId]/…` 공연 스코프. 3단 틀(사이드바 268 자리 + 가운데)은 P4s-V `EventScopeFrame`,
@@ -43,7 +43,6 @@ function EventScope({ eventId, children }: { eventId: string; children: ReactNod
   return (
     <EventScopeFrame sidebar={<EventSidebar scope={scope} />}>
       <EventMobileHeader scope={scope} />
-      <ReadOnlyNotice scope={scope} />
       <main>
         <HostingBoundary resetKeys={[eventId]}>{children}</HostingBoundary>
       </main>

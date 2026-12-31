@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
-import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { Logo } from '@/ui/brand/Logo';
 import { Button } from '@/ui/components/Button/Button';
 import { EmptyState } from '@/ui/components/EmptyState/EmptyState';
@@ -67,14 +66,16 @@ function QrCheckIn({ eventId }: { eventId: string }) {
   const [mode, setMode] = useState<Mode>('host');
   // 다시 들어오면 빈 번호 칸(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. 앞 관객의 번호가 남지 않게
   const { bfcacheId } = useRouter();
-  const { readOnlyReason } = useEventScope(eventId);
+  const { event, readOnlyReason } = useEventScope(eventId);
+  // 정산중에는 호스트 스캔이 된다 — "수정할 수 없어요"가 스캔도 막힌 것처럼 읽혀 뺀다(디자이너 답 2026-12-31, 코멘트 `2058621353`)
+  const scanningWhileSettling =
+    readOnlyReason === 'ended' && event.status === 'CALCULATING' && mode === 'host';
   return (
     <section aria-labelledby="qr-title" className={s.page}>
       <h1 id="qr-title" className={s.desktopTitle}>
         <Txt typography="headingLgEmphasized">QR 체크인</Txt>
       </h1>
-      {/* 끝난 공연(정산중 · 지난 · 모르는 상태) 안내 — `안내_끝난 공연`(PC `2495:46547` · 모바일 `2495:46614`, #605) */}
-      {readOnlyReason === 'ended' && <NoticeBox icon="important">{EVENT_ENDED_MESSAGE}.</NoticeBox>}
+      {!scanningWhileSettling && <ReadOnlyNotice eventId={eventId} />}
       <CheckInStats eventId={eventId} />
       <CheckInClosingNotice eventId={eventId} />
       <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
