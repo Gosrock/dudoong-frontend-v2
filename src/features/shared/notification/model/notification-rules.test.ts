@@ -20,7 +20,7 @@ import {
   toNotificationView,
 } from './notification-kind';
 
-describe('알림 18종 → 폴백 이름(서버 title이 비었을 때) · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
+describe('알림 19종 → 폴백 이름(서버 title이 비었을 때) · 아이콘(GUI 알림함 #375 관객 `1047:4070` · #376 호스트 `2025:1471`)', () => {
   it.each<[NotificationType, string, string]>([
     ['HOST_MEMBER_ADDED', '호스트 멤버 추가', 'people'],
     ['ORDER_PENDING_APPROVE', '신규 주문 알림', 'order-detail'],
@@ -30,6 +30,7 @@ describe('알림 18종 → 폴백 이름(서버 title이 비었을 때) · 아�
     ['ORDER_CANCELED_BY_USER', '주문 취소 알림', 'order-detail'],
     ['ORDER_CANCELED_BY_HOST', '주문 취소', 'ticket'],
     ['ORDER_REFUND_COMPLETED', '환불 완료', 'ticket'],
+    ['ORDER_REFUND_RESTORED', '환불 예정', 'ticket'],
     ['REFUND_ACCOUNT_CHANGED', '환불 계좌 변경', 'order-detail'],
     ['GIFT_SENT', '선물 발송 알림', 'gift'],
     ['GIFT_ACCEPTED', '선물 수령 알림', 'gift'],
@@ -110,6 +111,11 @@ describe('알림을 누르면 갈 곳 — target.type별(Q1 기본안 + #810)', 
       'ORDER(관객이 받은 환불 완료) → 주문상세',
       n('ORDER_REFUND_COMPLETED', { type: 'ORDER', targetId: 'uuid-e', eventId: 102 }),
       '/orders/uuid-e',
+    ],
+    [
+      'ORDER(관객이 받은 환불 예정 #789) → 주문상세',
+      n('ORDER_REFUND_RESTORED', { type: 'ORDER', targetId: 'uuid-r', eventId: 101 }),
+      '/orders/uuid-r',
     ],
     [
       'ORDER(호스트가 받은 새 주문) → 예매자 관리 ?order=',

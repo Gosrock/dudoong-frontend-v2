@@ -22,6 +22,7 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
   // 고정 사유(3종)는 오른쪽에 사유 이름 + 아래 고정 설명. ETC · 모르는 값은 호스트가 쓴 글이 길 수 있어(100자) 오른쪽은 "기타",
   // 글은 아래 설명 자리에(🤖 — GUI는 입금미확인 한 장뿐, 디자인 Q178)
   const hostText = fixed ? null : (detail.order.refuseReason ?? null);
+  const description = detail.refundRestored ? null : fixed;
   return (
     <>
       <Divider variant="section" />
@@ -39,7 +40,7 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
             )
           }
         />
-        {(fixed || hostText) && (
+        {(description || hostText) && (
           <div className={p.refuseBody}>
             <Txt
               as="p"
@@ -47,7 +48,7 @@ export function RefuseReason({ detail }: { detail: OrderDetailState }) {
               color={colors.textSecondaryLabel}
               className={s.preLine}
             >
-              {hostText ? <span data-testid="refuse-reason">{hostText}</span> : fixed}
+              {hostText ? <span data-testid="refuse-reason">{hostText}</span> : description}
             </Txt>
           </div>
         )}

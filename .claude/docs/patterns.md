@@ -638,7 +638,7 @@ useEffect(() => {
 - 유료 취소는 환불 계좌 시트가 필수(`Order_400_25`), 무료는 확인만.
 - 본인 환불 계좌는 `maskedAccountNumber`로만 온다. 수정 화면은 전체를 다시 입력받는다.
 - 환불 계좌 폼 제한: 은행명 20자, 예금주 20자, 계좌번호 30자(숫자·하이픈·공백, `^[0-9][0-9 -]*[0-9]$`). 티켓 계좌(30/30/50)와 다르다(api-contract §4).
-- 입금 미확인 거절(`DEPOSIT_UNCONFIRMED`)은 `refundAccountRequired=false`라 입력을 유도하지 않는다. 입구(`canEditRefundAccount`)는 그대로 둔다.
+- 입금 미확인 거절(`DEPOSIT_UNCONFIRMED`)은 `refundAccountRequired=false`라 입력을 유도하지 않는다. 입구(`canEditRefundAccount`)는 그대로 둔다. 입금이 확인돼 환불 대상으로 되돌린 주문(`isRefundRestored`, #789)은 유도하고, 거절 사유 아래 "입금 내역을 찾을 수 없습니다" 설명을 뺀다.
 - 거절 사유: `reasonType`별 고정 문구는 프론트가 가진다. `ETC`만 호스트가 쓴 `reasonText`.
 - 옵션 표시: `lines`가 1개면 "모든 티켓에 같은 옵션", 여러 개면 티켓별. 선물 상태는 `issuedTickets[]`에서 읽는다.
 - 호스트 문의 시트는 주문상세에 연락처가 없어 GP-3을 따로 부른다. 공개 키로 부르면 가린 값이다(#846). 시트 컴포넌트는 공연 상세(P5b)와 같은 것을 쓴다. 공연 상세의 `useEventContacts`는 서버 프리페치를 전제로 공개 GP-3을 `useSuspenseQuery`로 늘 읽어 주문상세에는 쓰지 않는다 — **viewer만 읽기로 정함(`useOrderHostContacts` — 보호 화면이라 세션 확정 뒤, 열 때 쿠키 GP-3 한 번)**: 쿠키를 싣는 `eventDetailViewerQuery`를 `open && 세션 있음`일 때만 `useQuery`로 읽고, 공개 GP-3(`eventDetailQuery`)은 부르지 않는다. 상태 판정은 공연 상세·호스트 홈과 같은 `resolveContacts`(공개 값 자리는 빈 목록). 삭제된 공연(`eventId` null)이면 요청하지 않고 `available: false`(P9-L, 2026-10-25).
@@ -659,7 +659,7 @@ useEffect(() => {
 - **읽음**(`useReadNotifications`): PN-3 `{notificationIds: [id]}` 또는 `{readAll: true, box}` — 화면은 늘 지금 창만 읽는다(`box`를 빼면 다른 창까지 읽힌다). 응답 `{updatedCount, unreadCount}`로 벨 캐시를 바로 갱신한다. `unreadCount`는 창 구분 없는 전체 수라 창별 수는 앞선 GN-2에서 계산하고(`countsAfterRead`), 모르면 GN-2를 다시 읽는다. 읽음 요청은 같은 `scope`(`notifications-read`)로 묶어 순서대로 보낸다 — 나중 응답의 `unreadCount`가 언제나 더 최신이다. 캐시 반영은 `useMutation` 옵션(`onMutate`·`onError`·`onSuccess`)에 둔다 — 알림을 누르고 바로 화면을 떠나도(언마운트) 벨·공지 바가 갱신된다. 이미 읽은 알림은 PN-3을 보내지 않는다.
 - 행의 읽음 표시는 낙관적으로 바꾸고 실패하면 이 요청이 바꾼 행만 되돌린다. 창 전체 읽음은 그 창의 안 읽은 수도 먼저 0으로 바꾸고 실패하면 되돌린다(한 건 읽음은 응답이 올 때까지 수를 그대로 둔다).
 - 승인 · 거절 알림(`ORDER_APPROVED` · `ORDER_REFUSED`)을 읽었거나 관객 창을 모두 읽었으면 티켓탭 공지 바(T-3)를 다시 읽는다. 다른 알림은 T-3을 다시 읽지 않는다.
-- **타입 매핑**: 18종(#810으로 `EVENT_REMINDER_D1`·`EVENT_STARTING_SOON`, #578로 `FOLLOWED_HOST_EVENT_OPENED` 추가) → 카테고리 3종(티켓선물 안내 / 티켓승인 안내 / 공연 알림)·아이콘은 한 매핑에서(`notification-kind.ts`). 멤버 추가 → 공연 알림, 주문·환불·취소 → 티켓승인 안내, `GIFT_TICKET_CANCELED` → 티켓선물 안내. 모르는 타입은 `OTHER`(기본 아이콘, 카테고리 이름 없음) + `title`·`body` 그대로.
+- **타입 매핑**: 19종(#810으로 `EVENT_REMINDER_D1`·`EVENT_STARTING_SOON`, #578로 `FOLLOWED_HOST_EVENT_OPENED`, #789로 `ORDER_REFUND_RESTORED` 추가) → 카테고리 3종(티켓선물 안내 / 티켓승인 안내 / 공연 알림)·아이콘은 한 매핑에서(`notification-kind.ts`). 멤버 추가 → 공연 알림, 주문·환불·취소 → 티켓승인 안내, `GIFT_TICKET_CANCELED` → 티켓선물 안내. 모르는 타입은 `OTHER`(기본 아이콘, 카테고리 이름 없음) + `title`·`body` 그대로.
 - **이동**(`notificationHref`, Q1 기본안 + #810): `HOST` → `/hosts/{hostId}`, `GIFT` → `/tickets`, `EVENT` → `/events/{eventId}`(eventId가 null이면 `targetId`로 공연 상세), `ORDER` → 관객이 받은 알림은 `/orders/{orderUuid}`, 호스트가 받은 주문 알림 4종(`ORDER_PENDING_APPROVE`·`ORDER_REFUND_REQUESTED`·`ORDER_CANCELED_BY_USER`·`REFUND_ACCOUNT_CHANGED`)은 `/hosting/events/{eventId}/guests?order={uuid}`(eventId가 null이면 이동 없음). 모르는 타입 + `ORDER` 대상은 받는 사람을 몰라 이동 없음, 모르는 `target.type`도 이동 없음(읽음 처리만). 경로 값은 인코딩한다.
 - 본문은 서버가 만든 문자열이다. HTML로 넣지 않는다.
 - 알림은 커밋 후 비동기 저장이라 mutation 직후 목록에 없을 수 있다. mutation 성공 직후의 알림 재조회에 기대지 않는다.
