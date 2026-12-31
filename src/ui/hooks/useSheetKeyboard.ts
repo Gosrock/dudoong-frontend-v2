@@ -67,14 +67,14 @@ export function useSheetKeyboard() {
     };
     const place = () => {
       // 딤(fixed · inset 0)의 아래 끝이 fixed의 기준 높이다 — `innerHeight`는 iOS에서 확대하면 줄어 쓸 수 없다
-      const frame = sheetFrame(overlay.getBoundingClientRect().bottom, viewport);
-      if (!frame) return clear();
+      const position = sheetFrame(overlay.getBoundingClientRect().bottom, viewport);
+      if (!position) return clear();
       const typing = isTextField(document.activeElement) && sheet.contains(document.activeElement);
       // 다른 창(시트 위 확인 창)의 키보드에는 움직이지 않는다. 이미 맞춘 시트는 키보드가 내려갈 때까지 따라간다
       if (!typing && !sheet.hasAttribute(SHEET_KEYBOARD_ATTR)) return;
       sheet.setAttribute(SHEET_KEYBOARD_ATTR, '');
-      sheet.style.setProperty(SHEET_BOTTOM_VAR, `${frame.bottom}px`);
-      sheet.style.setProperty(SHEET_VISIBLE_VAR, `${frame.height}px`);
+      sheet.style.setProperty(SHEET_BOTTOM_VAR, `${position.bottom}px`);
+      sheet.style.setProperty(SHEET_VISIBLE_VAR, `${position.height}px`);
     };
     const placeAndReveal = () => {
       place();
@@ -87,6 +87,8 @@ export function useSheetKeyboard() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(placeAndReveal);
     };
+    // 키보드가 올라온 채 버튼 줄이 생기거나 사라지면 이 effect가 다시 돈다 — 자리를 바로 다시 맞춘다
+    place();
     viewport.addEventListener('resize', placeAndReveal);
     viewport.addEventListener('scroll', place);
     sheet.addEventListener('focusin', onFocusIn);

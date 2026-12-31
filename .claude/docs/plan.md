@@ -348,7 +348,7 @@ L 레인의 순서는 관객 돈 경로(상세 → 선택 → 체크아웃)를 �
 - [x] 햄버거에 "공연 둘러보기 ↗" · "공연 준비 ↗" 줄이 있고, 화면 문구에 "호스팅 센터"가 남지 않음(라우트는 `/hosting`)
 - [x] 캡처가 QA 리포트에 있음 — 호스팅 1440 · 1280 · 1133 · 1024 · 1023 · 390, 관객 1440 · 1024 · 390
 - [x] 셸이 서버에서 데이터를 조회하지 않음(`(public)` 페이지의 404 상태 코드 유지 — 셸에 Suspense를 children 위에 두지 않음). 상태 코드 판정이지만 셸 마크업이 V에서 생기므로 여기서 본다
-- [ ] 바텀시트·모달 iOS Safari 스크롤 잠금·키보드 회피 실기기 스모크(P2에서 넘어옴 — BottomSheet 스토리 `WithInput`·`LongContent`, design-system §4-2) — **사용자 실기기 확인 대기**(방법: QA `SHELL-7` 수동 항목. 코드는 vaul `repositionInputs`·스크롤 잠금 그대로, 새 `Drawer`도 vaul)
+- [ ] 바텀시트·모달 iOS Safari 스크롤 잠금·키보드 회피 실기기 스모크(P2에서 넘어옴 — BottomSheet 스토리 `WithInput`·`LongContent`, design-system §4-2) — **사용자 실기기 확인 대기**(방법: QA `SHELL-7` 수동 항목. 시트 자리는 `useSheetKeyboard`(2026-12-31 아이폰에서 깨진 것을 고침, 다시 확인 대기) · 스크롤 잠금은 vaul, 새 `Drawer`도 vaul)
 
 ### P4b — 인증 실구현: OAuth · 재발급 · 로그인 화면
 
