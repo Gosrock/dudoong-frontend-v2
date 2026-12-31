@@ -12,6 +12,7 @@ import { colors } from '@/ui/theme/colors';
 
 import * as s from './LoginView.css';
 import { AUTH_FAILURE_MESSAGE } from './model/auth-outcome';
+import { EXPIRED_NOTICE_PARAM, expiredNoticeMessage } from './model/expired-notice';
 import { useKakaoLogin } from './model/useKakaoLogin';
 
 /** 일러스트 아래 안내 — 로그인은 GUI `2386:24662` 글자 그대로(2026-12-19 #544 — "로그인하고" → "로그인하여"). 세션 만료는 GUI가 없어 같은 자리에 문구만 바꾼다(Q183) */
@@ -40,6 +41,11 @@ export function LoginView({ expired = false }: { expired?: boolean }) {
         <Txt as="p" typography="labelMd" color={colors.textSecondaryLabel} align="center">
           {expired ? DESCRIPTION.expired : DESCRIPTION.login}
         </Txt>
+        {expired && (
+          <Suspense fallback={null}>
+            <ExpiredNoticeText />
+          </Suspense>
+        )}
         <div className={s.action}>
           <Suspense fallback={null}>
             <KakaoLoginAction />
@@ -47,6 +53,19 @@ export function LoginView({ expired = false }: { expired?: boolean }) {
         </div>
       </div>
     </main>
+  );
+}
+
+/** 로그인이 풀릴 때 하던 주문의 상태(#783 — 🤖 문구 · 모양, 디자인 없음). `?notice=`를 읽는 말단 */
+function ExpiredNoticeText() {
+  const message = expiredNoticeMessage(useSearchParams().get(EXPIRED_NOTICE_PARAM));
+  if (!message) return null;
+  return (
+    <div role="alert" className={s.notice}>
+      <Txt as="p" typography="bodyMd" color={colors.textPrimary} align="center">
+        {message}
+      </Txt>
+    </div>
   );
 }
 

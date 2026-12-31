@@ -330,7 +330,7 @@ try {
 | 재발급 결과 | 2xx = 성공. **429·408을 뺀 4xx = 세션 상실** — 401(코드 무관), 403(`AUTH_403_1`, 정지 계정 `USER_403_1`), `USER_404_1`, 400. 재시도하지 않는다(예전의 "낡은 액세스 쿠키 401이면 한 번 더"는 백엔드 #792로 재발급이 `permitAll` 익명이 돼 2026-10-25 지웠다, api-contract §9). 429(IP 요청 제한 `GLOBAL_429_1`)·408·5xx·네트워크·타임아웃 = 일시 오류 — **재발급 응답의 에러**를 던지고 세션은 유지한다(5xx 재시도 규칙이 그대로 적용된다) |
 | Web Locks가 없을 때 | 탭 안 single-flight만. 재발급이 403이어도 그 사이 `dd:refreshedAt`이 바뀌었으면(다른 탭이 먼저 갱신) 원 요청을 한 번 재시도한다 |
 | 세션 쿼리(GM-1) | 결과는 셋이다. **세션** / **`null`**(`dd:session` 없음의 401, 또는 재발급이 세션 상실) / **throw**(GM-1의 5xx·네트워크, 재발급 일시 오류) |
-| 로그인 게이트(`(protected)`·`hosting` 레이아웃) | pending = 스켈레톤. `null` = `/login?redirect=…`. error = children 대신 전체 화면 재시도(`AsyncBoundary`의 재시도 UI), **이동하지 않는다**. `/login/expired`로는 보내지 않는다 — 그건 `onSessionLost`만 한다 |
+| 로그인 게이트(`(protected)`·`hosting` 레이아웃) | pending = 스켈레톤. `null` = `/login?redirect=…`. error = children 대신 전체 화면 재시도(`AsyncBoundary`의 재시도 UI), **이동하지 않는다**. `/login/expired`로는 보내지 않는다 — 그건 `handleSessionLost`만 한다(`onSessionLost` · 체크아웃의 주문 401, #783) |
 | 공개 GET(`{ public: true }`) | 항상 `credentials: 'omit'`. 401이 올 일이 없다 |
 | `authApi` | 401 가로채기 없음. 잠금 안에서 재발급을 부르므로 같은 잠금을 다시 요청하는 교착이 없다 |
 | 로그인 콜백 | 성공 → `dd:session`을 새 값으로 세우고 `location.assign(redirect)`(하드 이동 — 익명으로 캐시된 GM-1·viewer를 버린다). `USER_403_1` → "이용이 제한된 계정이에요". `AUTH_400_1`(OAuth `state` 불일치) → 로그인 다시 시작. 그 밖(401 포함) → 일반 실패(`failed`), 재시도 없음(예전의 401 "잠시 후 다시" 분기는 #792로 원인이 없어져 2026-10-25 지웠다) |
@@ -340,7 +340,7 @@ try {
 
 1. `queryClient.clear()`
 2. `dd:session` 제거
-3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다
+3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다. 하던 일의 상태를 알려야 하는 화면은 `holdSessionLostContext`로 안내를 걸어 둔다. 체크아웃은 주문 요청이 401이면(세션 표시가 없던 401 포함) `handleSessionLost`를 직접 한 번 더 불러 안내를 확정한다(§24 P7)
 
 **다른 탭·뒤로가기**
 
@@ -756,6 +756,7 @@ useEffect(() => {
 | P7 | 체크아웃 | `Ticket_Item_400_10` · 404 `Ticket_Item_404_1` · `Event_404_1` | 판매 중이 아님 · 다른 공연·판매 중이 아닌 티켓 · 지운·없는 공연. O-0은 비공개(준비중) 공연도 `Event_404_1`(`V2EventBrowseDomainService.validatePublic`), O-1의 비공개 공연은 `Event_400_5`(계약 대조 2026-10-31). 티켓 선택으로 돌려보냄 |
 | P7 | 체크아웃 | `Order_400_22` | 입금자명 오류. 동작 없음 — 토스트. 보내기 전에 닉네임이 비었으면 우리 문구 토스트(`DEPOSITOR_NAME_MISSING`) |
 | P7 | 체크아웃 | `Order_400_23` | 옵션 답변 오류. 동작 없음 — 토스트 |
+| P7 | 체크아웃 | 401(로그인이 풀림, #783) | 만료 화면에 주문 상태를 더한다(`model/expired-notice.ts` — 주소에는 정해진 코드 `?notice=`만). 첫 시도면 `order-not-placed` "아직 접수되지 않았어요" → 같은 주문서로, 결과를 모르던 중이면 `order-unknown` "이미 접수됐을 수 있어요" → 주문내역으로. 두둥은 확인 창(계좌)을 열기 전에 GM-1로 로그인을 먼저 본다 — 네트워크 오류 · 5xx · 3초 넘게 답 없음은 막지 않는다 |
 | P7 | 체크아웃 | `Order_400_26` · `Redisson_500_1` · 결과를 모르는 실패 | 이동하지 않는다. 칸을 잠그고 토스트만(Q98 — 상자 · [다시 시도] · [주문내역 확인] 없앰, 2026-12-27). 서버 답이 없으면 `ORDER_UNCERTAIN` "주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요." **원래 [결제하기] · [신청하기]를 다시 누르면 확인 창 없이 같은 키 · 같은 내용으로 보낸다**(`useCheckout` `submit`) |
 | P8 | 티켓 상세 | `IssuedTicket_404_1` | 선물로 넘어갔거나 uuid가 바뀜. 티켓탭 목록 다시 읽기(§17) |
 | P8b | 선물 보내기 | `Gift_400_1` | `canGift`로 버튼을 미리 숨긴다. 오면 G11/T-2 다시 읽기 |

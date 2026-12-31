@@ -13,5 +13,9 @@ describe('로그인 주소', () => {
     expect(loginHref('/login?redirect=/x')).toBe('/login');
     expect(loginHref('/')).toBe('/login');
     expect(expiredHref(null)).toBe('/login/expired');
+    expect(expiredHref('/orders', 'order-unknown')).toBe(
+      '/login/expired?redirect=%2Forders&notice=order-unknown',
+    );
+    expect(expiredHref(null, 'order-unknown')).toBe('/login/expired?notice=order-unknown');
   });
 });

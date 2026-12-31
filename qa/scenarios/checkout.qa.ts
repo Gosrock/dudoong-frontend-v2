@@ -1034,6 +1034,72 @@ scenario(
 );
 
 scenario(
+  'CHK-EXPIRED',
+  '주문하는 사이 로그인이 풀리면 계좌를 보이지 않거나, 주문이 접수됐는지 알려 준다',
+  {
+    kind: '에러',
+    summary:
+      '[결제하기]에서 로그인을 먼저 확인한다. 확인 창을 연 뒤 풀렸으면 만료 화면이 "아직 접수되지 않았어요"를, 결과를 모르던 주문을 다시 보내다 풀렸으면 "접수됐을 수 있어요"를 더한다. 두 번 주문 · 두 번 입금하지 않게 둘을 나눈다.',
+    basis: ['이슈 #783', 'patterns §24 P7'],
+  },
+  async ({ page, step }) => {
+    const open = async () => {
+      await setMockSession(page, 'loggedIn');
+      await page.goto(href(CHECKOUT_TICKET.paidNoOptions, 2));
+      await agree(page);
+    };
+    const cta = page.getByRole('button', { name: '결제하기' });
+    const login = async () => {
+      await page.getByRole('button', { name: '카카오 로그인' }).click();
+      await page.getByRole('link', { name: '기존 사용자로 로그인', exact: true }).click();
+    };
+
+    await step('[결제하기] 전에 풀렸으면 확인 창 없이 만료 화면 — 주문 안내 없음', async () => {
+      await open();
+      await page.context().clearCookies();
+      await cta.click();
+      await expect(page).toHaveURL(/\/login\/expired\?redirect=[^&]+$/);
+      await expect(page.getByText('로그인이 만료됐어요. 다시 로그인해 주세요.')).toBeVisible();
+      await expect(page.getByText(/^주문이/)).toHaveCount(0);
+    });
+    await step('확인 창에서 풀렸으면 "주문이 아직 접수되지 않았어요"', async () => {
+      await open();
+      await cta.click();
+      await expect(confirmDialog(page)).toBeVisible();
+      await page.context().clearCookies();
+      await confirmDeposit(page);
+      await expect(page.getByText(/^주문이 아직 접수되지 않았어요/)).toBeVisible();
+    });
+    await step('다시 로그인하면 같은 티켓 · 수량의 주문서', async () => {
+      await login();
+      await expect(page.getByText('(2/2)', { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(href(CHECKOUT_TICKET.paidNoOptions, 2));
+    });
+    await step('응답이 끊긴 주문을 다시 보내다 풀리면 "이미 접수됐을 수 있어요"', async () => {
+      await open();
+      let posts = 0;
+      await page.route('**/api/v2/me/orders', async (route) => {
+        if (route.request().method() !== 'POST' || ++posts > 1) return route.fallback();
+        await route.fetch();
+        await route.abort('connectionreset');
+      });
+      await cta.click();
+      await confirmDeposit(page);
+      await expect(page.getByText(/^주문 결과를 확인하지 못했어요/)).toBeVisible();
+      await expect(confirmDialog(page)).toHaveCount(0);
+      await page.context().clearCookies();
+      await cta.click();
+      await expect(page.getByText(/^주문이 이미 접수됐을 수 있어요/)).toBeVisible();
+    });
+    await step('로그인하면 주문내역으로 간다', async () => {
+      await login();
+      await expect(page).toHaveURL(/\/orders$/);
+      await expect(page.getByRole('heading', { name: '주문내역' }).first()).toBeVisible();
+    });
+  },
+);
+
+scenario(
   'CHK-DONE-LAYOUT',
   '주문 완료 묶음은 머리 아래 세로 가운데, PC 그림 200 · 버튼 180 두 개 사이 24',
   {

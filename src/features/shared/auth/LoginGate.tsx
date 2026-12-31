@@ -27,7 +27,7 @@ import { PROTECTED_AREA_ATTR, useProtectedArea } from './model/protected-area';
  * 로그인 게이트(tech-decisions §4 인증 표 "게이트", plan P4a). `(protected)` 레이아웃과 `hosting` 레이아웃이 children을 감싼다.
  * - pending: 스켈레톤. **세션이 확정되기 전에는 children을 그리지 않는다** — 보호 화면의 쿼리가 게이트보다 먼저 나가지 않는다
  * - `null`(익명): 언제나 `/login?redirect=…`로 replace. 세션이 있다가 `null`이 됐으면 이동 전에 캐시를 비운다
- *   (`/login/expired`로는 보내지 않는다 — 그건 `onSessionLost`만 한다. 세션 상실이 이미 시작됐으면 이동을 그쪽에 맡긴다)
+ *   (`/login/expired`로는 보내지 않는다 — 그건 `handleSessionLost`만 한다. 세션 상실이 이미 시작됐으면 이동을 그쪽에 맡긴다)
  * - error(GM-1 5xx·네트워크, 재발급 일시 오류): children 대신 전체 화면 재시도. 이동하지 않는다
  * - 세션: children. 배경 재조회가 실패해도(데이터가 있으면) children을 그대로 둔다
  *

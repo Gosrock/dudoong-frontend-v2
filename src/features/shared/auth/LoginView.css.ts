@@ -49,3 +49,6 @@ export const action = style({
   maxWidth: 294,
   padding: `${vars.space[4]} 0`,
 });
+
+/** 주문 안내(#783) — 버튼과 같은 폭에서 어절 단위로 줄을 바꾼다 */
+export const notice = style({ maxWidth: 294, wordBreak: 'keep-all' });
