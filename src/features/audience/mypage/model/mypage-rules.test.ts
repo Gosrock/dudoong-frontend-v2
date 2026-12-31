@@ -18,6 +18,7 @@ import {
   GIFT_BLOCKS_CANCEL_MESSAGE,
   giftBlocksCancel,
   isPaidOrder,
+  isRefundRestored,
   optionMode,
   orderAmounts,
   refundAccountEntry,
@@ -194,6 +195,35 @@ describe('환불 계좌 입구 — canEditRefundAccount · 유도 refundAccountR
     ['승인 완료 → 없음', P9_ORDER.approvedPaid, { kind: 'none' }],
   ])('%s', (_, uuid, expected) => {
     expect(refundAccountEntry(order(uuid))).toEqual(expected);
+  });
+});
+
+describe('환불 대상으로 되돌린 주문 — 입금 미확인 거절 뒤 입금 확인(#789)', () => {
+  const AT = '2026.10.18 11:00';
+  it.each<[string, Partial<MyOrderDetail>, boolean]>([
+    ['되돌림 · 계좌 없음', { refundStatusChangedAt: '2026.10.20 09:00' }, true],
+    ['거절과 같은 분에 되돌림 — 입력 유도로 안다', { refundAccountRequired: true }, true],
+    [
+      '되돌린 뒤 환불 완료',
+      { refundStatus: 'COMPLETED', refundStatusChangedAt: '2026.10.21 09:00' },
+      true,
+    ],
+    ['되돌리지 않음(환불 없음)', { refundStatus: 'NONE', refundStatusChangedAt: null }, false],
+    ['거절과 동시에 환불 요청이 생긴 옛 거절', {}, false],
+    ['다른 사유 거절', { refuseReasonType: 'SOLD_OUT', refundAccountRequired: true }, false],
+    ['취소한 주문', { status: 'CANCELED', refundAccountRequired: true }, false],
+  ])('%s', (_, patch, expected) => {
+    expect(
+      isRefundRestored({
+        status: 'REFUSED',
+        refuseReasonType: 'DEPOSIT_UNCONFIRMED',
+        refundStatus: 'REQUESTED',
+        withdrawnAt: AT,
+        refundStatusChangedAt: AT,
+        refundAccountRequired: false,
+        ...patch,
+      }),
+    ).toBe(expected);
   });
 });
 

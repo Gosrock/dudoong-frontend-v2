@@ -338,7 +338,7 @@ nginx 설정은 이미지에 구워진다(`nginx/Dockerfile`이 `site.conf` · `
 
 - [ ] 카카오톡 공유창 · 공유 디버거(QA EVT-10)
 - [ ] 토스 송금 링크 실기기 · 실주문 1회(QA CHK-7)
-- [ ] QR 체크인 실기기 3종 · 관객 셀프 체크인(QA QR-8 · QR-9 · CHK-8)
+- [ ] QR 체크인 실기기 3종 · 관객 셀프 체크인(QA QR-8 · QR-9 · SCI-8)
 - [ ] 카카오맵 · 우편번호(QA HE-11)
 - [ ] iOS Safari 오버레이(SHELL-7)
 - [ ] 부하: `k6 run -e BASE_URL=https://staging.dudoong.com -e EVENT_ID=<id> scripts/load/ticket-open.k6.js`(스크립트가 운영 주소를 거부한다)

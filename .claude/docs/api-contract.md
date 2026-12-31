@@ -183,7 +183,7 @@ ID는 Swagger summary의 화면 ID에 메서드 접두(G/P/D)를 붙인 것이�
 | 알림 `target.type` | `HOST` · `ORDER` · `GIFT` · `EVENT`(#810, `targetId` = eventId) |
 | 공지 `target` | `ALL` · `HOST`(#832) |
 
-알림 18종(`FOLLOWED_HOST_EVENT_OPENED`는 2.5.28 — #578): `FOLLOWED_HOST_EVENT_OPENED`(관객 창 · 대상 `EVENT` = 공연 id · `extra` `hostName` · `eventName`, 공연 첫 등록 때 한 번, 그 호스트 멤버 제외) / `HOST_MEMBER_ADDED` / `ORDER_PENDING_APPROVE` · `ORDER_APPROVED` · `ORDER_REFUSED` · `ORDER_REFUND_REQUESTED` · `ORDER_CANCELED_BY_USER` · `ORDER_CANCELED_BY_HOST` · `ORDER_REFUND_COMPLETED` · `REFUND_ACCOUNT_CHANGED` / `GIFT_SENT` · `GIFT_ACCEPTED` · `GIFT_RECEIVED` · `GIFT_REJECTED` · `GIFT_RETURNED` · `GIFT_TICKET_CANCELED` / `EVENT_REMINDER_D1` · `EVENT_STARTING_SOON`(#810 — 공연 리마인더, 앱 내 알림만. `NotificationType.kt` @432cce4).
+알림 19종(`FOLLOWED_HOST_EVENT_OPENED`는 2.5.28 — #578, `ORDER_REFUND_RESTORED`는 2.5.40 — #789): `FOLLOWED_HOST_EVENT_OPENED`(관객 창 · 대상 `EVENT` = 공연 id · `extra` `hostName` · `eventName`, 공연 첫 등록 때 한 번, 그 호스트 멤버 제외) / `HOST_MEMBER_ADDED` / `ORDER_PENDING_APPROVE` · `ORDER_APPROVED` · `ORDER_REFUSED` · `ORDER_REFUND_REQUESTED` · `ORDER_CANCELED_BY_USER` · `ORDER_CANCELED_BY_HOST` · `ORDER_REFUND_COMPLETED` · `ORDER_REFUND_RESTORED` · `REFUND_ACCOUNT_CHANGED` / `GIFT_SENT` · `GIFT_ACCEPTED` · `GIFT_RECEIVED` · `GIFT_REJECTED` · `GIFT_RETURNED` · `GIFT_TICKET_CANCELED` / `EVENT_REMINDER_D1` · `EVENT_STARTING_SOON`(#810 — 공연 리마인더, 앱 내 알림만. `NotificationType.kt` @432cce4).
 
 ## 4. 입력 제한
 
@@ -449,7 +449,7 @@ GE-1 `sort`(Api **2.5.7**, 백엔드 #930 · #935 — B32): `SCHEDULE` = ① 다
 - 환불 계좌 입력·수정(P11/O-5)은 `refundStatus=REQUESTED` 동안만. 입구는 G11/O-3의 `canEditRefundAccount`로만 띄우고, `refundAccountRequired=true`면 입력을 유도한다. 서버 조건(`refundAccountBlocker` @fe423ed4 — 계약 대조 2026-10-31): v2 주문이거나 계좌 행이 있는 v1 주문 + 승인형(`orderMethod=APPROVAL`) + 결제 금액 > 0 + 주문 상태 취소·환불(`CANCELED`·`REFUND`) + 환불 상태 요청·완료. 이 중 환불 완료면 `Order_400_28`, 그 밖에 하나라도 어긋나면 `Order_400_27`.
 - 0원 주문의 거절·호스트 취소는 환불 요청을 만들지 않는다.
 - 관객이 유료 두둥티켓 주문을 취소하면(O-4) 호스트의 활성 마스터·매니저에게 "환불해 주세요" 메일이 간다(#836, `WithDrawOrderEvent` AFTER_COMMIT, 조건 `isDudoongTicketOrder && isRefund`). API 계약 변화는 없다. **승인 전(승인 대기) 취소면 제목·본문이 "두둥티켓 구매자가 승인 전 주문을 취소했습니다. 입금됐다면 환불해 주세요."로 바뀐다**(#887 @c80a3b73 — `HostRefundMailDto.approved = order.approvedAt != null`, B13). 화면 문구에 메일 이야기는 넣지 않는다(사용자 결정 그대로).
-- **입금 미확인 거절(`DEPOSIT_UNCONFIRMED`)은 `refundAccountRequired=false`**다(입력은 할 수 있다). 계좌 입력 유도는 그 밖의 거절·호스트 취소에서만 뜬다.
+- **입금 미확인 거절(`DEPOSIT_UNCONFIRMED`)은 `refundAccountRequired=false`**다(입력은 할 수 있다). 계좌 입력 유도는 그 밖의 거절·호스트 취소에서만 뜬다. **예외(2.5.40, #789)**: 입금이 확인돼 운영자가 환불 대상으로 되돌리면 상태 `REFUSED`·사유 `DEPOSIT_UNCONFIRMED`는 그대로인데 `refundStatus`가 `NONE → REQUESTED`, `refundAccountRequired=true`가 된다(백엔드 #1165).
 
 ### 선물 (F7)
 
@@ -593,10 +593,11 @@ v2에는 인증 API가 없어 v1을 그대로 쓴다. 백엔드 코드(`dev` `24
 | `ORDER_PENDING_APPROVE` | 새 주문이 승인을 기다리고 있어요 | `eventName`, `orderNo` |
 | `ORDER_APPROVED` | 티켓 주문이 승인되었습니다! | 같음 |
 | `ORDER_REFUSED` | 티켓 주문이 거절되었습니다 | 같음. 본문 끝에 사유, 필요하면 "주문상세에서 환불 계좌를 입력해 주세요." |
-| `ORDER_REFUND_REQUESTED` | 주문자가 환불을 요청했어요 | 같음 |
+| `ORDER_REFUND_REQUESTED` | 주문자가 환불을 요청했어요 · 운영자가 되돌린 주문은 "환불할 주문이 추가되었어요"(2.5.40) | 같음 |
 | `ORDER_CANCELED_BY_USER` | 주문자가 주문을 취소했어요 | 같음 |
 | `ORDER_CANCELED_BY_HOST` | 티켓 주문이 취소되었습니다 | 같음 |
 | `ORDER_REFUND_COMPLETED` | 환불이 완료되었습니다 | 같음 |
+| `ORDER_REFUND_RESTORED` | 환불이 진행될 예정이에요 | 같음. 관객 창, 입금 미확인 거절을 운영자가 환불 대상으로 되돌렸을 때(2.5.40, #789) |
 | `REFUND_ACCOUNT_CHANGED` | 환불 계좌가 변경되었어요 | 같음 |
 | `EVENT_REMINDER_D1` | 공연까지 D-1 남았습니다 | `eventName`, `hostName`, `startAt`. 본문 "'{공연명}' 공연까지 D-1 남았습니다. {yyyy.MM.dd HH:mm} 시작". 시작 24시간 전 ~ 1시간 전 창에서 한 번(#810) |
 | `EVENT_STARTING_SOON` | 1시간 뒤에 시작됩니다! | 같음. 본문 "'{공연명}' 공연이 1시간 뒤에 시작됩니다!". 시작 60분 전 ~ 시작 창에서 한 번 |

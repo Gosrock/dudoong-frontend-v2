@@ -26,7 +26,12 @@ export default defineConfig({
           name: 'unit',
           environment: 'jsdom',
           setupFiles: ['./vitest.clock.ts', './vitest.setup.ts'],
-          include: ['src/**/*.test.{ts,tsx}', 'tools/**/*.test.mjs', 'staging/**/*.test.ts'],
+          include: [
+            'src/**/*.test.{ts,tsx}',
+            'tools/**/*.test.mjs',
+            'staging/**/*.test.ts',
+            'qa/**/*.test.mjs',
+          ],
         },
       },
       {
