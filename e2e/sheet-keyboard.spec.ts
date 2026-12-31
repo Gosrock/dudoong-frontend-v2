@@ -116,6 +116,30 @@ for (const { name, steps } of CASES) {
   });
 }
 
+/**
+ * 키보드에 맞춰 페이지 높이 자체가 줄어드는 브라우저(`interactiveWidget: 'resizes-content'` — Android Chrome · 최신 iOS Safari).
+ * iPhone 17 · iOS 27.3 시뮬레이터(2026-12-31): 높이 714 → 384, 확대 1.142, 보이는 높이 336. 여기서는 창 높이를 실제로 줄인다.
+ */
+test('환불 계좌 시트 — 키보드에 맞춰 페이지 높이가 줄어도 누른 칸과 버튼이 보이고, 돌아오면 제자리다', async ({
+  page,
+}) => {
+  const dialog = await openCancelSheet(page);
+  const before = (await rects(page)).sheet;
+  for (const field of [/예금주/, /계좌번호/]) {
+    await dialog.getByRole('textbox', { name: field }).tap();
+    await page.setViewportSize({ width: 393, height: 384 });
+    await expect(async () => {
+      const r = await rects(page);
+      const seen = JSON.stringify(r);
+      expect(r.input.top, seen).toBeGreaterThanOrEqual(r.sheet.top);
+      expect(r.input.bottom, seen).toBeLessThanOrEqual(r.submit.top);
+      expect(r.submit.bottom, seen).toBeLessThanOrEqual(384);
+    }).toPass({ timeout: 3000 });
+    await page.setViewportSize({ width: 393, height: LAYOUT_HEIGHT });
+    await expect.poll(async () => (await rects(page)).sheet).toEqual(before);
+  }
+});
+
 test('멤버 초대 시트(막대 손잡이 모양) — 확대 · 밀림이 겹쳐도 누른 칸과 버튼이 보이는 범위 안에 있다', async ({
   page,
 }) => {
