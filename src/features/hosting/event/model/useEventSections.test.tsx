@@ -442,6 +442,8 @@ describe('상세 정보 — v1(MARKDOWN) 본문은 원문 그대로(Backend #111
     expect(editorKeys()).toEqual(before);
     image.release();
     await act(() => uploading);
+    // 올리는 중 표시는 한 박자 늦게 꺼진다 — 켜진 채 저장하면 요청 없이 false라 최신을 읽지 않는다
+    await waitFor(() => expect(result.current.image.uploading).toBe(false));
     expect(await save(result)).toBe(false);
     await waitFor(() => expect(result.current.sections[0]!.content).toBe('<p>다른 매니저</p>'));
     expect(await save(result)).toBe(true);
