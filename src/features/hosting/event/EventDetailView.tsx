@@ -11,6 +11,7 @@ import {
   useLeaveGuard,
 } from '@/features/hosting/shared/ui/EditorParts';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { SaleInfoCard, SaleInfoContent } from '@/features/shared/sale-info/SaleInfo';
 import { sanitizeSectionHtml } from '@/features/shared/section-viewer/model/sanitize-section-html';
 import { SectionViewer } from '@/features/shared/section-viewer/ui/SectionViewer';
@@ -192,6 +193,7 @@ function EventDetail({ eventId }: { eventId: string }) {
             {'공연 상세 내용을 적어주세요.\n이미지는 드래그 앤 드롭으로도 첨부 가능해요.'}
           </Txt>
         </Flex>
+        <ReadOnlyNotice eventId={eventId} />
         <form
           id={formId}
           noValidate

@@ -115,16 +115,3 @@ globalStyle(`[${EVENT_SCOPE_ATTR}][${HIDE_EVENT_HEADER_ATTR}] .${mobileHeader}`,
 
 /** 드로어 안 사이드바 — 드로어 머리 줄 아래를 채운다 */
 export const drawerSidebar = style({ minHeight: '100%', borderRadius: vars.radius[4] });
-
-/** 읽기 전용 안내 줄(디자인 없음 — 본문 위, 회색 상자) */
-export const readOnly = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[2],
-  margin: `${vars.space[4]} ${vars.space[5]} 0`,
-  padding: `${vars.space[3]} ${vars.space[4]}`,
-  borderRadius: vars.radius[4],
-  background: vars.color.surface.container,
-  color: vars.color.text.secondaryLabel,
-});
-globalStyle(`${readOnly} > svg`, { width: 20, height: 20, flexShrink: 0 });

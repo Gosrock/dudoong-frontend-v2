@@ -72,12 +72,12 @@ const QR = '/hosting/events/101/qr';
 const GIFT_CANCELED = '선물 대기 중이던 티켓이라 선물은 취소했어요.';
 const result = (page: Page) => page.getByRole('region', { name: '스캔 결과' });
 
-/** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 40, 통계와 사이 모바일 16 · PC 20). 공연 스코프의 회색 줄은 없다 */
+/** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 40, 통계와 사이 모바일 16 · PC 20) */
 async function expectEndedNotice(page: Page) {
-  const notice = page.getByText('끝난 공연은 수정할 수 없어요.', { exact: true }).locator('..');
+  const notice = page.getByRole('paragraph').filter({ has: page.getByTestId('read-only') });
+  await expect(notice).toHaveText('끝난 공연은 수정할 수 없어요.');
   await expect(notice).toBeVisible();
   await expect(notice).toHaveCSS('background-color', 'rgb(254, 251, 233)');
-  await expect(page.getByTestId('read-only')).toHaveCount(0);
   const [box, stats] = await Promise.all([
     notice.boundingBox(),
     page.getByTestId('checkin-stats').boundingBox(),
@@ -410,7 +410,7 @@ scenario(
   {
     kind: '빈 상태',
     summary:
-      '정산중: [호스트가 스캔]은 되고 [관객이 스캔]은 QR 대신 회색 자리 · 카메라 금지 아이콘 + "정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요."(`1447:24001`, #246). 지난 공연: 두 탭 모두 회색 자리에 카메라 금지 아이콘 + "지난 공연은 입장 처리를 할 수 없어요", 티켓 번호 칸 없음. 모르는 상태: "지금은 입장 처리를 할 수 없는 공연 상태예요". 셋 다 통계 위에 노란 안내 "끝난 공연은 수정할 수 없어요."(#605), 등록된 공연에는 없음.',
+      '정산중: [호스트가 스캔]은 되고 [관객이 스캔]은 QR 대신 회색 자리 · 카메라 금지 아이콘 + "정산중인 공연은 셀프 체크인을 할 수 없어요. 호스트 스캔을 이용해 주세요."(`1447:24001`, #246). 지난 공연: 두 탭 모두 회색 자리에 카메라 금지 아이콘 + "지난 공연은 입장 처리를 할 수 없어요", 티켓 번호 칸 없음. 모르는 상태: "지금은 입장 처리를 할 수 없는 공연 상태예요". 통계 위에 노란 안내 "끝난 공연은 수정할 수 없어요."(#605) — 스캔이 되는 정산중 [호스트가 스캔]과 등록된 공연에는 없음.',
     basis: [
       'plan P13b 완료 기준 L(끝난 공연 안내 · Event_400_27)',
       'GUI 1360:25576 · 1360:25654 · 1360:24537 · 1360:25202 · 1447:24001(#227 · #231 · #246)',
@@ -425,6 +425,11 @@ scenario(
       await expect(page.getByText('끝난 공연은 수정할 수 없어요')).toHaveCount(0);
     });
     setStoredStatus(101, 'CALCULATING');
+    await step('정산중 공연의 [호스트가 스캔]은 카메라만 — 끝난 공연 안내가 없다', async () => {
+      await page.goto(QR);
+      await expect(page.getByTestId('host-scan')).toBeVisible();
+      await expect(page.getByTestId('read-only')).toHaveCount(0);
+    });
     await step('정산중 공연의 [관객이 스캔]은 QR 대신 안내', async () => {
       await page.goto(QR);
       await expect(page.getByTestId('host-scan')).toBeVisible();

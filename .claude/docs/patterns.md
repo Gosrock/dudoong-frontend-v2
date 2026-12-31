@@ -425,7 +425,7 @@ src/app → src/features → src/ui → src/api → src/utils
 | 마운트 뒤에만 실행 | `useEffect` + `useState` 조합 | `useIsClient()`(`src/ui/hooks/useIsClient.ts`) — 셸에 넣는 클라이언트 컴포넌트가 `Date`·localStorage를 읽으면 이것으로 마운트 뒤에만 그린다 |
 | 시각이 되면 나타나는 것 | `setInterval` + `useState` | `useNowMinute()`(`src/ui/hooks/useNowMinute.ts`) — 분이 바뀔 때만 다시 그리고, 서버 · 하이드레이션 첫 렌더는 `null`. 말단 컴포넌트에서 쓴다(#769) |
 | 확인 다이얼로그 | `window.confirm()` | `openConfirm()`·`EasyOverlay`(`src/ui/components/EasyOverlay`, §6) — 모양은 DS 다이얼로그(`Popup`) |
-| 토스트 | 훅이나 직접 구현 | 명령형 `toast()`(`src/ui/components/Toast`). 렌더러는 루트 `Providers`에 하나 |
+| 토스트 | 훅이나 직접 구현 | 명령형 `toast()`(`src/ui/components/Toast`). 렌더러는 루트 `Providers`에 하나. 끊긴 인터넷 안내는 `src/app/OfflineNotice.tsx` 한 곳 — 화면마다 만들지 않는다 |
 | 클립보드 | `navigator.clipboard.writeText()` 직접 | `copyText()`(`src/utils/copy-text.ts`, 실패 폴백 포함 — P5b-V에서 만듦) |
 | 날짜 파싱 · 표시 · 계산 | 화면마다 포맷, KST 오프셋(`9 * 3_600_000`)·요일 배열·입력칸 변환을 다시 짜기 | `src/api/shared/date.ts`(서버 형식 `yyyy.MM.dd HH:mm` ↔ 값, 표시 포맷, `KOREAN_WEEKDAYS` · `kstParts` · `kstDayDiff` · `splitKstDateTime`/`joinKstDateTime`(입력칸 `YYYY-MM-DD`·`HH:mm`) · `toKstIso`) |
 | D-day · 공연 중 · 공연 종료 글자 | 화면마다 `` `D-${n}` ``·"D-DAY"·"공연종료" | `src/api/shared/dday.ts` — `formatDday`(0 → `D-DAY`, design-system §3) · `ddayOf(startAt, now)`(서버 `dDay`가 없는 응답) · `eventTimingLabel`. 당일은 모든 화면 "D-DAY"(디자이너 답 2026-12-27) |

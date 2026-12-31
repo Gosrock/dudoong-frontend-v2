@@ -2,6 +2,7 @@
 
 import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
+import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { Tab, TabList, TabPanel, Tabs } from '@/ui/components/Tabs/Tabs';
 import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Txt } from '@/ui/primitives/Txt';
@@ -39,6 +40,7 @@ function Guests({ eventId }: { eventId: string }) {
       <h1 id="guests-title" className={s.desktopTitle}>
         <Txt typography="headingLgEmphasized">예매자 관리</Txt>
       </h1>
+      <ReadOnlyNotice eventId={eventId} only="role" />
       {/* 끝난 공연 · 구매자 정보 가림 안내 — `안내_끝난 공연·정보 가림`(PC `2507:12008`, #614) */}
       {notice && (
         <NoticeBox icon="important">

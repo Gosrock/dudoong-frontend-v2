@@ -16,6 +16,7 @@ import {
   type CreateEventValues,
   hasCreateEventErrors,
   initialCreateEventValues,
+  isCreateEventTouched,
   parsePreselectedHostId,
   parseWizardStep,
   selectableHostsOf,
@@ -177,6 +178,11 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
     scheduleServerError,
     attempted,
     submitting: mutation.isPending || mutation.isSuccess,
+    /**
+     * 쓰다 만 내용이 있는지(새 호스트 폼 · Step2) — 이 화면을 나가기 전에 묻는다. 단계 사이를 오가는 동안에는 값이 남아 묻지 않는다.
+     * 공연을 만든 뒤에는 묻지 않는다
+     */
+    unsaved: !mutation.isSuccess && (createHost.unsaved || isCreateEventTouched(values)),
     submit,
   };
 }

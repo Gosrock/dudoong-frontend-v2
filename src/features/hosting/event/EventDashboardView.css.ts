@@ -25,6 +25,12 @@ export const prePanel = style({
   },
 });
 
+/** 읽기 전용 안내 자리 — 대시보드는 제목이 없어 머리 위에 둔다. 안내가 없으면 자리도 없다 */
+export const readOnly = style({
+  padding: `${vars.space[4]} ${vars.space[5]} 0`,
+  selectors: { '&:empty': { padding: 0 } },
+});
+
 /** 모바일 본문 좌우 32(GUI `669:2787` 판매 · 입장 카드 · 공연 취소 x32 — 2026-11-21) */
 const MOBILE_SIDE = vars.space[6];
 /**

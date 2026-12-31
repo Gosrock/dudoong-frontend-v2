@@ -28,6 +28,12 @@ export const initialCreateHostValues = (): CreateHostValues => ({
   contacts: [emptyContact()],
 });
 
+/** 하나라도 썼는지(이탈 확인 기준). 빈 연락처 줄을 늘리기만 한 것은 쓴 것이 아니다 */
+export const isCreateHostTouched = (values: CreateHostValues) =>
+  values.name.trim() !== '' ||
+  values.introduce.trim() !== '' ||
+  values.contacts.some((c) => c.type !== null || c.value.trim() !== '');
+
 export type CreateHostErrors = {
   name: string | null;
   introduce: string | null;

@@ -13,7 +13,7 @@ export type ToastOptions = {
    * 쿼리는 queryKey 해시, mutation은 에러 코드를 준다(patterns §4-5).
    */
   id?: string;
-  /** ms. 기본 3000 */
+  /** ms. 기본 3000. `Infinity`면 `toast.dismiss(id)`로 내릴 때까지 남는다 */
   duration?: number;
   /**
    * `default` — DS `Toast popup`(흰 판 · 회색 테두리). `danger` — 연한 빨강 판(아래 `description`)
@@ -42,6 +42,7 @@ export function toast(message: string, options: ToastOptions = {}) {
   });
 }
 
+/** 떠 있는 토스트를 내린다(없으면 아무 일도 없다) */
 toast.dismiss = (id?: string) => sonnerToast.dismiss(id);
 
 /**

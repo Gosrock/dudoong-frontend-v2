@@ -72,6 +72,7 @@ export function BuyButtons({
   onBuy,
   buyDisabled,
   buyHasPopup,
+  buyLabel = '티켓 구매하기',
 }: {
   onContact?: () => void;
   /** `ic_chat` 변형 — filled가 헤드셋 */
@@ -80,6 +81,8 @@ export function BuyButtons({
   buyDisabled: boolean;
   /** 누르면 시트가 열리는지(하단 바에서 고른 티켓이 없을 때) */
   buyHasPopup?: boolean;
+  /** 구매 버튼 글자 — 지난 공연이면 이유로 바꾼다 */
+  buyLabel?: string;
 }) {
   return (
     <div className={s.buyButtons}>
@@ -102,7 +105,7 @@ export function BuyButtons({
           aria-haspopup={buyHasPopup ? 'dialog' : undefined}
           onClick={onBuy}
         >
-          티켓 구매하기
+          {buyLabel}
         </Button>
       )}
     </div>

@@ -47,6 +47,12 @@ export const desktopTitle = style({
   },
 });
 
+/** 읽기 전용 안내 — 칸 묶음까지 모바일 4(묶음 위 16과 합쳐 20) · PC 제목 아래와 같은 24 */
+export const readOnly = style({
+  marginBottom: vars.space[1],
+  '@media': { [media.desktop]: { marginBottom: vars.space[5] } },
+});
+
 export const columns = style({
   display: 'flex',
   flexDirection: 'column',

@@ -7,7 +7,13 @@ import { EVENT_NAME_MAX } from '@/api/event/schema';
 import { roleChipOf, UNNAMED_HOST } from '@/features/hosting/shared/model/home-cards';
 import { CreateHostForm } from '@/features/hosting/shared/ui/CreateHostForm';
 import * as frame from '@/features/hosting/shared/ui/CreatePageFrame.css';
-import { EditorBottomBar, FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
+import {
+  confirmLeave,
+  EditorBottomBar,
+  FieldError,
+  FormSection,
+  useLeaveGuard,
+} from '@/features/hosting/shared/ui/EditorParts';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
@@ -47,12 +53,13 @@ export function NewEventView() {
 function NewEventWizard() {
   const wizard = useNewEventWizard();
   const router = useRouter();
+  useLeaveGuard(wizard.unsaved);
   const step =
     wizard.step === 1 && wizard.creatingHost ? 'createHost' : wizard.step === 1 ? 'pick' : 'event';
   const back = () => {
     if (step === 'createHost') wizard.cancelCreateHost();
     else if (step === 'event') router.back();
-    else router.push('/hosting');
+    else void confirmLeave().then((ok) => ok && router.push('/hosting'));
   };
   return (
     <main className={`${s.page} ${frame.page}`}>

@@ -612,25 +612,33 @@ scenario(
 
 scenario(
   'HE-7',
-  '일반 멤버는 읽기 전용 — 안내 줄, 저장 바 · 등록 버튼 없음',
+  '일반 멤버는 읽기 전용 — 제목 아래 노란 안내, 저장 바 · 등록 버튼 없음',
   {
     kind: '권한',
-    summary: '일반 멤버(GUEST)는 볼 수만 있다. 칸은 읽기 전용, 하단 바와 [공연 등록하기]가 없다.',
+    summary:
+      '일반 멤버(GUEST)는 볼 수만 있다. 칸은 읽기 전용, 하단 바와 [공연 등록하기]가 없다. 안내는 화면마다 노란 상자(디자이너 답 2026-12-31).',
     basis: ['plan P11 완료 기준 V "일반 멤버는 읽기 전용 화면"', 'patterns §22'],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
     actAsRole(11, 'GUEST');
-    await step('기본 정보 — 안내 줄과 읽기 전용 칸, [저장하기] 없음', async () => {
+    const notice = page
+      .getByRole('paragraph')
+      .filter({ has: page.getByTestId('read-only') })
+      .locator('visible=true');
+    const expectNotice = async () => {
+      await expect(notice).toHaveText('일반 멤버는 공연 정보를 볼 수만 있어요.');
+      await expect(notice).toHaveCSS('background-color', 'rgb(254, 251, 233)');
+    };
+    await step('기본 정보 — 노란 안내와 읽기 전용 칸, [저장하기] 없음', async () => {
       await page.goto('/hosting/events/140/info');
-      await expect(page.getByTestId('read-only')).toHaveText(
-        '일반 멤버는 공연 정보를 볼 수만 있어요',
-      );
+      await expectNotice();
       await expect(page.getByLabel('공연 이름')).toHaveAttribute('readonly', '');
       await expect(page.getByRole('button', { name: '저장하기' })).toHaveCount(0);
     });
     await step('상세 정보 — 툴바 없이 본문만, 고른 탭을 눌러도 탭 메뉴가 없다', async () => {
       await goEventMenu(page, '상세 정보');
+      await expectNotice();
       await expect(page.getByRole('tab', { name: '공연소개' })).toBeVisible();
       await expect(page.getByRole('toolbar', { name: '본문 서식' })).toHaveCount(0);
       await page.getByRole('tab', { name: '공연소개' }).click();
@@ -638,8 +646,18 @@ scenario(
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByRole('button', { name: '저장하기' })).toHaveCount(0);
     });
+    await step('티켓 관리 — 노란 안내, 추가 버튼 없음', async () => {
+      await goEventMenu(page, '티켓 관리');
+      await expectNotice();
+      await expect(page.getByRole('link', { name: /새 티켓 만들기/ })).toHaveCount(0);
+    });
+    await step('QR 체크인(등록된 공연) — 노란 안내', async () => {
+      await page.goto('/hosting/events/101/qr');
+      await expectNotice();
+    });
     await step('대시보드 — [공연 등록하기]가 없다', async () => {
-      await goEventMenu(page, '대시보드');
+      await page.goto('/hosting/events/140/dashboard');
+      await expectNotice();
       await expect(page.getByRole('heading', { name: '필수 체크리스트' })).toBeVisible();
       await expect(page.getByRole('button', { name: '공연 등록하기' })).toHaveCount(0);
     });
@@ -681,6 +699,47 @@ scenario(
       await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', '2');
       await expect(page.getByText('공연이 확정되기 전까지 수정할 수 있어요.')).toBeVisible();
       await expect(page.getByText('0/25')).toBeVisible();
+    });
+  },
+);
+
+scenario(
+  'HE-8b',
+  '새 공연을 쓰다 나가면 "저장하지 않고 이동할까요?" — 단계 사이를 오갈 때는 묻지 않고 값이 남는다',
+  {
+    kind: '정상',
+    summary:
+      'Step2에서 이름을 쓴 뒤 ←로 Step1에 갔다 와도 묻지 않고 이름이 남는다. 화면을 나가면(Step1 ← · PC 상단 바 메뉴) 확인 창. 공연을 만든 뒤 대시보드로 갈 때는 묻지 않는다(HE-8).',
+    basis: ['이슈 #784-2', 'design-requests Q219'],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    const dialog = page.getByRole('alertdialog', { name: '저장하지 않고 이동할까요?' });
+    const name = page.getByLabel('공연 이름');
+    await page.goto('/hosting/new/events');
+    await step('Step2에서 이름을 쓰고 ←로 호스트 고르기에 가도 묻지 않는다', async () => {
+      await page.getByRole('button', { name: /고스락/ }).click();
+      await name.fill('겨울 공연');
+      if (testInfo.project.name === 'mobile') {
+        await page.getByRole('button', { name: '뒤로' }).click();
+      } else {
+        await page.goBack();
+      }
+      await expect(page.getByRole('heading', { name: '호스트를 선택해 주세요.' })).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+    });
+    await step('여기서 화면을 나가려 하면 확인 창이 뜬다', async () => {
+      if (testInfo.project.name === 'mobile') {
+        await page.getByRole('button', { name: '뒤로' }).click();
+      } else {
+        await page.getByRole('link', { name: '공연 둘러보기' }).locator('visible=true').click();
+      }
+      await expect(dialog).toBeVisible();
+    });
+    await step('[계속 작성]하고 다시 Step2로 가면 쓴 이름이 남아 있다', async () => {
+      await dialog.getByRole('button', { name: '계속 작성' }).click();
+      await page.getByRole('button', { name: /고스락/ }).click();
+      await expect(name).toHaveValue('겨울 공연');
     });
   },
 );

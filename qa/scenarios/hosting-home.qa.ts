@@ -452,3 +452,49 @@ scenario(
     );
   },
 );
+
+scenario(
+  'HH-11',
+  '새 호스트를 쓰다 나가면 "저장하지 않고 이동할까요?" — 안 썼으면 묻지 않는다',
+  {
+    kind: '정상',
+    summary:
+      '빈 폼은 바로 나간다. 하나라도 쓰면 ←(모바일) · 상단 바 메뉴(PC)에서 확인 창 — [계속 작성]은 쓴 값 그대로, [이동하기]는 나간다. 만든 뒤 이동은 묻지 않는다(HH-7).',
+    basis: ['이슈 #784-2', 'design-requests Q219'],
+  },
+  async ({ page, step }) => {
+    resetHostingStore();
+    await setMockSession(page, 'loggedIn');
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+    const leave = () =>
+      desktop
+        ? page.getByRole('link', { name: '공연 둘러보기' }).locator('visible=true').click()
+        : page.getByRole('link', { name: '공연준비 홈으로' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '저장하지 않고 이동할까요?' });
+    const form = '/hosting/new/hosts';
+    await step('빈 폼이면 묻지 않고 나간다', async () => {
+      await page.goto(form);
+      await expect(page.getByLabel('호스트 이름')).toBeVisible();
+      await leave();
+      await expect(page).not.toHaveURL(form);
+      await expect(dialog).toHaveCount(0);
+    });
+    await step('이름을 쓰고 나가려 하면 확인 창이 뜬다', async () => {
+      await page.goto(form);
+      await page.getByLabel('호스트 이름').fill('새 밴드');
+      await leave();
+      await expect(dialog).toBeVisible();
+    });
+    await step('[계속 작성]이면 쓴 값이 그대로다', async () => {
+      await dialog.getByRole('button', { name: '계속 작성' }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(form);
+      await expect(page.getByLabel('호스트 이름')).toHaveValue('새 밴드');
+    });
+    await step('[이동하기]면 나간다', async () => {
+      await leave();
+      await dialog.getByRole('button', { name: '이동하기' }).click();
+      await expect(page).not.toHaveURL(form);
+    });
+  },
+);
