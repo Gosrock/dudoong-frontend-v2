@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { IOS_INPUT_FONT_SIZE, IOS_ONLY } from '../../theme/ios';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
@@ -38,6 +39,7 @@ export const placeholder = style([
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
+    '@supports': { [IOS_ONLY]: { fontSize: IOS_INPUT_FONT_SIZE } },
     selectors: {
       '*:focus-within > &': { display: 'none' },
       '[data-disabled="true"] > &': { color: vars.color.interaction.disabledText },

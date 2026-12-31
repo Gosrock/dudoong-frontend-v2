@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '@/ui/theme/tokens.css';
-import { typography } from '@/ui/theme/typography.css';
+import { typography, typographySpecs } from '@/ui/theme/typography.css';
 
 export const icon = style({ width: 18, height: 18, flexShrink: 0 });
 
@@ -65,7 +65,11 @@ export const fieldInput = style([
     outline: 'none',
     background: 'transparent',
     color: vars.color.text.primary,
-    selectors: { '&::selection': { background: vars.color.brand.primaryContainer } },
+    selectors: {
+      '&::selection': { background: vars.color.brand.primaryContainer },
+      // 18이라 iOS 입력칸 16 규칙(global.css)으로 줄이지 않는다
+      '&&': { fontSize: typographySpecs.headingMd2.size },
+    },
   },
 ]);
 
