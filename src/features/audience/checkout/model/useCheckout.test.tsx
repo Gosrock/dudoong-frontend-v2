@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { authHandlers } from '@/api/__mocks__/auth.handlers';
 import { me } from '@/api/__mocks__/fixtures/me';
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
 import {
@@ -21,6 +22,11 @@ import { meQuery } from '@/api/me/queries';
 import { IDEMPOTENCY_KEY_PATTERN } from '@/api/order/mutations';
 import { checkoutQuery, myOrderQuery } from '@/api/order/queries';
 import { CreateOrderRequestSchema, type MyOrderDetail } from '@/api/order/schema';
+import { startSession } from '@/api/session-flag';
+import { browserLocation } from '@/features/shared/auth/model/browser-location';
+import { heldSessionLostContext } from '@/features/shared/auth/model/expired-notice';
+import { useProtectedArea } from '@/features/shared/auth/model/protected-area';
+import { registerAuth } from '@/features/shared/auth/model/register-auth';
 import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -34,7 +40,12 @@ import {
 } from './checkout-errors';
 import type { AnswerValue } from './option-form';
 import { orderTossLink, takeTossAutoOpen } from './toss-transfer';
-import { useCheckout, useCheckoutData, type UseCheckoutInput } from './useCheckout';
+import {
+  SESSION_CHECK_WAIT_MS,
+  useCheckout,
+  useCheckoutData,
+  type UseCheckoutInput,
+} from './useCheckout';
 
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -707,6 +718,127 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     expect(orderMayExist(new ApiError(429, 'X', ''))).toBe(true);
     expect(orderMayExist(new ApiError(401, 'X', ''))).toBe(false);
     expect(orderMayExist(new ApiError(401, 'X', ''), true)).toBe(true);
+  });
+});
+
+describe('주문하는 순간 로그인이 풀림(#783)', () => {
+  const HERE = '/events/101/checkout?ticketItemId=504&quantity=1';
+  let assign: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    vi.spyOn(browserLocation, 'currentPath').mockReturnValue(HERE);
+    assign = vi.spyOn(browserLocation, 'assign').mockImplementation(() => {});
+    renderHook(() => useProtectedArea());
+  });
+  const loseSession = () =>
+    server.use(http.post('*/api/v2/me/orders', ({ request }) => errors.noToken(request)));
+
+  it.each([
+    ['입금형', CHECKOUT_TICKET.paidNoOptions],
+    ['무료 선착순', CHECKOUT_TICKET.freeFcfs],
+  ])(
+    '%s — 첫 시도가 401이면 접수되지 않았다고 알리고 같은 주문서로 돌아온다',
+    async (_, ticket) => {
+      loseSession();
+      const r = await openCheckout(ticket, 1);
+      fill(r.result);
+      await submitAndWait(r.result);
+      expect(assign).toHaveBeenLastCalledWith(
+        `/login/expired?redirect=${encodeURIComponent(HERE)}&notice=order-not-placed`,
+      );
+      expect(errorToast).not.toHaveBeenCalled();
+      // 이동하는 동안 다시 눌러도 보내지 않는다
+      assign.mockClear();
+      await submitAndWait(r.result);
+      expect(assign).not.toHaveBeenCalled();
+    },
+  );
+
+  it('결과를 모르던 주문을 다시 보내다 401이면 접수됐을 수 있다고 알리고 주문내역으로 보낸다', async () => {
+    resetOrderStore();
+    server.use(...orderHandlers.createLosesResponseOnce());
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(r.result);
+    await submitAndWait(r.result);
+    expect(assign).not.toHaveBeenCalled();
+    loseSession();
+    await submitAndWait(r.result);
+    expect(assign).toHaveBeenLastCalledWith(
+      '/login/expired?redirect=%2Forders&notice=order-unknown',
+    );
+  });
+
+  it('결과를 모르는 동안에만 안내를 걸어 둔다 — 화면을 떠나거나 주문이 확실해지면 뗀다', async () => {
+    server.use(http.post('*/api/v2/me/orders', () => HttpResponse.error()));
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(r.result);
+    expect(heldSessionLostContext()).toBeNull();
+    await submitAndWait(r.result);
+    expect(heldSessionLostContext()?.notice).toBe('order-unknown');
+    r.unmount();
+    expect(heldSessionLostContext()).toBeNull();
+
+    server.resetHandlers();
+    const next = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    fill(next.result);
+    await submitAndWait(next.result);
+    expect(created()).not.toBeNull();
+    expect(heldSessionLostContext()).toBeNull();
+  });
+});
+
+describe('계좌를 보이기 전 로그인 확인(#783)', () => {
+  const check = async (r: Awaited<ReturnType<typeof openCheckout>>) => {
+    let alive: boolean | undefined;
+    await act(async () => {
+      alive = await r.result.current.submission.checkSession();
+    });
+    return alive;
+  };
+
+  it('로그인이 살아 있으면 통과', async () => {
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    expect(await check(r)).toBe(true);
+    expect(r.result.current.submission.checkingSession).toBe(false);
+  });
+
+  it('풀렸으면 막고, 이동하는 동안 로딩을 유지한다', async () => {
+    server.use(http.get('*/api/v2/me', ({ request }) => errors.noToken(request)));
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    expect(await check(r)).toBe(false);
+    expect(r.result.current.submission.checkingSession).toBe(true);
+  });
+
+  it('재발급까지 거절돼 세션 상실이 캐시를 비워도(조회가 취소로 끝난다) 막는다', async () => {
+    const assign = vi.spyOn(browserLocation, 'assign').mockImplementation(() => {});
+    renderHook(() => useProtectedArea());
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    startSession();
+    const cleanup = registerAuth(r.queryClient);
+    server.use(
+      http.get('*/api/v2/me', ({ request }) => errors.noToken(request)),
+      ...authHandlers.refreshRejected,
+    );
+    expect(await check(r)).toBe(false);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign.mock.calls[0]![0]).not.toContain('notice=');
+    cleanup();
+  });
+
+  it.each([
+    ['네트워크 오류', () => HttpResponse.error()],
+    ['5xx', () => new HttpResponse('<html>', { status: 502 })],
+  ])('%s는 로그인이 풀린 것이 아니다 — 통과', async (_, respond) => {
+    server.use(http.get('*/api/v2/me', respond));
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    expect(await check(r)).toBe(true);
+  });
+
+  it('서버가 답하지 않으면 정해진 시간만 기다리고 통과', async () => {
+    server.use(http.get('*/api/v2/me', () => new Promise<never>(() => {})));
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    const started = performance.now();
+    expect(await check(r)).toBe(true);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(SESSION_CHECK_WAIT_MS - 50);
   });
 });
 
