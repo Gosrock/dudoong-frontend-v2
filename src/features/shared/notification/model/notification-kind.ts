@@ -62,6 +62,7 @@ const KINDS: Record<
   },
   ORDER_CANCELED_BY_HOST: { label: '주문 취소', icon: 'ticket', audience: 'user' },
   ORDER_REFUND_COMPLETED: { label: '환불 완료', icon: 'ticket', audience: 'user' },
+  ORDER_REFUND_RESTORED: { label: '환불 예정', icon: 'ticket', audience: 'user' },
   REFUND_ACCOUNT_CHANGED: {
     label: '환불 계좌 변경',
     icon: 'order-detail',

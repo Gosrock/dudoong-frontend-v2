@@ -202,7 +202,7 @@ function seed(): MockNotification[] {
       notificationId: 111,
       type: 'ORDER_CANCELED_BY_HOST',
       title: '티켓 주문이 취소되었습니다',
-      body: `'${EVENT_90}' 일반 예매 주문이 호스트에 의해 취소되었어요.`,
+      body: `'${EVENT_90}' 일반 예매 주문이 취소되었어요.`,
       target: order('mock-order-tickets-d', 90),
       extra: { eventName: EVENT_90, orderNo: 'R1000090', cancelReason: null },
       isRead: true,

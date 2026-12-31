@@ -68,7 +68,7 @@ export function showsCancelNotice(order: Order): boolean {
 /**
  * 환불 계좌 입구(P11/O-5). `canEditRefundAccount`일 때만 연다.
  * - `mode` — 계좌가 아직 없으면 `input`, 있으면 `edit`(수정은 전체를 다시 입력받는다 — `maskedAccountNumber`만 온다)
- * - `prompt` — 입력 유도(`refundAccountRequired`). 입금 미확인 거절은 서버가 false로 준다(입구는 그대로)
+ * - `prompt` — 입력 유도(`refundAccountRequired`). 입금 미확인 거절은 서버가 false로 준다(입구는 그대로). 환불 대상으로 되돌린 주문은 true(`isRefundRestored`)
  */
 export type RefundAccountEntry =
   { kind: 'none' } | { kind: 'open'; mode: 'input' | 'edit'; prompt: boolean };
@@ -82,6 +82,34 @@ export function refundAccountEntry(
     mode: order.refundAccount ? 'edit' : 'input',
     prompt: order.refundAccountRequired,
   };
+}
+
+/**
+ * 입금 미확인으로 거절했다가 입금이 확인돼 운영자가 환불 대상으로 되돌린 주문(백엔드 #1165, 이슈 #789). 거절 사유는 `DEPOSIT_UNCONFIRMED`
+ * 그대로라 "입금 내역을 찾을 수 없습니다"를 보이면 안 된다. 전용 필드가 없어 서버와 같은 기준으로 가린다 — 환불 상태가 거절 뒤에 바뀌었다
+ * (옛 입금 미확인 거절은 거절과 동시에 환불 요청이 생겨 두 시각이 같다). 시각은 분 단위라, 같은 분에 되돌렸을 때는 입력 유도(`refundAccountRequired`)
+ * 나 넣은 계좌로 안다
+ */
+export function isRefundRestored(
+  order: Pick<
+    MyOrderDetail,
+    | 'status'
+    | 'refundStatus'
+    | 'refuseReasonType'
+    | 'refundStatusChangedAt'
+    | 'withdrawnAt'
+    | 'refundAccountRequired'
+    | 'refundAccount'
+  >,
+): boolean {
+  return (
+    order.status === 'REFUSED' &&
+    order.refuseReasonType === 'DEPOSIT_UNCONFIRMED' &&
+    order.refundStatus !== 'NONE' &&
+    (order.refundAccountRequired ||
+      order.refundAccount !== null ||
+      order.refundStatusChangedAt !== order.withdrawnAt)
+  );
 }
 
 /**

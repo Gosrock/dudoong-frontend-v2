@@ -32,13 +32,14 @@ afterEach(() => restore());
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 describe('알림 타입·대상 enum', () => {
-  it('백엔드 알림 18종을 모두 안다(#810 리마인더 2종 · #578 관심 호스트 새 공연 포함)', () => {
-    expect(NOTIFICATION_TYPES).toHaveLength(18);
+  it('백엔드 알림 19종을 모두 안다(#810 리마인더 2종 · #578 관심 호스트 새 공연 · #789 환불 예정 포함)', () => {
+    expect(NOTIFICATION_TYPES).toHaveLength(19);
     expect(NOTIFICATION_TYPES).toEqual(
       expect.arrayContaining([
         'EVENT_REMINDER_D1',
         'EVENT_STARTING_SOON',
         'FOLLOWED_HOST_EVENT_OPENED',
+        'ORDER_REFUND_RESTORED',
       ]),
     );
   });

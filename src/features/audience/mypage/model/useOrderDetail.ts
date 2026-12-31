@@ -18,6 +18,7 @@ import {
   cancelNotice,
   cancelResult,
   isPaidOrder,
+  isRefundRestored,
   optionMode,
   orderAmounts,
   refundAccountEntry,
@@ -58,6 +59,8 @@ export function useOrderDetail(orderUuid: string) {
       /** 입금 미확인 거절 — 환불 계좌는 입금한 경우에만(이슈 #106 §5) */
       depositUnconfirmed:
         order.status === 'REFUSED' && order.refuseReasonType === 'DEPOSIT_UNCONFIRMED',
+      /** 입금이 확인돼 환불 대상으로 되돌린 주문(#789) — "입금 내역을 찾을 수 없습니다"를 보이지 않는다 */
+      refundRestored: isRefundRestored(order),
       amounts: orderAmounts(order),
       optionMode: optionMode(order),
     }),

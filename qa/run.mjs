@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { duplicateIds, readScenarios } from './scenario-ids.mjs';
+
 const args = process.argv.slice(2);
 const feature = args[0] && !args[0].startsWith('-') ? args.shift() : 'all';
 const open = args.includes('--open');
@@ -17,6 +19,14 @@ if (feature !== 'all' && !fs.existsSync(path.join(root, 'scenarios', `${feature}
     .filter((f) => f.endsWith('.qa.ts'))
     .map((f) => f.replace(/\.qa\.ts$/, ''));
   console.error(`qa/scenarios/${feature}.qa.ts 가 없다. 있는 것: ${have.join(', ') || '(없음)'}`);
+  process.exit(2);
+}
+
+const duplicates = duplicateIds(readScenarios(path.join(root, 'scenarios')));
+if (duplicates.length > 0) {
+  console.error(
+    `시나리오 번호가 겹친다 — 리포트에서 한 항목으로 합쳐진다. 번호를 바꾼다:\n  ${duplicates.join('\n  ')}`,
+  );
   process.exit(2);
 }
 

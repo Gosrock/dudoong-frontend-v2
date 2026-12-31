@@ -48,7 +48,7 @@ description: 피처·페이지를 개발할 때 QA 시나리오를 .claude/docs 
 
 ### 2. 시나리오를 쓴다
 
-`qa/scenarios/<feature>.qa.ts`. ID는 `<FEATURE 대문자>-<번호>`(`EVT-3`). 아래 범주를 빠짐없이 검토하고, 해당 없는 범주는 파일 머리 주석에 이유를 한 줄 적는다.
+`qa/scenarios/<feature>.qa.ts`. ID는 `<FEATURE 대문자>-<번호>`(`EVT-3`). 앞 글자는 파일마다 다르게, 번호는 겹치지 않게 — 겹치면 `pnpm qa`가 시작하지 않는다(`qa/scenario-ids.mjs`). 아래 범주를 빠짐없이 검토하고, 해당 없는 범주는 파일 머리 주석에 이유를 한 줄 적는다.
 
 | 범주(`kind`) | 무엇 |
 |---|---|

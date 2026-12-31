@@ -9,7 +9,10 @@ import { pageSchema } from '../shared/page';
  * 문구(`title`·`body`)는 서버가 완성해서 준다 — FE는 그대로 그리고 `type`으로 카테고리·아이콘·이동만 정한다(api-contract §10).
  */
 
-/** 알림 18종(api-contract §3). `FOLLOWED_HOST_EVENT_OPENED`(관심 호스트의 새 공연)는 Api 2.5.28(이슈 #578) */
+/**
+ * 알림 19종(api-contract §3). `FOLLOWED_HOST_EVENT_OPENED`(관심 호스트의 새 공연)는 Api 2.5.28(이슈 #578),
+ * `ORDER_REFUND_RESTORED`(입금 미확인 거절을 운영자가 환불 대상으로 되돌림)는 2.5.40(이슈 #789)
+ */
 export const NOTIFICATION_TYPES = [
   'HOST_MEMBER_ADDED',
   'ORDER_PENDING_APPROVE',
@@ -19,6 +22,7 @@ export const NOTIFICATION_TYPES = [
   'ORDER_CANCELED_BY_USER',
   'ORDER_CANCELED_BY_HOST',
   'ORDER_REFUND_COMPLETED',
+  'ORDER_REFUND_RESTORED',
   'REFUND_ACCOUNT_CHANGED',
   'GIFT_SENT',
   'GIFT_ACCEPTED',
