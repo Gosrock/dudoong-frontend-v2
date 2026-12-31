@@ -27,7 +27,7 @@ export const boldIcon = style({});
 globalStyle(`${boldIcon} > svg > path`, { vectorEffect: 'non-scaling-stroke' });
 
 export const placeholder = style([
-  typography.labelMd,
+  typography.labelLg,
   {
     position: 'absolute',
     // 아이콘(20) + 간격(8) 뒤 — box의 왼쪽 여백 12에서 시작

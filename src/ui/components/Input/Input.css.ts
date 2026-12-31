@@ -67,9 +67,12 @@ export const boxMultiline = style({
   padding: vars.space[3],
 });
 
-/** 네이티브 input/textarea. 입력 글자는 Figma에서 스타일 없는 Medium 14 → labelMd(design-system §1) */
+/**
+ * 네이티브 input/textarea. 글자는 `Label/lg` 16/400(DS 2026-12-31 판 — 옛 Medium 14). **16보다 작게 두지 않는다** — iOS는 글자가 16px보다
+ * 작은 칸을 누르면 화면을 확대한다(실기기 2026-12-31, `e2e/input-font.spec.ts`)
+ */
 export const control = style([
-  typography.labelMd,
+  typography.labelLg,
   {
     flex: 1,
     minWidth: 0,
@@ -79,6 +82,8 @@ export const control = style([
     outline: 'none',
     background: 'transparent',
     color: 'inherit',
+    // 좁은 폭(360)에서 안내 글자 · 긴 값이 글자 중간에서 끊기지 않게
+    textOverflow: 'ellipsis',
     selectors: {
       '&::placeholder': { color: vars.color.text.tertiary, opacity: 1 },
       '&:disabled': { cursor: 'not-allowed', color: vars.color.interaction.disabledText },
@@ -87,14 +92,11 @@ export const control = style([
   },
 ]);
 
-export const controlMultiline = style([
-  typography.bodyMd,
-  { height: 'auto', resize: 'vertical', fontWeight: 500 },
-]);
+export const controlMultiline = style({ height: 'auto', resize: 'vertical' });
 
-/** 앞 아이콘·뒤 단위. icon input의 아이콘은 24 아이콘을 20으로 줄여 쓴다(Figma `295:1811`) */
+/** 앞 아이콘·뒤 단위("원" — 입력 글자와 같은 `Label/lg`, DS `512:2050`). icon input의 아이콘은 24 아이콘을 20으로 줄여 쓴다(Figma `295:1811`) */
 export const adornment = style([
-  typography.labelMd,
+  typography.labelLg,
   {
     display: 'inline-flex',
     alignItems: 'center',
