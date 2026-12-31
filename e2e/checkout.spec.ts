@@ -449,6 +449,94 @@ test.describe('빈 제출 — 접힌 자리의 첫 오류로 첫 클릭에 이�
   });
 });
 
+test.describe('빈 제출 — 화면 밖 첫 오류 칸으로 스크롤하고 포커스', () => {
+  /** 포커스된 칸이 고정 헤더와 하단 바(모바일) 사이에 다 보이는지 */
+  const focusedInView = (page: Page) =>
+    page.evaluate(() => {
+      const { top, bottom } = document.activeElement!.getBoundingClientRect();
+      const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      const submit = [...document.querySelectorAll('button[type="submit"]')].at(-1)!;
+      const fixed = getComputedStyle(submit.parentElement!).position === 'fixed';
+      const end = fixed ? submit.parentElement!.getBoundingClientRect().top : window.innerHeight;
+      return top >= header && bottom <= end;
+    });
+  const submit = (page: Page) => page.getByRole('button', { name: '결제하기' });
+  // 작은 휴대폰 — 한 화면에 다 들어오지 않게
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(!isMobile, '하단 바가 있는 모바일');
+    await page.setViewportSize({ width: 375, height: 600 });
+    // 포커스를 옮겨도 화면이 따라가지 않는 브라우저 흉내(아이폰 실기기 2026-12-31) — Chromium은 포커스만으로도 스크롤해 줘서 차이가 안 난다
+    await page.addInitScript(() => {
+      const real = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function () {
+        real.call(this, { preventScroll: true });
+      };
+    });
+    await setMockSession(page, 'loggedIn');
+    await page.goto(
+      checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidWithOptions, quantity: 1 }),
+    );
+    await expect(submit(page)).toBeVisible();
+  });
+
+  test('맨 아래에서 내면 위쪽 옵션으로, 채울 때마다 다음 빈 칸으로 — 옵션 · 결제방식 · 동의', async ({
+    page,
+  }) => {
+    const toBottom = () => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const toTop = () => page.evaluate(() => window.scrollTo(0, 0));
+    const party = page.getByRole('radiogroup', { name: /뒤풀이 참석/ });
+    const member = page.getByRole('textbox', { name: '응원하는 멤버' });
+
+    await toBottom();
+    await submit(page).click();
+    await expect(party.getByRole('radio').first()).toBeFocused();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+
+    await party.getByRole('radio', { name: '예' }).click();
+    await toBottom();
+    await submit(page).click();
+    await expect(member).toBeFocused();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+
+    await member.fill('보컬');
+    await toTop();
+    await submit(page).click();
+    await expect(page.getByRole('radio', { name: '토스간편송금' })).toBeFocused();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+
+    await page.getByRole('radio', { name: '계좌이체' }).click();
+    await toTop();
+    await submit(page).click();
+    await expect(page.getByRole('checkbox', { name: /개인정보 제공 동의/ })).toBeFocused();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+
+    await page.getByRole('checkbox', { name: /개인정보 제공 동의/ }).click();
+    await toTop();
+    await submit(page).click();
+    await expect(page.getByRole('checkbox', { name: /환불\/취소 규정/ })).toBeFocused();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+  });
+
+  test('움직임 줄이기면 부드럽게 옮기지 않고 바로 간다', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => {
+      const calls: unknown[] = [];
+      Object.assign(window, { __scrolls: calls });
+      const real = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (arg) {
+        calls.push(arg);
+        real.call(this, arg);
+      };
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await submit(page).click();
+    await expect.poll(() => focusedInView(page)).toBe(true);
+    expect(
+      await page.evaluate(() => (window as unknown as { __scrolls: unknown[] }).__scrolls),
+    ).toEqual([{ behavior: 'auto', block: 'center' }]);
+  });
+});
+
 test.describe('토스간편송금(Q341)', () => {
   /** 토스 링크를 누른(또는 화면이 저절로 연) 횟수. 가짜 브라우저에는 토스가 없어 이동은 막는다 */
   const tossOpens = (page: Page) =>

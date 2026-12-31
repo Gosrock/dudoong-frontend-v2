@@ -28,6 +28,8 @@ if (typeof window !== 'undefined') {
     }) as MediaQueryList;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+  // 첫 에러 칸으로 스크롤(`src/utils/focus-field.ts`)
+  Element.prototype.scrollIntoView ??= () => {};
   Element.prototype.hasPointerCapture ??= () => false;
 }
 
