@@ -340,7 +340,7 @@ try {
 
 1. `queryClient.clear()`
 2. `dd:session` 제거
-3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다
+3. 현재 위치에 따라 이동: `(protected)` 또는 `/hosting` 아래면 `location.assign('/login/expired?redirect=' + 현재경로)`, 그 밖(공개 화면·`/events`·`/login`)이면 `location.reload()` — 같은 주소에서 익명으로 다시 그린다. 하던 일의 상태를 알려야 하는 화면은 `holdSessionLostContext`로 안내를 걸어 둔다(체크아웃 — §24 P7)
 
 **다른 탭·뒤로가기**
 
@@ -756,6 +756,7 @@ useEffect(() => {
 | P7 | 체크아웃 | `Ticket_Item_400_10` · 404 `Ticket_Item_404_1` · `Event_404_1` | 판매 중이 아님 · 다른 공연·판매 중이 아닌 티켓 · 지운·없는 공연. O-0은 비공개(준비중) 공연도 `Event_404_1`(`V2EventBrowseDomainService.validatePublic`), O-1의 비공개 공연은 `Event_400_5`(계약 대조 2026-10-31). 티켓 선택으로 돌려보냄 |
 | P7 | 체크아웃 | `Order_400_22` | 입금자명 오류. 동작 없음 — 토스트. 보내기 전에 닉네임이 비었으면 우리 문구 토스트(`DEPOSITOR_NAME_MISSING`) |
 | P7 | 체크아웃 | `Order_400_23` | 옵션 답변 오류. 동작 없음 — 토스트 |
+| P7 | 체크아웃 | 401(로그인이 풀림, #783) | 만료 화면에 주문 상태를 더한다(`model/expired-notice.ts` — 주소에는 정해진 코드 `?notice=`만). 첫 시도면 `order-not-placed` "아직 접수되지 않았어요" → 같은 주문서로, 결과를 모르던 중이면 `order-unknown` "이미 접수됐을 수 있어요" → 주문내역으로. 두둥은 확인 창(계좌)을 열기 전에 GM-1로 로그인을 먼저 본다 — 네트워크 오류 · 5xx · 3초 넘게 답 없음은 막지 않는다 |
 | P7 | 체크아웃 | `Order_400_26` · `Redisson_500_1` · 결과를 모르는 실패 | 이동하지 않는다. 칸을 잠그고 토스트만(Q98 — 상자 · [다시 시도] · [주문내역 확인] 없앰, 2026-12-27). 서버 답이 없으면 `ORDER_UNCERTAIN` "주문 결과를 확인하지 못했어요. 다시 눌러도 주문이 중복되지 않아요." **원래 [결제하기] · [신청하기]를 다시 누르면 확인 창 없이 같은 키 · 같은 내용으로 보낸다**(`useCheckout` `submit`) |
 | P8 | 티켓 상세 | `IssuedTicket_404_1` | 선물로 넘어갔거나 uuid가 바뀜. 티켓탭 목록 다시 읽기(§17) |
 | P8b | 선물 보내기 | `Gift_400_1` | `canGift`로 버튼을 미리 숨긴다. 오면 G11/T-2 다시 읽기 |
