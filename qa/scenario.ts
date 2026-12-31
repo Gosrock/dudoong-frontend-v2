@@ -64,6 +64,19 @@ export type StepLog = {
 
 type Body = (ctx: ScenarioContext) => Promise<void>;
 
+/**
+ * 번호 → 제목. 리포트가 번호로 묶여, 겹치면 두 시나리오가 한 항목으로 합쳐진다(이슈 #788). 번호를 변수로 넘기는 시나리오(반복문)는
+ * `scenario-ids.mjs`가 글자로 찾지 못해 여기서 한 번 더 본다 — 시나리오를 모을 때 걸려 실행이 시작되지 않는다
+ */
+const registered = new Map<string, string>();
+function register(id: string, title: string) {
+  const other = registered.get(id);
+  if (other !== undefined && other !== title) {
+    throw new Error(`시나리오 번호 ${id}가 겹친다: "${other}" · "${title}"`);
+  }
+  registered.set(id, title);
+}
+
 function annotate(testInfo: TestInfo, id: string, title: string, meta: ScenarioMeta) {
   testInfo.annotations.push({
     type: QA.meta,
@@ -73,6 +86,7 @@ function annotate(testInfo: TestInfo, id: string, title: string, meta: ScenarioM
 
 /** 자동 시나리오 하나. 뷰포트마다 한 번씩 돈다. */
 export function scenario(id: string, title: string, meta: ScenarioMeta, body: Body) {
+  register(id, title);
   test(`${id} ${title}`, async ({ page, request, mockApi }, testInfo) => {
     annotate(testInfo, id, title, meta);
     const viewports = meta.viewports ?? ['mobile', 'desktop'];
@@ -125,6 +139,7 @@ export function scenario(id: string, title: string, meta: ScenarioMeta, body: Bo
  * `how`에는 확인 방법(agent-browser로 스테이징을 열어 …)을 쓴다.
  */
 scenario.manual = (id: string, title: string, meta: ScenarioMeta & { how: string }) => {
+  register(id, title);
   test(`${id} ${title}`, async ({}, testInfo) => {
     annotate(testInfo, id, title, meta);
     testInfo.annotations.push({ type: QA.manual, description: meta.how });

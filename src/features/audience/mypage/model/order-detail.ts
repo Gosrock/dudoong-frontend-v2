@@ -87,7 +87,8 @@ export function refundAccountEntry(
 /**
  * 입금 미확인으로 거절했다가 입금이 확인돼 운영자가 환불 대상으로 되돌린 주문(백엔드 #1165, 이슈 #789). 거절 사유는 `DEPOSIT_UNCONFIRMED`
  * 그대로라 "입금 내역을 찾을 수 없습니다"를 보이면 안 된다. 전용 필드가 없어 서버와 같은 기준으로 가린다 — 환불 상태가 거절 뒤에 바뀌었다
- * (옛 입금 미확인 거절은 거절과 동시에 환불 요청이 생겨 두 시각이 같다). 시각은 분 단위라 `refundAccountRequired`도 같이 본다
+ * (옛 입금 미확인 거절은 거절과 동시에 환불 요청이 생겨 두 시각이 같다). 시각은 분 단위라, 같은 분에 되돌렸을 때는 입력 유도(`refundAccountRequired`)
+ * 나 넣은 계좌로 안다
  */
 export function isRefundRestored(
   order: Pick<
@@ -98,13 +99,16 @@ export function isRefundRestored(
     | 'refundStatusChangedAt'
     | 'withdrawnAt'
     | 'refundAccountRequired'
+    | 'refundAccount'
   >,
 ): boolean {
   return (
     order.status === 'REFUSED' &&
     order.refuseReasonType === 'DEPOSIT_UNCONFIRMED' &&
     order.refundStatus !== 'NONE' &&
-    (order.refundAccountRequired || order.refundStatusChangedAt !== order.withdrawnAt)
+    (order.refundAccountRequired ||
+      order.refundAccount !== null ||
+      order.refundStatusChangedAt !== order.withdrawnAt)
   );
 }
 

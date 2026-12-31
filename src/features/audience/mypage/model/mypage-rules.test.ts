@@ -203,6 +203,7 @@ describe('환불 대상으로 되돌린 주문 — 입금 미확인 거절 뒤 �
   it.each<[string, Partial<MyOrderDetail>, boolean]>([
     ['되돌림 · 계좌 없음', { refundStatusChangedAt: '2026.10.20 09:00' }, true],
     ['거절과 같은 분에 되돌림 — 입력 유도로 안다', { refundAccountRequired: true }, true],
+    ['같은 분에 되돌리고 계좌를 넣은 뒤', { refundAccount: MOCK_MY_REFUND_ACCOUNT }, true],
     [
       '되돌린 뒤 환불 완료',
       { refundStatus: 'COMPLETED', refundStatusChangedAt: '2026.10.21 09:00' },
@@ -221,6 +222,7 @@ describe('환불 대상으로 되돌린 주문 — 입금 미확인 거절 뒤 �
         withdrawnAt: AT,
         refundStatusChangedAt: AT,
         refundAccountRequired: false,
+        refundAccount: null,
         ...patch,
       }),
     ).toBe(expected);
