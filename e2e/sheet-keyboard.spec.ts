@@ -29,6 +29,18 @@ const CASES: { name: string; steps: Viewport[] }[] = [
   },
   { name: '사파리가 화면을 200 밀어 올림', steps: [{ height: 404, offsetTop: 200, scale: 1 }] },
   { name: '확대 1.143 · 끝까지 밀림', steps: [{ height: 353, offsetTop: 387, scale: 1.143 }] },
+  // 입력칸 글자가 14라 iOS가 16 ÷ 14 = 1.143배로 확대한다 — 지금 실기기에서 늘 일어나는 상태
+  { name: '확대 1.143 · 밀림 없음', steps: [{ height: 353, offsetTop: 0, scale: 1.143 }] },
+  { name: '확대 1.143 · 중간까지 밀림', steps: [{ height: 353, offsetTop: 150, scale: 1.143 }] },
+  {
+    name: '확대되면서 키보드가 올라오고 나서 밀림',
+    steps: [
+      { height: 690, offsetTop: 20, scale: 1.072 },
+      { height: 353, offsetTop: 60, scale: 1.143 },
+      { height: 353, offsetTop: 387, scale: 1.143 },
+    ],
+  },
+  { name: '작은 아이폰 + 확대 1.143', steps: [{ height: 227, offsetTop: 300, scale: 1.143 }] },
   { name: '작은 아이폰(보이는 높이 260)', steps: [{ height: 260, offsetTop: 0, scale: 1 }] },
 ];
 
@@ -120,6 +132,17 @@ test('멤버 초대 시트(막대 손잡이 모양) — 확대 · 밀림이 겹�
   expect(input!.y).toBeGreaterThanOrEqual(387);
   expect(input!.y + input!.height).toBeLessThanOrEqual(submit!.y);
   expect(submit!.y + submit!.height).toBeLessThanOrEqual(740);
+});
+
+test('환불 계좌 시트 — 확대가 남은 채 키보드만 내려가도 시트가 제자리로 돌아온다', async ({
+  page,
+}) => {
+  const dialog = await openCancelSheet(page);
+  const before = (await rects(page)).sheet;
+  await dialog.getByRole('textbox', { name: /계좌번호/ }).tap();
+  await setVisualViewport(page, { height: 353, offsetTop: 387, scale: 1.143 });
+  await setVisualViewport(page, { height: 647, offsetTop: 93, scale: 1.143 });
+  expect((await rects(page)).sheet).toEqual(before);
 });
 
 test('환불 계좌 시트 — 키보드가 내려가면 시트가 제자리로 돌아온다', async ({ page }) => {
