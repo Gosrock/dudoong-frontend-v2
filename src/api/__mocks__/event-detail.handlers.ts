@@ -25,8 +25,22 @@ export function tenSections(): EventSection[] {
 }
 
 export const eventDetailHandlers = {
-  /** 서버 섹션 없음 → 기본 4탭 */
+  /** 서버 섹션 없음 → 판매정보만 */
   noSections: (eventId: number) => [http.get(sectionsPath(eventId), () => ok([]))],
+  /** 제목마다 본문을 준 섹션(null · 빈 문단이면 관객 화면에서 숨는다) */
+  sectionsOf: (eventId: number, contents: Record<string, string | null>) => [
+    http.get(sectionsPath(eventId), () =>
+      ok(
+        Object.entries(contents).map(([title, content], i) => ({
+          sectionId: 9300 + i,
+          title,
+          content,
+          contentFormat: 'HTML',
+          sortOrder: i,
+        })) satisfies EventSection[],
+      ),
+    ),
+  ],
   /** 섹션 10개(v1 실데이터 본문) */
   tenSections: (eventId: number) => [http.get(sectionsPath(eventId), () => ok(tenSections()))],
   /** 섹션 본문에 XSS 페이로드 */

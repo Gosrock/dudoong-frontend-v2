@@ -204,6 +204,22 @@ describe('useStickyOffset — 붙어 있는 요소가 가리는 높이', () => {
     vi.restoreAllMocks();
   });
 
+  it('요소가 나중에 그려져도 잰다(`present`)', () => {
+    const ref: { current: HTMLElement | null } = { current: null };
+    const { result, rerender } = renderHook(({ on }) => useStickyOffset(ref, on), {
+      initialProps: { on: false },
+    });
+    expect(result.current).toBe(0);
+    const el = document.createElement('div');
+    el.style.top = '56px';
+    Object.defineProperty(el, 'offsetHeight', { value: 44 });
+    document.body.append(el);
+    ref.current = el;
+    rerender({ on: true });
+    expect(result.current).toBe(100);
+    el.remove();
+  });
+
   it('top + 높이, 공지 배너가 끼어들거나 닫혀 문서 변수가 바뀌면 다시 잰다(사용자 요청 2026-12-20)', async () => {
     const el = document.createElement('div');
     document.body.append(el);

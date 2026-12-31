@@ -54,24 +54,15 @@ describe('공연 상세 화면 상태(useEventDetail)', () => {
       '#서울',
       '#대학동아리',
     ]);
-    expect(s.tabs.map((t) => [t.title, t.html !== null])).toEqual([
-      ['공연 소개', true],
-      ['예매안내', true],
-      ['세트리스트', true],
-      ['유의사항', false],
-    ]);
+    // fixture의 "유의사항"은 내용이 없어 숨긴다(#782-2)
+    expect(s.tabs.map((t) => t.title)).toEqual(['공연 소개', '예매안내', '세트리스트']);
   });
 
-  it('서버 섹션이 없는 공연은 기본 4탭을 빈 상태로 만든다', async () => {
+  it('서버 섹션이 없는 공연은 탭이 없다', async () => {
     server.use(...eventDetailHandlers.noSections(103));
     const { result } = renderHook(() => useEventDetail('103'), { wrapper });
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current.tabs.map((t) => [t.title, t.html, t.isDefault])).toEqual([
-      ['공연소개', null, true],
-      ['예매안내', null, true],
-      ['세트리스트', null, true],
-      ['유의사항', null, true],
-    ]);
+    expect(result.current.tabs).toEqual([]);
   });
 
   it('v1 이관 공연(MARKDOWN 대체 섹션 하나)은 마크다운을 HTML로 바꿔 탭 하나로 둔다', async () => {
