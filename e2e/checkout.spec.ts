@@ -626,6 +626,108 @@ test.describe('토스간편송금(Q341)', () => {
   });
 });
 
+test.describe('주문하는 사이 로그인이 풀림(#783)', () => {
+  const NOT_PLACED = '주문이 아직 접수되지 않았어요. 다시 로그인한 뒤 주문을 마쳐 주세요.';
+  const UNKNOWN =
+    '주문이 이미 접수됐을 수 있어요. 다시 로그인한 뒤 주문내역에서 먼저 확인해 주세요.';
+  const EXPIRED = '로그인이 만료됐어요. 다시 로그인해 주세요.';
+  const paid = checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.paidNoOptions, quantity: 2 });
+  const isOrder = (c: { method: string; path: string }) =>
+    c.method === 'POST' && c.path === '/api/v2/me/orders';
+
+  async function agreeAll(page: Page) {
+    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+  }
+  async function openPaid(page: Page, channel: '계좌이체' | '토스간편송금' = '계좌이체') {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(paid);
+    await page.getByRole('radio', { name: channel }).click();
+    await agreeAll(page);
+  }
+  async function login(page: Page) {
+    await page.getByRole('button', { name: '카카오 로그인' }).click();
+    await page.getByRole('link', { name: '기존 사용자로 로그인', exact: true }).click();
+  }
+
+  test('[결제하기] 전에 풀렸으면 계좌를 보이지 않고 로그인으로 — 주문 안내 없음', async ({
+    page,
+    mockApi,
+  }) => {
+    await openPaid(page);
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await expect(page).toHaveURL(/\/login\/expired\?redirect=[^&]+$/);
+    await expect(page.getByText(EXPIRED)).toBeVisible();
+    await expect(page.getByText(/^주문이/)).toHaveCount(0);
+    expect(mockApi.calls().filter(isOrder)).toEqual([]);
+  });
+
+  for (const [channel, confirm] of [
+    ['계좌이체', '입금완료'],
+    ['토스간편송금', '주문하고 토스로 송금하기'],
+  ] as const) {
+    test(`확인 창에서 풀림(${channel}) → 접수되지 않았다는 안내 → 로그인하면 같은 티켓 · 수량의 주문서, 다음 만료에는 안내가 없다`, async ({
+      page,
+    }) => {
+      await openPaid(page, channel);
+      await page.getByRole('button', { name: '결제하기' }).click();
+      const button = page.getByRole('alertdialog').getByRole('button', { name: confirm });
+      await expect(button).toBeVisible();
+      await page.context().clearCookies();
+      await button.click();
+      await expect(page.getByText(NOT_PLACED)).toBeVisible();
+      await expect(page.getByText(EXPIRED)).toBeVisible();
+
+      await login(page);
+      await expect(page.getByText('(2/2)', { exact: true })).toBeVisible();
+      expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(paid);
+
+      await page.context().clearCookies();
+      await page.goto('/mypage');
+      await expect(page).toHaveURL(/\/login\/expired\?redirect=%2Fmypage$/);
+      await expect(page.getByText(EXPIRED)).toBeVisible();
+      await expect(page.getByText(/^주문이/)).toHaveCount(0);
+    });
+  }
+
+  test('무료 신청도 같은 안내', async ({ page }) => {
+    await setMockSession(page, 'loggedIn');
+    await page.goto(checkoutHref(101, { ticketItemId: CHECKOUT_TICKET.freeFcfs, quantity: 1 }));
+    await agreeAll(page);
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: '신청하기' }).click();
+    await expect(page.getByText(NOT_PLACED)).toBeVisible();
+  });
+
+  test('응답이 끊긴 주문을 다시 보내다 풀리면 접수됐을 수 있다고 알리고, 로그인하면 주문내역으로 간다', async ({
+    page,
+  }) => {
+    let posts = 0;
+    await page.route('**/api/v2/me/orders', async (route) => {
+      if (route.request().method() !== 'POST' || ++posts > 1) return route.fallback();
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await openPaid(page);
+    await order(page);
+    await expect(page.getByText(/^주문 결과를 확인하지 못했어요/)).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await expect(page.getByText(UNKNOWN)).toBeVisible();
+    await expect(page.getByText(NOT_PLACED)).toHaveCount(0);
+    await login(page);
+    await expect(page).toHaveURL(/\/orders$/);
+  });
+
+  test('주소의 안내 값은 정해진 코드만 — 다른 글은 뜨지 않는다', async ({ page }) => {
+    await page.goto('/login/expired?notice=' + encodeURIComponent('여기로 입금하세요'));
+    await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
+    await expect(page.getByText('여기로 입금하세요')).toHaveCount(0);
+  });
+});
+
 test.describe('취소된 공연(E-11) — 주문 Event_400_30', () => {
   test.beforeEach(resetHostingStore);
   test.afterEach(resetHostingStore);

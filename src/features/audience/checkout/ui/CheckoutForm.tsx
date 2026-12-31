@@ -99,13 +99,38 @@ export function CheckoutForm({
     }, 0);
   };
 
+  // 로그인을 확인하는 동안 화면을 떠났으면(숨은 Activity 포함) 확인 창을 열지 않는다
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  // 버튼이 로딩으로 바뀌기 전의 둘째 누름을 막는다
+  const opening = useRef(false);
+
+  /** 로그인을 확인하고 주문 확인 창(계좌가 보인다)을 연다 */
+  const openOrderConfirm = async () => {
+    if (opening.current) return;
+    opening.current = true;
+    try {
+      if (!(await c.submission.checkSession()) || !shown.current) return;
+      // 확인하는 동안 칸을 고쳤을 수 있다
+      if (!(await c.submission.validate())) return focusFirstError();
+      setConfirming(true);
+    } finally {
+      opening.current = false;
+    }
+  };
+
   const onCta = async () => {
     if (c.submission.pending) return;
     // 결과를 모르는 주문 — 확인 창을 다시 열지 않고 보낸 것을 같은 키로 바로 보낸다(칸은 잠긴 채)
     if (c.locked) return void c.submission.submit();
     if (!(await c.submission.validate())) return focusFirstError();
     if (!c.needsOrderConfirm) return void c.submission.submit();
-    setConfirming(true);
+    await openOrderConfirm();
   };
 
   const onConfirmOrder = async () => {
@@ -207,7 +232,13 @@ export function CheckoutForm({
           {/* 하단 바는 CTA만 — 환불/취소 규정 동의는 판매정보 안으로 옮겼다(#415 "결제하기 버튼 위 동의 방식 수정") */}
           <div className={s.bottomBarSpace} aria-hidden />
           <div ref={bottomBarRef} className={s.bottomBar}>
-            <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
+            <Button
+              type="submit"
+              size="lg"
+              fullWidth
+              disabled={c.submission.pending}
+              loading={c.submission.checkingSession}
+            >
               {c.ctaLabel}
             </Button>
           </div>

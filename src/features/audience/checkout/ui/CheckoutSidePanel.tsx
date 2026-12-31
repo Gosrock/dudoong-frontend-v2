@@ -37,7 +37,13 @@ export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTra
         </Txt>
         {isTransfer ? <AmountInfo c={c} divider={false} /> : <FreeAmountInfo />}
       </div>
-      <Button type="submit" size="lg" fullWidth disabled={c.submission.pending}>
+      <Button
+        type="submit"
+        size="lg"
+        fullWidth
+        disabled={c.submission.pending}
+        loading={c.submission.checkingSession}
+      >
         {c.ctaLabel}
       </Button>
     </section>

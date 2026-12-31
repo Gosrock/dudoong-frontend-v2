@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { delay, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
@@ -390,6 +391,30 @@ describe('체크아웃 폼 — 두둥티켓 고지는 판매정보 동의에서(
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/created=1$/)),
     );
+  });
+
+  it('로그인을 확인하는 동안 버튼은 로딩이고, 두 번 눌러도 확인 창은 하나다(#783)', async () => {
+    let checks = 0;
+    const { user } = open(CHECKOUT_TICKET.paidNoOptions);
+    await user.click(await screen.findByRole('radio', { name: '계좌이체' }));
+    await user.click(host());
+    await user.click(refund());
+    server.use(
+      http.get('*/api/v2/me', async () => {
+        checks += 1;
+        await delay(150);
+        return undefined;
+      }),
+    );
+    const cta = screen.getByRole('button', { name: '결제하기' });
+    act(() => {
+      cta.click();
+      cta.click();
+    });
+    await waitFor(() => expect(cta).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('alertdialog', { name: '주문 완료하기' })).toHaveLength(1);
+    expect(checks).toBe(1);
   });
 
   it('서버가 동의를 거절하면 창이 닫히고 풀린 판매정보 체크로 돌아간다', async () => {

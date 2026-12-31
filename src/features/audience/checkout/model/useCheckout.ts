@@ -7,7 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
 import { notifyError, toastError } from '@/api/error-toast';
-import { type ApiError, getErrorCode, isNotFound, isSessionLost } from '@/api/errors';
+import {
+  type ApiError,
+  getErrorCode,
+  isNotFound,
+  isSessionLost,
+  isUnauthorized,
+} from '@/api/errors';
 import { handleError, handlersFrom } from '@/api/handle-error';
 import { meQuery } from '@/api/me/queries';
 import {
@@ -20,6 +26,11 @@ import { checkoutQuery, MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order
 import type { Checkout, CreateOrderRequest } from '@/api/order/schema';
 import { eventTicketItemsQuery } from '@/api/ticket-item/queries';
 import { toTicketView } from '@/features/audience/event/model/ticket-state';
+import {
+  holdSessionLostContext,
+  type SessionLostContext,
+} from '@/features/shared/auth/model/expired-notice';
+import { handleSessionLost } from '@/features/shared/auth/model/session-lost';
 import { eventHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
 import { formatWon } from '@/utils/money';
@@ -134,6 +145,14 @@ type Attempt = CheckoutHold & {
   /** 보낼 때 화면 총액(서버 `totalAmount`와 대조 — 보안 L3) */
   amount: number;
 };
+
+/** 주문 요청이 401 — 주문이 없는 게 확실하다. 지금 주문서로 돌아온다(#783) */
+const ORDER_NOT_PLACED: SessionLostContext = { notice: 'order-not-placed' };
+/** 접수됐는지 모른 채 로그인이 풀렸다 — 빈 주문서로 돌아오면 또 주문하기 쉬워 주문내역으로 보낸다(🤖 #783) */
+const ORDER_UNKNOWN: SessionLostContext = { notice: 'order-unknown', returnTo: '/orders' };
+
+/** 로그인 확인을 기다리는 상한. 서버가 멈춘 동안 결제를 막지 않는다(🤖 #783) */
+export const SESSION_CHECK_WAIT_MS = 3_000;
 
 /** 금액이 달라졌다는 안내는 완료 화면으로 넘어간 뒤 읽는다 — 기본(3초)보다 길게 */
 const AMOUNT_TOAST_MS = 10_000;
@@ -332,6 +351,34 @@ export function useCheckout({
   /** 주문 성공(이동 중) — mutation `isSuccess`(코드 패턴 점검 A34) */
   const succeeded = mutation.isSuccess;
 
+  // 결과를 모르는 동안에는 어느 요청에서 로그인이 풀려도 "접수됐을 수 있다"고 알린다(#783)
+  const uncertain = attempt !== null && !succeeded;
+  useEffect(() => (uncertain ? holdSessionLostContext(ORDER_UNKNOWN) : undefined), [uncertain]);
+
+  const [checkingSession, setCheckingSession] = useState(false);
+  /**
+   * 계좌를 보이기 전에 로그인이 살아 있는지 본다(#783). 풀렸을 때만 `false` — 로그인으로 가는 이동은 세션 상실 처리나 게이트가
+   * 이미 시작했다(그동안 버튼은 로딩 그대로). 네트워크 오류 · 5xx · 늦은 답은 로그인이 풀린 것이 아니라 `true`다
+   */
+  const checkSession = useCallback(async (): Promise<boolean> => {
+    setCheckingSession(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const alive = await Promise.race([
+      queryClient
+        .fetchQuery({ ...meQuery(), staleTime: 0, retry: false, meta: { silent: true } })
+        .then(
+          (me) => me !== null,
+          () => true,
+        ),
+      new Promise<true>((resolve) => {
+        timer = setTimeout(() => resolve(true), SESSION_CHECK_WAIT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (alive) setCheckingSession(false);
+    return alive;
+  }, [queryClient]);
+
   const submit = useCallback(async () => {
     if (inflight.current || succeeded) return;
     const retrying = sentAttempt.current !== null;
@@ -372,13 +419,19 @@ export function useCheckout({
       }
       router.replace(orderCreatedHref(order.orderUuid));
     } catch (e) {
+      if (isUnauthorized(e)) {
+        // 로그인이 풀렸다(#783). 이동이 시작됐으니 폼은 잠근 채 둔다. 세션 표시가 없던 401은 아무도 보내지 않아 여기서 보낸다
+        handleSessionLost(
+          queryClient,
+          orderMayExist(e, retrying) ? ORDER_UNKNOWN : ORDER_NOT_PLACED,
+        );
+        return;
+      }
       inflight.current = false;
       if (orderMayExist(e, retrying)) {
         // 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
         void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
-        if (!isSessionLost(e)) {
-          notifyError(uncertainMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
-        }
+        notifyError(uncertainMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
         return;
       }
       changeAttempt(null);
@@ -449,6 +502,9 @@ export function useCheckout({
     submission: {
       /** 확인 모달을 열기 전 검증(칸 오류 표시). 통과하면 true. `submit`이 한 번 더 검사한다 */
       validate,
+      /** 확인 창을 열기 전 로그인 확인. `false`면 로그인으로 가는 중 */
+      checkSession,
+      checkingSession,
       submit,
       /** 요청 중이거나 성공해 이동 중 */
       pending: mutation.isPending || succeeded,
