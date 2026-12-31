@@ -26,4 +26,14 @@ describe('sheetFrame — 키보드가 올라온 화면에서 시트 자리', () 
   it('손가락으로 확대만 한 것은 키보드로 보지 않는다', () => {
     expect(sheetFrame(740, { height: 370, offsetTop: 100, scale: 2 })).toBeNull();
   });
+
+  it('키보드에 맞춰 기준 높이도 줄면 키보드 없는 높이와 견준다 — 시트는 이미 제자리', () => {
+    const viewport = { height: 336, offsetTop: 48, scale: 1.142 };
+    expect(sheetFrame(384, viewport)).toBeNull();
+    expect(sheetFrame(384, viewport, 714)).toEqual({ bottom: 0, height: 336 });
+  });
+
+  it('주소창이 접히고 펴진 만큼은 키보드로 보지 않는다', () => {
+    expect(sheetFrame(640, { height: 640, offsetTop: 0, scale: 1 }, 740)).toBeNull();
+  });
 });
