@@ -11,7 +11,6 @@ import {
   TOP_BAR_HEIGHT,
 } from './bars';
 import { breakpoints, media } from './breakpoints';
-import { IOS_INPUT_FONT_SIZE, IOS_ONLY } from './ios';
 import { vars } from './tokens.css';
 
 globalStyle('*, *::before, *::after', { boxSizing: 'border-box' });
@@ -44,13 +43,6 @@ globalStyle('body', {
 });
 globalStyle('h1, h2, h3, h4, h5, h6, p', { margin: 0 });
 globalStyle('button', { font: 'inherit', color: 'inherit' });
-/**
- * iOS에서 입력칸을 누르면 화면이 확대되지 않게(`ios.ts`). `:root`로 컴포넌트의 글자 스타일 클래스 하나보다 앞선다 —
- * 글자가 16보다 큰 입력칸은 `&&`로 제 크기를 지킨다(`SectionTabMenu.css.ts` `fieldInput`)
- */
-globalStyle(':root input, :root textarea, :root select', {
-  '@supports': { [IOS_ONLY]: { fontSize: IOS_INPUT_FONT_SIZE } },
-});
 globalStyle('a', { color: 'inherit', textDecoration: 'none' });
 globalStyle('img, svg', { display: 'block', maxWidth: '100%' });
 /**

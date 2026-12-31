@@ -1,8 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { IOS_INPUT_FONT_SIZE, IOS_ONLY } from '../../theme/ios';
 import { vars } from '../../theme/tokens.css';
-import { typography, typographySpecs } from '../../theme/typography.css';
+import { typography } from '../../theme/typography.css';
 
 /**
  * 입력 칸 공용 모양 — Input · SearchField · TextArea · Dropdown 트리거 · DatePicker · TimePicker가 같이 쓴다.
@@ -88,17 +87,9 @@ export const control = style([
   },
 ]);
 
-const MULTILINE_LINE_HEIGHT = `${(typographySpecs.bodyMd.size * parseFloat(typographySpecs.bodyMd.lineHeight)) / 100}px`;
-
 export const controlMultiline = style([
   typography.bodyMd,
-  {
-    height: 'auto',
-    resize: 'vertical',
-    fontWeight: 500,
-    // 글자만 16으로 커지고(global.css) 줄 높이 · 칸 높이는 14일 때 그대로
-    '@supports': { [IOS_ONLY]: { lineHeight: MULTILINE_LINE_HEIGHT } },
-  },
+  { height: 'auto', resize: 'vertical', fontWeight: 500 },
 ]);
 
 /** 앞 아이콘·뒤 단위. icon input의 아이콘은 24 아이콘을 20으로 줄여 쓴다(Figma `295:1811`) */
@@ -110,8 +101,6 @@ export const adornment = style([
     flexShrink: 0,
     color: 'inherit',
     whiteSpace: 'nowrap',
-    // 칸 안 단위("원")는 입력 글자와 같은 크기로
-    '@supports': { [IOS_ONLY]: { fontSize: IOS_INPUT_FONT_SIZE } },
   },
 ]);
 // Figma icon input(2026-10-31): 앞 아이콘 16을 20×20 자리(패딩 2) 가운데에
