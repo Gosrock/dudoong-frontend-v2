@@ -62,8 +62,12 @@ export function useSheetKeyboard() {
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
-  // 키보드가 없을 때의 기준 높이 — 버튼 줄이 바뀌어 effect가 다시 돌아도 남긴다
-  const full = useRef({ width: 0, height: 0 });
+  // 키보드가 없을 때의 기준 높이 — 버튼 줄이 바뀌어 effect가 다시 돌아도 남기고, 시트를 다시 열면(딤이 바뀌면) 새로 잰다
+  const full = useRef<{ overlay: HTMLElement | null; width: number; height: number }>({
+    overlay: null,
+    width: 0,
+    height: 0,
+  });
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -78,8 +82,12 @@ export function useSheetKeyboard() {
       // 딤(fixed · inset 0)의 높이가 fixed의 기준 높이다 — `innerHeight`는 iOS에서 확대하면 줄고, 딤의 `bottom`은 화면이 밀린
       // 만큼 달라져 쓸 수 없다. 시트는 키보드보다 먼저 열리므로 가장 컸던 높이가 키보드 없는 높이다(화면을 돌리면 다시 잰다)
       const layout = overlay.getBoundingClientRect();
-      if (layout.width !== full.current.width || layout.height > full.current.height) {
-        full.current = { width: layout.width, height: layout.height };
+      if (
+        full.current.overlay !== overlay ||
+        layout.width !== full.current.width ||
+        layout.height > full.current.height
+      ) {
+        full.current = { overlay, width: layout.width, height: layout.height };
       }
       const position = sheetFrame(layout.height, viewport, full.current.height);
       if (!position) return clear();
