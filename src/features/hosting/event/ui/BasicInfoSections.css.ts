@@ -85,7 +85,8 @@ export const time = style({
     '&&': {
       flex: '1 1 0',
       minWidth: 0,
-      '@media': { [media.desktop]: { width: 130, flex: '0 0 auto' } },
+      // FIGMA-CUSTOM: Figma 130 → 140 — 입력 글자가 16이 되면 "오후 09:00" 끝이 잘린다(2027-01-01)
+      '@media': { [media.desktop]: { width: 140, flex: '0 0 auto' } },
     },
   },
 });

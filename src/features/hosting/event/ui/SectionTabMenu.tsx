@@ -128,7 +128,6 @@ function RenameTabPopup({
       >
         <Input
           aria-label="탭 이름"
-          inputClassName={s.renameInput}
           maxLength={EVENT_SECTION_TITLE_MAX}
           showCount={false}
           value={value}
