@@ -214,7 +214,7 @@ Light 값이 같은 의미 색이 있는 것도 있다(Coral-red/50 = `brand/acc
 
 **텍스트 스타일 없이 쓰인 글자가 있다.**
 - ConcertCard 제목은 Kartrider Kor ExtraBold **18**이다. Title 스타일은 28 하나뿐이라 맞는 프리셋이 없다. 프리셋 `titleSm`(18) 추가를 요청한다(§5). → 2026-12-27 `Title(sm)` 18/120%가 생겨 `titleSm`으로 넣음(ConcertCard는 130% 그대로).
-- Input·Dropdown의 입력 글자(Pretendard Medium 14), Badge 숫자(흰색 12), list의 "복사" 버튼(SemiBold 10)도 스타일이 연결돼 있지 않다. 코드에서는 가장 가까운 프리셋(`labelMd`, `labelSm`)을 쓴다.
+- Dropdown 트리거 글자(Pretendard Medium 14), Badge 숫자(흰색 12), list의 "복사" 버튼(SemiBold 10)도 스타일이 연결돼 있지 않다. 코드에서는 가장 가까운 프리셋(`labelMd`, `labelSm`)을 쓴다. 입력칸(Input · Search Field · 날짜 · 시간 · 여러 줄)은 **2026-12-31 판부터 `Label/lg` 16/400**에 연결됐다 — 16보다 작으면 iOS가 누를 때 화면을 확대하므로 줄이지 않는다(`e2e/input-font.spec.ts`).
 
 **폰트.**
 
@@ -610,7 +610,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | 모서리 변수 | Toast(`Space/3`), dropdown item(`Space/1`), Card list(`Space/4`), Top bar 아이콘(`Space/10`)의 모서리가 Space 변수에 묶임. Component 변수 17개가 모든 용도로 열려 있어서 생긴다 | `Radius` 변수로. 변수 용도를 Space는 간격·패딩, Radius는 모서리로 제한 |
 | 원격 변수 연결 | 아이콘 세트의 선 굵기와 `favorite` 선 색, Toast 테두리 굵기가 shadcn 키트 변수에 묶여 있다(2026-10-25: `favorite` 선 색은 로컬 `text/primary-label`로 바뀜) | 연결 끊고 값 또는 자체 변수로 |
 | 하드코딩 모서리 | ~~칩 6~~(2026-10-31 8로 해소), Badge 10, numbering 10, tag 12, Toggle 트랙 12, Checkbox 17, tab item 3, 포스터 4.79, Button medium Disabled 10(형제는 변수) | Radius 토큰으로, 알약·원형은 원형 값으로. 칩 6은 토큰에 없는 값 |
-| 텍스트 스타일 미연결 | ConcertCard 제목(Kartrider 18), Input·Dropdown 글자, Badge 숫자, 복사 버튼 | 스타일 연결. Kartrider 18용 `Title` 작은 크기 추가 |
+| 텍스트 스타일 미연결 | ConcertCard 제목(Kartrider 18), Dropdown 글자, Badge 숫자, 복사 버튼 | 스타일 연결. Kartrider 18용 `Title` 작은 크기 추가 |
 | 이름 규칙 | 컬렉션 `Sementic`, `Background`만 대문자, `on Primary container` 공백, emphasized 표기 혼재(` - emphasized` 대 `-emphasized`), 견본 라벨 `md1` ↔ 스타일 `md`, "Katrider" 오타 | 정리 |
 
 **컴포넌트**

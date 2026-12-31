@@ -132,9 +132,13 @@ export const startNow = style({
 export const startNowBox = style({ selectors: { '&&': { width: 16, height: 16 } } });
 globalStyle(`${startNowBox} svg`, { width: 16, height: 16 });
 
+/**
+ * FIGMA-CUSTOM: 날짜 · 시간 두 칸이 한 칸 150보다 좁아지면(폭 390 미만) 위아래로 쌓는다 — 글자 16에서 "2026. 10. 17."의 끝
+ * 숫자가 잘려 17일이 1일로 보인다(2027-01-01). 390부터는 시안대로 나란히
+ */
 export const dateTime = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
   gap: FIELD_GAP,
 });
 
