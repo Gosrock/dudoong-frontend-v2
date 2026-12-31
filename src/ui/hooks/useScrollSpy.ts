@@ -132,7 +132,11 @@ export function useScrollSpy(ids: readonly string[], { offset }: ScrollSpyOption
  * `top`이 공지 배너 높이를 더하므로(`belowBars` — 사용자 요청 2026-12-20) 배너가 끼어들거나 닫혀 문서(`html`)의 인라인 변수가
  * 바뀔 때도 다시 잰다(요소 크기는 그대로라 ResizeObserver로는 모른다).
  */
-export function useStickyOffset(ref: { readonly current: HTMLElement | null }) {
+export function useStickyOffset(
+  ref: { readonly current: HTMLElement | null },
+  /** 요소가 그려져 있는지 — 조건부로 그리면 넘긴다(나중에 생겨도 잰다) */
+  present = true,
+) {
   const [offset, setOffset] = useState(0);
   useEffect(() => {
     const el = ref.current;
@@ -150,6 +154,6 @@ export function useStickyOffset(ref: { readonly current: HTMLElement | null }) {
       rootStyle?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [ref]);
+  }, [ref, present]);
   return offset;
 }

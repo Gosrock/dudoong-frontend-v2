@@ -380,7 +380,8 @@ test.describe('등록된 공연 수정', () => {
     await page.goto('/events/101');
     // 공연 상세는 섹션을 이어 그리고 탭은 섹션 이동 링크 + 고정 마지막 판매정보(사용자 요청 2026-12-20)
     const tabs = page.getByRole('navigation', { name: '공연 안내' }).getByRole('link');
-    await expect(tabs).toHaveText(['공연 소개', '예매안내', '유의사항', '판매정보']);
+    // "유의사항"은 본문이 없어 관객에게 숨는다(#782-2) — 저장 본문에는 남아 있다(위)
+    await expect(tabs).toHaveText(['공연 소개', '예매안내', '판매정보']);
     await expect(tabs.filter({ hasText: '세트리스트' })).toHaveCount(0);
   });
 });

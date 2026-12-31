@@ -131,7 +131,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   );
   const navIds = useMemo(() => navItems.map((i) => i.id), [navItems]);
   const navRef = useRef<HTMLElement>(null);
-  const navOffset = useStickyOffset(navRef);
+  const navOffset = useStickyOffset(navRef, tabs.length > 0);
   const spy = useScrollSpy(navIds, { offset: navOffset });
 
   return (
