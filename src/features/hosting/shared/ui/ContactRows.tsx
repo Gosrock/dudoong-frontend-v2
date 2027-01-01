@@ -52,7 +52,10 @@ export function ContactRows({
   canRemove: boolean;
   onRemove: (index: number) => void;
   readOnly?: boolean;
-  /** 유형을 고르기 전 값 칸 placeholder(새 호스트 만들기 `467:3325` "example@dudoong.com"). 없으면 비움 */
+  /**
+   * 유형을 고르기 전과 이메일일 때의 값 칸 placeholder(새 호스트 만들기 `61:3484` "du@dudoong.com" — 모바일 글자 20이라
+   * "example@dudoong.com"은 잘린다, #834). 없으면 고르기 전은 비우고 이메일은 기본 문구
+   */
   emptyPlaceholder?: string;
   /** "유형 선택" 글자 색 — 새 호스트 만들기는 검정(`61:3484`), 호스트 설정 · 기본 정보는 회색(`1586:15515`) */
   typePlaceholderTone?: 'tertiary' | 'primary';
@@ -78,7 +81,11 @@ export function ContactRows({
           className={classes.value}
           look={mobileLine ? 'lineCompact' : 'box'}
           aria-label={`${noun} ${i + 1}`}
-          placeholder={contactPlaceholder(type) ?? emptyPlaceholder}
+          placeholder={
+            (type === 'EMAIL' ? emptyPlaceholder : null) ??
+            contactPlaceholder(type) ??
+            emptyPlaceholder
+          }
           maxLength={maxLengthOf(type)}
           showCount={false}
           readOnly={readOnly}

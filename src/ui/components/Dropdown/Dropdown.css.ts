@@ -114,11 +114,13 @@ export const item = style([
 export const itemIndicator = style({ display: 'inline-flex', flexShrink: 0, marginLeft: 'auto' });
 
 /**
- * 밑줄 모양(`look="lineCompact"`, DS `dropdown2` `1253:2028`) — 1024 아래에서 높이 44 · 아래 선 1 · 오른쪽 8 · `ic_chevron-down` 20(보조색).
+ * 밑줄 모양(`look="lineCompact"`, DS `dropdown2` `1253:2028`) — 1024 아래에서 높이 42(#834 — 옛 44) · 아래 선 1 · 오른쪽 8 · `ic_chevron-down` 20(보조색).
  * PC는 네모 칸 + ⌃⌄. 두 아이콘을 다 그리고 CSS로 하나만 보인다
  */
 globalStyle(`${lineCompact} > ${trigger}${trigger}`, {
-  '@media': { [media.belowDesktop]: { borderBottomWidth: 1, paddingRight: vars.space[2] } },
+  '@media': {
+    [media.belowDesktop]: { height: 42, borderBottomWidth: 1, paddingRight: vars.space[2] },
+  },
 });
 globalStyle(`${icon}[data-look="lineCompact"] > svg:last-child`, {
   width: 20,

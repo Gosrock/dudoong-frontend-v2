@@ -17,8 +17,8 @@ import { colors } from '@/ui/theme/colors';
 import * as s from './CreateHostForm.css';
 import * as frame from './CreatePageFrame.css';
 
-/** 유형을 고르기 전 값 칸 견본(GUI `467:3325` — 처음 줄은 이메일 견본) */
-const CONTACT_EMPTY_PLACEHOLDER = 'example@dudoong.com';
+/** 유형을 고르기 전 값 칸 견본(GUI `61:3484` — 처음 줄은 이메일 견본) */
+const CONTACT_EMPTY_PLACEHOLDER = 'du@dudoong.com';
 
 /** 연락처 제목 안내 — 모바일은 제목 옆 괄호(`61:3484`), PC는 제목 아래 줄(`2331:55337`) */
 const CONTACT_NOTE = '호스트 홈에 보이는 정보예요';

@@ -288,7 +288,7 @@ scenario(
   {
     kind: '정상',
     summary:
-      '유형 6종(유튜브 포함, Q8) — 모바일은 바텀시트(#825), PC는 드롭다운. 유형 고르기 전 값 칸 "example@dudoong.com"(GUI 467:3325), 고른 뒤: 전화 "-없이 입력해 주세요" · 이메일 "example@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". 이름 · 소개글 글자 수 0/15 · 0/255, [+ 문의처 추가]로 줄이 늘고 ✕가 생긴다(Design Sync #494 · #495). [완료] 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
+      '유형 6종(유튜브 포함, Q8) — 모바일은 바텀시트(#825), PC는 드롭다운. 유형 고르기 전 값 칸 "du@dudoong.com"(GUI 467:3325), 고른 뒤: 전화 "-없이 입력해 주세요" · 이메일 "du@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". 이름 · 소개글 글자 수 0/15 · 0/255, [+ 문의처 추가]로 줄이 늘고 ✕가 생긴다(Design Sync #494 · #495). [완료] 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
     basis: [
       'plan P10a 완료 기준 V "연락처 유형 6종 · placeholder"',
       '와이어 495:14815 · 495:14931',
@@ -306,10 +306,10 @@ scenario(
       await expect(page.getByRole('heading', { name: '새 호스트 만들기' })).toBeVisible();
       await expect(page.getByLabel('호스트 이름')).toBeVisible();
     });
-    await step('글자 수 0/15 · 0/255, 유형 고르기 전 값 칸은 "example@dudoong.com"', async () => {
+    await step('글자 수 0/15 · 0/255, 유형 고르기 전 값 칸은 "du@dudoong.com"', async () => {
       await expect(page.getByText('0/15')).toBeVisible();
       await expect(page.getByText('0/255')).toBeVisible();
-      await expect(value).toHaveAttribute('placeholder', 'example@dudoong.com');
+      await expect(value).toHaveAttribute('placeholder', 'du@dudoong.com');
     });
     await step('[+ 문의처 추가]를 누르면 줄이 하나 늘고 줄마다 ✕가 생긴다', async () => {
       await expect(page.getByRole('button', { name: /삭제/ })).toHaveCount(0);
@@ -350,7 +350,7 @@ scenario(
     await step('유형을 고를 때마다 입력칸 placeholder가 바뀐다', async () => {
       const cases: [string, string][] = [
         ['전화번호', '-없이 입력해 주세요'],
-        ['이메일', 'example@dudoong.com'],
+        ['이메일', 'du@dudoong.com'],
         ['인스타그램', '@dudoong'],
         ['오픈채팅방', 'URL'],
         ['기타', 'URL 혹은 텍스트 입력'],
