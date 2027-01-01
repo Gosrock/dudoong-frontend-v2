@@ -419,7 +419,7 @@ describe('제출 — 중복 방지 · 검증', () => {
     expect(r.result.current).toMatchObject({ quantity: 3, maxQuantity: 3 });
     r.rerender();
     expect(vi.mocked(toast).mock.calls).toEqual([
-      ['남은 수량에 맞춰 3매로 줄였어요.', { id: 'checkout:quantity' }],
+      ['구매할 수 있는 수량에 맞춰 3매로 줄였어요.', { id: 'checkout:quantity' }],
     ]);
   });
 
@@ -481,7 +481,7 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
         ]),
       );
       expect(vi.mocked(toast).mock.calls).toEqual([
-        ['남은 수량에 맞춰 1매로 줄였어요.', { id: 'checkout:quantity' }],
+        ['구매할 수 있는 수량에 맞춰 1매로 줄였어요.', { id: 'checkout:quantity' }],
       ]);
     },
   );
@@ -499,6 +499,20 @@ describe('에러 분기 — patterns §24 P7 행(handleError)', () => {
     await submitAndWait(r.result);
     expect(router.replace).toHaveBeenCalledWith(to);
     expectReasonToast(code);
+  });
+
+  it('판매가 끝나 떠날 때는 O-0을 다시 읽지 않는다 — 404 토스트가 겹치지 않게(#818)', async () => {
+    server.use(...orderHandlers.createFails('Ticket_Item_400_10'));
+    const r = await openCheckout(CHECKOUT_TICKET.paidNoOptions, 1);
+    const urls: string[] = [];
+    const record = ({ request }: { request: Request }) => void urls.push(request.url);
+    server.events.on('request:start', record);
+    fill(r.result);
+    await submitAndWait(r.result);
+    await waitFor(() => expect(urls.some((u) => u.endsWith('/ticket-items'))).toBe(true));
+    server.events.removeListener('request:start', record);
+    expect(urls.filter((u) => u.endsWith('/checkout'))).toEqual([]);
+    expectReasonToast('Ticket_Item_400_10');
   });
 
   it('동작이 없는 코드(Order_400_21)도 서버 문구 토스트 — 다시 낼 수 있다', async () => {
