@@ -221,11 +221,12 @@ export function useCheckout({
   /** 티켓 줄마다 옵션 추가금(GUI `567:9316` 칩 "+1,000원") */
   const ticketOptionAmounts = amountInput ? ticketAdditionalAmounts(amountInput) : [];
 
-  // 상한에 맞춰 줄었으면 한 번 알린다 — 줄어든 때만(다시 그리기 · 숨었다 다시 보이기에는 띄우지 않는다)
+  // 상한(재고 · 1인 제한 중 작은 쪽)에 맞춰 줄었으면 한 번 알린다 — 어느 쪽이든 맞는 문구로(#819).
+  // 줄어든 때만(다시 그리기 · 숨었다 다시 보이기에는 띄우지 않는다)
   const shownQuantity = useRef(requested);
   useEffect(() => {
     if (quantity >= 1 && quantity < wanted && quantity < shownQuantity.current) {
-      toast(`남은 수량에 맞춰 ${quantity}매로 줄였어요.`, { id: 'checkout:quantity' });
+      toast(`구매할 수 있는 수량에 맞춰 ${quantity}매로 줄였어요.`, { id: 'checkout:quantity' });
     }
     shownQuantity.current = quantity;
   }, [quantity, wanted]);
@@ -301,22 +302,28 @@ export function useCheckout({
   const [agreementRejections, setAgreementRejections] = useState(0);
   const inflight = useRef(false);
 
-  const refetchTickets = useCallback(() => {
-    // 공연 상세의 GP-5(마운트돼 있지 않아도 다시 받아 둔다)와 이 화면의 O-0
+  /** 공연 상세의 GP-5 — 마운트돼 있지 않아도 다시 받아 둔다 */
+  const refetchEventTickets = useCallback(() => {
     void queryClient
       .fetchQuery({ ...eventTicketItemsQuery(eventId), staleTime: 0 })
       .catch(() => undefined);
+  }, [queryClient, eventId]);
+
+  /** GP-5와 이 화면의 O-0 */
+  const refetchTickets = useCallback(() => {
+    refetchEventTickets();
     // O-0을 읽었는지 돌려준다(금액이 바뀐 때만 기다린다)
     return queryClient.fetchQuery({ ...checkoutQuery(eventId, ticketItemId), staleTime: 0 }).then(
       () => true,
       () => false,
     );
-  }, [queryClient, eventId, ticketItemId]);
+  }, [refetchEventTickets, queryClient, eventId, ticketItemId]);
 
   const onKnownError = useCallback(
     (action: CheckoutErrorAction, _code: string, error: ApiError) => {
       toastError(error);
-      if (action.refetchTickets) void refetchTickets();
+      // 떠날 화면의 O-0은 읽지 않는다 — 판매가 끝난 티켓이면 404라 "티켓을 찾을 수 없어요" 토스트가 겹친다(#818)
+      if (action.refetchTickets) void (action.leave ? refetchEventTickets() : refetchTickets());
       if (action.recheckAgreement) {
         // 서버가 동의를 거절 — 체크해 둔 주문 동의를 풀고 지금 보이는 문구로 다시 체크받는다(칸에도 오류를 띄운다).
         // 두둥티켓 고지 확인은 환불/취소 규정 동의에서 오므로 그 체크도 푼다
@@ -326,7 +333,7 @@ export function useCheckout({
       }
       if (action.leave) router.replace(eventHref(eventId));
     },
-    [refetchTickets, router, eventId, form],
+    [refetchEventTickets, refetchTickets, router, eventId, form],
   );
 
   /** `Order_400_31` 뒤 O-0을 다시 읽었는지 */
