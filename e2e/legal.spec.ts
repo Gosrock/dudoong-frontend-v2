@@ -78,6 +78,9 @@ test.describe('약관 근거 문구(B28 · B42 확정본)', () => {
     await expect(
       page.getByRole('region', { name: '예매취소 안내' }).getByRole('listitem'),
     ).toHaveText(MOCK_DEFAULT_REFUND_POLICY.split('\n'));
+    await expect(page.getByRole('region', { name: '예매취소 안내' })).toContainText(
+      '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.',
+    );
     await expect(page.getByText('수수료 없이 취소', { exact: false })).toHaveCount(0);
 
     await page.getByRole('button', { name: '주문취소' }).click();

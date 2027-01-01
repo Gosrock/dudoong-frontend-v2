@@ -157,6 +157,9 @@ describe('주문상세 예매취소 안내 · 취소·환불 기준(#848, 사용
     expect(screen.queryByTestId('host-refund-policy')).not.toBeInTheDocument();
     expect(notice()).not.toHaveTextContent('주문할 때의 기준이에요.');
     expect(notice()).not.toHaveTextContent('수수료 없이');
+    expect(notice()).toHaveTextContent(
+      '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.',
+    );
   });
 
   it('예매취소 안내가 없는 끝난 주문은 기준만 남는다', async () => {

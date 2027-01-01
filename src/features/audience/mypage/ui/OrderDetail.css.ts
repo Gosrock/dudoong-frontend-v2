@@ -213,6 +213,13 @@ export const policyNote = style({
   color: vars.color.text.secondaryLabel,
 });
 
+/** 중개자 문장 — 네 줄 아래 한 줄 띄고(`2390:33249` 빈 줄 18.2) */
+export const intermediaryNotice = style({
+  margin: 0,
+  marginTop: 18.2,
+  color: vars.color.text.secondaryLabel,
+});
+
 /** 취소 창 안 기준 상자 — 회색 판 · 모서리 12 · 안쪽 16 */
 export const policyBox = style({
   padding: vars.space[4],

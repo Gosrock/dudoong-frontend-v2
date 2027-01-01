@@ -1,6 +1,9 @@
 'use client';
 
-import { DEFAULT_REFUND_POLICY } from '@/features/shared/refund-policy/default-refund-policy';
+import {
+  DEFAULT_REFUND_POLICY,
+  INTERMEDIARY_NOTICE,
+} from '@/features/shared/refund-policy/default-refund-policy';
 import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { Divider } from '@/ui/primitives/Divider';
@@ -10,7 +13,7 @@ import type { OrderDetailState } from '../model/useOrderDetail';
 import * as p from './OrderDetail.css';
 
 /**
- * 예매취소 안내(legal-copy A-8) — 본문은 결제 화면과 같은 네 줄(GUI PC `2390:33249`, 사용자 결정 2027-01-02)이고 주문할 때의 호스트 기준이
+ * 예매취소 안내(legal-copy A-8) — 본문은 결제 화면과 같은 네 줄 + 중개자 문장(GUI PC `2390:33249`, 사용자 결정 2027-01-02)이고 주문할 때의 호스트 기준이
  * 있으면 그 위에 보인다(#848). 저장된 기준이 없는 주문은 두둥 기본 문구만 — 지금 기준을 대신 보이지 않는다.
  * 승인 전 안내(⑤-b, 백엔드 #897)는 네 줄에 없는 내용이라 남긴다.
  * PC는 회색 패널 안(#722 · #727): 제목 20(선 없음) → 16 → 줄 31.5씩 → 16 → 글
@@ -55,6 +58,9 @@ export function OrderCancelNotice({
           <RefundPolicyText
             policy={refundPolicy ?? { hostPolicy: null, defaultPolicy: DEFAULT_REFUND_POLICY }}
           />
+          <Txt as="p" typography="bodySm" className={p.intermediaryNotice}>
+            {INTERMEDIARY_NOTICE}
+          </Txt>
         </div>
       </section>
     </>
