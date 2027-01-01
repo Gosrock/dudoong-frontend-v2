@@ -28,8 +28,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useEventSections } from './useEventSections';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetHostMockState();

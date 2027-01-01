@@ -5,8 +5,6 @@ import { sentEvents } from '@/test/analytics';
 import { kakaoFeedTemplate } from './feed-template';
 import { type KakaoSdk, resetKakaoSdkForTest, shareKakaoFeed, shareKakaoOrCopy } from './kakao-sdk';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const template = kakaoFeedTemplate({
   title: '공연',
   description: '설명',

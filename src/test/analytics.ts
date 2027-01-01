@@ -4,7 +4,7 @@ import { analyticsErrorCode, type AnalyticsEventName } from '@/utils/analytics/e
 import * as gtag from '@/utils/analytics/gtag';
 
 /**
- * 훅이 GA로 보낸 이벤트. 테스트 파일이 `vi.mock('@/utils/analytics/gtag', { spy: true })`를 불러야 한다.
+ * 훅이 GA로 보낸 이벤트. 감시는 `vitest.setup.ts`가 건다(테스트 파일에서 `vi.mock`을 또 부르면 다른 것을 보게 된다).
  * 읽을 때마다 개인정보가 들어갈 수 없는 모양인지도 본다 — 글자 값은 정해 둔 말(소문자 · `_`) · 번호 · `KRW`,
  * 그리고 에러 코드뿐이다.
  */

@@ -30,8 +30,6 @@ import { useMyOrders } from './useMyOrders';
 import { useCancelOrder, useOrderDetail, useRefundAccount } from './useOrderDetail';
 import { useOrderHostContacts } from './useOrderHostContacts';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetOrderStore();

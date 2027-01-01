@@ -24,8 +24,6 @@ import { recordRequests } from '@/test/requests';
 import { type MemberActionResult, useHostMembers } from './useHostMembers';
 import { useInviteMembers } from './useInviteMembers';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetHostMockState();
@@ -439,7 +437,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
       expect(ok).toBe(false);
       expect(result.current.rows.map((r) => r.email)).toEqual(['guitar@example.com']);
       expect(result.current.serverErrors).toEqual([null]);
-      expect(sentEvents()).toEqual([]);
+      expect(sentEvents()).toEqual([['error_shown', { error_code: 'HOST_400_15' }]]);
     });
 
     it('여러 줄: 고친 줄만 남고 나머지는 결과대로, 보내는 중에는 줄을 더하거나 빼지 않는다', async () => {

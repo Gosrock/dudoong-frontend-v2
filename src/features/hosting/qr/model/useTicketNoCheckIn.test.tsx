@@ -18,8 +18,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useTicketNoCheckIn } from './useTicketNoCheckIn';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const reset = () => {
   resetHostMockState();
   resetHostingStore();
@@ -74,7 +72,10 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
       { ticketNo: 't1000001' },
       { ticketNo: '1000001' },
     ]);
-    expect(sentEvents()).toEqual([['check_in', { event_id: '101', method: 'ticket_no' }]]);
+    expect(sentEvents()).toEqual([
+      ['check_in', { event_id: '101', method: 'ticket_no' }],
+      ['check_in_fail', { event_id: '101', method: 'ticket_no', reason: 'already_entered' }],
+    ]);
   });
 
   it('없는 번호 → OTHER_EVENT(티켓 정보 없음)', async () => {

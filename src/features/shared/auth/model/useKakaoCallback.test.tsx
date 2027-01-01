@@ -22,8 +22,6 @@ import { browserLocation } from './browser-location';
 import { readLoginRedirect, saveLoginRedirect } from './login-redirect';
 import { resetKakaoCallbackForTest, useKakaoCallback } from './useKakaoCallback';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const search = { value: new URLSearchParams() };
 vi.mock('next/navigation', () => ({ useSearchParams: () => search.value }));
 
@@ -208,7 +206,10 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
     expect(readSessionFlag()).not.toBeNull();
     expect(form().submitting).toBe(true);
-    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
+    expect(sentEvents()).toEqual([
+      ['sign_up_start', { method: 'kakao' }],
+      ['sign_up', { method: 'kakao' }],
+    ]);
   });
 
   it('전체 동의는 마케팅까지 켜고 marketingAgree=true로 보낸다', async () => {
@@ -487,7 +488,11 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     await act(() => form().submit());
     expect(form().error).toBeNull();
     expect(replace).toHaveBeenCalledWith('/gate-check');
-    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
+    expect(sentEvents()).toEqual([
+      ['sign_up_start', { method: 'kakao' }],
+      ['error_shown', { error_code: 'GLOBAL_500_1' }],
+      ['sign_up', { method: 'kakao' }],
+    ]);
   });
 
   it.each([
@@ -527,7 +532,10 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
       { path: '/api/v1/auth/oauth/kakao/login', body: { idToken: 'kakao-id-new' } },
     ]);
     expect(replace).toHaveBeenCalledWith('/gate-check');
-    expect(sentEvents()).toEqual([['login', { method: 'kakao' }]]);
+    expect(sentEvents()).toEqual([
+      ['sign_up_start', { method: 'kakao' }],
+      ['login', { method: 'kakao' }],
+    ]);
   });
 
   it('가입 응답이 끊긴 뒤 다시 눌러 "이미 가입"이면 방금 가입한 것 — sign_up을 센다', async () => {
@@ -541,10 +549,13 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     );
     act(() => form().setAllConsents(true));
     await act(() => form().submit());
-    expect(sentEvents()).toEqual([]);
     await act(() => form().submit());
     expect(replace).toHaveBeenCalledWith('/gate-check');
-    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
+    expect(sentEvents()).toEqual([
+      ['sign_up_start', { method: 'kakao' }],
+      ['error_shown', { error_code: 'NETWORK' }],
+      ['sign_up', { method: 'kakao' }],
+    ]);
   });
 });
 
@@ -559,6 +570,7 @@ describe('카카오 콜백 — 실패(에러 코드별)', () => {
     });
     expect(readSessionFlag()).toBeNull();
     expect(replace).not.toHaveBeenCalled();
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'USER_403_1' }]]);
   });
 
   it('state 불일치(400 AUTH_400_1) → 돌아올 곳을 유지한 채 로그인 화면으로 replace(처음부터 다시)', async () => {
@@ -567,6 +579,7 @@ describe('카카오 콜백 — 실패(에러 코드별)', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?redirect=%2Fgate-check'));
     expect(result.current.status).toBe('restarting');
     expect(readSessionFlag()).toBeNull();
+    expect(sentEvents()).toEqual([]);
   });
 
   it('기본 mock — state 쿠키와 다른 state를 보내면 같은 결과', async () => {
