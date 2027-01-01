@@ -42,6 +42,3 @@ export const bottom = style({
 globalStyle(`${bottom}${bottom} > *`, {
   '@media': { [media.desktop]: { paddingLeft: 0, paddingRight: 0 } },
 });
-
-/** PC 입력 칸 폭 520(`2331:55332` · `2331:55991`) */
-export const pcFieldWidth = 520;

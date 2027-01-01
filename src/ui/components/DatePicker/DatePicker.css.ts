@@ -1,6 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 import { typography, typographySpecs } from '../../theme/typography.css';
 import { adornment, box } from '../Input/Input.css';
@@ -49,23 +48,13 @@ export const placeholder = style([
   },
 ]);
 
-/**
- * 밑줄 모양(`look="line"`, DS `date` · `time` — GUI `2787:17263` · `2787:17290`, #831) — 1024 아래에서 높이 44 · 아래 선 1 · 아이콘 20 · 글자 20
- */
+/** 밑줄 모양(`look="line"`, DS `date` · `time` — GUI `2787:17263` · PC `2791:3552`) — 높이 44 · 아래 선 1 · 아이콘 20 · 글자 20 */
 export const line = style({});
-globalStyle(`${line}${line} > ${box}`, {
-  '@media': { [media.belowDesktop]: { minHeight: 44, borderBottomWidth: 1 } },
-});
-globalStyle(`${line} ${adornment}${adornment} > svg`, {
-  '@media': { [media.belowDesktop]: { width: 20, height: 20, margin: 0 } },
-});
+globalStyle(`${line}${line} > ${box}`, { minHeight: 44, borderBottomWidth: 1 });
+globalStyle(`${line} ${adornment}${adornment} > svg`, { width: 20, height: 20, margin: 0 });
 globalStyle(`${line} ${placeholder}`, {
-  '@media': {
-    [media.belowDesktop]: {
-      left: `calc(20px + ${vars.space[2]})`,
-      right: 0,
-      fontSize: typographySpecs.headingMd.size,
-      lineHeight: typographySpecs.headingMd.lineHeight,
-    },
-  },
+  left: `calc(20px + ${vars.space[2]})`,
+  right: 0,
+  fontSize: typographySpecs.headingMd.size,
+  lineHeight: typographySpecs.headingMd.lineHeight,
 });

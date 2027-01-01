@@ -128,33 +128,39 @@ export const counter = style([
 ]);
 
 /**
- * 밑줄 모양(`look`) — **1024 아래에서만**, PC는 위 상자 그대로(새 호스트 만들기 모바일, Design Sync #825).
- * - `line`: DS `input field 2`(`1253:1993`) — 라벨 14/500(쓰는 중 보라) 바로 아래 높이 42 · 아래 선 1.5 · 글자 20.
- * - `lineCompact`: DS `input Field 3`(`1253:2048`) 높이 42 · 아래 선 1.5 · 글자 20(#834 — 옛 43 · 16), 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
+ * 밑줄 모양(`look`) — 새 호스트 · 새 공연 만들기(모바일 #825, PC #841). 폭과 상관없이 높이 42 · 아래 선 1.5 · 글자 20.
+ * - `line`: DS `input field 2`(모바일 `1253:1993` — 라벨 14 · 글자 수 12 · PC `1264:1919` — 라벨 16 · `*` 18 · 글자 수 14). 쓰는 중 라벨은 보라
+ * - `lineCompact`: 라벨 없는 줄 안 칸 — DS `input Field 3`(`1253:2048`), 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
  */
 export const line = style({});
 export const lineCompact = style({});
 
-const below = (rule: Parameters<typeof style>[0]) => ({ '@media': { [media.belowDesktop]: rule } });
-
 for (const look of [line, lineCompact]) {
-  globalStyle(
-    `${look} > ${box}`,
-    below({ borderWidth: '0 0 1.5px', borderRadius: 0, paddingLeft: 0, paddingRight: 0 }) as object,
-  );
-  globalStyle(`${look} > ${box}`, below({ minHeight: 42 }) as object);
-  globalStyle(
-    `${look} ${control}`,
-    below({ ...textOf('headingMd'), height: 40, fontWeight: 500 }) as object,
-  );
-  globalStyle(`${look} ${control}::placeholder`, below({ fontWeight: 400 }) as object);
+  globalStyle(`${look} > ${box}`, {
+    minHeight: 42,
+    borderWidth: '0 0 1.5px',
+    borderRadius: 0,
+    paddingLeft: 0,
+    paddingRight: 0,
+  });
+  globalStyle(`${look} ${control}`, {
+    ...textOf('headingMd'),
+    height: 40,
+    fontWeight: 500,
+    letterSpacing: 0,
+  });
+  globalStyle(`${look} ${control}::placeholder`, { fontWeight: 400, letterSpacing: '-0.01em' });
 }
 // 줄 안 칸은 좁다 — 견본이 길면 끝을 …으로
-globalStyle(
-  `${lineCompact} ${control}:placeholder-shown`,
-  below({ textOverflow: 'ellipsis' }) as object,
-);
-globalStyle(`${line} > ${header}`, below({ marginBottom: 0 }) as object);
-globalStyle(`${line} ${label}`, below(textOf('labelMd')) as object);
-globalStyle(`${line} ${requiredMark}`, below(textOf('labelLgEmphasized')) as object);
-globalStyle(`${line}:focus-within ${label}`, below({ color: vars.color.brand.primary }) as object);
+globalStyle(`${lineCompact} ${control}:placeholder-shown`, { textOverflow: 'ellipsis' });
+globalStyle(`${line} > ${header}`, { marginBottom: 0 });
+globalStyle(`${line} ${label}`, {
+  ...textOf('labelMd'),
+  '@media': { [media.desktop]: textOf('labelLgMedium') },
+});
+globalStyle(`${line} ${requiredMark}`, {
+  ...textOf('headingSmEmphasized'),
+  '@media': { [media.desktop]: textOf('headingMd2Emphasized') },
+});
+globalStyle(`${line} ${counter}`, { '@media': { [media.desktop]: textOf('labelMd') } });
+globalStyle(`${line}:focus-within ${label}`, { color: vars.color.brand.primary });

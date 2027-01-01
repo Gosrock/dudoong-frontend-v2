@@ -28,7 +28,7 @@ type HostItem = MyHost & { href: string };
 
 /**
  * 공연 카드 — DS `Card list`(GUI `2257:51624`, 공연준비_홈_공연있음_모바일 `2257:51614`). 바탕 없음 · 위아래 8 · 포스터 94×133 r4 + 16 +
- * 오른쪽 열(위 상태 칩 · 아래 공연명 16/700 + 호스트 · 날짜 · 시각 · 장소 13 — 접두어 없음, plan P10a 문구) + ⋮ 20.
+ * 오른쪽 열(위 상태 칩 — PC는 large 25 `2332:2741` · 아래 공연명 16/700 + 호스트 · 날짜 · 시각 · 장소 13 — 접두어 없음, plan P10a 문구) + ⋮ 20.
  * ⋮는 준비중 + 매니저 이상(`canDelete`)일 때만 — 삭제(DE-9)는 확인 뒤 `onDelete`.
  * DS 컴포넌트에 맞는 `src/ui` 부품이 없어(Card list는 도메인 — design-system §3) 화면 css로 그린다.
  */
@@ -65,7 +65,7 @@ export function MyEventCard({
       <div className={s.eventBody}>
         <div className={s.chipRow}>
           {chip ? (
-            <Chip color={chip.color} theme={chip.theme}>
+            <Chip size="responsive" color={chip.color} theme={chip.theme}>
               {chip.label}
             </Chip>
           ) : (
