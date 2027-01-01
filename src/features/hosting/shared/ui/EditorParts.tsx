@@ -35,7 +35,7 @@ export function FormSection({
   description?: ReactNode;
   /** 제목 ↔ 칸 16(라디오 줄 · 포스터). 기본은 10 */
   loose?: boolean;
-  /** 모바일에서 제목을 밑줄 칸 라벨(14/500 + `*` 16/700)처럼 — 새 호스트 · 공연 만들기(#825 · #831). PC는 그대로 */
+  /** 제목을 밑줄 칸 라벨처럼 작게(모바일 14/500 · PC 16/500) — 새 호스트 · 공연 만들기(#825 · #831 · PC #841) */
   line?: boolean;
   children: ReactNode;
   testId?: string;

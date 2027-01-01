@@ -124,7 +124,8 @@ export function HostingHomeView() {
             aria-label="검색 닫기"
             onClick={closeSearch}
           >
-            <Icon name="close" />
+            <Icon name="close" className={s.closeMobile} />
+            <Icon name="circle-reject-v2" variant="filled" className={s.closeDesktop} />
           </button>
         </form>
       )}
@@ -132,9 +133,9 @@ export function HostingHomeView() {
       <Tabs value={home.tab} onValueChange={(v) => home.setTab(v as HostingHomeTab)}>
         <Flex align="center">
           <div className={s.tabLine}>
-            <TabList aria-label="공연준비 홈 탭" className={s.tabList}>
+            <TabList aria-label="공연준비 홈 탭" size="responsive" className={s.tabList}>
               {home.tabs.map((t) => (
-                <Tab key={t.key} value={t.key}>
+                <Tab key={t.key} value={t.key} className={s.tab}>
                   {t.label}
                 </Tab>
               ))}
@@ -151,13 +152,13 @@ export function HostingHomeView() {
             )}
           </div>
           {list.status !== 'empty' && (
-            // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 146×48 보라, 옛 와이어 검정 md)
+            // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 160×48 보라)
             <Link
               href={create.href}
               className={`${button({ variant: 'primary', size: 'md', iconText: true })} ${s.createAction}`}
             >
               <Icon name="add" className={s.createActionIcon} />
-              {create.label}
+              <span className={s.createActionLabel}>{create.label}</span>
             </Link>
           )}
         </Flex>
@@ -286,7 +287,7 @@ function CreateFab({ href, label }: { href: string; label: string }) {
 }
 
 /**
- * 빈 상태(GUI `37:758` · `2260:55771` — 그림 170 + 4 + 문구 16 `interaction/inactive` + 18 + 버튼).
+ * 빈 상태(GUI `37:758` · `2260:55771` — 그림 170 + 4 + 문구 16(PC 18/500) `interaction/inactive` + 18 + 버튼).
  * 버튼은 DS Button Primary 아이콘 + 글자 — 모바일 medium(`2257:51569`) · PC Large 높이 48(`2332:3366`, `s.emptyAction`).
  * 검색 결과 없음도 같은 꼴 — 문구만 "해당 … 찾을 수 없어요."(GUI `2331:61047` · `2331:61206`)
  */
@@ -302,7 +303,12 @@ function Empty({
       // FIGMA-CUSTOM: 그림 색(gui 2257:51566 "img_검색 결과 없음" 채움 · 선 #DDDCDA로 덮어씀) → 커스텀 HostingHomeView.css.ts emptyIllustration
       illustration={<Illustration name="no-search-result" className={s.emptyIllustration} />}
       description={
-        <Txt as="span" typography="bodyLg" color={colors.interactionInactive}>
+        <Txt
+          as="span"
+          typography="bodyLg"
+          color={colors.interactionInactive}
+          className={s.emptyText}
+        >
           {description}
         </Txt>
       }

@@ -17,16 +17,19 @@ export const section = style({
   selectors: { '&[data-loose]': { gap: vars.space[4] } },
 });
 
-/** `line` — 모바일 제목을 밑줄 칸 라벨처럼(새 호스트 만들기 `61:3484` · 공연 일정 `2787:13383`) */
+/** `line` — 제목을 밑줄 칸 라벨처럼(모바일 14 · `*` 16 `61:3484`, PC 16 · `*` 18 `2331:55316`) */
 export const sectionTitle = style({
   selectors: {
-    [`${section}[data-line] &`]: { '@media': { [media.belowDesktop]: textOf('labelMd') } },
+    [`${section}[data-line] &`]: {
+      ...textOf('labelMd'),
+      '@media': { [media.desktop]: textOf('labelLgMedium') },
+    },
   },
 });
 export const sectionRequired = style({
   selectors: {
     [`${section}[data-line] &`]: {
-      '@media': { [media.belowDesktop]: textOf('labelLgEmphasized') },
+      '@media': { [media.belowDesktop]: textOf('headingSmEmphasized') },
     },
   },
 });
