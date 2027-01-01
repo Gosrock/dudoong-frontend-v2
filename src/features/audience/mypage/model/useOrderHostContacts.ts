@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { eventDetailViewerQuery } from '@/api/event/queries';
+import type { EventDetail } from '@/api/event/schema';
 import { useSession } from '@/features/shared/auth/model/useSession';
 import {
   type ContactsState,
@@ -27,12 +28,16 @@ const NO_PUBLIC_CONTACTS: never[] = [];
 export function useOrderHostContacts(
   eventId: number | null,
   { open }: { open: boolean },
-): ContactsState & { available: boolean; retry: () => void } {
+): ContactsState & {
+  available: boolean;
+  /** 시트에 그릴 호스트(사진 · 이름). 읽기 전에는 undefined */
+  host: EventDetail['host'] | undefined;
+  retry: () => void;
+} {
   const session = useSession();
   const viewer = useQuery({
     ...eventDetailViewerQuery(eventId ?? 0),
     enabled: eventId !== null && open && session.status === 'session',
-    select: (d) => d.contacts,
   });
 
   const state = useMemo(
@@ -41,14 +46,15 @@ export function useOrderHostContacts(
         publicContacts: NO_PUBLIC_CONTACTS,
         session: session.status,
         requested: open,
-        viewer: { contacts: viewer.data, isError: viewer.isError },
+        viewer: { contacts: viewer.data?.contacts, isError: viewer.isError },
       }),
-    [session.status, open, viewer.data, viewer.isError],
+    [session.status, open, viewer.data?.contacts, viewer.isError],
   );
 
   return {
     ...state,
     available: eventId !== null,
+    host: viewer.data?.host,
     retry: () => {
       if (session.status === 'error') session.retry();
       else void viewer.refetch();

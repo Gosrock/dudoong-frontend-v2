@@ -6,7 +6,11 @@ import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
 import { queryStatus } from '@/api/shared/query-status';
-import { ContactList } from '@/features/shared/contact/ui/ContactList';
+import {
+  ContactIcons,
+  HOST_CONTACTS_SHEET,
+  HostContactsProfile,
+} from '@/features/shared/host-home/ui/HostContactsSheet';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { Dropdown } from '@/ui/components/Dropdown/Dropdown';
@@ -293,7 +297,8 @@ function PaidCancelSheet({
               {CANCEL_COPY.paidContacts}
             </Button>
           </span>
-          {showContacts && <ContactList state={contacts} onRetry={contacts.retry} />}
+          {/* 호스트 연락처 시트와 같은 아이콘 줄. 적던 계좌를 잃지 않게 호스트 홈으로 나가는 아이콘은 두지 않는다(🤖) */}
+          {showContacts && <ContactIcons contacts={contacts} align="start" />}
         </Flex>
         {/* 계좌 칸 위 임시 안내 줄(#105)은 A-9 확정본(B28)과 겹쳐 뺐다(백엔드 #928 — 빼도 된다) */}
         <Txt typography="labelMd">환불받을 계좌</Txt>
@@ -311,17 +316,16 @@ function PaidCancelSheet({
 // ─── 호스트 문의 ───
 
 /**
- * 주문상세 [호스트 문의] — 공연 상세 [문의하기]·호스트 홈 연락처와 같은 `ContactList`. GP-3을 쿠키와 함께 시트를 열 때 한 번 읽는다
+ * 주문상세 [호스트 문의] — 공연 상세 [문의하기] · 호스트 홈 [⋯]과 같은 시트(사용자 결정 2027-01-01). GP-3을 쿠키와 함께 시트를 열 때 한 번 읽는다
  * (`useOrderHostContacts` — 공개 GP-3은 부르지 않는다, patterns §20). 와이어 거절 사유 박스의 말풍선 버튼(`128:2583`)도 이 시트를 연다.
  */
 export function openHostInquiry(eventId: number) {
   overlay.open(({ isOpen, close, unmount }) => (
     <ResponsiveOverlay
+      {...HOST_CONTACTS_SHEET}
       open={isOpen}
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
-      title="호스트 문의"
-      sheetShowClose={false}
     >
       <HostInquiryBody eventId={eventId} />
     </ResponsiveOverlay>
@@ -330,5 +334,5 @@ export function openHostInquiry(eventId: number) {
 
 function HostInquiryBody({ eventId }: { eventId: number }) {
   const contacts = useOrderHostContacts(eventId, { open: true });
-  return <ContactList state={contacts} onRetry={contacts.retry} />;
+  return <HostContactsProfile host={contacts.host} contacts={contacts} />;
 }

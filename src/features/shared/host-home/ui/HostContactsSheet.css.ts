@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
@@ -9,18 +9,16 @@ import { vars } from '@/ui/theme/tokens.css';
  */
 export const text = style({ paddingInline: vars.space[5] });
 
-/** 아이콘 줄 — 사이 12, 가운데, 넘치면 다음 줄(`1948:17959`) */
-export const icons = style([
+/** 아이콘 줄 — 사이 12, 넘치면 다음 줄(`1948:17959` 가운데). 주문취소 창 안에서는 왼쪽 정렬 */
+const iconRow = style([
   sprinkles({ listStyle: 'none' }),
-  {
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: vars.space[3],
-    margin: 0,
-    padding: 0,
-  },
+  { display: 'flex', flexWrap: 'wrap', gap: vars.space[3], margin: 0, padding: 0 },
 ]);
+
+export const icons = styleVariants({
+  center: [iconRow, { justifyContent: 'center' }],
+  start: [iconRow, { justifyContent: 'flex-start' }],
+});
 
 /**
  * 연락처 원 36 — GUI 로컬 "호스트홈_연락처"(`1948:17960`, 호스트 홈 `1478:7210`과 같은 부품): 채움 `#f7f7f6` · 아이콘 24.

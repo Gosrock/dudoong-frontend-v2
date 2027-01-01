@@ -120,7 +120,12 @@ test.describe('주문내역 → 주문상세', () => {
     await expect(page.getByTestId('order-no')).toBeVisible();
     expect(mockApi.calls().filter((c) => c.path === '/api/v2/events/101')).toEqual([]);
     await page.getByRole('button', { name: '호스트 문의' }).click();
-    await expect(page.getByRole('link', { name: '010-1234-5678' })).toBeVisible();
+    // 공연 상세와 같은 호스트 연락처 시트 — 전화 아이콘 → 팝업에 원문
+    await page
+      .getByRole('dialog', { name: '호스트 연락처' })
+      .getByRole('button', { name: '연락처 보기 — 전화' })
+      .click();
+    await expect(page.getByText('010-1234-5678')).toBeVisible();
     expect(
       mockApi
         .calls()
