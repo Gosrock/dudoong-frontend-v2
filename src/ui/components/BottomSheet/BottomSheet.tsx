@@ -40,7 +40,7 @@ export type BottomSheetProps = {
   children?: ReactNode;
   /** 하단 고정 버튼 영역 */
   footer?: ReactNode;
-  /** false면 스와이프·Esc·바깥 클릭·손잡이·뒤로가기로 닫지 않는다(진행 중 잠금) */
+  /** false면 스와이프·Esc·바깥 클릭·✕·뒤로가기로 닫지 않는다(진행 중 잠금) */
   dismissible?: boolean;
   /** 뒤로가기로 닫기. 바깥 컴포넌트가 맡으면 false. 기본 true */
   closeOnBack?: boolean;
@@ -136,7 +136,7 @@ export function BottomSheet({
       onOpenChange={onOpenChange}
       dismissible={dismissible}
       repositionInputs
-      // 첫 포커스를 시트 안(손잡이 · ✕)으로 옮긴다. 손잡이가 먼저라 입력칸에 바로 포커스가 가 키보드가 뜨지 않는다
+      // 첫 포커스를 시트 안(머리 앞 슬롯 · ✕ · 숨은 [닫기])으로 옮긴다. 본문보다 먼저라 입력칸에 바로 포커스가 가 키보드가 뜨지 않는다
       autoFocus
     >
       <Drawer.Portal>

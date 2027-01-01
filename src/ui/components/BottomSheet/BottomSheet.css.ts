@@ -141,14 +141,14 @@ export const closeButton = style({
   selectors: { '&:disabled': { cursor: 'not-allowed', opacity: 0.4 } },
 });
 
-/** 본문 — 위 묶음과 24, 좌우 24(위아래 안쪽 없음) */
+/** 본문 — 위 묶음과 24, 좌우 24. 위 24 중 4는 안쪽에 둔다 — 스크롤 칸이 맨 위 버튼의 포커스 테두리(바깥 2 + 굵기 2)를 자르지 않게 */
 export const body = style({
   flex: '1 1 auto',
   minHeight: 0,
   overflowY: 'auto',
   overscrollBehavior: 'contain',
-  padding: `0 ${vars.space[5]}`,
-  marginTop: vars.space[5],
+  padding: `${vars.space[1]} ${vars.space[5]} 0`,
+  marginTop: `calc(${vars.space[5]} - ${vars.space[1]})`,
 });
 
 /**
