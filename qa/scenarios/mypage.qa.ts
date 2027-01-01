@@ -403,8 +403,8 @@ scenario(
         dialog(page).getByRole('heading', { name: '취소하면 입력한 계좌로 호스트가 환불해요' }),
       ).toBeVisible();
     });
-    await step('칸을 비운 채 [확인했어요, 취소할게요]를 누르면 칸마다 오류', async () => {
-      await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
+    await step('칸을 비운 채 [주문 취소하기]를 누르면 칸마다 오류', async () => {
+      await page.getByRole('button', { name: '주문 취소하기' }).click();
       await expect(dialog(page).getByText('은행을 골라 주세요')).toBeVisible();
     });
     await step('[호스트 연락처 확인하기]를 누르면 시트 안에 연락처', async () => {
@@ -413,7 +413,7 @@ scenario(
     });
     await step('계좌를 채우고 취소하면 환불요청 · 마스킹 계좌 · 토스트', async () => {
       await fillAccount(page);
-      await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
+      await page.getByRole('button', { name: '주문 취소하기' }).click();
       await expect(
         page.getByText(
           '예매가 취소되었어요. 취소할 때 입력한 환불 계좌로 호스트가 환불합니다. 환불이 늦어지면 호스트에게 연락해 주세요.',
@@ -421,6 +421,7 @@ scenario(
       ).toBeVisible();
       await expect(page.getByTestId('order-status').first()).toHaveText('환불요청');
       await expect(page.getByTestId('refund-account')).toContainText('7890');
+      await expect(page.getByTestId('refund-waiting')).toContainText('아직 환불 전이에요');
       await expect(page.getByRole('button', { name: '주문취소 요청하기' })).toBeDisabled();
     });
   },
@@ -451,8 +452,8 @@ scenario(
       await page.getByRole('button', { name: '주문취소' }).click();
       await expect(page.getByRole('alertdialog', { name: '예매를 취소할까요?' })).toBeVisible();
     });
-    await step('[취소할래요]를 누르면 주문취소완료 + 토스트', async () => {
-      await page.getByRole('button', { name: '취소할래요' }).click();
+    await step('[주문 취소하기]를 누르면 주문취소완료 + 토스트', async () => {
+      await page.getByRole('button', { name: '주문 취소하기' }).click();
       await expect(page.getByText('티켓이 정상적으로 취소되었습니다.')).toBeVisible();
       await expect(page.getByTestId('order-status').first()).toHaveText('주문취소완료');
     });
@@ -768,7 +769,7 @@ scenario(
     await step('계좌를 채우고 취소하면 시트가 닫히고 서버 문구 토스트', async () => {
       await page.getByRole('button', { name: '주문취소' }).click();
       await fillAccount(page);
-      await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
+      await page.getByRole('button', { name: '주문 취소하기' }).click();
       await expect(page.getByText('지금은 이용할 수 없는 공연이에요.')).toBeVisible();
       await expect(dialog(page)).toHaveCount(0);
     });

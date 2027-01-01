@@ -628,7 +628,7 @@ stagingScenario(
 
     // ─── D: 취소 · 환불 ─────────────────────────────────────────
     await step(
-      '[D] 주문 상세 [주문취소 요청하기] → 환불 계좌 시트 → [확인했어요, 취소할게요] → 환불요청',
+      '[D] 주문 상세 [주문취소 요청하기] → 환불 계좌 시트 → [주문 취소하기] → 환불요청',
       { needs: ['dApprovedId'], shot: 'D' },
       async () => {
         const d = await member('D');
@@ -647,7 +647,7 @@ stagingScenario(
         await sheet.getByRole('textbox', { name: /예금주/ }).fill('테스트');
         await sheet.getByRole('textbox', { name: /계좌번호/ }).fill('000-000-0000');
         const canceled = d.page.waitForResponse(isApi(/\/cancel$/), { timeout: 60_000 });
-        await d.page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
+        await d.page.getByRole('button', { name: '주문 취소하기' }).click();
         await dataOf(await canceled);
         await expect(d.page.getByText(/예매가 취소되었어요/)).toBeVisible();
         // 시트가 다 닫힌 뒤 찍는다(닫히는 중이면 가림 상자가 어긋난다)

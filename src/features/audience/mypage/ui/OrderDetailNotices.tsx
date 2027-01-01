@@ -121,6 +121,18 @@ export function RefundAccount({
             </Txt>
           </div>
         )}
+        {/* 취소는 바로 끝나지만 환불은 호스트가 따로 보낸다 — 토스트가 사라진 뒤에도 환불까지 끝난 것으로 헷갈리지 않게 남긴다
+            (사용자 요청 2027-01-01, 디자인 없음 · 🤖 문구). 입금을 확인하지 못해 거절한 주문은 보낼지 알 수 없어 뺀다(환불 대상으로 되돌린 주문 #789는 보인다) */}
+        {current &&
+          detail.order.refundStatus === 'REQUESTED' &&
+          (!detail.depositUnconfirmed || detail.refundRestored) && (
+            <div className={s.notice} role="status" data-testid="refund-waiting">
+              <Txt typography="labelMd">아직 환불 전이에요</Txt>
+              <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                호스트가 아래 계좌로 직접 보내요. 늦어지면 호스트에게 문의해 주세요.
+              </Txt>
+            </div>
+          )}
         {current && (
           <span data-testid="refund-account">
             <InfoRow label="은행" value={current.bankName} />
