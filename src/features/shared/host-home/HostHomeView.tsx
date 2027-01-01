@@ -33,12 +33,12 @@ import {
   memberAvatarColor,
 } from './model/host-home-rules';
 import { useHostHome } from './model/useHostHome';
+import { openHostContacts } from './ui/HostContactListSheet';
 import {
   HOST_CONTACT_ICON,
   openHostContactPopup,
   openLoginForContacts,
 } from './ui/HostContactPopup';
-import { openHostContacts } from './ui/HostContactsSheet';
 import { HostEventCard } from './ui/HostEventCard';
 import * as card from './ui/HostEventCard.css';
 import { HostCoverButtons, HostHomeTopBar } from './ui/HostHomeTopBar';
@@ -48,8 +48,8 @@ import { HostIntroduce } from './ui/HostIntroduce';
 /**
  * 호스트 홈 `/hosts/[hostId]`(plan P5c V) — **GUI 근거**(Design Sync #257 · #261 · #262, 모바일 Ready만):
  * `741:30896` 하트 눌림 · `741:30970` 안눌림 · `741:31027` 스크롤 · `1452:40783` 이미지 없음(호스트 뷰) · `1452:41324` 이미지 없음(관객 뷰) ·
- * `1464:4953` · `1465:5019` 소개글 접힘/펼침 · 연락처 전체 보기는 공연 상세와 같은 시트(`759:22611`, 2027-01-01) · `1481:7454` 같은 종류 여러 개 · `1481:7911` 4개 이하 ·
- * `1484:8106` 로그인 전 연락처 누름.
+ * `1464:4953` · `1465:5019` 소개글 접힘/펼침 · `1481:7194` 연락처 전체 보기 · `1481:7454` 같은 종류 여러 개 · `1481:7911` 4개 이하 ·
+ * `1481:7672` 로그인 전 연락처 · `1484:8106` 로그인 전 연락처 누름.
  * 모바일: 커버(2:1 + 딤 30% — #279 · #280)가 화면 맨 위에서 시작하고 원형 [←] · [⚙]가 떠 있다 — 커버가 지나가면 흰 상단 바(← 이름 ⚙, `HostHomeTopBar`).
  * 가운데 정렬 프로필(100) · 이름(Title) · 소개(3줄 + 더보기) · 연락처 아이콘 · 멤버 수 · 개설일 → [멤버 >] → [공연 리스트 >].
  * PC(1024~, #290 Ready `1495:8685` 마스터 · `1495:9022` 관객 커버 없음 · `1495:9120` 소개 접힘): 셸 상단 바 아래 폭 가득 커버 300 +

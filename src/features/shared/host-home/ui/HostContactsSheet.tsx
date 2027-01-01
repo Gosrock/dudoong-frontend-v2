@@ -3,16 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { overlay } from 'overlay-kit';
 
 import { hostDetailQuery } from '@/api/host/queries';
 import type { ContactsState } from '@/features/shared/contact/model/viewer-contacts';
 import { hostHref } from '@/features/shared/routes';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
-import {
-  ResponsiveOverlay,
-  type ResponsiveOverlayProps,
-} from '@/ui/components/BottomSheet/ResponsiveOverlay';
+import type { ResponsiveOverlayProps } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { Icon } from '@/ui/icons/Icon';
@@ -21,16 +17,14 @@ import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
 import { hostContactTapOf } from '../model/host-home-rules';
-import { useHostHome } from '../model/useHostHome';
 import { HOST_CONTACT_ICON, openHostContactPopup, openLoginForContacts } from './HostContactPopup';
 import * as s from './HostContactsSheet.css';
 
 /**
- * 호스트 연락처 — 공연 상세 [문의하기] · 호스트 홈 [⋯] · 주문상세 [호스트 문의]가 같은 모양을 쓴다(사용자 결정 2027-01-01 — 공연 상세 시안으로 통일).
+ * 호스트 연락처 — 공연 상세 [문의하기] · 주문상세 [호스트 문의]가 같은 모양을 쓴다(사용자 결정 2027-01-01). 호스트 홈 [⋯]는 줄 목록(`HostContactListSheet`).
  * GUI `759:22611`(시트는 DS `Bottom sheet - profile` `2292:19621`, Design Sync #455 · 옛 #337 · #338):
  * 막대 손잡이 → 호스트 사진 100 → 이름(`Title`) → 소개(`Heading/sm`) → 연락처 아이콘 줄(원 36, 사이 12) + 맨 끝 호스트 홈 아이콘.
  * PC(1024~)는 같은 내용을 모달로(GUI `1989:28614` #366 — 310 · 머리 "호스트 연락처" + ✕). 모바일은 머리 글자 없이 손잡이(제목은 읽어 주는 이름으로만).
- * FIGMA-CUSTOM: 호스트 홈 전체 보기 시안(gui 1481:7194 · 1481:7672 줄 목록)은 쓰지 않는다 — 위 결정.
  */
 export const HOST_CONTACTS_SHEET = {
   title: '호스트 연락처',
@@ -44,41 +38,13 @@ export const HOST_CONTACTS_SHEET = {
 
 type Contacts = ContactsState & { retry: () => void };
 
-/** 호스트 홈 [⋯] 전체 보기. 이미 호스트 홈이라 호스트 홈 아이콘은 없다 */
-export function openHostContacts(hostId: string) {
-  overlay.open(({ isOpen, close, unmount }) => (
-    <ResponsiveOverlay
-      {...HOST_CONTACTS_SHEET}
-      open={isOpen}
-      onOpenChange={(o) => !o && close()}
-      onExited={unmount}
-    >
-      <HostHomeContacts hostId={hostId} />
-    </ResponsiveOverlay>
-  ));
-}
-
-/** 화면과 같은 훅을 읽는다 — 캐시를 같이 써서 요청이 늘지 않고, 시트가 열린 동안 viewer가 확정되면 원문으로 바뀐다 */
-function HostHomeContacts({ hostId }: { hostId: string }) {
-  const { host, contacts, retryViewer } = useHostHome(hostId);
-  return (
-    <HostContactsProfile
-      host={host}
-      contacts={{ ...contacts, retry: retryViewer }}
-      showHostHome={false}
-    />
-  );
-}
-
 /** 시트 본문 — 사진 · 이름 · 소개 · 아이콘 줄. `host`가 아직 없으면(주문상세 — 열 때 읽는다) 자리표시 */
 export function HostContactsProfile({
   host,
   contacts,
-  showHostHome = true,
 }: {
   host: { hostId: number; name: string | null; profileImageUrl: string | null } | undefined;
   contacts: Contacts;
-  showHostHome?: boolean;
 }) {
   // 소개 글 — 공연 상세 응답(GP-3 host)에 없어 호스트 홈 공개 값을 읽는다. 실패하면 소개 줄만 뺀다
   const intro = useQuery({
@@ -121,7 +87,7 @@ export function HostContactsProfile({
             </Txt>
           )}
         </Flex>
-        <ContactIcons contacts={contacts} hostId={showHostHome ? host.hostId : undefined} />
+        <ContactIcons contacts={contacts} hostId={host.hostId} />
       </Flex>
     </Flex>
   );
