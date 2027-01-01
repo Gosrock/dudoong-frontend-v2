@@ -199,6 +199,8 @@ describe('체크인 마감 임박 안내(#769)', () => {
   it('종료 시각이 없으면 없다', () => {
     const now = at('2026.12.29 21:00');
     expect(checkInClosingOf(open(null), now, now)).toEqual({ kind: 'hidden' });
+    const canceled = { ...open('2026.12.29 21:30'), canceledAt: '2026.12.28 10:00' };
+    expect(checkInClosingOf(canceled, now, now)).toEqual({ kind: 'hidden' });
   });
 
   it('마감이 지났는데 그 전에 읽은 상태면 지난 시각도 다음 시각도 말하지 않고 5분 뒤 다시 읽는다', () => {

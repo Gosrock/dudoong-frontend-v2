@@ -21,6 +21,7 @@ import {
   PHONE_SEARCH_HINT,
   PHONE_SEARCH_PLACEHOLDER,
   refundConfirmCopy,
+  refundNoAccountMessageOf,
   REFUSE_ERRORS,
   SEARCH_EMPTY_EXACT_MESSAGE,
   SEARCH_EMPTY_MASKED_EXACT_MESSAGE,
@@ -230,6 +231,18 @@ describe('주문 처리 버튼', () => {
       ['approve:started', 'refuse:started'],
     ],
     [
+      '취소된 공연 — 승인만 막고 거절은 된다(#804)',
+      { status: 'PENDING_APPROVE', refundStatus: 'NONE' },
+      { ...open, canceledAt: '2026.10.20 10:00' },
+      ['approve:canceled', 'refuse:on'],
+    ],
+    [
+      '취소된 공연 — 승인 후 취소 · 환불 완료는 된다',
+      { status: 'APPROVED', refundStatus: 'REQUESTED' },
+      { ...open, canceledAt: '2026.10.20 10:00' },
+      ['cancel:on', 'completeRefund:on'],
+    ],
+    [
       '지난 공연 — 취소 비활성, 환불 완료는 된다',
       { status: 'CANCELED', refundStatus: 'REQUESTED' },
       { ...open, status: 'CLOSED', displayStatus: 'PAST' },
@@ -325,14 +338,27 @@ describe('두둥 주문 판정(legal-copy C-3·C-4) — orderMethod(#888)', () =
   });
 });
 
+it('환불 계좌가 없을 때의 안내 — v1 주문은 계좌를 받을 수 없다고 알린다(#802)', () => {
+  const v1 = { paymentChannel: null, refundStatus: 'REQUESTED' };
+  expect(refundNoAccountMessageOf({ ...v1, paymentChannel: 'BANK_TRANSFER' })).toBe(
+    '예매자가 아직 환불 계좌를 입력하지 않았어요.',
+  );
+  expect(refundNoAccountMessageOf(v1)).toBe(
+    '이전 버전에서 주문해 환불 계좌가 없어요. 예매자에게 직접 확인해 주세요.',
+  );
+  expect(refundNoAccountMessageOf({ ...v1, refundStatus: 'COMPLETED' })).toBe(
+    '이전 버전에서 주문해 환불 계좌가 없어요.',
+  );
+});
+
 describe('[환불 완료] 확인 문구(#106 §5)', () => {
   it('계좌가 있으면 되돌릴 수 없다는 안내, 없으면 계좌 없음 경고를 더한다', () => {
     const withAccount = refundConfirmCopy({ buyerName: '윤나리', hasAccount: true });
     expect(withAccount.title).toBe('윤나리님 주문을 환불 완료로 바꿀까요?');
     expect(withAccount.description).toContain('되돌릴 수 없어요');
-    expect(withAccount.description).not.toContain('계좌가 아직');
+    expect(withAccount.description).not.toContain('계좌가 없는');
     const noAccount = refundConfirmCopy({ buyerName: null, hasAccount: false });
     expect(noAccount.title).toBe('이 주문을 환불 완료로 바꿀까요?');
-    expect(noAccount.description).toContain('환불 계좌가 아직 입력되지 않았어요');
+    expect(noAccount.description).toContain('환불 계좌가 없는 주문이에요');
   });
 });

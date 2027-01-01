@@ -97,7 +97,14 @@ describe('공연 삭제(DE-9) — 준비중 공연 카드 ⋮', () => {
   });
 
   it('403(그새 일반 멤버가 됨) → 서버 문구 토스트 + 목록 다시 읽기, reread(확인 창 닫음, #809)', async () => {
-    server.use(http.delete('*/api/v2/events/140', ({ request }) => errors.forbidden(request)));
+    server.use(
+      http.delete('*/api/v2/events/140', () =>
+        HttpResponse.json(
+          { success: false, status: 403, code: 'HOST_403_2', reason: '권한이 없어요.' },
+          { status: 403 },
+        ),
+      ),
+    );
     const { result, queryClient } = setup();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     let outcome: unknown;

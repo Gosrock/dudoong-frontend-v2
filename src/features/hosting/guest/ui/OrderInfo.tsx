@@ -14,7 +14,7 @@ import {
   CANCELED_BY_LABEL,
   isDudoongOrder,
   isMaskedValue,
-  REFUND_NO_ACCOUNT_MESSAGE,
+  refundNoAccountMessageOf,
 } from '../model/guest-rules';
 import type { OrderDetailState } from '../model/useOrderDetail';
 import { GiftIcon } from './GiftIcon';
@@ -169,7 +169,7 @@ function RefundInfo({ detail }: { detail: HostOrderDetail }) {
         </dl>
       ) : (
         <Txt as="p" typography="bodyMd" color={colors.textPrimaryLabel} className={s.plain}>
-          <span data-testid="refund-no-account">{REFUND_NO_ACCOUNT_MESSAGE}</span>
+          <span data-testid="refund-no-account">{refundNoAccountMessageOf(detail.order)}</span>
         </Txt>
       )}
     </Section>
