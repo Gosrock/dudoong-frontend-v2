@@ -237,6 +237,19 @@ describe('멤버 변경 — 응답(멤버 전체 목록)으로 캐시 갱신', (
     await waitFor(() => expect(result.current.members.map((x) => x.userId)).toEqual([1, 2, 4]));
     expect(await sent.lines()).toContain('GET /api/v2/hosts/11/members');
   });
+
+  it('403(다른 창에서 이미 양도함) → 서버 문구 토스트 + 멤버 · 내 역할 다시 읽기, reread(확인 창 닫음, #809)', async () => {
+    const { result } = setup();
+    await loaded(result);
+    actAsRole(11, 'MANAGER');
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.transferMaster(2);
+    });
+    expect(outcome).toBe('reread');
+    expect(errorToast).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.myRole).toBe('MANAGER'));
+  });
 });
 
 describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #348 B71)', () => {

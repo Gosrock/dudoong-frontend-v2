@@ -1,16 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { act } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { saveStoredEvent, storedEvent } from '@/api/__mocks__/event-store';
 import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { resetMeStore } from '@/api/__mocks__/me.handlers';
+import { server } from '@/api/__mocks__/server';
 import { myHostsQuery } from '@/api/host/queries';
 import { meQuery } from '@/api/me/queries';
 import { flattenPages } from '@/api/shared/page';
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
 import { installLoggedInFetch } from '@/test/login-fetch';
+import { recordRequests } from '@/test/requests';
 import { open, run } from '@/test/slow-server';
 
 import { useDeleteHost } from './useDeleteHost';
@@ -126,5 +129,29 @@ describe('멤버 · 호스트 — 느린 서버(patterns §6)', () => {
     expect(
       flattenPages(result.current.hosts.data, (h) => h.hostId).map((h) => h.hostId),
     ).not.toContain(11);
+  });
+
+  it('이미 지워진 호스트(404) → missing(확인 창 닫고 공연준비 홈으로), 목록에서 뺀다(#809)', async () => {
+    for (let id = 1; id < 200; id += 1) {
+      const e = storedEvent(id);
+      if (e?.host.hostId === 11) saveStoredEvent({ ...e, status: 'PREPARING' });
+    }
+    server.use(
+      http.delete('*/api/v2/hosts/11', () =>
+        HttpResponse.json(
+          { success: false, status: 404, code: 'Host_404_1', reason: '호스트를 찾을 수 없어요.' },
+          { status: 404 },
+        ),
+      ),
+    );
+    const { result } = await open(() => ({
+      del: useDeleteHost('11'),
+      hosts: useInfiniteQuery(myHostsQuery()),
+    }));
+    const sent = recordRequests();
+    const { remove } = result.current.del;
+    // 더블클릭해도 한 번만(#808)
+    expect(await run(() => Promise.all([remove(), remove()]))).toEqual(['missing', false]);
+    expect((await sent.lines()).filter((l) => l.startsWith('DELETE'))).toHaveLength(1);
   });
 });

@@ -77,7 +77,7 @@ export const Small: Story = {
     await expect(getComputedStyle(label).fontSize).toBe('12px');
     await userEvent.click(within(canvasElement).getByRole('button', { name: '정렬: 공연임박순' }));
     const menu = await screen.findByRole('menu');
-    await expect(getComputedStyle(within(menu).getByText('최근등록순')).fontSize).toBe('14px');
+    await expect(getComputedStyle(within(menu).getByText('최근등록순')).fontSize).toBe('16px');
     await userEvent.keyboard('{Escape}');
   },
 };

@@ -12,6 +12,7 @@ import { button } from '@/ui/components/Button/Button.css';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { NotFoundView } from '@/ui/components/NotFoundView/NotFoundView';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
+import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Divider } from '@/ui/primitives/Divider';
@@ -193,6 +194,8 @@ function OrderDetailBar({
     <>
       <div className={d.bottomBarSpace} />
       <div className={d.bottomBar}>
+        {/* 모바일 알림은 이 바(89) 위 16(#803) */}
+        <ToastBottomArea bottom={105} />
         <ScrollTopButton className={d.scrollTop} />
         <OrderActions onCancel={onCancel} onInquiry={onInquiry} />
       </div>
