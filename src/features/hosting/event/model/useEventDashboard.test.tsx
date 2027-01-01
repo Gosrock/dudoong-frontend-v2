@@ -11,12 +11,15 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventChecklistQuery, eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
+import { sentEvents } from '@/test/analytics';
 import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useEventDashboard } from './useEventDashboard';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const nav = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
@@ -152,6 +155,7 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
     expect(result.current.justRegistered).toBe(true);
     expect(result.current.checklistItems).toBeNull();
     expect(result.current.showRegister).toBe(false);
+    expect(sentEvents()).toEqual([['register_event', { event_id: id }]]);
   });
 
   it('일반 멤버: 체크리스트는 보지만 [등록하기]가 없고 register()는 요청하지 않는다', async () => {
@@ -164,6 +168,7 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
     expect(result.current.canRegister).toBe(false);
     await act(() => result.current.register());
     expect(await writes(sent)).toEqual([]);
+    expect(sentEvents()).toEqual([]);
   });
 
   it.each([

@@ -10,12 +10,15 @@ import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { server } from '@/api/__mocks__/server';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useTicketNoCheckIn } from './useTicketNoCheckIn';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const reset = () => {
   resetHostMockState();
@@ -71,6 +74,7 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
       { ticketNo: 't1000001' },
       { ticketNo: '1000001' },
     ]);
+    expect(sentEvents()).toEqual([['check_in', { event_id: '101', method: 'ticket_no' }]]);
   });
 
   it('없는 번호 → OTHER_EVENT(티켓 정보 없음)', async () => {

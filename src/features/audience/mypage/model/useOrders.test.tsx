@@ -16,6 +16,7 @@ import { MY_TICKETS_KEY, myTicketsQuery } from '@/api/my-ticket/queries';
 import { myOrderQuery, myOrdersQuery } from '@/api/order/queries';
 import { RefundAccountRequestSchema } from '@/api/order/schema';
 import { shouldToastQueryError } from '@/api/query-client';
+import { sentEvents } from '@/test/analytics';
 import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { loseResponse } from '@/test/lost-response';
@@ -28,6 +29,8 @@ import { orderCardChip, orderStatusView } from './order-status';
 import { useMyOrders } from './useMyOrders';
 import { useCancelOrder, useOrderDetail, useRefundAccount } from './useOrderDetail';
 import { useOrderHostContacts } from './useOrderHostContacts';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -231,6 +234,9 @@ describe('주문 취소 — useCancelOrder(P11/O-4)', () => {
     expect(result.current.d.statusView.label).toBe('환불요청');
     expect(queryClient.getQueryState(myOrdersQuery().queryKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState([...MY_TICKETS_KEY])?.isInvalidated).toBe(true);
+    expect(sentEvents()).toEqual([
+      ['cancel_order', { currency: 'KRW', value: 12000, order_status: 'approved' }],
+    ]);
   });
 
   it('무료: 본문 없이 O-4 → 바로 취소', async () => {
@@ -248,6 +254,9 @@ describe('주문 취소 — useCancelOrder(P11/O-4)', () => {
     expect(result.current.c.result).toBe('canceled');
     expect(result.current.d.order).toMatchObject({ status: 'CANCELED', refundStatus: 'NONE' });
     expect(result.current.d.cancel.kind).toBe('none');
+    expect(sentEvents()).toEqual([
+      ['cancel_order', { currency: 'KRW', value: 0, order_status: 'approved' }],
+    ]);
   });
 
   it('경합 Order_400_24: O-3을 다시 읽고, 서버 문구 토스트 — 다시 읽은 주문이 선물 조건이면 [주문취소] 자리가 선물 안내로 바뀐다', async () => {
@@ -443,6 +452,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([cancel(validAccount), cancel(validAccount)]);
     });
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['cancel_order', expect.anything()]]);
   });
 
   it('환불 계좌 저장 — O-5 한 번', async () => {

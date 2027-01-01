@@ -24,6 +24,7 @@ import {
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
 import { can } from '@/features/shared/permission/model/can';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { tryCatch } from '@/utils/try-catch';
 
 export type TicketNoCheckInState =
@@ -73,6 +74,8 @@ export function useTicketNoCheckIn(eventId: string) {
   const mutation = useMutation({
     ...hostCheckInByTicketNoMutation(eventId),
     onSuccess: (res) => {
+      if (res.result === 'ENTERED')
+        trackEvent('check_in', { event_id: eventId, method: 'ticket_no' });
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });

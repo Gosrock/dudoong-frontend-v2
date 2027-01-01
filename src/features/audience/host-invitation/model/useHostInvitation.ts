@@ -21,6 +21,7 @@ import type {
 import { meQuery } from '@/api/me/queries';
 import { confirmLost, readNow } from '@/api/uncertain';
 import { loginHref } from '@/features/shared/auth/model/login-href';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   HOST_INVITATIONS_PATH,
@@ -152,6 +153,8 @@ export function useHostInvitation(routeToken: string | null) {
     meta: { rereadOnLost: false },
     // 다시 읽기를 기다리지 않는다 — 결과 화면은 응답만으로 그린다
     onSuccess: (result) => {
+      // 이미 멤버면 초대를 소비할 뿐 새로 들어온 것이 아니다
+      if (!result.alreadyMember) trackEvent('join_group', { group_id: String(result.hostId) });
       void queryClient.invalidateQueries({ queryKey: meQuery().queryKey });
       void queryClient.invalidateQueries({ queryKey: MY_HOSTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ['hosts', String(result.hostId)] });

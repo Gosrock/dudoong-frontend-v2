@@ -13,12 +13,15 @@ import {
 } from '@/api/__mocks__/fixtures/my-ticket';
 import { server } from '@/api/__mocks__/server';
 import { SelfCheckInRequestSchema } from '@/api/check-in/schema';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useSelfCheckIn } from './useSelfCheckIn';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -80,6 +83,7 @@ describe('셀프 체크인 — 미리보기 없이(옛 서버 404) useSelfCheckI
     const sentPosts = await posts(sent);
     expect(sentPosts.map((r) => r.body)).toEqual([{ token: CHECK_IN_TOKEN.single }]);
     expect(SelfCheckInRequestSchema.safeParse(sentPosts[0]!.body).success).toBe(true);
+    expect(sentEvents()).toEqual([['check_in', { method: 'self_qr' }]]);
   });
 
   it('여러 장이면 후보를 고르고, 고른 티켓으로 {token, ticketUuid}를 다시 보낸다', async () => {

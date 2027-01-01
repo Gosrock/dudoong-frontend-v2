@@ -15,6 +15,7 @@ import { HostMembersSchema } from '@/api/host/schema';
 import { hostInvitationsQuery } from '@/api/host-invitation/queries';
 import { CreateHostInvitationRequestSchema } from '@/api/host-invitation/schema';
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -22,6 +23,8 @@ import { recordRequests } from '@/test/requests';
 
 import { type MemberActionResult, useHostMembers } from './useHostMembers';
 import { useInviteMembers } from './useInviteMembers';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -424,6 +427,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
       expect(ok).toBe('kept');
       expect(result.current.rows.map((r) => r.email)).toEqual(['next@exam']);
       expect(result.current.attempted).toBe(false);
+      expect(sentEvents()).toEqual([['invite_member', { count: 1 }]]);
     });
 
     it('실패: 고친 줄은 고친 값으로 남고, 옛 이메일의 사유를 붙이지 않는다', async () => {
@@ -435,6 +439,7 @@ describe('멤버 초대 — useInviteMembers(H-16, 모든 초대 승인 방식 #
       expect(ok).toBe(false);
       expect(result.current.rows.map((r) => r.email)).toEqual(['guitar@example.com']);
       expect(result.current.serverErrors).toEqual([null]);
+      expect(sentEvents()).toEqual([]);
     });
 
     it('여러 줄: 고친 줄만 남고 나머지는 결과대로, 보내는 중에는 줄을 더하거나 빼지 않는다', async () => {

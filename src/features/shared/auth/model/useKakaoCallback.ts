@@ -106,7 +106,7 @@ export function useKakaoCallback(search: URLSearchParams | string): KakaoCallbac
           return;
         }
         setPhase({ status: 'redirecting' });
-        finishLogin();
+        finishLogin('login');
       },
       (e: unknown) => {
         if (!active) return;

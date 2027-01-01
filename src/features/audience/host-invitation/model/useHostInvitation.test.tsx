@@ -7,6 +7,7 @@ import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
 import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { resetSessionFlagStateForTest } from '@/api/session-flag';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, loseResponse } from '@/test/lost-response';
@@ -15,6 +16,8 @@ import { recordRequests } from '@/test/requests';
 
 import { HOST_INVITATIONS_PATH } from './invite-token';
 import { useHostInvitation } from './useHostInvitation';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -108,6 +111,7 @@ describe('수락(H-19 · H-20)', () => {
     );
     // 한 번만 — 다시 부르면 이미 사용된 초대(HOST_400_20)가 된다
     expect(await result.current.accept()).toBe(false);
+    expect(sentEvents()).toEqual([]);
   });
 
   it.each([
@@ -181,6 +185,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+    expect(sentEvents()).toEqual([['join_group', { group_id: '12' }]]);
   });
 
   it('[거절하기] 확인 — 거절 한 번, 둘째는 false', async () => {
@@ -195,6 +200,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+    expect(sentEvents()).toEqual([]);
   });
 });
 

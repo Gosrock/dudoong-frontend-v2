@@ -6,11 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { eventDetailHandlers } from '@/api/__mocks__/event-detail.handlers';
 import { server } from '@/api/__mocks__/server';
+import { sentEvents } from '@/test/analytics';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { EventDetailView } from '../EventDetail/EventDetailView';
 import { useEventDetail } from './useEventDetail';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 // 화면의 [티켓 구매하기]가 체크아웃으로 이동한다(P6-V) — 테스트에는 앱 라우터가 없다
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -56,6 +59,7 @@ describe('공연 상세 화면 상태(useEventDetail)', () => {
     ]);
     // fixture의 "유의사항"은 내용이 없어 숨긴다(#782-2)
     expect(s.tabs.map((t) => t.title)).toEqual(['공연 소개', '예매안내', '세트리스트']);
+    expect(sentEvents()).toEqual([['view_item', { items: [{ item_id: '101' }] }]]);
   });
 
   it('서버 섹션이 없는 공연은 탭이 없다', async () => {

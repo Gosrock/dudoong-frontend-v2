@@ -27,10 +27,7 @@ const GOOGLE = /^https:\/\/([\w-]+\.)*(google-analytics|googletagmanager|google|
 // 브라우저 실행 옵션은 파일 맨 위에서만 줄 수 있다(새 워커)
 test.use({
   launchOptions: {
-    args: [
-      '--host-resolver-rules=MAP dudoong.com 127.0.0.1',
-      `--unsafely-treat-insecure-origin-as-secure=${ORIGIN}`,
-    ],
+    args: ['--host-resolver-rules=MAP dudoong.com 127.0.0.1'],
   },
 });
 
@@ -161,6 +158,85 @@ test.describe('운영 도메인', () => {
       expect(ga.hits.filter((h) => !isAnalyticsTitle(h.dt ?? '')).map((h) => h.dt)).toEqual([]);
     });
   }
+
+  /** 자동 이벤트를 뺀 우리 이벤트 이름(보낸 순서) */
+  const ours = (ga: { hits: Hit[] }, ...names: string[]) =>
+    ga.hits.filter((h) => names.includes(h.en ?? ''));
+
+  test('공연 상세 → 공유 → 티켓 → 주문: 단계마다 한 번, 새로고침해도 purchase는 한 번', async ({
+    page,
+  }) => {
+    await session(page, 'loggedIn');
+    const ga = await catchAnalytics(page);
+    // 시험 주소는 http라 브라우저가 주지 않는다(운영은 https)
+    await page.addInitScript(() => {
+      crypto.randomUUID ??= () => '00000000-0000-4000-8000-000000000000';
+    });
+    await page.goto('/events/101');
+    await page.getByRole('button', { name: '공유하기' }).locator('visible=true').click();
+    await page.getByRole('button', { name: '링크 복사' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    const buy = page.getByRole('button', { name: '티켓 구매하기' }).locator('visible=true').last();
+    if ((page.viewportSize()?.width ?? 0) < 1024) await buy.click();
+    await page
+      .getByRole('button', { name: /일반 예매/ })
+      .locator('visible=true')
+      .last()
+      .click();
+    await buy.click();
+    await expect(page).toHaveURL(/\/checkout/);
+
+    await page
+      .getByRole('radiogroup', { name: /뒤풀이 참석/ })
+      .getByRole('radio', { name: '예' })
+      .click();
+    await page.getByRole('textbox', { name: '응원하는 멤버' }).fill('SECRET-ANSWER');
+    await page.getByRole('radio', { name: '계좌이체' }).click();
+    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+    await page.getByRole('button', { name: '결제하기' }).click();
+    await page
+      .getByRole('alertdialog', { name: '주문 완료하기' })
+      .getByRole('button', { name: '입금완료' })
+      .click();
+    await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
+    const orderUuid = new URL(page.url()).pathname.split('/').at(-1)!;
+
+    const steps = ['view_item', 'share', 'select_item', 'begin_checkout', 'purchase'];
+    const sent = () => ours(ga, ...steps).map((h) => h.en);
+    await expect.poll(sent, { timeout: FLUSH }).toEqual(steps);
+    const purchase = ours(ga, 'purchase')[0]!;
+    expect(purchase['epn.value']).toBe('25000');
+    expect(purchase['ep.order_kind']).toBe('transfer');
+    expect(purchase['ep.transaction_id']).toBeUndefined();
+
+    const views = ga.pageViews().length;
+    await page.reload();
+    await expect.poll(() => ga.pageViews().length, { timeout: FLUSH }).toBe(views + 1);
+    expect(sent()).toEqual(steps);
+    // 주문 식별자 · 답 · 공연과 티켓 이름
+    const all = ga.raw.join('\n');
+    for (const value of [orderUuid, 'SECRET-ANSWER', '고스락', '일반 예매']) {
+      expect(all).not.toContain(value);
+    }
+  });
+
+  test('카카오 로그인 — 하드 이동한 다음 화면에서 login이 한 번', async ({ page }) => {
+    await session(page, 'anonymous');
+    const ga = await catchAnalytics(page);
+    await page.context().addCookies([{ name: 'oauth_state', value: 'e2e-state', url: ORIGIN }]);
+    await page.goto('/kakao/callback?code=mock-existing&state=e2e-state');
+    await expect(page).toHaveURL(`${ORIGIN}/`);
+    await expect
+      .poll(() => ours(ga, 'login').map((h) => h['ep.method']), { timeout: FLUSH })
+      .toEqual(['kakao']);
+    await page.reload();
+    await expect
+      .poll(() => ga.pageViews().filter(([dl]) => dl === '/').length, { timeout: FLUSH })
+      .toBe(2);
+    expect(ours(ga, 'login')).toHaveLength(1);
+  });
 
   test('fetch · sendBeacon이 없어 이미지로 보내도 가린다', async ({ page }) => {
     await session(page, 'anonymous');
