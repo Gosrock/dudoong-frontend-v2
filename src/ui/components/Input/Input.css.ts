@@ -130,7 +130,7 @@ export const counter = style([
 /**
  * 밑줄 모양(`look`) — **1024 아래에서만**, PC는 위 상자 그대로(새 호스트 만들기 모바일, Design Sync #825).
  * - `line`: DS `input field 2`(`1253:1993`) — 라벨 14/500(쓰는 중 보라) 바로 아래 높이 42 · 아래 선 1.5 · 글자 20.
- * - `lineCompact`: DS `input Field 3`(`1253:2048`) 높이 43 · 아래 선 1.5 · 글자 16, 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
+ * - `lineCompact`: DS `input Field 3`(`1253:2048`) 높이 42 · 아래 선 1.5 · 글자 20(#834 — 옛 43 · 16), 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
  */
 export const line = style({});
 export const lineCompact = style({});
@@ -142,16 +142,19 @@ for (const look of [line, lineCompact]) {
     `${look} > ${box}`,
     below({ borderWidth: '0 0 1.5px', borderRadius: 0, paddingLeft: 0, paddingRight: 0 }) as object,
   );
-  globalStyle(`${look} ${control}`, below({ height: 40 }) as object);
+  globalStyle(`${look} > ${box}`, below({ minHeight: 42 }) as object);
+  globalStyle(
+    `${look} ${control}`,
+    below({ ...textOf('headingMd'), height: 40, fontWeight: 500 }) as object,
+  );
+  globalStyle(`${look} ${control}::placeholder`, below({ fontWeight: 400 }) as object);
 }
+// 줄 안 칸은 좁다 — 견본이 길면 끝을 …으로
+globalStyle(
+  `${lineCompact} ${control}:placeholder-shown`,
+  below({ textOverflow: 'ellipsis' }) as object,
+);
 globalStyle(`${line} > ${header}`, below({ marginBottom: 0 }) as object);
-globalStyle(`${line} > ${box}`, below({ minHeight: 42 }) as object);
-globalStyle(`${lineCompact} > ${box}`, below({ minHeight: 43 }) as object);
 globalStyle(`${line} ${label}`, below(textOf('labelMd')) as object);
 globalStyle(`${line} ${requiredMark}`, below(textOf('labelLgEmphasized')) as object);
 globalStyle(`${line}:focus-within ${label}`, below({ color: vars.color.brand.primary }) as object);
-globalStyle(`${line} ${control}`, below({ ...textOf('headingMd'), fontWeight: 500 }) as object);
-globalStyle(`${lineCompact} ${control}`, below({ fontWeight: 500 }) as object);
-for (const look of [line, lineCompact]) {
-  globalStyle(`${look} ${control}::placeholder`, below({ fontWeight: 400 }) as object);
-}
