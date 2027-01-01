@@ -40,7 +40,7 @@ export const header = style({
   },
 });
 
-/** PC 머리 줄 [+ 멤버 초대하기](`1503:13110` 130×46) — 모바일은 FAB(`fab`)라 숨긴다 */
+/** PC 머리 줄 [+ 멤버 초대하기](`1503:13110` 높이 48) — 모바일은 FAB(`fab`)라 숨긴다 */
 export const inviteButton = style({
   display: 'none',
   '@media': { [media.desktop]: { display: 'inline-flex' } },

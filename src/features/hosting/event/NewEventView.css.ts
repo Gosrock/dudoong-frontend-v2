@@ -204,8 +204,8 @@ export const bottom = style({
   '@media': { [media.desktop]: { marginLeft: 0, marginRight: 0 } },
 });
 
-const LABEL = typographySpecs.labelLgEmphasized;
-/** 버튼 글자 16/700(`I55:3172;206:4962`) — 바 기본(Button md 14)보다 크다 */
+const LABEL = typographySpecs.headingMd2Medium;
+/** 버튼 글자 18/500(`55:3172` — Button Large, #813). PC도 Large */
 globalStyle(`${bottom} button[type='submit']`, {
   fontSize: LABEL.size,
   fontWeight: LABEL.weight,

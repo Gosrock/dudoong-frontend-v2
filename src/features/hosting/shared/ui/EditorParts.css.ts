@@ -51,21 +51,21 @@ export const bottomInner = style({
   '@media': { [media.desktop]: { justifyContent: 'flex-end' } },
 });
 
-/** 모바일 글자는 Large 16/700(`767:39585` · `748:33451`), PC는 medium 14/700 그대로 */
+/** 모바일 글자는 Large 18/500(`767:39585` · `748:33451`), PC는 medium 16/500(#813) */
 const barLabel = style({
-  selectors: { '&&': textOf('labelLgEmphasized') },
-  '@media': { [media.desktop]: { selectors: { '&&': textOf('labelMdEmphasized') } } },
+  selectors: { '&&': textOf('headingMd2Medium') },
+  '@media': { [media.desktop]: { selectors: { '&&': textOf('labelLgMedium') } } },
 });
 
-/** 모바일 Large 56 · PC medium 46 — 같은 DOM, 높이·모서리·글자만 CSS로(DS Button lg ↔ md) */
+/** 모바일 Large 56 · PC medium 48 — 같은 DOM, 높이·모서리·글자만 CSS로(DS Button lg ↔ md) */
 export const previewButton = style([
   barLabel,
   {
     flexShrink: 0,
     height: 56,
     borderRadius: vars.radius[4],
-    '@media': { [media.desktop]: { height: 46, borderRadius: vars.radius[3] } },
-    // FIGMA-CUSTOM: DS Button md를 덮는다 — 모바일은 Large 안쪽 20 · 아이콘 ↔ 글자 6 → 폭 121(`748:33448` · `767:39604`). Button 레시피 md(16 · 5)를 이기게 `&&`
+    '@media': { [media.desktop]: { height: 48, borderRadius: vars.radius[3] } },
+    // FIGMA-CUSTOM: DS Button md를 덮는다 — 모바일은 Large 안쪽 20 · 아이콘 ↔ 글자 6 → 폭 129(`748:33448` · `767:39604`). Button 레시피 md(16 · 5)를 이기게 `&&`
     selectors: { '&&': { padding: `0 ${insideBorder('20px')}`, gap: 6 } },
   },
   {
@@ -84,7 +84,7 @@ export const saveButton = style([
     height: 56,
     borderRadius: vars.radius[4],
     '@media': {
-      [media.desktop]: { flex: '0 0 auto', width: 229, height: 46, borderRadius: vars.radius[3] },
+      [media.desktop]: { flex: '0 0 auto', width: 221, height: 48, borderRadius: vars.radius[3] },
     },
     selectors: {
       // PC도 Large 342×56(호스트 홈 설정 `1584:19831`, Design Sync #311) — `large`

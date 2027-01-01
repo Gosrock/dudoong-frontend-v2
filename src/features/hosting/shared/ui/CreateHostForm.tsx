@@ -26,7 +26,7 @@ const CONTACT_EMPTY_PLACEHOLDER = 'example@dudoong.com';
  *
  * 제목 "새 호스트 만들기" 20/700 + 4 + 안내 14 → 24 → 묶음(위아래 16, 제목 ↔ 칸 12) 셋: 호스트 이름*(글자 수 0/15) · 소개글(한 줄 DS
  * `input Field`, 0/255) · 호스트 대표 연락처*(안내 + DS `dropdown` 116 "유형 선택" + 8 + `input Field` + 여러 줄이면 ✕ — Design Sync #494 · #495).
- * [+ 문의처 추가](DS Button primary 2 small, `2314:47604`). 아래 고정 바 DS Button Primary Large 342×56(위아래 36), PC는 독립 화면 md 342×45
+ * [+ 문의처 추가](DS Button primary 2 small, `2314:47604`). 아래 고정 바 DS Button Primary Large 342×56(위아래 36), PC는 독립 화면 md 342×48
  * (`2331:55348`) · 간편 공연 만들기 안 Large(`2332:4390`). 버튼은 이름 · 연락처 값이 비면 Disabled, 형식 오류는 누른 뒤 칸 아래에(`attempted`).
  * PC(Design Sync #513 `2331:55316` · `2332:4048`)는 칸 520 · 연락처 116 + 8 + 396(+ 8 + ✕ 24).
  */
@@ -41,7 +41,7 @@ export function CreateHostForm({
   titleAs?: 'h1' | 'h2';
   /** 아래 버튼 글자 — 독립 화면 "완료"(GUI `61:3484`, Design Sync #494 — 옛 "만들기" Q19), 간편 공연 만들기 "다음" */
   submitLabel: string;
-  /** PC 아래 버튼 — 독립 화면은 md 342×45(`2331:55348`), 간편 공연 만들기 안은 Large 342×56(`2332:4390`) */
+  /** PC 아래 버튼 — 독립 화면은 md 342×48(`2331:55348`), 간편 공연 만들기 안은 Large 342×56(`2332:4390`) */
   desktopButton?: 'md' | 'large';
 }) {
   const formId = useId();

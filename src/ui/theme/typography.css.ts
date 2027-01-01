@@ -64,6 +64,8 @@ export const typographySpecs = {
     lineHeight: '130%',
     letterSpacing: '-0.01em',
   },
+  /** DS `Heading/md2 - medium` — Button Large(2027-01-01, #813) */
+  headingMd2Medium: { font: 'body', size: 18, weight: 500, lineHeight: '130%', letterSpacing: '0' },
   headingSm: { font: 'body', size: 16, weight: 500, lineHeight: '130%', letterSpacing: '-0.04em' },
   headingSmEmphasized: {
     font: 'body',
@@ -83,6 +85,8 @@ export const typographySpecs = {
     letterSpacing: '-0.01em',
   },
   labelLg: { font: 'body', size: 16, weight: 400, lineHeight: '120%', letterSpacing: '-0.01em' },
+  /** DS `Label/lg/medium` — Button medium(2027-01-01, #813) */
+  labelLgMedium: { font: 'body', size: 16, weight: 500, lineHeight: '120%', letterSpacing: '0' },
   labelMd: { font: 'body', size: 14, weight: 500, lineHeight: '120%', letterSpacing: '-0.01em' },
   labelMdEmphasized: {
     font: 'body',

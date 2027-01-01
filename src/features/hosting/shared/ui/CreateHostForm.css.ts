@@ -99,21 +99,21 @@ export const bottom = style({
   '@media': { [media.desktop]: { marginLeft: 0, marginRight: 0 } },
 });
 
-const LABEL = typographySpecs.labelLgEmphasized;
-/** 버튼 글자 16/700(`I467:3334;206:4962`) — 바 기본(Button md 14)보다 크다. PC md(독립 화면)는 아래에서 14/500 */
+const LABEL = typographySpecs.headingMd2Medium;
+/** 버튼 글자 18/500(`467:3334` — Button Large, #813). PC md(독립 화면)는 아래에서 16/500 */
 globalStyle(`${bottom} button[type='submit']`, {
   fontSize: LABEL.size,
   fontWeight: LABEL.weight,
   lineHeight: LABEL.lineHeight,
   letterSpacing: LABEL.letterSpacing,
 });
-const MD_LABEL = typographySpecs.labelMd;
-/** PC 독립 화면 [완료] — DS Button md 342×45 · 모서리 10 · 글자 14/500(`2331:55348` · `2332:4048`). 바 기본 PC md는 229 폭이라 폭만 덮는다 */
+const MD_LABEL = typographySpecs.labelLgMedium;
+/** PC 독립 화면 [완료] — DS Button md 342×48 · 모서리 10 · 글자 16/500(`2331:55348` · `2332:4048`). 바 기본 PC md는 221 폭이라 폭만 덮는다 */
 globalStyle(`${bottom}[data-desktop-button='md'] button[type='submit']`, {
   '@media': {
     [media.desktop]: {
       width: 342,
-      height: 45,
+      height: 48,
       fontSize: MD_LABEL.size,
       fontWeight: MD_LABEL.weight,
       lineHeight: MD_LABEL.lineHeight,

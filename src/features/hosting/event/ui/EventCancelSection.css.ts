@@ -22,11 +22,10 @@ export const canceledBox = style({
 export const lines = style({ whiteSpace: 'pre-line', margin: 0 });
 export const line = style({ display: 'inline' });
 
-/** 상자 안 흰 버튼 — 높이 45 · 모서리 10 · 좌우 16, `Label/md - emphasized` 회색 글자(GUI `Button` 107×45) */
+/** 상자 안 흰 버튼 — DS Button medium 그대로(높이 · 글자), 면만 흰색 + 회색 글자(`1912:4037` · `1912:3661`) */
 export const boxButton = style({
   selectors: {
     '&&': {
-      height: 45,
       padding: `0 ${vars.space[4]}`,
       borderRadius: vars.radius[3],
       background: vars.color.background.normal,

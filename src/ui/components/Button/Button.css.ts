@@ -42,14 +42,13 @@ globalStyle(`${kakaoIcon}${kakaoIcon} > svg, ${kakaoIcon}${kakaoIcon} ${hiddenLa
 });
 
 /**
- * Figma Button(`36:24`, design-system §3). 크기 small 32 · medium 46 · Large 56, 모서리 8 · 10 · 12.
+ * Figma Button(`36:24`, design-system §3). 크기 small 32 · medium 48(아이콘만 46) · Large 56, 모서리 8 · 10 · 12.
  * 상태 색은 2026-10-25 판(68개 변형, design-system §3 "Button 상태 색"). 빈 조합(Selected는 Secondary medium에만,
  * primary 2는 medium 아이콘형·Large에만 — 2026-11-29 판에 small 8변형이 생겨 tonal sm과 같은 값)은 같은 규칙으로 채운다.
  * Disabled는 모든 색에서 배경 `interaction/disabled-bg` + 글자 `interaction/disabled-text`, 테두리 없음.
  * 2026-11-01: primary 2 글자만(`Icon=False`) medium·Large × 4상태가 생겼다 — 색은 아래 tonal과 같다.
  * 2026-11-08 판(#185 · #186): `Color=Warning` 28변형(채움 `brand/accent` 계열) · 글자 있는 변형마다 **min width**
  * (글자만 small 55 · medium 69 · Large 82 / 아이콘 + 글자 75 · 92 · 108, 아이콘만 · round는 없음) ·
- * medium 글자만은 모든 색이 45h(옛 판은 primary 2만 45, 아이콘 있는 판은 46 그대로).
  * medium 아이콘 + 글자 간격은 5(`36:68` — 글자만 `36:47`의 6은 자식이 하나라 화면에 안 보인다).
  * 아이콘 자리는 Figma에서 인스턴스 스왑(`ic_blank`)으로 바뀌었다 — 코드는 원래 `icon` prop이라 바뀌는 것 없음.
  * Secondary 글자색은 크기마다 다르다 — small `text/primary`(#141413), medium · Large `text/secondary-label`(#5F5E5A).
@@ -155,8 +154,9 @@ export const button = recipe({
     },
     /** min width는 글자만 판(`Icon=False`, #186) — 아이콘 + 글자는 아래 compound, 아이콘만 · round는 풀어 둔다 */
     size: {
+      // 글자 small 14 · medium 16 · Large 18, 모두 500(DS 2027-01-01 판, Design Sync #813 — 옛 12/500 · 14/700 · 16/700)
       sm: [
-        typography.labelSm,
+        typography.labelMd,
         {
           height: 32,
           minWidth: 55,
@@ -166,10 +166,11 @@ export const button = recipe({
         },
       ],
       md: [
-        typography.labelMdEmphasized,
-        // medium 글자만 45h(2026-11-08 판 — 모든 색) · 아이콘이 있으면 46(아래 compound). 아이콘 + 글자 간격 5(`36:68`, 토큰에 없는 값 그대로)
+        typography.labelLgMedium,
+        // medium 48h — 글자만 · 아이콘 + 글자 같음(아이콘만은 46, 아래 compound).
+        // FIGMA-CUSTOM: DS는 47(`36:24`) — 화면이 48로 둔 버튼과 1px씩 달라 48로 통일(사용자 결정 2027-01-01). 아이콘 + 글자 간격 5(`36:68`, 토큰에 없는 값 그대로)
         {
-          height: 45,
+          height: 48,
           minWidth: 69,
           padding: `0 ${insideBorder(vars.space[4])}`,
           gap: 5,
@@ -177,7 +178,7 @@ export const button = recipe({
         },
       ],
       lg: [
-        typography.labelLgEmphasized,
+        typography.headingMd2Medium,
         {
           height: 56,
           minWidth: 82,
@@ -190,7 +191,7 @@ export const button = recipe({
     iconOnly: {
       true: { paddingLeft: 0, paddingRight: 0, minWidth: 0 },
     },
-    /** 아이콘 + 글자 — 높이 · min width가 글자만 판과 다르다(아래 compound) */
+    /** 아이콘 + 글자 — min width가 글자만 판과 다르다(아래 compound) */
     iconText: {
       true: {},
     },
@@ -231,11 +232,11 @@ export const button = recipe({
     { variants: { size: 'sm', iconOnly: true }, style: { width: 32 } },
     { variants: { size: 'md', iconOnly: true }, style: { width: 46, height: 46 } },
     { variants: { size: 'lg', iconOnly: true }, style: { width: 56 } },
-    // 아이콘 + 글자(`Icon=True, Text=true`) — min width small 75 · medium 92(높이 46) · Large 108(#186)
+    // 아이콘 + 글자(`Icon=True, Text=true`) — min width small 75 · medium 92 · Large 108(#186)
     { variants: { size: 'sm', iconText: true }, style: [labelIcon.sm, { minWidth: 75 }] },
     {
       variants: { size: 'md', iconText: true },
-      style: [labelIcon.md, { minWidth: 92, height: 46 }],
+      style: [labelIcon.md, { minWidth: 92 }],
     },
     { variants: { size: 'lg', iconText: true }, style: [labelIcon.lg, { minWidth: 108 }] },
     // primary 2 아이콘만(Figma Large `Text=false`)은 2026-10-31부터 Violet 50 · 100 · 200 — 2026-11-29 판에 글자 있는 판도
@@ -245,7 +246,7 @@ export const button = recipe({
      * 높이 45 · 모서리 10 · 좌우 38 · 심볼 18 · 간격 8 · 레이블 Pretendard Bold 14 / 120% / -1%(= `labelMdEmphasized`).
      * 처음엔 카카오 가이드(`122:101`) 값(모서리 6 · 시스템 서체 15 / 600)이었다 — 색 · 심볼은 가이드 그대로.
      * 크기 변형(`size`)의 높이 · 패딩 · 모서리 · 글자를 덮는다 — 글자도 속성으로 직접 쓴다. `typography.labelMdEmphasized` 클래스를
-     * 얹으면 `size.sm`의 `typography.labelSm`과 특이도가 같아 typography.css.ts 정의 순서로 `labelSm`(12 / 500)이 이긴다
+     * 얹으면 `size` 쪽 타이포 클래스와 특이도가 같아 typography.css.ts 정의 순서로 그쪽이 이길 수 있다
      */
     {
       variants: { variant: 'kakao' },

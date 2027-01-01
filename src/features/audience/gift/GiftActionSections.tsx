@@ -174,7 +174,7 @@ export function GiftLinkView({
       <div className={s.shareRow} data-testid="gift-link" data-value={gift.share.url}>
         <a
           href={gift.share.smsHref}
-          className={button({ variant: 'secondary', size: 'md', iconText: true })}
+          className={`${button({ variant: 'secondary', size: 'md', iconText: true })} ${s.shareButton}`}
         >
           <Icon name="mail" variant="filled" className={s.shareIcon} />
           {/* GUI 908:13105 글자는 '메세지' — 표준어 '메시지'로(이슈 #106 §1, Figma 코멘트) */}
@@ -183,6 +183,7 @@ export function GiftLinkView({
         <Button
           variant="secondary"
           size="md"
+          className={s.shareButton}
           icon={<Icon name="open-chat" variant="filled" className={s.shareIcon} />}
           onClick={() => void shareKakao()}
         >
@@ -191,6 +192,7 @@ export function GiftLinkView({
         <Button
           variant="secondary"
           size="md"
+          className={s.shareButton}
           icon={<Icon name="link" className={s.shareIcon} />}
           onClick={() => void copy()}
         >

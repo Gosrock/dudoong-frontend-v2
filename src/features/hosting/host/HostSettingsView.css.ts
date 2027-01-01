@@ -125,9 +125,9 @@ globalStyle(`${bottom}${bottom} > *`, {
   '@media': { [media.desktop]: { paddingLeft: 0, paddingRight: 0 } },
 });
 
-const SAVE_LABEL = typographySpecs.labelLgEmphasized;
+const SAVE_LABEL = typographySpecs.headingMd2Medium;
 /**
- * [저장] · [저장하기] 글자 `Label/lg-emphasized` 16/700(GUI `1452:40543` · `1584:19831`) — 바 기본(Button md 14)보다 크다.
+ * [저장] · [저장하기] 글자 `Heading/md2 - medium` 18/500(GUI `1452:40543` · `1584:19831` — Button Large, #813). PC도 Large라 바 기본(PC medium 16)보다 크다.
  * 화면 css로 덮는다(`EditorBottomBar`는 기본 정보 · 상세 정보와 같이 쓴다)
  */
 globalStyle(`${bottom} button[type='submit']`, {
