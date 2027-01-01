@@ -6,8 +6,8 @@ import { vars } from '../../theme/tokens.css';
 import { typography, typographySpecs } from '../../theme/typography.css';
 import { hiddenLabel } from '../Loader/Loader.css';
 
-/** 카카오 로그인 버튼 레이블 — GUI `1516:55992` Pretendard Bold 14 / 120% / -1%(= `labelMdEmphasized`) */
-const KAKAO_LABEL = typographySpecs.labelMdEmphasized;
+/** 카카오 로그인 버튼 레이블 — GUI `1516:55992` `Label/lg/medium` 16 / 500(2027-01-02, 14 / 700에서) */
+const KAKAO_LABEL = typographySpecs.labelLgMedium;
 
 /**
  * 글자 옆 아이콘 크기 — small 16 · medium 18 · Large 20(DS `36:24` `Icon=True, Text=true`, Ready 전 프레임이 같다). 아이콘 그림은 24 틀이라
@@ -243,9 +243,10 @@ export const button = recipe({
     // 같은 색이 되어 따로 덮지 않는다(위 tonal).
     /**
      * 카카오 로그인 버튼 — GUI 컴포넌트 `카카오 로그인 버튼`(`1516:55992`, 디자이너가 2026-11-16 바꾼 값 — 코멘트 `2008666517`, Q238):
-     * 높이 45 · 모서리 10 · 좌우 38 · 심볼 18 · 간격 8 · 레이블 Pretendard Bold 14 / 120% / -1%(= `labelMdEmphasized`).
+     * 높이 45 · 모서리 10 · 좌우 38 · 심볼 18 · 간격 8 · 레이블 `labelLgMedium` 16 / 500(2027-01-02).
+     * 확인 창 안에서는 옆 [취소]와 같은 48이다(`Popup.css.ts` `kakaoConfirm`).
      * 처음엔 카카오 가이드(`122:101`) 값(모서리 6 · 시스템 서체 15 / 600)이었다 — 색 · 심볼은 가이드 그대로.
-     * 크기 변형(`size`)의 높이 · 패딩 · 모서리 · 글자를 덮는다 — 글자도 속성으로 직접 쓴다. `typography.labelMdEmphasized` 클래스를
+     * 크기 변형(`size`)의 높이 · 패딩 · 모서리 · 글자를 덮는다 — 글자도 속성으로 직접 쓴다. `typography` 클래스를
      * 얹으면 `size` 쪽 타이포 클래스와 특이도가 같아 typography.css.ts 정의 순서로 그쪽이 이길 수 있다
      */
     {
