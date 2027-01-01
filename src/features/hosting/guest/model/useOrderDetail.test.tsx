@@ -182,6 +182,17 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
     expect((await sent.lines()).filter((l) => l.startsWith('POST'))).toEqual([]);
   });
 
+  it('화면을 연 뒤 공연이 취소됨 — 승인 Event_400_30 → GE-3 다시 읽기 → [승인]만 비활성(#804)', async () => {
+    const { result } = setup(GUEST_ORDER.pendingTransfer);
+    await loaded(result);
+    saveStoredEvent({ ...storedEvent(Number(EVENT))!, canceledAt: '2026.10.20 10:00' });
+    await act(async () => {
+      await result.current.detail.approve();
+    });
+    expectReasonToast('Event_400_30');
+    await waitFor(() => expect(actionKeys(result)).toEqual(['approve:off', 'refuse:on']));
+  });
+
   it.each([
     ['v2 주문은 막는다', 'BANK_TRANSFER', 'completeRefund:off'],
     ['v1 주문(paymentChannel null)은 누를 수 있다', null, 'completeRefund:on'],

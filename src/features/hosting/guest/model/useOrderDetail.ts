@@ -51,6 +51,7 @@ import { useMissingDetail } from './useMissingDetail';
 
 /** 공연 상태 · 시작 여부가 바뀌었다는 뜻이라 GE-3도 다시 읽을 코드 */
 const EVENT_CHANGED_CODES: ReadonlySet<string> = new Set([
+  'Event_400_30',
   'Event_400_5',
   'Event_400_6',
   'Order_400_9',
@@ -154,6 +155,8 @@ export function useOrderDetail(
       Order_400_3: reread,
       Event_400_5: reread,
       Event_400_6: reread,
+      // 그새 취소된 공연(#804)
+      Event_400_30: reread,
       Order_404_1: missing,
     }),
     [missing, reread],
