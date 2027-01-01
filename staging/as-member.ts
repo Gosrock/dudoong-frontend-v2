@@ -87,6 +87,25 @@ async function unwrap<T>(res: APIResponse, label: string): Promise<T> {
   return json.data as T;
 }
 
+/**
+ * 시험 회원 세션일 때만 서버 로그아웃하고 컨텍스트를 닫는다(#824). "이 회원으로 로그인"이 늦으면 쿠키가 아직 **어드민 것**이라,
+ * 그대로 로그아웃하면 저장해 둔 어드민 세션이 서버에서 지워진다. 누구인지 모르면(조회 실패 포함) 닫기만 한다 — 세션 하나가 남는 편이 낫다
+ */
+export async function closeMemberContext(context: BrowserContext) {
+  try {
+    const res = await context.request.get('/api/v2/me', { headers: { Origin: STAGING_ORIGIN } });
+    const me = await unwrap<{ userId: number }>(res, 'GET /api/v2/me');
+    assertTestMember(me.userId);
+    await context.request.post('/api/v1/auth/logout', { headers: { Origin: STAGING_ORIGIN } });
+  } catch {
+    // 시험 회원이 아니거나 확인하지 못했다 — 로그아웃하지 않는다
+  }
+  await context.close();
+}
+
+/** "이 회원으로 로그인" 뒤 메인 사이트로 넘어가기까지 — 서버가 느리면 30초를 넘긴다(33초, 2027-01-01 #824) */
+const LOGIN_TIMEOUT_MS = 60_000;
+
 export async function asMember(
   admin: AdminHandle,
   no: number,
@@ -106,7 +125,7 @@ export async function asMember(
     });
   // 스테이징 어드민이 느릴 때가 있다(첫 화면 15초+) — 한 번 더 해 본다.
   // 시도마다 새 컨텍스트: 앞 시도가 [로그인]까지 눌렀다면 그 컨텍스트 쿠키는 이미 회원 것이라 어드민 화면이 안 열린다.
-  // 실패한 컨텍스트는 회원으로 바뀌었을 수 있으니 서버 로그아웃 뒤 닫는다(세션 상한 10개).
+  // 실패한 컨텍스트는 회원으로 바뀌었을 때만 서버 로그아웃 뒤 닫는다(세션 상한 10개, `closeMemberContext`).
   let context = await open();
   let page = await context.newPage();
   for (let attempt = 1; ; attempt += 1) {
@@ -120,7 +139,7 @@ export async function asMember(
       await page.getByRole('button', { name: '로그인', exact: true }).click();
       await page.waitForURL(
         (u) => u.origin === STAGING_ORIGIN && !u.pathname.startsWith('/internal-admin'),
-        { timeout: 30_000 },
+        { timeout: LOGIN_TIMEOUT_MS },
       );
       // 실제로 연 주소가 스테이징인지(상수가 아니라 이동한 결과를 본다)
       assertStagingOrigin(page.url());
@@ -129,10 +148,7 @@ export async function asMember(
       const message = redactSecrets(
         (e instanceof Error ? e.message.split('\n')[0] : undefined) ?? String(e),
       );
-      await context.request
-        .post('/api/v1/auth/logout', { headers: { Origin: STAGING_ORIGIN } })
-        .catch(() => {});
-      await context.close();
+      await closeMemberContext(context);
       if (attempt >= 2 || message.includes('만료')) {
         throw new Error(`회원 ${no}번으로 로그인하지 못했다: ${message}`);
       }
@@ -155,10 +171,7 @@ export async function asMember(
   const me = await api<{ userId: number; name: string | null; email: string | null }>('GET', 'me');
   // 번호 제한은 요청 값만이 아니라 **실제로 로그인된 회원**에도 건다 — 어긋나면 그 세션으로 아무것도 하지 않는다
   if (me.userId !== no) {
-    await context.request
-      .post('/api/v1/auth/logout', { headers: { Origin: STAGING_ORIGIN } })
-      .catch(() => {});
-    await context.close();
+    await closeMemberContext(context);
     throw new Error(`회원 ${no}번으로 로그인했는데 /me가 ${String(me.userId)}번 — 멈춘다`);
   }
   assertTestMember(me.userId);
