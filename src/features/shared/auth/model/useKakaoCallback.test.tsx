@@ -11,6 +11,7 @@ import { registerWithKakao } from '@/api/auth/calls';
 import { VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
 import { getErrorCode } from '@/api/errors';
 import { readSessionFlag, resetSessionFlagStateForTest, startSession } from '@/api/session-flag';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { expectErrorToast } from '@/test/error-toast';
 import { renderWithProviders } from '@/test/render';
@@ -20,6 +21,8 @@ import { KakaoCallbackView } from '../KakaoCallbackView';
 import { browserLocation } from './browser-location';
 import { readLoginRedirect, saveLoginRedirect } from './login-redirect';
 import { resetKakaoCallbackForTest, useKakaoCallback } from './useKakaoCallback';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const search = { value: new URLSearchParams() };
 vi.mock('next/navigation', () => ({ useSearchParams: () => search.value }));
@@ -122,6 +125,7 @@ describe('카카오 콜백 — 기존 사용자', () => {
       'POST /api/v1/auth/oauth/kakao/register/valid',
       'POST /api/v1/auth/oauth/kakao/login',
     ]);
+    expect(sentEvents()).toEqual([['login', { method: 'kakao' }]]);
   });
 });
 
@@ -204,6 +208,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     expect(replace).toHaveBeenCalledWith('/gate-check');
     expect(readSessionFlag()).not.toBeNull();
     expect(form().submitting).toBe(true);
+    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
   });
 
   it('전체 동의는 마케팅까지 켜고 marketingAgree=true로 보낸다', async () => {
@@ -482,6 +487,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     await act(() => form().submit());
     expect(form().error).toBeNull();
     expect(replace).toHaveBeenCalledWith('/gate-check');
+    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
   });
 
   it.each([
@@ -521,6 +527,7 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
       { path: '/api/v1/auth/oauth/kakao/login', body: { idToken: 'kakao-id-new' } },
     ]);
     expect(replace).toHaveBeenCalledWith('/gate-check');
+    expect(sentEvents()).toEqual([['login', { method: 'kakao' }]]);
   });
 });
 

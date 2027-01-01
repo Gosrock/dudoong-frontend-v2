@@ -20,6 +20,8 @@ import { confirmLost } from '@/api/uncertain';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
+import { won } from '@/utils/analytics/events';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
 import { applyChangedOrder, invalidateGuestLists, refetchOrder } from './guest-cache';
@@ -182,26 +184,38 @@ export function useOrderDetail(
     mutationFn: confirmLost(approveOrderMutation(eventId).mutationFn, (uuid) =>
       processed(uuid, 'approve'),
     ),
-    onSuccess: onChanged(true),
+    onSuccess: (d: HostOrderDetail) => {
+      trackEvent('approve_order', { count: 1, method: 'detail' });
+      onChanged(true)(d);
+    },
   });
   const refuseM = useMutation({
     mutationFn: confirmLost(refuseOrderMutation(eventId).mutationFn, (v) =>
       processed(v.orderUuid, 'refuse'),
     ),
     // 거절도 승인 대기 수량이 빠져 잔여·구매 가능·T-1 잠금이 바뀐다(계약 대조 2026-10-31)
-    onSuccess: onChanged(true),
+    onSuccess: (d: HostOrderDetail) => {
+      trackEvent('refuse_order', { count: 1, method: 'detail' });
+      onChanged(true)(d);
+    },
   });
   const cancelM = useMutation({
     mutationFn: confirmLost(cancelHostOrderMutation(eventId).mutationFn, (v) =>
       processed(v.orderUuid, 'cancel'),
     ),
-    onSuccess: onChanged(true),
+    onSuccess: (d: HostOrderDetail) => {
+      trackEvent('host_cancel_order', won(d.order.totalAmount));
+      onChanged(true)(d);
+    },
   });
   const refundM = useMutation({
     mutationFn: confirmLost(completeRefundMutation(eventId).mutationFn, (uuid) =>
       processed(uuid, 'completeRefund'),
     ),
-    onSuccess: onChanged(false),
+    onSuccess: (d: HostOrderDetail) => {
+      trackEvent('refund', won(d.order.totalAmount));
+      onChanged(false)(d);
+    },
   });
 
   const canSeeRefundAccount = can(scope.role, 'viewRefundAccount');

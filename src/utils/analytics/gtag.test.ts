@@ -6,6 +6,10 @@ const COLLECT = 'https://www.google-analytics.com/g/collect?v=2';
 
 const commands = () => (window.dataLayer ?? []).map((c) => [...(c as IArguments)]);
 const pageViews = () => commands().filter((c) => c[0] === 'event' && c[1] === 'page_view').length;
+const eventNames = () =>
+  commands()
+    .filter((c) => c[0] === 'event')
+    .map((c) => c[1]);
 const lastSet = () => commands().findLast((c) => c[0] === 'set')?.[1];
 
 async function load(id = 'G-UNIT') {
@@ -145,6 +149,55 @@ describe('gtag(운영 도메인)', () => {
     Object.defineProperty(navigator, 'sendBeacon', { value: undefined, configurable: true });
     (await load()).trackPageView();
     expect(pageViews()).toBe(1);
+  });
+
+  it('이벤트는 그 화면의 page_view 뒤에 나간다 — 화면 effect가 먼저 돌아도', async () => {
+    (await load()).trackEvent('create_host', {});
+    expect(eventNames()).toEqual(['page_view', 'create_host']);
+  });
+
+  it('화면 이벤트는 page_view 하나에 한 번 — 다시 그리기 · 쿼리 변경은 세지 않고, 다시 들어오면 센다', async () => {
+    const { trackOncePerScreen, trackPageView } = await load();
+    const view = () => trackOncePerScreen('view_item', { items: [{ item_id: '1' }] });
+    const go = (path: string) => window.history.pushState(null, '', path);
+    go('/events/1');
+    view();
+    view();
+    go('/events/1?tab=info');
+    view();
+    expect(eventNames()).toEqual(['page_view', 'view_item']);
+    go('/events');
+    trackPageView();
+    go('/events/1');
+    view();
+    expect(eventNames().filter((n) => n === 'view_item')).toHaveLength(2);
+  });
+
+  it('하드 이동 직전 이벤트는 다음 화면이 page_view 뒤에 한 번 보낸다', async () => {
+    (await load()).trackAfterReload('login', { method: 'kakao' });
+    expect(eventNames()).toEqual([]);
+    (await load()).trackPageView();
+    expect(eventNames()).toEqual(['page_view', 'login']);
+    delete window.dataLayer;
+    (await load()).trackPageView();
+    expect(eventNames()).toEqual(['page_view']);
+  });
+
+  it('탭 저장소를 못 쓰면 바로 보낸다', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('denied');
+    });
+    (await load()).trackAfterReload('login', { method: 'kakao' });
+    expect(eventNames()).toEqual(['page_view', 'login']);
+  });
+
+  it('측정 ID가 없으면 이벤트도 보내지 않고 저장하지 않는다', async () => {
+    const { trackEvent, trackOncePerScreen, trackAfterReload } = await load('');
+    trackEvent('create_host', {});
+    trackOncePerScreen('search', {});
+    trackAfterReload('login', { method: 'kakao' });
+    expect(window.dataLayer).toBeUndefined();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('gtag가 던져도 화면으로 번지지 않는다', async () => {

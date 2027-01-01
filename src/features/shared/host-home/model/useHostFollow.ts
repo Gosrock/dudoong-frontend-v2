@@ -7,6 +7,7 @@ import { handleError } from '@/api/handle-error';
 import { followHostMutation, unfollowHostMutation } from '@/api/host/mutations';
 import { hostViewerQuery } from '@/api/host/queries';
 import type { HostViewer } from '@/api/host/schema';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 /**
  * ♡ 상태(UI 무관).
@@ -45,6 +46,7 @@ export function useHostFollow(
         undefined,
         context,
       ),
+    onSuccess: (_res, on) => trackEvent(on ? 'follow_host' : 'unfollow_host', {}),
   });
 
   const isFollowing = viewer?.isFollowing ?? false;

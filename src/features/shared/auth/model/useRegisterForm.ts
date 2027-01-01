@@ -144,6 +144,7 @@ export function useRegisterForm(input: RegisterInput | null) {
     inflight.current = true;
     setSubmitting(true);
     setError(null);
+    let event: 'login' | 'sign_up' = 'sign_up';
     try {
       try {
         await registerWithKakao(
@@ -157,9 +158,10 @@ export function useRegisterForm(input: RegisterInput | null) {
       } catch (e) {
         if (getErrorCode(e) !== ALREADY_REGISTERED) throw e;
         await loginWithKakao(input.idToken);
+        event = 'login';
       }
       // 이동하는 동안 submitting을 유지해 다시 누를 수 없게 둔다
-      finishLogin();
+      finishLogin(event);
     } catch (e) {
       inflight.current = false;
       setSubmitting(false);

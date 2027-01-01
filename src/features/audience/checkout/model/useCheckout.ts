@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { isCancelledError, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { withTimeout } from 'es-toolkit';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
 import { hasSessionLostFired } from '@/api/auth-handlers';
@@ -35,6 +35,8 @@ import {
 import { handleSessionLost } from '@/features/shared/auth/model/session-lost';
 import { eventHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
+import { eventItem, orderKindOf, won } from '@/utils/analytics/events';
+import { trackEvent, trackOncePerScreen } from '@/utils/analytics/gtag';
 import { formatWon } from '@/utils/money';
 
 import {
@@ -231,6 +233,17 @@ export function useCheckout({
     shownQuantity.current = quantity;
   }, [quantity, wanted]);
 
+  // ─── 통계 ───
+  const trackBegin = useEffectEvent(() => {
+    if (quantity < 1) return;
+    trackOncePerScreen('begin_checkout', {
+      ...won(amount),
+      items: eventItem(eventId, { total: amount, quantity }),
+      order_kind: orderKindOf(ticket),
+    });
+  });
+  useEffect(() => trackBegin(), []);
+
   // ─── 모드 · 수량 ───
   const setMode = useCallback(
     (next: OptionMode, fromTicket?: number): 'ok' | 'needsChoice' => {
@@ -354,6 +367,15 @@ export function useCheckout({
     meta: { rereadOnLost: false },
     onSuccess: (order) => {
       queryClient.setQueryData(myOrderQuery(order.orderUuid).queryKey, order);
+      const total = order.payment?.totalAmount ?? 0;
+      trackEvent('purchase', {
+        ...won(total),
+        items: eventItem(eventId, { total, quantity: order.quantity }),
+        order_kind: orderKindOf({
+          payType: order.ticket.payType,
+          approvalRequired: order.approvalRequired,
+        }),
+      });
     },
   });
 

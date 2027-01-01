@@ -11,6 +11,7 @@ import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-event.handlers';
 import { server } from '@/api/__mocks__/server';
 import { eventManageQuery, MY_EVENTS_KEY } from '@/api/event/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
@@ -23,6 +24,8 @@ import {
   CANCEL_REASON_INVALID_MESSAGE,
 } from './event-cancel';
 import { useEventCancel } from './useEventCancel';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 /** 고스락(11, mock 사용자 마스터)의 등록된 시작 전 공연 — 예매자 주문이 있다 */
 const EVENT = '101';
@@ -133,6 +136,7 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(oks).toEqual([true, false]);
     expect((await sent.lines()).filter((l) => l.startsWith('POST'))).toHaveLength(1);
     expect(errorToast).not.toHaveBeenCalled();
+    expect(sentEvents()).toEqual([['cancel_event', {}]]);
   });
 
   it('사유가 비면 요청하지 않고 칸 오류, 입력하면 지운다', async () => {
@@ -171,6 +175,7 @@ describe('공연 취소 E-11 — useEventCancel', () => {
       { body: { reason: '사유' } },
     ]);
     expect(result.current.canRetry).toBe(false);
+    expect(sentEvents()).toEqual([['cancel_event', {}]]);
   });
 
   it('운영 2.5.3(GE-3에 남은 수 없음): 취소된 공연을 새로 열면 마스터는 [다시 처리]를 본다 — 일반 멤버는 안내만', async () => {
@@ -348,6 +353,7 @@ describe('느린 서버 · 끊긴 취소(스테이징 테스트 버그 4)', () =
     expect(errorToast.mock.calls.map(([, id]) => id)).toEqual(['mutation:CHECKING']);
     await waitFor(() => expect(result.current.processed).toMatch(/^주문 \d+건을 거절·취소했/));
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(sentEvents()).toEqual([['cancel_event', {}]]);
   });
 
   it('취소되지 않았으면 → 창은 열린 채(false) 안내, 사유는 남는다', async () => {

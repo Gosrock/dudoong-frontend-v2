@@ -15,6 +15,7 @@ import { GUEST_ERROR_REASONS, hostingGuestHandlers } from '@/api/__mocks__/hosti
 import { server } from '@/api/__mocks__/server';
 import { completeRefundMutation } from '@/api/order/mutations';
 import type { ActorRole } from '@/features/shared/permission/model/can';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { loseResponse } from '@/test/lost-response';
@@ -35,6 +36,8 @@ import { useBuyerInfoMasked } from './useBuyerInfoMasked';
 import { useIssuedTicketList } from './useIssuedTicketList';
 import { useOrderList } from './useOrderList';
 import { useRefundList } from './useRefundList';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 vi.mock('@/utils/download', () => ({ saveBlob: vi.fn() }));
 
@@ -102,6 +105,7 @@ describe('주문 탭(GR-1)', () => {
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(outs[1]).toBeNull();
+    expect(sentEvents()).toEqual([['approve_order', { count: 1, method: 'list' }]]);
   });
 
   it('[승인](행) 응답이 끊겨도 승인됐으면 성공 — GR-2로 확인하고 R-7은 한 번만', async () => {
@@ -282,6 +286,7 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
     expect(posts).toHaveLength(1);
     expect(views[0]).toMatchObject({ result: 'ENTERED' });
     expect(views[1]).toBeNull();
+    expect(sentEvents()).toEqual([['check_in', { method: 'guest_list' }]]);
   });
 
   it('입장 취소(Q-3): 성공 true, 이미 입장 전(IssuedTicket_400_9)이면 안내 + 다시 읽고 확인 창을 닫는 reread(patterns §6)', async () => {

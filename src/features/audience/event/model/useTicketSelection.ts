@@ -8,6 +8,8 @@ import { orderTotalAmount } from '@/api/order/price';
 import { queryStatus } from '@/api/shared/query-status';
 import { eventTicketItemsQuery } from '@/api/ticket-item/queries';
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
+import { eventItem } from '@/utils/analytics/events';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { ticketListState, type TicketView, toTicketView } from './ticket-state';
 
@@ -73,6 +75,7 @@ export function useTicketSelection(
     if (selected) return true;
     setWarning(false);
     setPicked({ ticketItemId, quantity: 1 });
+    trackEvent('select_item', { items: eventItem(eventId) });
     return true;
   };
 

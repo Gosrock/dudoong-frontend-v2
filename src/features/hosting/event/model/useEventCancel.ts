@@ -13,6 +13,7 @@ import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
 import { confirmLost, readNow, rereadAfterLost } from '@/api/uncertain';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   canCancelEvent,
@@ -125,7 +126,11 @@ export function useEventCancel(eventId: string) {
       confirmLost(cancelEventMutation(eventId).mutationFn, () =>
         readCancelResult(queryClient, eventId, canceled),
       )(body),
-    onSuccess: (r) => applyEventCanceled(queryClient, eventId, r),
+    onSuccess: (r) => {
+      // 이미 취소된 공연의 [주문 처리하기]도 같은 API다
+      if (!canceled) trackEvent('cancel_event', {});
+      applyEventCanceled(queryClient, eventId, r);
+    },
   });
 
   const refetchEvent = useCallback(

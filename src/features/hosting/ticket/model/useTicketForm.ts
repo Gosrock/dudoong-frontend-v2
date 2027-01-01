@@ -30,6 +30,8 @@ import {
   invalidateTickets,
 } from '@/features/hosting/shared/model/ticket-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
+import { orderKindOf } from '@/utils/analytics/events';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   hasTicketFormErrors,
@@ -198,7 +200,10 @@ export function useTicketForm(
   const errors: TicketFormErrors = validateTicketForm(values, ctx);
   const createMutation = useMutation({
     ...createTicketItemMutation(eventId),
-    onSuccess: (created) => applyCreatedTicket(queryClient, eventId, created),
+    onSuccess: (created, body) => {
+      trackEvent('create_ticket', { order_kind: orderKindOf(body) });
+      applyCreatedTicket(queryClient, eventId, created);
+    },
   });
   const updateMutation = useMutation({
     ...updateTicketItemMutation(eventId),

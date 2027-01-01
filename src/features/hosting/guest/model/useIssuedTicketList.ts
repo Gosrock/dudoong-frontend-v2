@@ -19,6 +19,7 @@ import {
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { checkInResultView } from '@/features/shared/checkin-result/model/checkin-result';
 import { can } from '@/features/shared/permission/model/can';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { invalidateGuestLists } from './guest-cache';
 import {
@@ -86,7 +87,12 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
 
   // ─── 수동 입장 처리(PQ-2 — QR 값 = 티켓 uuid, 스테이징 QA #106 §5) ───
   // 카메라 고장·QR이 안 읽힐 때 상세에서 바로 입장. 스캔과 같은 API·권한(일반 멤버 이상)·공연 상태(OPEN·정산중)
-  const checkInM = useMutation(hostCheckInMutation(eventId));
+  const checkInM = useMutation({
+    ...hostCheckInMutation(eventId),
+    onSuccess: ({ result }) => {
+      if (result === 'ENTERED') trackEvent('check_in', { method: 'guest_list' });
+    },
+  });
   const checkInBlock = hostScanBlockOf(scope.event.status);
   const canManualCheckIn = can(scope.role, 'checkIn');
   // 확인 없이 바로 보내는 버튼이라 두 번 빨리 누르면 `isPending`이 바뀌기(다시 그리기) 전에 둘째 요청이 갔다

@@ -26,6 +26,7 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { tryCatch } from '@/utils/try-catch';
 
 export type HostScanState =
@@ -90,6 +91,7 @@ export function useHostScan(
   const mutation = useMutation({
     ...hostCheckInMutation(eventId),
     onSuccess: (res) => {
+      if (res.result === 'ENTERED') trackEvent('check_in', { method: 'host_qr' });
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });

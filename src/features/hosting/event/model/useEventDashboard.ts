@@ -12,6 +12,7 @@ import { handleError } from '@/api/handle-error';
 import { applyRegistered } from '@/features/hosting/shared/model/event-cache';
 import { eventHref } from '@/features/hosting/shared/model/event-scope';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { checklistItemsOf, checklistProgress } from './checklist';
 import {
@@ -83,7 +84,10 @@ export function useEventDashboard(eventId: string) {
   );
   const registerMutation = useMutation({
     ...openEventMutation(eventId),
-    onSuccess: (r) => applyRegistered(queryClient, eventId, r),
+    onSuccess: (r) => {
+      trackEvent('register_event', {});
+      applyRegistered(queryClient, eventId, r);
+    },
   });
 
   const canRegister =

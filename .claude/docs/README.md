@@ -29,6 +29,7 @@
 | [`backend-handoff-2026-11-01.md`](./backend-handoff-2026-11-01.md) | **서버(백엔드 · 운영) 전달 문서**(2026-11-01) — 출시를 막는 것(동의 강제 시점 · 스테이징 D2 · 컷오버/롤백), 출시 전 답(B18 문구 · 티켓탭 공지 바 서버 값 · 쿠키 · Void 본문), nginx · 인프라 설정, 작은 서버 이슈 · 제안. 원본은 backend-questions · cutover-runbook |
 | [`claude-decisions-2026-11-01.md`](./claude-decisions-2026-11-01.md) | 관제탑 자율 진행(2026-10-31 ~ 11-01) 동안 Claude가 정한 것 모음 — 운영 순서 · DS · Phase별 V · P14/P15, 확인을 권하는 것(⚠) |
 | [`staging-deploy-plan.md`](./staging-deploy-plan.md) | 로컬에서 명령 하나로 스테이징에 배포하는 계획(미구현) — Deploy 저장소 변경, `pnpm deploy:staging` 스크립트, 준비물 |
+| [`analytics-events.md`](./analytics-events.md) | **GA4 이벤트 · 전환**(2027-01-01, 이슈 #840) — 이벤트 표(언제 · 매개변수 · 보내는 곳 · 전환), 깔때기, 보내지 않는 것, 더하는 법, GA 관리 화면에 부탁할 설정 |
 | [`directory-structure.md`](./directory-structure.md) | 폴더, 라우트, 계층 규칙 |
 | [`storyboard.md`](./storyboard.md) | 화면 흐름 + 호출 API + Phase |
 | [`patterns.md`](./patterns.md) | 구현 패턴(§1~§10 공통, §11~§23 화면, §24 화면별 에러 처리) |

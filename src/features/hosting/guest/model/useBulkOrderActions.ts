@@ -25,6 +25,7 @@ import {
   invalidateExact,
 } from '@/features/hosting/shared/model/event-cache';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { type Result, tryCatch } from '@/utils/try-catch';
 
 import { invalidateGuestLists, patchOrderRows } from './guest-cache';
@@ -260,6 +261,12 @@ export function useBulkOrderActions(eventId: string) {
         const out = await runBulkOrders(kind, orderUuids, send, sendOne);
         // 다시 읽기를 기다리지 않는다(patterns §6) — 처리한 행은 바로 바꿔 또 누르지 않게 한다
         const done = out?.succeededUuids ?? [];
+        if (done.length > 0) {
+          trackEvent(kind === 'approve' ? 'approve_order' : 'refuse_order', {
+            count: done.length,
+            method: 'list',
+          });
+        }
         patchOrderRows(queryClient, eventId, done, {
           status: kind === 'approve' ? 'APPROVED' : 'REFUSED',
         });

@@ -11,6 +11,7 @@ import { infiniteListControls } from '@/api/shared/page';
 import { flattenPages } from '@/api/shared/page';
 import { queryStatus } from '@/api/shared/query-status';
 import { useDebouncedValue } from '@/ui/hooks/useDebouncedValue';
+import { trackOncePerScreen } from '@/utils/analytics/gtag';
 
 import {
   clampKeyword,
@@ -68,7 +69,10 @@ export function useEventList() {
   const applyKeyword = useCallback((value: string) => {
     const keyword = clampKeyword(value).trim();
     const current = currentFilter();
-    if (keyword !== current.keyword) replaceFilter({ ...current, keyword });
+    if (keyword === current.keyword) return;
+    replaceFilter({ ...current, keyword });
+    // 치는 동안 여러 번 적용된다 — 화면마다 한 번만
+    if (keyword) trackOncePerScreen('search', {});
   }, []);
 
   // 입력이 300ms 멈추면 주소에 적용(`es-toolkit` debounce — patterns §9, 코드 패턴 점검 A8).

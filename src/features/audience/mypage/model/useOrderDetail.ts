@@ -12,6 +12,8 @@ import { cancelMyOrderMutation, putRefundAccountMutation } from '@/api/order/mut
 import { MY_ORDERS_INFINITE_KEY, myOrderQuery } from '@/api/order/queries';
 import type { CancelMyOrderRequest, MyOrderDetail } from '@/api/order/schema';
 import { confirmLost, readNow } from '@/api/uncertain';
+import { won } from '@/utils/analytics/events';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   cancelEntry,
@@ -138,6 +140,10 @@ export function useCancelOrder(orderUuid: string) {
       },
     ),
     onSuccess: (updated) => {
+      trackEvent('cancel_order', {
+        ...won(updated.payment?.totalAmount ?? 0),
+        order_status: updated.approvedAt ? 'approved' : 'pending',
+      });
       queryClient.setQueryData(myOrderQuery(orderUuid).queryKey, updated);
       invalidateAfterOrderChange(queryClient);
     },

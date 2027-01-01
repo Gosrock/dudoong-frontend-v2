@@ -19,6 +19,7 @@ import {
   eventSectionsQuery,
 } from '@/api/event/queries';
 import { type EventSection, UpdateEventSectionsRequestSchema } from '@/api/event/schema';
+import { sentEvents } from '@/test/analytics';
 import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
@@ -26,6 +27,8 @@ import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useEventSections } from './useEventSections';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -110,6 +113,7 @@ describe('상세 정보 — 섹션 전체 교체(PE-6)', () => {
     );
     expect(result.current.status.dirty).toBe(false);
     expect(result.current.savedNotice.kind).toBe('saved');
+    expect(sentEvents()).toEqual([['save_event_info', { section: 'detail' }]]);
   });
 
   it('새 공연의 첫 저장 뒤에도 탭 키가 그대로 — 고른 탭이 첫 탭으로 튀지 않는다', async () => {

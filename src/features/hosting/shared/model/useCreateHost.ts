@@ -11,6 +11,7 @@ import type { CreateHostRequest, HostContactType } from '@/api/host/schema';
 import { confirmLost } from '@/api/uncertain';
 import { HOSTING_HOME_HOSTS_HREF } from '@/features/hosting/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { tryCatch } from '@/utils/try-catch';
 
 import {
@@ -66,7 +67,10 @@ export function useCreateHost({ onCreated }: { onCreated?: (hostId: number) => v
     },
     // 다시 읽기를 기다리지 않는다 — 서버가 느리면 만들었는데도 화면이 멈춰 있다. 목록에는 만든 호스트를 먼저 넣는다 — 공연 만들기
     // Step2는 목록에 없는 호스트면 Step1로 되돌린다
-    onSuccess: ({ hostId }, { name }) => applyCreatedHost(queryClient, { hostId, name }),
+    onSuccess: ({ hostId }, { name }) => {
+      trackEvent('create_host', {});
+      applyCreatedHost(queryClient, { hostId, name });
+    },
   });
 
   const submit = useCallback(async () => {

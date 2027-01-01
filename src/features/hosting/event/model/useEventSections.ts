@@ -27,6 +27,7 @@ import {
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { uploadShrunkImage } from '@/features/shared/image-upload/upload';
 import { UPLOAD_ERROR_MESSAGE } from '@/features/shared/image-upload/upload-errors';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   canAddSection,
@@ -131,7 +132,10 @@ export function useEventSections(eventId: string) {
   // ─── 저장(PE-6) ───
   const saveMutation = useMutation({
     ...updateEventSectionsMutation(eventId),
-    onSuccess: (next) => applySavedSections(queryClient, eventId, next),
+    onSuccess: (next) => {
+      trackEvent('save_event_info', { section: 'detail' });
+      applySavedSections(queryClient, eventId, next);
+    },
   });
 
   // 저장은 전체 교체라, 손대지 않은 폼은 다시 온 서버 값을 따라간다. 에디터는 `content` 변경을 받지 않아 새로 만든다(`revision`)

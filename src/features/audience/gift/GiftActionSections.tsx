@@ -15,6 +15,7 @@ import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { copyText } from '@/utils/copy-text';
 
 import { type GiftLink, useGiftLink, useSendGift } from './model/useGiftActions';
@@ -135,10 +136,12 @@ export function GiftLinkView({
   };
   const copy = async () => {
     // 복사 성공 토스트는 머리 아래 자리(GUI `908:21508`)
-    if (await copyText(gift.share.url)) toast(COPIED, { position: 'top' });
-    else toast('링크를 복사하지 못했어요');
+    if (await copyText(gift.share.url)) {
+      trackEvent('share', { method: 'copy_link', content_type: 'gift' });
+      toast(COPIED, { position: 'top' });
+    } else toast('링크를 복사하지 못했어요');
   };
-  const shareKakao = () => shareKakaoOrCopy(gift.share.kakao, copy);
+  const shareKakao = () => shareKakaoOrCopy(gift.share.kakao, copy, 'gift');
 
   return (
     <GiftResult
@@ -174,6 +177,7 @@ export function GiftLinkView({
       <div className={s.shareRow} data-testid="gift-link" data-value={gift.share.url}>
         <a
           href={gift.share.smsHref}
+          onClick={() => trackEvent('share', { method: 'sms', content_type: 'gift' })}
           className={`${button({ variant: 'secondary', size: 'md', iconText: true })} ${s.shareButton}`}
         >
           <Icon name="mail" variant="filled" className={s.shareIcon} />
