@@ -75,7 +75,7 @@ function QrCheckIn({ eventId }: { eventId: string }) {
       <h1 id="qr-title" className={s.desktopTitle}>
         <Txt typography="headingLgEmphasized">QR 체크인</Txt>
       </h1>
-      {!scanningWhileSettling && <ReadOnlyNotice eventId={eventId} />}
+      {!scanningWhileSettling && <ReadOnlyNotice eventId={eventId} only={['role', 'ended']} />}
       <CheckInStats eventId={eventId} />
       <CheckInClosingNotice eventId={eventId} />
       <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>

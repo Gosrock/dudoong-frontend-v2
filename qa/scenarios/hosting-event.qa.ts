@@ -1079,6 +1079,20 @@ scenario(
           /처리하지 못한 주문이 \d+건 있어요\./,
         );
         await expect(page.getByRole('button', { name: '주문 처리하기' })).toBeVisible();
+        // 취소 안내가 이미 있어 읽기 전용 상자를 겹쳐 두지 않는다(#804)
+        await expect(page.getByTestId('read-only')).toHaveCount(0);
+      },
+    );
+    await step(
+      '기본 정보 · 상세 정보 · 티켓은 볼 수만 있다 — "취소된 공연은 수정할 수 없어요"(#804)',
+      async () => {
+        for (const path of ['info', 'detail', 'tickets']) {
+          await page.goto(`/hosting/events/101/${path}`);
+          await expect(page.getByTestId('read-only')).toHaveText('취소된 공연은 수정할 수 없어요.');
+          await expect(page.getByRole('button', { name: '저장하기' })).toHaveCount(0);
+          await expect(page.getByRole('button', { name: '새 티켓 만들기' })).toHaveCount(0);
+        }
+        await page.goto('/hosting/events/101/dashboard');
       },
     );
     await step(

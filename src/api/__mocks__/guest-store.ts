@@ -583,6 +583,7 @@ export type ChangeError =
   | 'Order_400_17'
   | 'Event_400_5'
   | 'Event_400_6'
+  | 'Event_400_30'
   | 'Ticket_Item_400_1'
   | 'Ticket_Item_400_6';
 
@@ -602,6 +603,7 @@ export function approveGuestOrder(eventId: number, orderUuid: string): Result {
   if (!o) return { error: 'Order_404_1' };
   if (o.status !== 'PENDING_APPROVE') return { error: 'Order_400_3' };
   if (!isOpen(eventId)) return { error: 'Event_400_5' };
+  if (storedEvent(eventId)?.canceledAt) return { error: 'Event_400_30' };
   if (isStarted(eventId)) return { error: 'Event_400_6' };
   const item = storedTicket(o.ticketItemId);
   if (item && item.quantity < o.quantity) return { error: 'Ticket_Item_400_1' };

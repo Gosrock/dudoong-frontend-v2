@@ -1,6 +1,6 @@
 import { CHECK_IN_TICKET_NO_MAX, CHECK_IN_TICKET_UUID_MAX } from '@/api/check-in/schema';
 import { getErrorCode, getErrorStatus, isValidationError } from '@/api/errors';
-import type { EventStatus } from '@/api/event/schema';
+import { type EventStatus, isEventCanceled } from '@/api/event/schema';
 import { formatKstDateTime, formatKstTime, kstDayDiff, parseKstDateTime } from '@/api/shared/date';
 
 /**
@@ -89,16 +89,18 @@ export type CheckInClosing =
   | { kind: 'passed'; recheckAt: Date };
 
 /**
- * 체크인 마감 안내를 보일지. 마감 = 종료 시각 뒤 첫 배치. 종료 1시간 전부터 마감까지, OPEN 공연만.
+ * 체크인 마감 안내를 보일지. 마감 = 종료 시각 뒤 첫 배치. 종료 1시간 전부터 마감까지, OPEN 공연만(취소된 공연은 종료 시각을 늦출 수 없어 뺀다 — #804).
  * `statusAt`은 `status`를 서버에서 읽은 시각이다: 마감 뒤에 다시 읽어도 OPEN이면(배치를 걸렀다) 다음 배치 시각으로 넘기고,
  * 다시 읽기 전에는 이미 닫혔을 수 있어 아무 시각도 말하지 않는다 🤖
  */
 export function checkInClosingOf(
-  event: { status: EventStatus; endAt: string | null },
+  event: { status: EventStatus; endAt: string | null; canceledAt?: string | null },
   statusAt: Date,
   now: Date,
 ): CheckInClosing {
-  if (event.status !== 'OPEN' || event.endAt === null) return { kind: 'hidden' };
+  if (event.status !== 'OPEN' || event.endAt === null || isEventCanceled(event)) {
+    return { kind: 'hidden' };
+  }
   const endAt = parseKstDateTime(event.endAt);
   if (now.getTime() < endAt.getTime() - NOTICE_LEAD_MS) return { kind: 'hidden' };
   const settledUntil = new Date(statusAt.getTime() - CLOSING_GRACE_MS);

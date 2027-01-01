@@ -12,7 +12,11 @@ import { createTicketItemMutation, updateTicketItemMutation } from '@/api/ticket
 import { ticketItemsManageQuery } from '@/api/ticket-item/queries';
 import type { EditableTicketPayType } from '@/api/ticket-item/schema';
 import { invalidateEventStatus } from '@/features/hosting/shared/model/event-cache';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
+import {
+  EVENT_CANCELED_MESSAGE,
+  EVENT_ENDED_MESSAGE,
+  type ReadOnlyReason,
+} from '@/features/hosting/shared/model/event-scope';
 import {
   dirtyKeysOf,
   EDIT_FORM_OPTIONS,
@@ -48,12 +52,13 @@ import {
 import { isEditablePayType, isPaidOption, ticketsHref } from './ticket-rules';
 import { useBankSelect } from './useBankSelect';
 
-/** 이 폼을 고칠 수 없는 이유 — 일반 멤버·끝난 공연(공연 스코프), 티켓 없음 공연(만들기), 기존 PG 티켓(수정) */
-export type TicketFormReadOnlyReason = 'role' | 'ended' | 'noTicketEvent' | 'priceTicket';
+/** 이 폼을 고칠 수 없는 이유 — 일반 멤버·끝난 공연·취소된 공연(공연 스코프), 티켓 없음 공연(만들기), 기존 PG 티켓(수정) */
+export type TicketFormReadOnlyReason = ReadOnlyReason | 'noTicketEvent' | 'priceTicket';
 
 export const TICKET_FORM_READ_ONLY_MESSAGE: Record<TicketFormReadOnlyReason, string> = {
   role: '일반 멤버는 티켓을 볼 수만 있어요',
   ended: EVENT_ENDED_MESSAGE,
+  canceled: EVENT_CANCELED_MESSAGE,
   noTicketEvent: '티켓 없는 공연이라 티켓을 만들 수 없어요',
   priceTicket: '이 티켓은 두둥 티켓·무료 티켓이 아니라 고칠 수 없어요',
 };

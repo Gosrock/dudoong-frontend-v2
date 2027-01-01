@@ -1,4 +1,4 @@
-import type { EventManage, EventStatus } from '@/api/event/schema';
+import { type EventManage, type EventStatus, isEventCanceled } from '@/api/event/schema';
 import { type ActorRole, can, superAdminOrRole } from '@/features/shared/permission/model/can';
 import { eventHref as publicEventHref } from '@/features/shared/routes';
 
@@ -47,17 +47,19 @@ export const eventPublicHref = (eventId: string | number, status: EventStatus) =
   isRegistered(status) ? publicEventHref(eventId) : null;
 
 /**
- * 읽기 전용인 이유. `role` — 일반 멤버(관리 화면은 볼 수만 있다, api-contract §2), `ended` — 정산중·지난 공연(`Event_400_17`).
- * 둘 다면 역할을 먼저 말한다. 모르는 상태(`UNKNOWN`)도 수정하지 않는다(서버가 상태를 늘려도 잘못 열리지 않게).
+ * 읽기 전용인 이유. `role` — 일반 멤버(관리 화면은 볼 수만 있다, api-contract §2), `ended` — 정산중·지난 공연(`Event_400_17`),
+ * `canceled` — 호스트가 취소한 공연(#804 — 상태는 OPEN 그대로라 `canceledAt`으로 본다).
+ * 겹치면 역할 → 끝남 → 취소 순으로 말한다. 모르는 상태(`UNKNOWN`)도 수정하지 않는다(서버가 상태를 늘려도 잘못 열리지 않게).
  * GE-3은 일반 멤버 이상(G+) 조회라 `myRole: null`은 멤버가 아닌 SUPER_ADMIN이다 — 막지 않는다(`superAdminOrRole`, 사용자 결정 2026-10-31)
  */
-export type ReadOnlyReason = 'role' | 'ended';
+export type ReadOnlyReason = 'role' | 'ended' | 'canceled';
 
 export function readOnlyReasonOf(
-  event: Pick<EventManage, 'myRole' | 'status'>,
+  event: Pick<EventManage, 'myRole' | 'status' | 'canceledAt'>,
 ): ReadOnlyReason | null {
   if (!can(superAdminOrRole(event.myRole), 'editEvent')) return 'role';
   if (event.status !== 'PREPARING' && event.status !== 'OPEN') return 'ended';
+  if (isEventCanceled(event)) return 'canceled';
   return null;
 }
 
@@ -66,10 +68,13 @@ export function readOnlyReasonOf(
  * 처리기는 이 문구를 띄우고 `invalidateEventStatus`(event-cache)로 GE-3을 다시 읽는다(코드 패턴 점검 A2)
  */
 export const EVENT_ENDED_MESSAGE = '끝난 공연은 수정할 수 없어요';
+/** 취소된 공연 — 예매자 관리의 가림 안내(디자이너 답, `CANCELED_MASKED_NOTICE`)와 같은 말 */
+export const EVENT_CANCELED_MESSAGE = '취소된 공연은 수정할 수 없어요';
 
 export const READ_ONLY_MESSAGE: Record<ReadOnlyReason, string> = {
   role: '일반 멤버는 공연 정보를 볼 수만 있어요',
   ended: EVENT_ENDED_MESSAGE,
+  canceled: EVENT_CANCELED_MESSAGE,
 };
 
 /** 티켓 여부는 준비중일 때만 바꿀 수 있다(등록 후 잠금 — `Event_400_18`) */
