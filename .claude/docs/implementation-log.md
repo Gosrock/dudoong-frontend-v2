@@ -6289,7 +6289,7 @@ Backend #1130이 오류 문구 325개를 해요체로 바꿔(코드 · HTTP 상�
 ## GA4 이벤트 · 전환 · `ga4-events`
 
 **상태**: done (2027-01-01)
-**변경**: 이슈 #840의 둘째 — 이벤트 30개와 전환 후보 3개. 표 · 깔때기 · GA 설정 부탁은 [`analytics-events.md`](./analytics-events.md), 타입은 `src/utils/analytics/events.ts`.
+**변경**: 이슈 #840의 둘째 — 이벤트 30개와 전환 3개. 표 · 깔때기 · GA 설정 부탁은 [`analytics-events.md`](./analytics-events.md), 타입은 `src/utils/analytics/events.ts`.
 - 보내는 함수 셋(`utils/analytics/gtag.ts`): `trackEvent`(서버 성공 뒤, 뮤테이션 옵션 `onSuccess`) · `trackOncePerScreen`(화면이 열림, `page_view` 하나에 한 번) · `trackAfterReload`(로그인 · 가입 · 탈퇴처럼 바로 하드 이동하는 것 — 다음 화면이 보낸다).
 - `finishLogin`은 이제 `'login'` · `'sign_up'`을 받고, `shareKakaoOrCopy`는 무엇을 공유하는지(`'event'` · `'gift'`)를 받는다.
 - 확인: 훅 테스트의 성공 · 두 번 누름 · 실패 시나리오에 `sentEvents`(`src/test/analytics.ts` — 값의 모양까지 본다). `e2e/analytics.spec.ts`가 공연 상세 → 주문과 로그인을 운영 도메인으로 본다(진짜 gtag.js로도 돌림).
