@@ -3,19 +3,19 @@
 import * as Collapsible from '@radix-ui/react-collapsible';
 import type { ReactNode } from 'react';
 
+import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { Button } from '@/ui/components/Button/Button';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
-import { refundPolicyItems } from '../model/refund-policy';
 import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { HostProvisionCheck } from './CheckoutAgreements';
 import { AmountInfo, FreeAmountInfo } from './CheckoutPayment';
 import * as s from './CheckoutSidePanel.css';
-import { DudoongNotice, RefundPolicyList, RefundPolicyNotice } from './RefundPolicy';
+import { DudoongNotice, RefundPolicyNotice } from './RefundPolicy';
 
 /**
  * PC 오른쪽 열(GUI `[WEB] 공연결제` `1999:3012` — Design Sync #363): "최종 결제정보" 패널(금액 + CTA) · "판매정보" 패널.
@@ -53,7 +53,7 @@ export function CheckoutAmountPanel({ c, isTransfer }: { c: CheckoutState; isTra
 /**
  * 판매정보 패널(GUI `1999:3030` — 회색 판 `surface/container` · 모서리 16 · 안쪽 24 · 사이 16, 머리 ⌃로 접힘 — 처음 펼침):
  * 전체 동의(GUI `1999:2832` 패널 첫 줄 — Design Sync #463, 체크만 · `*` 없음) → 선 → 호스트 제공 동의 + 항목 → 선 → 환불/취소 규정 동의 →
- * "환불/취소 규정" + 규정(A-7) → 두둥티켓 고지 세 가지(두둥만) → A-5 · 링크(전체 동의는 화면 편의 칸 — 서버에 보내지 않는다).
+ * "환불/취소 규정" + 호스트 기준 · 규정(서버 `refundPolicy` — A-7과 같은 글) → 두둥티켓 고지 세 가지(두둥만) → A-5 · 링크(전체 동의는 화면 편의 칸 — 서버에 보내지 않는다).
  * FIGMA-CUSTOM: 직접 그린 패널(gui 1999:3030) → Figma대로 커스텀 CheckoutSidePanel.css.ts
  */
 export function CheckoutSaleInfoPanel({
@@ -73,7 +73,6 @@ export function CheckoutSaleInfoPanel({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const items = refundPolicyItems(c.ticket.payType);
   const [allAgreed, setAll] = useAllAgreed(c);
   return (
     <Collapsible.Root open={open} onOpenChange={onOpenChange} className={s.salePanel} asChild>
@@ -106,22 +105,18 @@ export function CheckoutSaleInfoPanel({
             </>
           )}
           {agreeField}
-          {items && (
-            <div className={s.policy}>
-              <Txt as="h3" typography="labelMd" className={s.policyTitle}>
-                환불/취소 규정
-              </Txt>
-              <RefundPolicyList items={items} />
-            </div>
-          )}
+          <div className={s.policy}>
+            <Txt as="h3" typography="labelMd" className={s.policyTitle}>
+              환불/취소 규정
+            </Txt>
+            <RefundPolicyText policy={c.refundPolicy} />
+          </div>
         </Collapsible.Content>
         {/* 두둥티켓 고지 · 중개자 문장(A-5)은 접어도 보이게 접히는 영역 밖(GUI 순서는 같다) */}
         <DudoongNotice payType={c.ticket.payType} />
-        {items && (
-          <div className={s.notice}>
-            <RefundPolicyNotice eventId={eventId} />
-          </div>
-        )}
+        <div className={s.notice}>
+          <RefundPolicyNotice eventId={eventId} />
+        </div>
       </section>
     </Collapsible.Root>
   );

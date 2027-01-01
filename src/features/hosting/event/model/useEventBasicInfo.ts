@@ -74,6 +74,7 @@ const SAVED_FIELDS = [
   'contacts',
   'tagIds',
   'hasTicket',
+  'refundPolicy',
 ] as const satisfies readonly (keyof BasicInfoValues)[];
 
 /** 등록 뒤 티켓 여부 변경(`Event_400_18`) */

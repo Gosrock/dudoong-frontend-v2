@@ -1,6 +1,7 @@
 'use client';
 
 import type { HostOrderDetail } from '@/api/order/schema';
+import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { toast } from '@/ui/components/Toast/Toast';
@@ -59,6 +60,12 @@ export function OrderInfo({ state, detail }: { state: OrderDetailState; detail: 
       </Section>
       <OrderTickets detail={detail} expiredNotice={state.expiredAnswersNotice} />
       {state.canSeeRefundAccount && order.refundStatus !== 'NONE' && <RefundInfo detail={detail} />}
+      {/* 구매자가 주문할 때 본 기준(GR-2 `refundPolicy`, #848) — 없는 주문은 그리지 않는다. 🤖 시안에 자리가 없어 맨 아래 같은 묶음으로 */}
+      {detail.refundPolicy && (
+        <Section title="주문할 때의 취소·환불 기준">
+          <RefundPolicyText policy={detail.refundPolicy} tone="body" />
+        </Section>
+      )}
     </>
   );
 }

@@ -238,7 +238,11 @@ async function createOrder(request: Request) {
   }
 
   const order = buildMockOrder({
-    event,
+    // 기준은 공연 저장소의 지금 값 — 호스트가 그 뒤에 바꿔도 이 주문은 그대로다
+    event: {
+      ...event,
+      refundPolicy: storedEvent(event.eventId)?.refundPolicy ?? event.refundPolicy,
+    },
     ticket,
     quantity,
     applyToAll,
@@ -272,7 +276,7 @@ const checkout = http.get(
     if (!event) return orderError(request, 'Event_404_1');
     // 판매 중이 아니거나(판매 중단 포함 — #894) 다른 공연 티켓이면 404(`V2ReadCheckoutUseCase` → `onSaleItems`)
     if (!ticket || ticket.isSuspended) return orderError(request, 'Ticket_Item_404_1');
-    return ok(toCheckout(ticket));
+    return ok(toCheckout(ticket, storedEvent(eventId)?.refundPolicy?.hostPolicy));
   },
 );
 

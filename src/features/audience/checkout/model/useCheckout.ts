@@ -500,6 +500,8 @@ export function useCheckout({
     ticket,
     /** 입금 계좌(두둥 + 구매 가능일 때만). `null`이면 결제 정보 영역을 그리지 않는다 */
     account: kind === 'TRANSFER' ? account : null,
+    /** 취소·환불 기준(호스트 기준 + 두둥 기본 문구, #848) */
+    refundPolicy: checkout.refundPolicy,
     kind,
     ctaLabel: ctaLabel(kind),
     /** CTA 뒤 주문 확인 모달(요약 → [입금완료])을 거치는지 — 두둥만 */

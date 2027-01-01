@@ -7,7 +7,7 @@ import {
   type UpdateEventBasicRequest,
 } from '@/api/event/schema';
 import type { HostContactType } from '@/api/host/schema';
-import type { Contact } from '@/api/shared/common-schema';
+import { type Contact, REFUND_POLICY_MAX } from '@/api/shared/common-schema';
 import {
   contactInputsOf,
   contactLinkError,
@@ -50,6 +50,8 @@ export type BasicInfoValues = {
   /** 고른 태그 id(고른 순서). 보낼 때는 그대로 전체 교체 */
   tagIds: number[];
   hasTicket: boolean;
+  /** 호스트 취소·환불 기준(#848, 선택). 비우면 두둥 기본 문구만 보인다 */
+  refundPolicy: string;
 };
 
 /** GE-3 → 폼 값. 문의처가 없으면 빈 한 줄(유형 미선택) — 비운 줄은 보내지 않는다 */
@@ -62,6 +64,7 @@ export function basicInfoValuesOf(event: EventManage): BasicInfoValues {
     contacts: contactInputsOf(event.contacts),
     tagIds: event.tags.map((t) => t.tagId),
     hasTicket: event.hasTicket,
+    refundPolicy: event.refundPolicy ?? '',
   };
 }
 
@@ -136,6 +139,7 @@ export type BasicInfoErrors = {
   place: string | null;
   /** 줄마다(같은 순서) */
   contacts: (string | null)[];
+  refundPolicy: string | null;
 };
 
 export function nameError(raw: string): string | null {
@@ -168,6 +172,11 @@ export function validateBasicInfo(
     contacts: values.contacts.map((c) =>
       changed.contacts ? eventContactError(c, base.contacts) : null,
     ),
+    // 칸이 막지만(`maxLength`) 한글 조합 중에는 넘칠 수 있다
+    refundPolicy:
+      changed.refundPolicy && values.refundPolicy.trim().length > REFUND_POLICY_MAX
+        ? `취소·환불 기준은 ${REFUND_POLICY_MAX.toLocaleString('ko-KR')}자까지 입력할 수 있어요`
+        : null,
   };
 }
 
@@ -177,7 +186,11 @@ function startChanged(base: BasicInfoValues, values: BasicInfoValues) {
 }
 
 export const hasBasicInfoErrors = (e: BasicInfoErrors) =>
-  e.name !== null || e.schedule !== null || e.place !== null || e.contacts.some((c) => c !== null);
+  e.name !== null ||
+  e.schedule !== null ||
+  e.place !== null ||
+  e.refundPolicy !== null ||
+  e.contacts.some((c) => c !== null);
 
 // ─── 바뀐 필드 ───────────────────────────────────────────────
 
@@ -200,6 +213,9 @@ export function changedBasicFields(
     contacts: dirty.has('contacts') && !sameContacts(base.contacts, values.contacts),
     tagIds: dirty.has('tagIds') && !sameTags(base.tagIds, values.tagIds),
     hasTicket: dirty.has('hasTicket') && base.hasTicket !== values.hasTicket,
+    // 서버가 앞뒤 공백을 지우므로 공백만 다른 것은 바뀌지 않은 것
+    refundPolicy:
+      dirty.has('refundPolicy') && base.refundPolicy.trim() !== values.refundPolicy.trim(),
   };
 }
 
@@ -264,6 +280,8 @@ export function toUpdateEventBasicBody(
   if (changed.contacts) body.contacts = toEventContactsBody(values.contacts);
   if (changed.tagIds) body.tagIds = [...values.tagIds];
   if (changed.hasTicket) body.hasTicket = values.hasTicket;
+  // 바뀌었을 때만 — 키가 없으면 그대로, 빈 문자열이면 호스트 기준을 지운다
+  if (changed.refundPolicy) body.refundPolicy = values.refundPolicy.trim();
   return body;
 }
 

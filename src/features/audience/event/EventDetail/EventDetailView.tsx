@@ -313,7 +313,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
             >
               <SectionHeading>{SALE_INFO_TITLE}</SectionHeading>
               {/* 중개자 고지(legal-copy A-1) — 모바일은 상자 안 마지막 묶음(GUI `2556:3912`, #676), PC는 요약 표 아래(`noticePart`) */}
-              <SaleInfoCard>
+              <SaleInfoCard refundPolicy={event.refundPolicy}>
                 <div className={s.mobileOnly}>
                   <IntermediaryNotice typography="bodyMd" color={colors.textPrimary} />
                 </div>

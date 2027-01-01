@@ -82,6 +82,7 @@ const test45BankOrder = {
   refundAccountRequired: false,
   issuedTickets: [],
   canCancel: true,
+  refundPolicy: null,
 };
 
 describe('응답 스키마', () => {
@@ -156,6 +157,13 @@ describe('응답 스키마', () => {
     });
     expect(at(CHECKOUT_TICKET.soldOut)).toBeNull();
     expect(at(CHECKOUT_TICKET.freeFcfs)).toBeNull();
+  });
+
+  it('O-0 호스트 기준은 두둥티켓만(#848)', () => {
+    const at = (id: number) =>
+      toCheckout(findCheckoutTicket(CHECKOUT_EVENT_ID, id).ticket!, '당일 불가');
+    expect(at(CHECKOUT_TICKET.paidWithOptions).refundPolicy.hostPolicy).toBe('당일 불가');
+    expect(at(CHECKOUT_TICKET.freeFcfs).refundPolicy.hostPolicy).toBeNull();
   });
 
   // #804 `V2MyOrderAccountResponse`·`V2MyRefundAccountResponse` — bankCode는 서버 추정, 실패면 null
