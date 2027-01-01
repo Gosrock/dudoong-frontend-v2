@@ -36,6 +36,7 @@ import { HOST_IMAGE_SLOTS } from './model/host-settings-form';
 import { type DeleteHostResult, useDeleteHost } from './model/useDeleteHost';
 import { useHostSettings } from './model/useHostSettings';
 import { HostImageField } from './ui/HostImageField';
+import { sectionLabel } from './ui/section-label.css';
 
 /**
  * `/hosting/hosts/[hostId]/settings` 호스트 홈 설정(plan P10b V) — **GUI 근거**: 모바일 `741:31172` · `1452:40541` · `1452:42653` ·
@@ -123,7 +124,7 @@ function HostSettings({ hostId }: { hostId: string }) {
         />
 
         <fieldset className={`${c.contacts} ${v.contacts}`}>
-          <legend className={`${field.label} ${c.legend} ${v.sectionLabel} ${v.legend}`}>
+          <legend className={`${field.label} ${c.legend} ${sectionLabel} ${v.legend}`}>
             호스트 대표 연락처
             {/* 안내 — 모바일은 제목 안 괄호(`1452:40541`), PC는 제목 아래 줄(`1496:12683`) */}
             <span className={mobileOnly}> (호스트 홈에 보이는 정보예요)</span>

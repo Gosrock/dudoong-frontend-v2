@@ -76,10 +76,7 @@ globalStyle(`${form} ${fieldHeader}`, {
   '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
 });
 
-/** 묶음 제목(연락처 · 프로필 · 커버) — 모바일은 밑줄 칸 라벨과 같은 14/500(`1452:40541`), PC는 라벨 기본 18/700 */
-export const sectionLabel = style({
-  '@media': { [media.belowDesktop]: { selectors: { '&&': textOf('labelMd') } } },
-});
+/** 모바일 묶음 제목의 `*` — 밑줄 칸 라벨과 같은 16/700 */
 export const requiredMark = style({
   '@media': { [media.belowDesktop]: { selectors: { '&&': textOf('headingSmEmphasized') } } },
 });
@@ -121,7 +118,7 @@ globalStyle(`${contacts} ${removeButton}`, {
   '@media': { [media.desktop]: { margin: '0 -10px' } },
 });
 
-// FIGMA-CUSTOM: 모바일 연락처 값(gui 1452:40541 · 1478:9437 "input Field 3")이 DS 글자 20을 16/500으로 덮어씀 → 커스텀 HostSettingsView.css.ts
+// FIGMA-CUSTOM: 모바일 연락처 값(gui 1452:40541 · 1478:9437 "input Field 3")이 DS 글자 20을 16/500으로 덮어씀 → DS(변형)
 const contactControl = `${contacts} ${contactValue}${contactValue} ${control}`;
 globalStyle(contactControl, {
   '@media': { [media.belowDesktop]: textOf('headingSm') },

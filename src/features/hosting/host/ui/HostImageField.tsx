@@ -10,12 +10,12 @@ import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
-import { sectionLabel } from '../HostSettingsView.css';
 import { HOST_IMAGE_ERROR, HOST_IMAGE_GUIDE, hostImagePickOf } from '../model/host-image-rules';
 import type { HostImageSlot } from '../model/host-settings-form';
 import type { useHostSettings } from '../model/useHostSettings';
 import * as s from './HostImageField.css';
 import { IMAGE_ACCEPT, openImageCrop } from './ImageCropSheet';
+import { sectionLabel } from './section-label.css';
 
 const LABEL: Record<HostImageSlot, string> = { PROFILE: '프로필 이미지', COVER: '커버 이미지' };
 

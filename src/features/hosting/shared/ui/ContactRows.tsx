@@ -67,7 +67,7 @@ export function ContactRows({
   line?: boolean | 'mobile';
   classes: { row: string; type: string; value: string; remove: string };
 }) {
-  const look = line === 'mobile' ? 'lineCompactMobile' : line ? 'lineCompact' : 'box';
+  const look = lookOf(line);
   return rows.map((row, i) => {
     const type = values[i]?.type ?? null;
     return (
@@ -104,21 +104,40 @@ export function ContactRows({
             aria-label={`${noun} ${i + 1} 삭제`}
             onClick={() => onRemove(i)}
           >
-            {line && (
-              <Icon
-                name="circle-reject-v2"
-                variant="filled"
-                className={line === 'mobile' ? `${s.removeLine} ${s.mobileOnly}` : s.removeLine}
-              />
-            )}
-            {line !== true && (
-              <Icon name="close" className={line === 'mobile' ? s.desktopOnly : undefined} />
-            )}
+            <RemoveIcon look={look} />
           </button>
         )}
       </div>
     );
   });
+}
+
+type RowLook = 'box' | 'lineCompact' | 'lineCompactMobile';
+
+function lookOf(line: boolean | 'mobile'): RowLook {
+  if (line === 'mobile') return 'lineCompactMobile';
+  return line ? 'lineCompact' : 'box';
+}
+
+/** 삭제 그림 — 네모 칸은 ✕, 밑줄 칸은 회색 동그라미 ✕. 모바일만 밑줄이면 둘 다 그리고 CSS가 하나만 보인다 */
+function RemoveIcon({ look }: { look: RowLook }) {
+  switch (look) {
+    case 'box':
+      return <Icon name="close" />;
+    case 'lineCompact':
+      return <Icon name="circle-reject-v2" variant="filled" className={s.removeLine} />;
+    case 'lineCompactMobile':
+      return (
+        <>
+          <Icon
+            name="circle-reject-v2"
+            variant="filled"
+            className={`${s.removeLine} ${s.mobileOnly}`}
+          />
+          <Icon name="close" className={s.desktopOnly} />
+        </>
+      );
+  }
 }
 
 /** 유형 드롭다운. 밑줄 칸이면 1024 아래에서는 목록 대신 바텀시트를 연다 — 칸은 같은 DOM이고 누를 때 폭을 본다 */
@@ -128,7 +147,7 @@ function TypeDropdown({
   onSelect,
   ...props
 }: {
-  look: NonNullable<DropdownProps['look']>;
+  look: RowLook;
   type: HostContactType | null;
   onSelect: (type: HostContactType) => void;
 } & Pick<

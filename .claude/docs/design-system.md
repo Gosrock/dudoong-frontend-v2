@@ -708,7 +708,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 
 | 컴포넌트 | 바뀐 것 | 코드 |
 |---|---|---|
-| Bottom sheet `835:2811` | 제목 `title size=sm` 18 → `Heading/md - emphasized` 20 | **반영함** — `sheetTitleTypography.sm`. GUI가 18로 그린 주문 상세 `994:1158` · 티켓 상세 `1029:6892`는 `titleSize="md2"` 그대로. 멤버 초대(GUI 20) · 권한 안내(GUI 18)는 #874 · #872에서 맞춘다 |
+| Bottom sheet `835:2811` | 제목 `title size=sm` 18 → `Heading/md - emphasized` 20 | **반영함** — `sheetTitleTypography.sm`. GUI가 18로 그린 주문 상세 `994:1158` · 티켓 상세 `1029:6892`는 `titleSize="md2"` 그대로. 멤버 초대는 기본 20, 권한 안내(GUI 18)는 `titleSize="md2"`(#874 · #872, PR #881) |
 | ConcertCard `137:706` | 날짜 `Label/md` 14 → `Body/sm` 13(줄 높이 140%) · 날짜 ↔ 제목 간격 4 → 0 | **반영함** |
 
 🤖 시트 변형 하나(`835:2755`)만 제목 ↔ 설명이 4 · 아래 여백이 34이고 나머지는 8 · 32다. 8 · 지금 여백을 그대로 둔다.
