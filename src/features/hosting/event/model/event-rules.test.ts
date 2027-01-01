@@ -447,8 +447,12 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     [{ type: null, value: 'x' }, '문의처 유형을 골라 주세요'],
     [{ type: 'PHONE' as const, value: ' ' }, '문의처를 입력해 주세요'],
     [{ type: 'ETC' as const, value: 'a'.repeat(201) }, '문의처는 200자까지 입력할 수 있어요'],
-    // 공연 문의처에는 호스트 연락처의 전화 15자 제한이 없다
-    [{ type: 'PHONE' as const, value: '0'.repeat(20) }, null],
+    // 공연 문의처는 글자 수가 아니라 숫자 15자리까지다(호스트 연락처는 글자 15자)
+    [{ type: 'PHONE' as const, value: '+82 (10) 1234-5678' }, null],
+    [{ type: 'PHONE' as const, value: '0'.repeat(16) }, '전화번호를 확인해 주세요'],
+    [{ type: 'PHONE' as const, value: '문자 주세요' }, '전화번호를 확인해 주세요'],
+    [{ type: 'EMAIL' as const, value: 'band@example.com' }, null],
+    [{ type: 'EMAIL' as const, value: 'band at example' }, '이메일 주소를 확인해 주세요'],
     // 링크로 열리는 값만(Q242)
     [{ type: 'INSTAGRAM' as const, value: '@dudoong' }, null],
     [

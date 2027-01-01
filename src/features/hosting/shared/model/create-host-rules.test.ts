@@ -92,6 +92,8 @@ describe('칸 오류 — 이름 1~15자 · 소개 255자 · 연락처 값 200자
   });
 
   // 링크로 열리는 값만 받는다(디자이너 답 2026-12-27, Q242). 판정은 contactLink — 도메인별 자세한 표는 contact-link.test.ts
+  const PHONE = '전화번호를 확인해 주세요';
+  const EMAIL = '이메일 주소를 확인해 주세요';
   const INSTAGRAM = '인스타그램 주소나 @아이디를 입력해 주세요';
   const YOUTUBE = '유튜브 주소를 입력해 주세요';
   const OPEN_CHAT = '오픈채팅방 주소를 입력해 주세요';
@@ -110,9 +112,18 @@ describe('칸 오류 — 이름 1~15자 · 소개 255자 · 연락처 값 200자
     ['OPEN_CHAT', 'open.kakao.com/o/abc', null],
     ['OPEN_CHAT', '두둥 문의방', OPEN_CHAT],
     ['OPEN_CHAT', 'https://open.kakao.com.evil.example/o/abc', OPEN_CHAT],
-    // 다른 유형은 자유 입력 그대로
-    ['PHONE', '문자 주세요', null],
-    ['EMAIL', 'band at example', null],
+    // 전화 · 이메일(#864)
+    ['PHONE', '010-1234-5678', null],
+    ['PHONE', '+82 (10) 12', null],
+    ['PHONE', '02.123.4567', null],
+    ['PHONE', '12', PHONE],
+    ['PHONE', '문자 주세요', PHONE],
+    ['PHONE', '010-1234-567a', PHONE],
+    ['EMAIL', ' band@example.com ', null],
+    ['EMAIL', 'band at example', EMAIL],
+    ['EMAIL', 'band@example', EMAIL],
+    ['EMAIL', 'a@b.co, c@d.co', EMAIL],
+    // 기타는 보지 않는다
     ['ETC', '현장 부스', null],
   ] as const)('%s %j → %j', (type, value, error) => {
     expect(contactError({ type, value })).toBe(error);

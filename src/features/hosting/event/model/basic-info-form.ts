@@ -9,8 +9,8 @@ import {
 import type { HostContactType } from '@/api/host/schema';
 import { type Contact, REFUND_POLICY_MAX } from '@/api/shared/common-schema';
 import {
+  contactFormatError,
   contactInputsOf,
-  contactLinkError,
   type HostContactInput,
 } from '@/features/hosting/shared/model/host-fields';
 import { ALL_DIRTY } from '@/features/hosting/shared/model/rhf-form';
@@ -92,7 +92,7 @@ export const isBlankContact = (c: HostContactInput) => c.type === null && !c.val
 export const canAddEventContact = (contacts: readonly HostContactInput[]) =>
   contacts.length < EVENT_CONTACTS_MAX;
 
-/** 문의처 한 줄의 오류. `initial`은 폼의 처음 값 — 미리 채운 호스트 연락처 포함(`contactLinkError`) */
+/** 문의처 한 줄의 오류. `initial`은 폼의 처음 값 — 미리 채운 호스트 연락처 포함(`contactFormatError`) */
 export function eventContactError(
   c: HostContactInput,
   initial?: readonly HostContactInput[],
@@ -104,7 +104,7 @@ export function eventContactError(
   if (value.length > EVENT_CONTACT_VALUE_MAX) {
     return `문의처는 ${EVENT_CONTACT_VALUE_MAX}자까지 입력할 수 있어요`;
   }
-  return contactLinkError(c, initial);
+  return contactFormatError(c, initial);
 }
 
 /** 보내는 문의처(전체 교체). 빈 줄은 빼고 값의 앞뒤 공백을 지운다 */
