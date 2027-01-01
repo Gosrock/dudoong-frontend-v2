@@ -76,7 +76,9 @@ describe('옵션 만들기를 그만둘지 묻는 창(전수 리뷰 7-5)', () =>
     const { user, confirm } = await typeAndAsk();
     // 아래 버튼 줄의 [닫기] — PC의 ✕도 이름이 "닫기"라 글자로 고른다
     await user.click(within(confirm).getByText('닫기'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // 묻는 창이 떠 있는 동안 시트는 aria-hidden이라 역할로 찾으면 늘 없다고 나온다 — 시트 안 입력칸이 사라졌는지 본다
+    await waitFor(() => expect(screen.queryByLabelText('옵션 이름')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });
 
@@ -119,9 +121,12 @@ describe('옵션 삭제 — 카드 ✕ · 상세 [옵션 삭제](GUI `934:2034` 
     setTicketPendingOrders(INVITE, 1);
     await user.click(within(detail).getByRole('button', { name: '옵션 삭제' }));
     await user.click(within(await findConfirm()).getByRole('button', { name: '삭제' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // 확인 창이 떠 있는 동안 상세는 aria-hidden이라 역할로 찾으면 열려 있어도 없다고 나온다 — DOM에서 사라졌는지 본다
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.queryByTestId('option-detail')).toBeNull();
+    });
     expectErrorToast('Option_Group_400_2', TICKET_ERROR_REASONS.Option_Group_400_2);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.queryByText('옵션을 삭제했어요.')).toBeNull();
     await waitFor(() =>
       expect(within(card).queryByRole('button', { name: /옵션 삭제$/ })).toBeNull(),
