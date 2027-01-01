@@ -43,43 +43,35 @@ export const content = style({
   '@media': { [reduced]: { animation: 'none !important', transition: 'none !important' } },
 });
 
-const raisedSurface = {
-  borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
-  boxShadow: `0 -4px 6px ${vars.color.overlay.shadow}`,
+const cornerSurface = {
+  borderTopLeftRadius: vars.radius[5],
+  borderTopRightRadius: vars.radius[5],
 };
-
 /**
- * - default — 옛 GUI `331:5853`·`324:4503`(지금은 파일에서 지워짐): 위 테두리 + 위로 그림자, 모서리 0
- * - flat — 호스팅 시트(`994:1154` · `931:1314` · `1023:4560` 등): 위 두 모서리 16(`Radius/5`), 테두리 · 그림자 없음
- * - raised — DS `surface=raised`(`835:2779` 등, 2026-11-28 판): 위 두 모서리 16, 테두리 · 그림자 없음(옛 판은 위 테두리 1 + 그림자 ·
- *   모서리 0). 쓰는 곳은 선물 확인 시트(GUI `908:12096` — Ready 프레임 밖이라 DS가 근거)
+ * - flat — 기본. 호스팅 시트(`994:1154` · `931:1314` · `1023:4560` 등): 위 두 모서리 16(`Radius/5`), 테두리 · 그림자 없음
+ * - raised — DS `surface=raised`(`835:2779` 등, 2026-11-28 판): flat과 같은 판. 머리만 가운데. 쓰는 곳은 선물 확인 시트
+ *   (GUI `908:12096` — Ready 프레임 밖이라 DS가 근거)
+ *
+ * 옛 모양(⌄ 손잡이 · 모서리 0 — GUI `331:5853` · `324:4503`, 파일에서 지워짐)은 2027-01-01에 지웠다(사용자 결정 2027-01-01)
  */
 export const contentVariant = styleVariants({
-  default: raisedSurface,
-  flat: {
-    borderTopLeftRadius: vars.radius[5],
-    borderTopRightRadius: vars.radius[5],
-  },
-  raised: {
-    borderTopLeftRadius: vars.radius[5],
-    borderTopRightRadius: vars.radius[5],
-  },
-  // FIGMA-CUSTOM: 공연 상세 시트(gui 1948:39697 "Bottom sheet" · 1383:40495 "Bottom sheet") — raised(위 테두리 + 위로 그림자)에 위 모서리 16. 개발 공용 시트 변형(2단계 후보)
+  flat: cornerSurface,
+  raised: cornerSurface,
+  // FIGMA-CUSTOM: 공연 상세 시트(gui 1948:39697 "Bottom sheet" · 1383:40495 "Bottom sheet") — 위 테두리 + 위로 그림자에 위 모서리 16. 개발 공용 시트 변형(2단계 후보)
   rounded: {
-    ...raisedSurface,
-    borderTopLeftRadius: vars.radius[5],
-    borderTopRightRadius: vars.radius[5],
+    ...cornerSurface,
+    borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
+    boxShadow: `0 -4px 6px ${vars.color.overlay.shadow}`,
   },
 });
 
 /** 막대 손잡이 줄 — flat · raised 위 12(DS `835:2755` · `835:2779` 안쪽 위 12 — raised는 2026-11-28 판에 묶음 안쪽이 없어져 16 → 12) */
+const barRowBase = { display: 'flex', justifyContent: 'center', flexShrink: 0 };
 export const barRow = styleVariants({
-  default: {},
-  flat: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[3] },
-  raised: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[3] },
-  rounded: { display: 'flex', justifyContent: 'center', flexShrink: 0, paddingTop: vars.space[4] },
+  flat: { ...barRowBase, paddingTop: vars.space[3] },
+  raised: { ...barRowBase, paddingTop: vars.space[3] },
+  rounded: { ...barRowBase, paddingTop: vars.space[4] },
 });
-
 /** 막대 손잡이(장식) — 40×4 · 모서리 2 · `surface/default-border`(GUI `Handle`) */
 export const bar = style({
   display: 'block',
@@ -87,35 +79,6 @@ export const bar = style({
   height: 4,
   borderRadius: 2,
   background: vars.color.surface.defaultBorder,
-});
-
-export const handleRow = style({
-  display: 'flex',
-  justifyContent: 'center',
-  flexShrink: 0,
-  paddingTop: vars.space[1],
-});
-
-/** 손잡이 — GUI는 회색 chevron-down 24. 누르면 닫힌다(끌어내리기는 시트 어디서나 된다) */
-export const handle = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 44,
-  height: 24,
-  padding: 0,
-  border: 0,
-  background: 'transparent',
-  color: vars.color.text.tertiary,
-  cursor: 'pointer',
-  borderRadius: vars.radius[1],
-});
-
-export const header = style({
-  flexShrink: 0,
-  paddingLeft: vars.space[5],
-  paddingRight: vars.space[5],
-  paddingTop: vars.space[2],
 });
 
 /**
@@ -134,20 +97,17 @@ export const description = style({
   whiteSpace: 'pre-line',
 });
 
-/** 막대 손잡이 시트의 머리 — 손잡이 아래 24, 좌우 24 */
-export const headerVariant = styleVariants({
-  default: {},
-  flat: { flexShrink: 0, padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
-  raised: { flexShrink: 0, padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
-  rounded: { flexShrink: 0, padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
+/** 머리 — 손잡이 아래 24, 좌우 24 */
+export const header = style({
+  flexShrink: 0,
+  padding: `0 ${vars.space[5]}`,
+  marginTop: vars.space[5],
 });
-
 /** 손잡이 → 머리 12(주소 검색 `1592:16407`). 기본은 24 */
 export const headGapNarrow = style({ marginTop: vars.space[3] });
 
 /** raised(선물 확인 시트)는 제목 · 설명 가운데(`908:12096`) */
 export const headerAlign = styleVariants({
-  default: {},
   flat: {},
   raised: { textAlign: 'center' },
   rounded: { textAlign: 'center' },
@@ -181,67 +141,43 @@ export const closeButton = style({
   selectors: { '&:disabled': { cursor: 'not-allowed', opacity: 0.4 } },
 });
 
+/** 본문 — 위 묶음과 24, 좌우 24. 위 24 중 4는 안쪽에 둔다 — 스크롤 칸이 맨 위 버튼의 포커스 테두리(바깥 2 + 굵기 2)를 자르지 않게 */
 export const body = style({
   flex: '1 1 auto',
   minHeight: 0,
   overflowY: 'auto',
   overscrollBehavior: 'contain',
-  padding: `${vars.space[2]} ${vars.space[5]} ${vars.space[4]}`,
+  padding: `${vars.space[1]} ${vars.space[5]} 0`,
+  marginTop: `calc(${vars.space[5]} - ${vars.space[1]})`,
 });
 
-/** 막대 손잡이 시트의 본문 — 위 묶음과 24, 좌우 24(위아래 안쪽 없음) */
-export const bodyVariant = styleVariants({
-  default: {},
-  flat: { padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
-  raised: { padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
-  rounded: { padding: `0 ${vars.space[5]}`, marginTop: vars.space[5] },
-});
-
-/** 하단 고정 버튼 영역. 본문만 스크롤되고 이 줄은 남는다. iOS 홈 인디케이터 영역만큼 띄운다 */
+/**
+ * 하단 고정 버튼 영역. 본문만 스크롤되고 이 줄은 남는다. 위 구분선 없음(`994:1154` · DS `835:2811`), 아래는 `bottomSpace`.
+ * 위 묶음과 24 · 버튼 사이 8(DS 2026-11-28 판 — raised 옛 값 20 · 12)
+ */
 export const footer = style({
   flexShrink: 0,
   display: 'flex',
   gap: vars.space[2],
-  padding: `${vars.space[2]} ${vars.space[5]} calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
-  borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
+  marginTop: vars.space[5],
+  padding: `0 ${vars.space[5]}`,
   background: vars.color.background.normal,
 });
-
 /** 버튼은 같은 폭으로 나뉜다 */
 globalStyle(`${footer} > *`, { flex: 1 });
 
-/**
- * 막대 손잡이 시트의 버튼 줄 — 위 구분선 없음(`994:1154` · DS `835:2811`), 아래는 `bottomSpace`.
- * flat · raised 모두 위 묶음과 24 · 버튼 사이 8(DS 2026-11-28 판 — raised 옛 값 20 · 12)
- */
 export const footerVariant = styleVariants({
-  default: {},
-  flat: {
-    marginTop: vars.space[5],
-    paddingTop: 0,
-    borderTop: 'none',
-  },
-  raised: {
-    marginTop: vars.space[5],
-    paddingTop: 0,
-    borderTop: 'none',
-  },
+  flat: {},
+  raised: {},
   /** 공연 상세 시트(`1948:39697`) — 목록 묶음 아래 12 + 간격 8 = 20, 버튼 줄 [문의 56][티켓 구매하기]는 화면 하단 바와 같은 모양 */
   rounded: {
     marginTop: `calc(${vars.space[3]} + ${vars.space[2]})`,
-    paddingTop: 0,
-    borderTop: 'none',
     gap: vars.space[3],
   },
 });
 
-/** 버튼 영역이 없을 때 본문 아래 안전 영역 */
-export const bodyLast = style({
-  paddingBottom: `calc(${vars.space[4]} + env(safe-area-inset-bottom))`,
-});
-
 /**
- * 막대 손잡이 시트의 아래 여백 — Ready 화면마다 32(기본) · 34 · 28로 다르다(`BottomSheet` `bottomSpace`).
+ * 아래 여백 — Ready 화면마다 32(기본) · 34 · 28로 다르다(`BottomSheet` `bottomSpace`).
  * 844 프레임의 이 여백은 홈 막대 자리(34)를 포함한 값이라 안전 영역에 더하지 않고 둘 중 큰 쪽을 쓴다(🤖 2026-12-26).
  * 버튼 줄 · 마지막 본문의 기본 아래 여백 다음에 둬야 이긴다
  */
