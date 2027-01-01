@@ -1193,11 +1193,12 @@ scenario(
       const request = page.waitForRequest(
         (r) => r.method() === 'PATCH' && r.url().endsWith('/events/101/basic'),
       );
-      await page
-        .getByRole('alertdialog', { name: '변경 내용을 저장할까요?' })
-        .getByRole('button', { name: '저장하기' })
-        .click();
-      return (await request).postDataJSON() as unknown;
+      const confirm = page.getByRole('alertdialog', { name: '변경 내용을 저장할까요?' });
+      await confirm.getByRole('button', { name: '저장하기' }).click();
+      const body = (await request).postDataJSON() as unknown;
+      // 확인 창은 닫히면서 뒤로가기로 자기 기록을 지운다 — 다 닫히기 전에 다른 화면을 열면 그 이동이 취소된다
+      await expect(confirm).toBeHidden();
+      return body;
     };
     const host = page.getByTestId('host-refund-policy').filter({ visible: true });
     await step('기본 정보 — 빈 칸 0/1000, 두 줄을 쓰고 저장하면 그 칸만 보낸다', async () => {
