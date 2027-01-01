@@ -9,14 +9,14 @@ export const list = style([
   { margin: 0, padding: 0, width: '100%', display: 'flex', flexDirection: 'column' },
 ]);
 
-/** 연락처 행(GUI 로컬 "연락처 행" `1481:7193`) — 위아래 12, 아이콘–글자 12 */
+/** 연락처 행(GUI 로컬 "연락처 행" `1481:7193`) — 높이 64, 아이콘–글자 12. 글자 두 줄(41.6)에 시안 여백 12를 더하면 64를 넘어 여백은 8로 둔다 */
 export const row = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[3],
   width: '100%',
   minHeight: 64,
-  padding: `${vars.space[3]} 0`,
+  padding: `${vars.space[2]} 0`,
   color: vars.color.text.primaryLabel,
   textDecoration: 'none',
 });

@@ -60,6 +60,8 @@ export type PopupProps = {
    * (`텍스트` 묶음 간격 8 안에 제목 · 입력칸 — Ready 전수조사 2026-12-06)
    */
   tightBody?: boolean;
+  /** 제목 글자(`Modal` 같은 이름). 기본은 DS `다이얼로그` 16, 화면이 18로 덮어쓴 창은 `md2`(로그인 필요 GUI `1484:8106`) */
+  titleSize?: ModalProps['titleSize'];
 };
 
 /** `variant` → Modal 판 */
@@ -97,6 +99,7 @@ export function Popup({
   variant = 'dialog',
   hideCancelOnDesktop,
   tightBody,
+  titleSize,
 }: PopupProps) {
   const summary = variant === 'summary';
   return (
@@ -113,6 +116,7 @@ export function Popup({
       role="alertdialog"
       layout={POPUP_LAYOUT[variant]}
       tightBody={tightBody}
+      titleSize={titleSize}
       footer={
         <>
           {!summary && cancelLabel !== null && (
