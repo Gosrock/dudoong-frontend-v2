@@ -1,6 +1,7 @@
 import type { Account, Checkout, MyOrderDetail, PaymentChannel } from '../../order/schema';
 import type { PublicTicketItem } from '../../ticket-item/schema';
 import { findPublicEvent, type MockEvent, toOrderEvent } from './event';
+import { MOCK_ORDERED_HOST_POLICY, refundPolicyOf } from './refund-policy';
 
 /**
  * 주문 fixture(G11/O-0, P11/O-1, G11/O-3). 근거: 백엔드 `V2CheckoutResponse`·`V2MyOrderDetailResponse`·
@@ -91,11 +92,12 @@ export function findCheckoutTicket(eventId: number, ticketItemId: number) {
   return { event, ticket: tickets.find((t) => t.ticketItemId === ticketItemId) };
 }
 
-/** O-0 응답. 계좌는 두둥티켓 + 지금 살 수 있을 때만(`V2ReadCheckoutUseCase`) */
-export function toCheckout(ticket: PublicTicketItem): Checkout {
+/** O-0 응답. 계좌는 두둥티켓 + 지금 살 수 있을 때만(`V2ReadCheckoutUseCase`), 호스트 기준은 두둥티켓만 */
+export function toCheckout(ticket: PublicTicketItem, hostPolicy: string | null = null): Checkout {
   return {
     ticket,
     account: ticket.payType === 'DUDOONG' && ticket.isPurchasable ? MOCK_ACCOUNT : null,
+    refundPolicy: refundPolicyOf(ticket.payType === 'DUDOONG' ? hostPolicy : null),
   };
 }
 
@@ -221,6 +223,9 @@ export function buildMockOrder(input: MockOrderInput): MyOrderDetail {
           giftMemo: null,
         })),
     canCancel: event.displayStatus !== 'PAST',
+    // 주문할 때의 기준을 남긴다 — 두둥티켓만(`Order.refundPolicyAtOrder`)
+    refundPolicy:
+      ticket.payType === 'DUDOONG' ? (event.refundPolicy ?? refundPolicyOf(null)) : null,
   };
 }
 
@@ -437,13 +442,14 @@ function p9Orders(): MyOrderDetail[] {
       P9_ORDER.approvedPaid,
       'R9000001',
       { approved: true, tickets: [{}, {}] },
-      { canCancel: true },
+      { canCancel: true, refundPolicy: refundPolicyOf(MOCK_ORDERED_HOST_POLICY) },
     ),
     make(
       P9_ORDER.giftPending,
       'R9000002',
       { approved: true, tickets: [{ giftState: 'PENDING', giftId: 9101 }, {}] },
-      { canCancel: false },
+      // 이 기능 전에 한 주문 — 저장된 기준이 없다
+      { canCancel: false, refundPolicy: null },
     ),
     make(
       P9_ORDER.giftSent,

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import type { RefundPolicy } from '@/api/shared/common-schema';
+import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -54,9 +56,10 @@ const HOST_POLICY_REST =
 
 /**
  * 판매정보 본문(소제목 h3부터). 섹션 머리(h2 "판매정보")는 부르는 쪽. 글자 · 간격은 GUI `2543:3922`(#676): 큰 제목 16 · 700,
- * 작은 제목 14 · 700, 본문 14 / 19.6 — 묶음 사이 24, 묶음 안 8, 작은 제목 ↔ 본문 4. 목록은 글머리표 · 들여쓰기 없이 문단처럼
+ * 작은 제목 14 · 700, 본문 14 / 19.6 — 묶음 사이 24, 묶음 안 8, 작은 제목 ↔ 본문 4. 목록은 글머리표 · 들여쓰기 없이 문단처럼.
+ * `refundPolicy`(지금 기준, #848)가 있으면 "티켓 환불 안내" 위에 한 묶음 — 그 글이 호스트 기준을 "아래 내용보다 우선"이라고 말해서 위에 둔다(🤖 시안에 자리 없음)
  */
-export function SaleInfoContent() {
+export function SaleInfoContent({ refundPolicy }: { refundPolicy?: RefundPolicy }) {
   return (
     <div className={s.body} data-testid="sale-info">
       <div className={s.group}>
@@ -83,6 +86,13 @@ export function SaleInfoContent() {
           <Paragraph key={i}>{line}</Paragraph>
         ))}
       </div>
+
+      {refundPolicy && (
+        <div className={s.group}>
+          <GroupTitle>취소·환불 기준</GroupTitle>
+          <RefundPolicyText policy={refundPolicy} tone="body" />
+        </div>
+      )}
 
       <div className={s.group}>
         <GroupTitle>티켓 환불 안내</GroupTitle>
@@ -118,10 +128,16 @@ export function SaleInfoContent() {
  * 관객이 보는 판매정보 — 본문을 옅은 회색 상자(GUI `2555:3886`, #676 · #761)에 담는다. 공연 상세와 호스팅 [미리보기]가 쓴다.
  * 호스팅 편집 화면의 고정 탭은 자기 회색 상자(`2517:1044`)가 있어 `SaleInfoContent`만 쓴다. `children`은 본문 아래 묶음.
  */
-export function SaleInfoCard({ children }: { children?: ReactNode }) {
+export function SaleInfoCard({
+  refundPolicy,
+  children,
+}: {
+  refundPolicy?: RefundPolicy;
+  children?: ReactNode;
+}) {
   return (
     <div className={s.card}>
-      <SaleInfoContent />
+      <SaleInfoContent refundPolicy={refundPolicy} />
       {children}
     </div>
   );

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { refundPolicyOf } from '@/api/__mocks__/fixtures/refund-policy';
 import { renderWithProviders } from '@/test/render';
 
 import { SaleInfoContent } from './SaleInfo';
@@ -23,5 +24,18 @@ describe('SaleInfoContent — 판매정보 문구(A-2 · B60)', () => {
     expect(body).not.toHaveTextContent('유료티켓');
     expect(body).not.toHaveTextContent('환불받을 계좌를 알려주세요');
     expect(body).not.toHaveTextContent('내 예매내역');
+    // 서버가 기준을 주지 않으면(2.5.43 이하) 묶음이 없다
+    expect(screen.queryByTestId('refund-policy')).not.toBeInTheDocument();
+  });
+
+  it('지금 기준(#848)이 오면 "티켓 환불 안내" 위에 보이고 B60 문구는 그대로다', () => {
+    renderWithProviders(<SaleInfoContent refundPolicy={refundPolicyOf('당일 환불 불가')} />);
+    const policy = screen.getByTestId('refund-policy');
+    expect(policy).toHaveTextContent('당일 환불 불가');
+    const lead = screen.getByText('티켓 환불 안내');
+    expect(policy.compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('sale-info')).toHaveTextContent(
+      '무료티켓과 두둥티켓은 아래 기준대로 취소·환불됩니다.',
+    );
   });
 });

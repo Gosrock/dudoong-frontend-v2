@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { EventDisplayStatusSchema } from '../event/schema';
 import { AGREEMENT_VERSION_MAX } from '../shared/agreement';
-import { PlaceSchema } from '../shared/common-schema';
+import { PlaceSchema, RefundPolicySchema } from '../shared/common-schema';
 import { openEnum } from '../shared/open-enum';
 import { pageSchema } from '../shared/page';
 import {
@@ -96,6 +96,8 @@ export type Account = z.infer<typeof AccountSchema>;
 export const CheckoutSchema = z.object({
   ticket: PublicTicketItemSchema,
   account: AccountSchema.nullable(),
+  /** 지금 취소·환불 기준(Api 2.5.44, #848). 무료 티켓은 `hostPolicy`가 늘 null, 2.5.43 이하는 필드 없음 */
+  refundPolicy: RefundPolicySchema.optional(),
 });
 export type Checkout = z.infer<typeof CheckoutSchema>;
 
@@ -218,6 +220,11 @@ export const MyOrderDetailSchema = z.object({
   refundAccountRequired: z.boolean(),
   issuedTickets: z.array(OrderIssuedTicketSchema),
   canCancel: z.boolean(),
+  /**
+   * **주문할 때의** 취소·환불 기준(Api 2.5.44, #848). v2 두둥티켓 주문만 — 무료 · v1 · 이 기능 전 주문은 null이고, 그때 지금 기준을
+   * 대신 보이지 않는다. 2.5.43 이하는 필드 없음
+   */
+  refundPolicy: RefundPolicySchema.nullable().optional(),
 });
 export type MyOrderDetail = z.infer<typeof MyOrderDetailSchema>;
 
@@ -510,6 +517,8 @@ export const HostOrderDetailSchema = z.object({
   refundAccount: HostRefundAccountSchema.nullable(),
   /** 취소 주체(#929 — B35, 2.5.7). 취소·거절되지 않은 주문은 null, 운영 2.5.3 응답에는 없다 */
   canceledBy: OrderCanceledBySchema.nullable().optional(),
+  /** 주문할 때의 취소·환불 기준(Api 2.5.44, #848) — O-3과 같은 값 · 같은 null 규칙 */
+  refundPolicy: RefundPolicySchema.nullable().optional(),
 });
 export type HostOrderDetail = z.infer<typeof HostOrderDetailSchema>;
 

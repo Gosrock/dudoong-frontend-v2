@@ -3,22 +3,17 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Controller } from 'react-hook-form';
 
+import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
 
-import { refundPolicyItems } from '../model/refund-policy';
 import { ALL_AGREE_LABEL, useAllAgreed } from '../model/useAllAgreed';
 import type { CheckoutState } from '../model/useCheckout';
 import { bodyList, collapseTopLine, grayBox } from './checkout.css';
 import { HOST_PROVISION_LABEL, hostProvisionItems, REFUND_AGREE_LABEL } from './CheckoutAgreements';
-import {
-  DudoongNotice,
-  RefundDeadline,
-  RefundPolicyList,
-  RefundPolicyNotice,
-} from './RefundPolicy';
+import { DudoongNotice, RefundDeadline, RefundPolicyNotice } from './RefundPolicy';
 import * as s from './SaleInfoAgreements.css';
 
 // ─── 모바일 판매정보 동의(Design Sync #415 — GUI `564:4156` · `567:9316` · `567:9159` · `567:8532`, 2026-12-06) ─────────
@@ -44,7 +39,7 @@ export function SaleInfoAgreements({
   eventStartAt: string | null;
 }) {
   const hostShown = c.agreementFields.hostProvision;
-  const refundItems = refundPolicyItems(c.ticket.payType);
+  const { refundPolicy } = c;
   const [open, setOpen] = useState({ host: false, refund: false });
   const hostBoxId = useId();
   const refundBoxId = useId();
@@ -127,7 +122,7 @@ export function SaleInfoAgreements({
             )}
             error={fieldState.error?.message}
             expand={
-              refundItems
+              refundPolicy
                 ? {
                     label: 'DUDOONG 구매 및 환불/취소 규정 내용',
                     open: open.refund,
@@ -139,14 +134,14 @@ export function SaleInfoAgreements({
           />
         )}
       />
-      {refundItems && open.refund && (
+      {refundPolicy && open.refund && (
         <div id={refundBoxId} className={`${grayBox} ${s.boxHead}`}>
           <RefundDeadline startAt={eventStartAt} />
-          <RefundPolicyList items={refundItems} />
+          <RefundPolicyText policy={refundPolicy} />
         </div>
       )}
       {/* 두둥티켓 고지 · 중개자 문장(A-5) · 링크 — 접어도 보인다. 펼치면 위 상자와 한 판으로 이어진다 */}
-      <div className={`${grayBox} ${open.refund && refundItems ? s.boxTail : ''}`}>
+      <div className={`${grayBox} ${open.refund && refundPolicy ? s.boxTail : ''}`}>
         <DudoongNotice payType={c.ticket.payType} />
         <RefundPolicyNotice eventId={eventId} />
       </div>

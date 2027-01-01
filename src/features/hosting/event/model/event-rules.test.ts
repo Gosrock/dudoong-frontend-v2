@@ -401,6 +401,21 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     });
   });
 
+  it('취소·환불 기준(#848): 바뀌었을 때만, 지우면 "", 앞뒤 공백만 다르면 보내지 않는다, 1,000자까지', () => {
+    const saved = basicInfoValuesOf(manage({ refundPolicy: '당일 불가' }));
+    const body = (refundPolicy: string) =>
+      toUpdateEventBasicBody(saved, { ...saved, refundPolicy });
+    expect(body('당일 불가')).toEqual({});
+    expect(body(' 당일 불가\n')).toEqual({});
+    expect(body('3일 전까지\n전액')).toEqual({ refundPolicy: '3일 전까지\n전액' });
+    expect(body('')).toEqual({ refundPolicy: '' });
+    const errorOf = (refundPolicy: string) =>
+      validateBasicInfo(saved, { ...saved, refundPolicy }, { registered: false, now: NOW })
+        .refundPolicy;
+    expect(errorOf('가'.repeat(1000))).toBeNull();
+    expect(errorOf('가'.repeat(1001))).toBe('취소·환불 기준은 1,000자까지 입력할 수 있어요');
+  });
+
   it('바뀐 칸만 검사한다 — 손대지 않은 빈 이름이 다른 칸 저장을 막지 않는다', () => {
     const noName = basicInfoValuesOf(manage({ name: null }));
     const values = { ...noName, hasTicket: false };

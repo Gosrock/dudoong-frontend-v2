@@ -21,6 +21,7 @@ import {
   HasTicketSection,
   PlaceSection,
   PosterSection,
+  RefundPolicySection,
   ScheduleSection,
   TagsSection,
 } from './ui/BasicInfoSections';
@@ -118,6 +119,13 @@ function EventInfo({ eventId }: { eventId: string }) {
               show={show}
               readOnly={readOnly}
             />
+            {info.hasRefundPolicy && (
+              <RefundPolicySection
+                register={form.register}
+                error={show(errors.refundPolicy)}
+                readOnly={readOnly}
+              />
+            )}
             <TagsSection
               value={values.tagIds}
               tags={info.tags}

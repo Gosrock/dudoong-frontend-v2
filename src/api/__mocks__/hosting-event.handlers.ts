@@ -14,7 +14,12 @@ import {
   type EventManage,
   type EventSection,
 } from '../event/schema';
-import { type Contact, CONTACT_TYPES, type HostRole } from '../shared/common-schema';
+import {
+  type Contact,
+  CONTACT_TYPES,
+  type HostRole,
+  REFUND_POLICY_MAX,
+} from '../shared/common-schema';
 import { isKstDateTime } from '../shared/date';
 import {
   checklistOf,
@@ -28,13 +33,23 @@ import {
   saveStoredEvent,
   type StoredEvent,
   storedEvent,
+  withRefundPolicy,
 } from './event-store';
 import { knownTagIds, tagGroups } from './fixtures/event';
 import { hosts } from './fixtures/host';
 import { guestOrdersOf, withdrawGuestOrdersForEventCancel } from './guest-store';
 import { mockUserRoleIn } from './host-store';
 import { createdHostOf } from './hosting.handlers';
-import { errors, fail, MOCK_IMAGE_ORIGIN, ok, readId, requireAuth } from './respond';
+import {
+  errors,
+  fail,
+  MOCK_IMAGE_ORIGIN,
+  ok,
+  paginate,
+  readId,
+  readPageParams,
+  requireAuth,
+} from './respond';
 import { acceptUploadedKey, fileError } from './upload-handlers';
 
 /**
@@ -126,6 +141,7 @@ export function toManage(e: StoredEvent, myRole: HostRole | null): EventManage {
     cancelReason: e.cancelReason ?? null,
     ...cancelRemainingOf(e),
     cancelResult: e.canceledAt ? (e.cancelResult ?? NO_CANCEL_RESULT) : null,
+    refundPolicy: e.refundPolicy?.hostPolicy ?? null,
   };
 }
 
@@ -245,12 +261,18 @@ type BasicBody = {
   contacts?: (Contact | null)[];
   hasTicket?: boolean;
   tagIds?: (number | null)[];
+  refundPolicy?: string;
 };
 
 function readBasicBody(body: unknown): BasicBody | null {
   if (!isObject(body)) return null;
   const out: BasicBody = {};
   const { posterImageKey, name, startAt, endAt, place, contacts, hasTicket, tagIds } = body;
+  const { refundPolicy } = body;
+  if (refundPolicy != null) {
+    if (!isText(refundPolicy) || refundPolicy.length > REFUND_POLICY_MAX) return null;
+    out.refundPolicy = refundPolicy;
+  }
   if (posterImageKey != null) {
     if (!isText(posterImageKey) || posterImageKey.length > EVENT_POSTER_KEY_MAX) return null;
     out.posterImageKey = posterImageKey;
@@ -396,7 +418,9 @@ function applyBasic(
       .map((id) => tagById.get(id)!);
   }
   poster?.commit();
-  return { event: next };
+  return {
+    event: body.refundPolicy === undefined ? next : withRefundPolicy(next, body.refundPolicy),
+  };
 }
 
 /** PE-6 본문 → 저장할 섹션. 형식이 틀리면 null(`Event_400_21` — 본문 자체가 객체가 아니면 400 `BAD_REQUEST`) */
@@ -453,7 +477,7 @@ export const hostingEventHandlers = [
     if (denied) return denied;
     const body = (await request.json().catch(() => null)) as unknown;
     if (!isObject(body)) return errors.badRequest(request);
-    const { hostId, name, startAt, endAt, hasTicket } = body;
+    const { hostId, name, startAt, endAt, hasTicket, refundPolicy } = body;
     if (typeof hostId !== 'number' || !Number.isInteger(hostId) || hostId <= 0) {
       return errors.badRequest(request, { hostId: '0보다 큰 수를 입력해 주세요.' });
     }
@@ -469,6 +493,14 @@ export const hostingEventHandlers = [
     if (typeof hasTicket !== 'boolean') {
       return errors.badRequest(request, { hasTicket: '필수 항목을 입력해 주세요.' });
     }
+    if (
+      refundPolicy != null &&
+      (!isText(refundPolicy) || refundPolicy.length > REFUND_POLICY_MAX)
+    ) {
+      return errors.badRequest(request, {
+        refundPolicy: '글자 수나 개수를 0~1000 범위로 맞춰 주세요.',
+      });
+    }
     const host = hostSummaryOf(hostId);
     if (!host) return hostNotFound(request);
     const role = mockRoleIn(hostId);
@@ -476,7 +508,8 @@ export const hostingEventHandlers = [
     if (RANK[role] < RANK.MANAGER) return notManager(request);
     if (!(endAt > startAt)) return eventError(request, 'Event_400_2');
     const event = createStoredEvent({ host, name: name.trim(), startAt, endAt, hasTicket });
-    saveStoredEvent({ ...event, runTime: runTimeOf(startAt, endAt) });
+    const created = { ...event, runTime: runTimeOf(startAt, endAt) };
+    saveStoredEvent(isText(refundPolicy) ? withRefundPolicy(created, refundPolicy) : created);
     return ok({ eventId: event.eventId });
   }),
 
@@ -485,6 +518,15 @@ export const hostingEventHandlers = [
     const g = guard(request, cookies, params.eventId, 'GUEST');
     if ('response' in g) return g.response;
     return ok(toManage(g.event, g.myRole));
+  }),
+
+  // E-12
+  http.get('*/api/v2/events/:eventId/refund-policy/history', ({ request, params, cookies }) => {
+    const g = guard(request, cookies, params.eventId, 'MANAGER');
+    if ('response' in g) return g.response;
+    const paging = readPageParams(new URL(request.url), 10);
+    if (!paging) return errors.badRequest(request);
+    return ok(paginate(g.event.refundPolicyHistory ?? [], paging.page, paging.size, true));
   }),
 
   // GE-7
@@ -601,6 +643,16 @@ export const hostingEventSets = {
       const legacy: Partial<EventManage> = toManage(g.event, g.myRole);
       delete legacy.cancelRemainingCount;
       delete legacy.cancelRetryable;
+      return ok(legacy);
+    }),
+  ],
+  /** GE-3이 2.5.43 모양(`refundPolicy` 없음 — 취소·환불 기준 전) */
+  manageWithoutRefundPolicy: (eventId: number) => [
+    http.get(eventPath(eventId, '/manage'), ({ request, cookies }) => {
+      const g = guard(request, cookies, String(eventId), 'GUEST');
+      if ('response' in g) return g.response;
+      const legacy: EventManage = toManage(g.event, g.myRole);
+      delete legacy.refundPolicy;
       return ok(legacy);
     }),
   ],

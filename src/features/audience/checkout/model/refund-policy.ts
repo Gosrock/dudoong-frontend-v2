@@ -1,3 +1,4 @@
+import type { RefundPolicy } from '@/api/shared/common-schema';
 import { formatKstDotDateTimeWeekday } from '@/api/shared/date';
 import type { TicketPayType } from '@/api/ticket-item/schema';
 
@@ -20,7 +21,10 @@ export function refundDeadlineText(startAt: string | null): string {
   return startAt ? `${formatKstDotDateTimeWeekday(startAt)} 이전까지` : '공연 시작 전 까지';
 }
 
-/** 백엔드 #274 §2 "결제 화면 환불 규정" 제안 원문 네 줄 */
+/**
+ * 백엔드 #274 §2 "결제 화면 환불 규정" 제안 원문 네 줄. 2027-01-01부터 화면은 서버 `refundPolicy.defaultPolicy`를 쓴다(이슈 #848 — 글자 단위로
+ * 같은 것을 확인했다). TODO(#848): 운영이 Api 2.5.44로 올라가면 이 상수와 아래 대체를 지운다
+ */
 export const REFUND_POLICY_ITEMS = [
   '취소 기한: 공연 시작 전까지 티켓 예매 상세 > 예매 취소에서 직접 취소할 수 있습니다. 입장 확인된 티켓, 선물 중이거나 선물한 티켓이 있으면 취소할 수 없습니다.',
   '두둥티켓(계좌이체): 대금은 호스트 계좌로 직접 입금되며 두둥에서 자동으로 환불되지 않습니다. 취소할 때 환불받을 계좌를 입력하면 호스트가 확인 후 지체 없이 송금합니다.',
@@ -39,10 +43,17 @@ export const DUDOONG_NOTICE_ITEMS = [
   '환불은 호스트가 직접 해요.',
 ] as const;
 
-/** 고른 티켓의 환불 규정 목록. 두둥·무료 밖(v2에 없는 PG 유료 등)은 null — 그리지 않는다 */
-export function refundPolicyItems(
+/**
+ * 결제 화면에 보일 취소·환불 기준 — 서버 값(O-0 `refundPolicy`) 그대로. 서버가 아직 주지 않으면(2.5.43 이하) 같은 문구의 상수로 대신한다.
+ * 그때 두둥·무료 밖(v2에 없는 PG 유료 등)은 null — 그리지 않는다
+ */
+export function checkoutRefundPolicy(
+  policy: RefundPolicy | undefined,
   payType: TicketPayType | null | undefined,
-): readonly string[] | null {
-  if (payType === 'DUDOONG' || payType === 'FREE') return REFUND_POLICY_ITEMS;
+): RefundPolicy | null {
+  if (policy) return policy;
+  if (payType === 'DUDOONG' || payType === 'FREE') {
+    return { hostPolicy: null, defaultPolicy: REFUND_POLICY_ITEMS.join('\n') };
+  }
   return null;
 }

@@ -73,6 +73,7 @@ const SAVED_FIELDS = [
   'contacts',
   'tagIds',
   'hasTicket',
+  'refundPolicy',
 ] as const satisfies readonly (keyof BasicInfoValues)[];
 
 /** 등록 뒤 티켓 여부 변경(`Event_400_18`) */
@@ -435,6 +436,11 @@ export function useEventBasicInfo(
       /** 등록 후 잠금(`Event_400_18`) */
       locked: scope.hasTicketLocked,
     },
+    /**
+     * 취소·환불 기준 칸을 보일지(#848) — 서버가 필드를 줄 때만. 2.5.43 이하는 보내도 저장되지 않아 칸을 숨긴다.
+     * TODO(#848): 운영이 Api 2.5.44로 올라가면 지운다
+     */
+    hasRefundPolicy: scope.event.refundPolicy !== undefined,
     /** 바뀐 칸의 오류 */
     errors,
     /** 칸에 붙은 서버 오류(`schedule`·`contacts`·`tags`·`poster`·`hasTicket`) — 그 칸을 고치면 지운다 */

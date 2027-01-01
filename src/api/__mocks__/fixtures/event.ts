@@ -12,6 +12,7 @@ import type { OrderEvent } from '../../order/schema';
 import { formatKstDateTime } from '../../shared/date';
 import type { PublicTicketItem } from '../../ticket-item/schema';
 import { MOCK_IMAGE_ORIGIN } from '../respond';
+import { refundPolicyOf } from './refund-policy';
 
 /**
  * 지금(KST)부터 `days`일 뒤 날짜의 `time` — `'yyyy.MM.dd HH:mm'`. 모듈을 읽을 때 한 번 정한다.
@@ -415,6 +416,7 @@ export const toDetail = (e: MockEvent): EventDetail => ({
   // E-11(2.5.8) — 취소 안 됐으면 null
   canceledAt: e.canceledAt ?? null,
   cancelReason: e.cancelReason ?? null,
+  refundPolicy: e.refundPolicy ?? refundPolicyOf(null),
 });
 
 /**

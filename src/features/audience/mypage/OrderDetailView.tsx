@@ -29,6 +29,7 @@ import { CancelReason, RefundAccount, RefuseReason } from './ui/OrderDetailNotic
 import { OrderAmountInfo, OrderPaymentInfo } from './ui/OrderDetailPayment';
 import { OrderOptionMode, OrderTickets } from './ui/OrderDetailTickets';
 import { openCancelOrder, openHostInquiry } from './ui/OrderOverlays';
+import { OrderRefundPolicy } from './ui/OrderRefundPolicy';
 
 /**
  * `/orders/[orderUuid]` 주문상세 — GUI(2026-11-07 Ready, 모바일 390) `1175:19046` 상세내역(승인대기) · `1175:19358` 상세내역(선물) ·
@@ -62,7 +63,13 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
   const { order, cancel, contactsEventId } = detail;
   const onCancel =
     cancel.kind === 'cancel' && contactsEventId !== null
-      ? () => openCancelOrder(orderUuid, contactsEventId, cancel.refundAccount)
+      ? () =>
+          openCancelOrder({
+            orderUuid,
+            eventId: contactsEventId,
+            paid: cancel.refundAccount,
+            refundPolicy: order.refundPolicy ?? null,
+          })
       : null;
   const onInquiry = contactsEventId !== null ? () => openHostInquiry(contactsEventId) : null;
   const top = (
@@ -110,6 +117,11 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
               <OrderCancelNotice detail={detail} desktop />
             </div>
           )}
+          {order.refundPolicy && (
+            <div className={d.cancelPanel}>
+              <OrderRefundPolicy policy={order.refundPolicy} desktop />
+            </div>
+          )}
         </div>
         <ScrollTopButton />
       </div>
@@ -128,6 +140,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
         </>
       )}
       <OrderCancelNotice detail={detail} />
+      {order.refundPolicy && <OrderRefundPolicy policy={order.refundPolicy} />}
       <Spacing size={5} />
       {/* [목록]은 GUI에 없는 지금 동작이라 모바일만 그대로 둔다(Q176). PC는 "목록 버튼 따로 없음"(#722) */}
       <Flex direction="column" paddingX={5}>

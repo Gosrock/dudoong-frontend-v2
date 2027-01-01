@@ -158,6 +158,16 @@ describe('응답 스키마', () => {
     expect(at(CHECKOUT_TICKET.freeFcfs)).toBeNull();
   });
 
+  it('O-0 호스트 기준은 두둥티켓만, 필드가 없는 응답(2.5.43 이하)도 읽는다(#848)', () => {
+    const at = (id: number) =>
+      toCheckout(findCheckoutTicket(CHECKOUT_EVENT_ID, id).ticket!, '당일 불가');
+    expect(at(CHECKOUT_TICKET.paidWithOptions).refundPolicy?.hostPolicy).toBe('당일 불가');
+    expect(at(CHECKOUT_TICKET.freeFcfs).refundPolicy?.hostPolicy).toBeNull();
+    const legacy = at(CHECKOUT_TICKET.paidWithOptions);
+    delete legacy.refundPolicy;
+    expect(CheckoutSchema.parse(legacy)).toEqual(legacy);
+  });
+
   // #804 `V2MyOrderAccountResponse`·`V2MyRefundAccountResponse` — bankCode는 서버 추정, 실패면 null
   it.each([
     ['은행 코드 추정 성공', '088', '088'],

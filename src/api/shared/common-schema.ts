@@ -59,3 +59,18 @@ export type Place = z.infer<typeof PlaceSchema>;
 export const HOST_ROLES = ['MASTER', 'MANAGER', 'GUEST'] as const;
 export const HostRoleSchema = openEnum('HostRole', HOST_ROLES);
 export type HostRole = z.infer<typeof HostRoleSchema>;
+
+/** 호스트가 적는 취소·환불 기준 상한(백엔드 `RefundPolicy.MAX_LENGTH`) — E-2 · E-4 `refundPolicy` */
+export const REFUND_POLICY_MAX = 1000;
+
+/**
+ * 취소·환불 기준(`V2RefundPolicyResponse`, Api 2.5.44 — 이슈 #848). P-3 · O-0은 지금 기준, O-3 · R-2는 **주문할 때의 기준**이다.
+ * 둘 다 줄바꿈만 있는 일반 글자 — HTML로 해석하지 않는다. `hostPolicy`가 있으면 `defaultPolicy` 위에 보인다
+ */
+export const RefundPolicySchema = z.object({
+  /** 호스트가 적은 기준. 없으면 null(무료 티켓의 O-0은 늘 null) */
+  hostPolicy: z.string().nullable(),
+  /** 두둥 기본 문구 — 호스트 기준이 있어도 항상 보인다 */
+  defaultPolicy: z.string(),
+});
+export type RefundPolicy = z.infer<typeof RefundPolicySchema>;
