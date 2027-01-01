@@ -14,6 +14,7 @@ import {
 import { giftLandingViewerQuery } from '@/api/gift/queries';
 import { type ErrorCodeHandlers, handleError, handlersFrom } from '@/api/handle-error';
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { refreshAfterGiftChange } from './gift-cache';
 import {
@@ -104,6 +105,7 @@ export function useSendGift(ticketUuid: string) {
     ...createGiftMutation(ticketUuid),
     // 다시 읽기는 기다리지 않는다(patterns §6) — T-2는 선물 대기로 먼저 바꿔 QR · [선물하기]가 남지 않게 한다
     onSuccess: (created) => {
+      trackEvent('send_gift', {});
       const { queryKey } = myTicketQuery(ticketUuid);
       queryClient.setQueryData(queryKey, (prev) =>
         prev
@@ -260,6 +262,7 @@ export function useCancelGift(giftId: number | null, ctx: GiftRefetchContext = {
     ...cancelGiftMutation(giftId ?? 0),
     // 다시 읽기를 기다리지 않는다(patterns §6) — 연 곳에 취소 버튼이 남지 않게 먼저 바꾼다(나머지 값은 다시 읽은 값으로)
     onSuccess: ({ cancelReason }) => {
+      trackEvent('cancel_gift', {});
       if (ctx.ticketUuid) {
         queryClient.setQueryData(myTicketQuery(ctx.ticketUuid).queryKey, (prev) =>
           prev
@@ -323,6 +326,7 @@ export function useReturnGift(ticketUuid: string) {
     // done(상세 닫기)을 옛 uuid T-2 제거보다 먼저 알려야 상세가 지운 쿼리를 다시 읽지 않는다 — 그래서 옵션에 둔다.
     // mutation `isSuccess`는 onSuccess가 끝난 뒤(제거 뒤)에야 true라 쓰지 않는다(코드 패턴 점검 A34 — 의도 확인, 그대로)
     onSuccess: () => {
+      trackEvent('return_gift', {});
       setDone(true);
       refreshAfterGiftChange(queryClient, { staleTicketUuid: ticketUuid });
     },

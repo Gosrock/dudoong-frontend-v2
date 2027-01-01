@@ -7,6 +7,7 @@ import { handleError } from '@/api/handle-error';
 import { clearSessionFlag } from '@/api/session-flag';
 import { withdrawAccount } from '@/api/user/calls';
 import { browserLocation } from '@/features/shared/auth/model/browser-location';
+import { trackAfterReload } from '@/utils/analytics/gtag';
 
 /**
  * 회원 탈퇴(v1 `DELETE /api/v1/auth/me`). 확인 팝업("보낸 선물 중 대기 중인 것은 취소된다")은 V가 연다.
@@ -20,6 +21,7 @@ export function useWithdraw() {
     mutationKey: ['me', 'withdraw'],
     mutationFn: withdrawAccount,
     onSuccess: () => {
+      trackAfterReload('delete_account', {});
       queryClient.clear();
       clearSessionFlag();
       browserLocation.assign('/');

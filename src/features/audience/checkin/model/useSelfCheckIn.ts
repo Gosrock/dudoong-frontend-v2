@@ -13,6 +13,7 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
+import { trackEvent } from '@/utils/analytics/gtag';
 import { tryCatch } from '@/utils/try-catch';
 
 import { keepCheckInToken } from './check-in-token';
@@ -115,6 +116,9 @@ export function useSelfCheckIn(token: string | null) {
           candidates: [],
         };
       })(body, context);
+    },
+    onSuccess: ({ result }) => {
+      if (result === 'ENTERED') trackEvent('check_in', { method: 'self_qr' });
     },
   });
 

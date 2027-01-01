@@ -1,3 +1,4 @@
+import type { AnalyticsEventName, AnalyticsEvents } from './events';
 import { redactHit, redactLocation, redactReferrer } from './redact';
 import { analyticsPage } from './routes';
 
@@ -100,6 +101,8 @@ function installGuard() {
   }
 }
 
+/** 이번 화면에서 이미 보낸 이벤트 이름(`trackOncePerScreen`) */
+const sentOnScreen = new Set<AnalyticsEventName>();
 /** 마지막으로 본 진짜 경로 — 비교에만 쓰고 보내지 않는다. 가린 주소로 견주면 주문 → 다른 주문이 같은 화면이 된다 */
 let seenPath: string | null = null;
 /** 마지막으로 `page_view`를 보낸 화면(가린 주소). 처음이면 `null` */
@@ -145,8 +148,63 @@ export function trackPageView() {
       });
     }
     current = location;
+    sentOnScreen.clear();
     gtag('event', 'page_view');
+    if (first) sendKept();
   } catch {
     // 통계 때문에 화면이 멈추지 않는다
   }
+}
+
+/**
+ * 이벤트 하나. 서버가 성공한 뒤(`useMutation` 옵션의 `onSuccess`)에 부른다 — 요청마다 한 번이고, 화면을 떠나도 돈다.
+ * 실패해도 던지지 않는다.
+ */
+export function trackEvent<K extends AnalyticsEventName>(name: K, params: AnalyticsEvents[K]) {
+  if (!isAnalyticsEnabled()) return;
+  // 화면의 effect는 `Analytics`의 것보다 먼저 돈다 — 그 화면의 page_view · 주소가 앞서게 한다(같은 화면이면 아무것도 하지 않는다)
+  trackPageView();
+  try {
+    gtag('event', name, params);
+  } catch {
+    // 통계 때문에 화면이 멈추지 않는다
+  }
+}
+
+/** 화면이 열렸다는 이벤트 — `page_view` 하나에 이름마다 한 번. 다시 그리기 · StrictMode · 쿼리 변경에는 보내지 않는다 */
+export function trackOncePerScreen<K extends AnalyticsEventName>(
+  name: K,
+  params: AnalyticsEvents[K],
+) {
+  if (!isAnalyticsEnabled()) return;
+  trackPageView();
+  if (sentOnScreen.has(name)) return;
+  sentOnScreen.add(name);
+  trackEvent(name, params);
+}
+
+const KEPT_KEY = 'dd:analytics-kept';
+
+/**
+ * 곧바로 하드 이동하는 동작(로그인 · 가입 · 탈퇴) — 다음 화면이 뜬 뒤에 보낸다. gtag.js가 아직 안 왔으면 쌓아 둔 이벤트가 이동과 함께
+ * 사라진다. 탭 저장소를 못 쓰면 바로 보낸다.
+ */
+export function trackAfterReload<K extends AnalyticsEventName>(
+  name: K,
+  params: AnalyticsEvents[K],
+) {
+  if (!isAnalyticsEnabled()) return;
+  try {
+    sessionStorage.setItem(KEPT_KEY, JSON.stringify([name, params]));
+  } catch {
+    trackEvent(name, params);
+  }
+}
+
+function sendKept() {
+  const kept = sessionStorage.getItem(KEPT_KEY);
+  if (!kept) return;
+  sessionStorage.removeItem(KEPT_KEY);
+  const [name, params] = JSON.parse(kept) as [AnalyticsEventName, object];
+  gtag('event', name, params);
 }

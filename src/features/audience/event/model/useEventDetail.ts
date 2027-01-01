@@ -1,10 +1,12 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { eventDetailQuery, eventSectionsQuery } from '@/api/event/queries';
 import { toSectionTabs } from '@/features/shared/section-viewer/model/section-tabs';
+import { eventItem } from '@/utils/analytics/events';
+import { trackOncePerScreen } from '@/utils/analytics/gtag';
 
 import { eventSchedule } from './event-schedule';
 import { eventTitle } from './event-summary';
@@ -21,6 +23,9 @@ import { toHashtags } from './hashtags';
 export function useEventDetail(eventId: string) {
   const { data: event } = useSuspenseQuery(eventDetailQuery(eventId));
   const { data: sections } = useSuspenseQuery(eventSectionsQuery(eventId));
+
+  const { eventId: id } = event;
+  useEffect(() => trackOncePerScreen('view_item', { items: eventItem(id) }), [id]);
 
   const derived = useMemo(
     () => ({

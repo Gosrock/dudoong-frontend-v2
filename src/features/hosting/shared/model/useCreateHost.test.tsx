@@ -10,6 +10,7 @@ import { UNCERTAIN_ERROR_MESSAGE, VALIDATION_ERROR_MESSAGE } from '@/api/error-t
 import { myHostsQuery } from '@/api/host/queries';
 import { CreateHostRequestSchema } from '@/api/host/schema';
 import { meQuery } from '@/api/me/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, loseResponse } from '@/test/lost-response';
@@ -18,6 +19,8 @@ import { recordRequests } from '@/test/requests';
 
 import { typeInto } from './rhf-test';
 import { useCreateHost } from './useCreateHost';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -169,6 +172,7 @@ describe('호스트 만들기 — useCreateHost(PH-2)', () => {
     });
     await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['create_host', {}]]);
   });
 });
 

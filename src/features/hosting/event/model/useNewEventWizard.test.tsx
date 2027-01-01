@@ -11,12 +11,15 @@ import { VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
 import { MY_EVENTS_KEY } from '@/api/event/queries';
 import { CreateEventRequestSchema } from '@/api/event/schema';
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
 import { useNewEventWizard } from './useNewEventWizard';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const nav = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
@@ -203,6 +206,9 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     expect(CreateEventRequestSchema.safeParse(create!.body).success).toBe(true);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
     expect(nav.router.replace).toHaveBeenCalledWith('/hosting/events/7001/dashboard?created=1');
+    expect(sentEvents()).toEqual([
+      ['create_event', { event_id: expect.stringMatching(/^\d+$/), ticketing: 'no' }],
+    ]);
   });
 
   it('칸 오류가 있으면 요청하지 않는다(이름 · 지난 시작). 티켓 여부는 처음에 "티켓 있음"(GUI 55:3164)', async () => {
@@ -241,5 +247,6 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     await act(() => result.current.submit());
     expect(errorToast).toHaveBeenCalledWith(VALIDATION_ERROR_MESSAGE, 'mutation:BAD_REQUEST');
     expect(result.current.submitting).toBe(false);
+    expect(sentEvents()).toEqual([]);
   });
 });

@@ -22,6 +22,7 @@ import {
   MY_EVENTS_KEY,
 } from '@/api/event/queries';
 import { type EventManage, UpdateEventBasicRequestSchema } from '@/api/event/schema';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
@@ -30,6 +31,8 @@ import { recordRequests } from '@/test/requests';
 
 import { type Geocoder, GeocoderUnavailableError, PLACE_ERROR } from './place';
 import { useEventBasicInfo } from './useEventBasicInfo';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -211,6 +214,7 @@ describe('기본 정보 — 포스터 · 저장 · 등록된 공연', () => {
     const sent = recordRequests();
     expect(await save(result)).toBe(false);
     expect(await sent.list()).toEqual([]);
+    expect(sentEvents()).toEqual([]);
   });
 
   it('저장 뒤 GE-7·GE-1·관객 공연 상세 공개 키를 무효화한다 — 공연 상세를 열면 바로 반영', async () => {
@@ -274,6 +278,7 @@ describe('기본 정보 — 포스터 · 저장 · 등록된 공연', () => {
       endAt: '2027.03.21 01:00',
       contacts: GOSROCK_CONTACTS,
     });
+    expect(sentEvents()).toEqual([['save_event_info', { event_id: PREPARING, section: 'basic' }]]);
   });
 });
 

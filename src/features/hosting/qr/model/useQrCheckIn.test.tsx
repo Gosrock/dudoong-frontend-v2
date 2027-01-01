@@ -21,6 +21,7 @@ import { checkInStatsQuery } from '@/api/check-in/queries';
 import { eventDashboardQuery } from '@/api/dashboard/queries';
 import { eventManageQuery } from '@/api/event/queries';
 import { hostIssuedTicketsKey } from '@/api/issued-ticket/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -29,6 +30,8 @@ import { recordRequests } from '@/test/requests';
 import { useCheckInStats } from './useCheckInStats';
 import { useHostScan } from './useHostScan';
 import { useSelfCheckInQr } from './useSelfCheckInQr';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const reset = () => {
   resetHostMockState();
@@ -232,6 +235,10 @@ describe('[호스트가 스캔](PQ-2)', () => {
     }
     expect(result.current.scan.state).toMatchObject({ value: TICKET_UUID.received });
     expect(await scanPosts(sent)).toHaveLength(2);
+    expect(sentEvents()).toEqual([
+      ['check_in', { event_id: '101', method: 'host_qr' }],
+      ['check_in', { event_id: '101', method: 'host_qr' }],
+    ]);
   });
 
   // 64자 이하 주소는 `normalizeScanValue`가 티켓 값으로 본다(판정은 서버) — 같이 잡혔을 때는 티켓이 이긴다

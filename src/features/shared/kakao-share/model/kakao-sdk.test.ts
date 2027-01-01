@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sentEvents } from '@/test/analytics';
+
 import { kakaoFeedTemplate } from './feed-template';
 import { type KakaoSdk, resetKakaoSdkForTest, shareKakaoFeed, shareKakaoOrCopy } from './kakao-sdk';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const template = kakaoFeedTemplate({
   title: '공연',
@@ -105,15 +109,17 @@ describe('shareKakaoOrCopy — 실패하면 링크 복사(patterns §14)', () =>
   it('공유창이 열리면 복사하지 않는다', async () => {
     window.Kakao = fakeSdk();
     const copy = vi.fn(async () => {});
-    await shareKakaoOrCopy(template, copy);
+    await shareKakaoOrCopy(template, copy, 'gift');
     expect(copy).not.toHaveBeenCalled();
+    expect(sentEvents()).toEqual([['share', { method: 'kakao', content_type: 'gift' }]]);
   });
 
   it('앱 키가 없어 공유하지 못하면 복사한다', async () => {
     vi.stubEnv('NEXT_PUBLIC_KAKAO_JS_KEY', '');
     window.Kakao = fakeSdk();
     const copy = vi.fn(async () => {});
-    await shareKakaoOrCopy(template, copy);
+    await shareKakaoOrCopy(template, copy, 'gift');
     expect(copy).toHaveBeenCalledTimes(1);
+    expect(sentEvents()).toEqual([]);
   });
 });

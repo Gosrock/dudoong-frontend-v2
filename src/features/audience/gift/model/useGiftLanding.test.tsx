@@ -9,6 +9,7 @@ import { server } from '@/api/__mocks__/server';
 import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { giftLandingQuery } from '@/api/gift/queries';
 import { myTicketsQuery } from '@/api/my-ticket/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, loseResponse, stallGets } from '@/test/lost-response';
@@ -17,6 +18,8 @@ import { recordRequests } from '@/test/requests';
 
 import type { GiftActionResult } from './useGiftActions';
 import { type GiftButtonMode, useGiftLanding } from './useGiftLanding';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/ui/components/Toast/Toast', () => ({ toast }));
@@ -235,6 +238,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([accept(), accept()]);
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(sentEvents()).toEqual([['accept_gift', {}]]);
   });
 
   it('[거절하기] 확인 — PG-5 한 번, 둘째는 false', async () => {
@@ -249,6 +253,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect((await sent.list()).filter((r) => r.method === 'POST')).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+    expect(sentEvents()).toEqual([['reject_gift', {}]]);
   });
 });
 

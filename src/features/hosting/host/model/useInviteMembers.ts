@@ -15,6 +15,7 @@ import {
   useFieldChange,
 } from '@/features/hosting/shared/model/rhf-form';
 import type { ActorRole } from '@/features/shared/permission/model/can';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   canAddInviteRow,
@@ -109,6 +110,7 @@ export function useInviteMembers(hostId: string, myRole: ActorRole | null | unde
       } finally {
         inflight.current = false;
         if (sent > 0) {
+          trackEvent('invite_member', { count: sent });
           // 다시 읽기를 기다리지 않는다(patterns §6)
           void queryClient.invalidateQueries({
             queryKey: hostInvitationsQuery(hostId).queryKey,

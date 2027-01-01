@@ -21,6 +21,7 @@ import { UpdateMeRequestSchema } from '@/api/me/schema';
 import { shouldToastQueryError } from '@/api/query-client';
 import { readSessionFlag, startSession } from '@/api/session-flag';
 import { browserLocation } from '@/features/shared/auth/model/browser-location';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -31,6 +32,8 @@ import { FOLLOWING_SORT, useFollowingHosts } from './useFollowingHosts';
 import { useMarketingSetting } from './useMarketingSetting';
 import { useProfileEdit } from './useProfileEdit';
 import { useWithdraw } from './useWithdraw';
+
+vi.mock('@/utils/analytics/gtag', { spy: true });
 
 let restore: () => void;
 beforeEach(() => {
@@ -466,6 +469,7 @@ describe('회원 탈퇴 — useWithdraw(v1 DELETE /api/v1/auth/me)', () => {
       'mutation:USER_400_6',
     );
     expect(assign).not.toHaveBeenCalled();
+    expect(sentEvents()).toEqual([]);
   });
 });
 
@@ -515,6 +519,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([withdraw(), withdraw()]);
     });
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['delete_account', {}]]);
   });
 });
 
@@ -531,5 +536,6 @@ describe('관심 호스트 해제 두 번 빨리(같은 틱) — DELETE 한 번(
     });
     await waitFor(() => expect(result.current.isUnfollowing(31)).toBe(false));
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['unfollow_host', {}]]);
   });
 });
