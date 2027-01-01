@@ -7,7 +7,7 @@ import { errorMessageOf } from '@/api/error-toast';
 import { isApiError } from '@/api/errors';
 
 export type CheckoutErrorAction = {
-  /** GP-5와 O-0을 다시 읽는다(잔여 · 상한 갱신) */
+  /** GP-5와 O-0을 다시 읽는다(잔여 · 상한 갱신). `leave`면 GP-5만 — 떠날 화면의 O-0은 404가 될 수 있다 */
   refetchTickets?: true;
   /** 공연 상세(티켓 선택)로 돌려보낸다 */
   leave?: true;
