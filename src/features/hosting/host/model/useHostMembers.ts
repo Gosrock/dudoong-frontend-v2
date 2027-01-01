@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQueries } from '@tanstack/react
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { toastError } from '@/api/error-toast';
+import { isForbidden } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import {
   removeHostMemberMutation,
@@ -26,8 +27,8 @@ import { type Result, tryCatch } from '@/utils/try-catch';
 
 import { memberActionsOf, PERMISSION_GUIDE } from './member-rules';
 
-/** 멤버 동작 결과 — 성공 `true` · 이미 없는 멤버(`HOST_404_2`, 목록을 다시 읽음) `'missing'` · 그 밖 실패 `false` */
-export type MemberActionResult = boolean | 'missing';
+/** 멤버 동작 결과 — 성공 `true` · 이미 없는 멤버(`HOST_404_2`, 목록을 다시 읽음) `'missing'` · 그새 내 역할이 바뀜(403, 멤버 · 내 역할을 다시 읽음) `'reread'` · 그 밖 실패 `false` */
+export type MemberActionResult = boolean | 'missing' | 'reread';
 
 /**
  * 멤버 관리(`/hosting/hosts/[hostId]/members`, GH-6 · PH-10 · DH-11 · PH-12, plan P10b). 목록·행별 할 수 있는 일·변경 동작만 돌려주고
@@ -40,7 +41,7 @@ export type MemberActionResult = boolean | 'missing';
  * - 변경 응답(변경 뒤 멤버 전체 목록)을 GH-6 키에 그대로 넣는다. 삭제는 멤버 수가 바뀌어 GH-3 두 키도 무효화한다
  * - 양도(PH-12) 뒤에는 `myRole`을 주는 쿼리(GH-1 · GH-3 viewer · GE-1 · GE-3 · GM-1)를 무효화한다 — 내 버튼은 응답의 내 역할로
  *   바로 바뀐다. 다른 멤버의 역할 변경(PH-10)은 내 `myRole`을 바꾸지 않아 무효화하지 않는다
- * - 에러: `HOST_404_2`(이미 없는 멤버) → 서버 문구 토스트 + GH-6 다시 읽기. 그 밖(403·`HOST_400_5`·`10`·`11`·`12` — 버튼을 미리 숨긴다)은 공용 토스트(handleError)
+ * - 에러: `HOST_404_2`(이미 없는 멤버) → 서버 문구 토스트 + GH-6 다시 읽기. 403(그새 양도 등으로 내 역할이 바뀜, #809) → 서버 문구 토스트 + GH-6 · GH-3 viewer 다시 읽기. 그 밖(`HOST_400_5`·`10`·`11`·`12` — 버튼을 미리 숨긴다)은 공용 토스트(handleError)
  * - 한 번에 한 변경만(`pendingUserId`) — 요청 중에는 다른 행 동작도 보내지 않는다
  */
 export function useHostMembers(hostId: string) {
@@ -85,14 +86,19 @@ export function useHostMembers(hostId: string) {
       setPendingUserId(null);
       if (!error) return true;
       let result: MemberActionResult = false;
+      const reread = (queryKey: readonly unknown[]) =>
+        void queryClient.invalidateQueries({ queryKey, exact: true });
+      if (isForbidden(error)) {
+        toastError(error);
+        reread(hostMembersQuery(hostId).queryKey);
+        reread(hostViewerQuery(hostId).queryKey);
+        return 'reread';
+      }
       handleError(error, {
         HOST_404_2: (gone) => {
           result = 'missing';
           toastError(gone);
-          void queryClient.invalidateQueries({
-            queryKey: hostMembersQuery(hostId).queryKey,
-            exact: true,
-          });
+          reread(hostMembersQuery(hostId).queryKey);
         },
       });
       return result;

@@ -227,10 +227,10 @@ function DeleteHostSection({ hostId }: { hostId: string }) {
       },
     });
     // 창이 history 항목을 소비한 뒤에 옮긴다(patterns §6)
-    if (closed && outcome.result === true) {
-      toast('호스트를 삭제했습니다.');
-      del.leave();
-    }
+    if (!closed || outcome.result === 'blocked') return;
+    // 이미 없는 호스트(`'missing'`)는 훅이 서버 문구로 알렸다 — 이동만(#809)
+    if (outcome.result === true) toast('호스트를 삭제했습니다.');
+    del.leave();
   };
 
   return (

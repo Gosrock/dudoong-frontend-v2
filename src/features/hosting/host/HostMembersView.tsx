@@ -173,7 +173,7 @@ function MembersHeader({ hostId, invite }: { hostId: string; invite: ReactNode }
 
 /**
  * 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 성공이면 토스트와 함께 닫히고, 이미 없는 멤버(`'missing'` — HOST_404_2)는
- * 다시 읽은 목록이 답이라 닫힌다. 실패 안내는 모두 훅이 토스트로 한다
+ * 다시 읽은 목록이 답이라 닫힌다. 그새 내 역할이 바뀐 것(`'reread'` — 403)도 같다. 실패 안내는 모두 훅이 토스트로 한다
  */
 async function confirmed(action: Promise<MemberActionResult>, doneMessage: string) {
   const result = await action;
