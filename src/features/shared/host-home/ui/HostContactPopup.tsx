@@ -32,8 +32,8 @@ export const HOST_CONTACT_ICON: Record<ContactType, IconProps> = {
   UNKNOWN: { name: 'link' },
 };
 
-/** 연락처 팝업 제목(GUI `1529:13695` · `1481:7194` — "이메일" · "전화번호" · "인스타그램" · "오픈채팅" · "유튜브" · "기타") */
-const POPUP_LABEL: Record<ContactType, string> = {
+/** 연락처 유형 이름 — 팝업 제목 · 전체 보기 줄(GUI `1529:13695` · `1481:7194` — "이메일" · "전화번호" · "인스타그램" · "오픈채팅" · "유튜브" · "기타") */
+export const CONTACT_LABEL: Record<ContactType, string> = {
   PHONE: '전화번호',
   EMAIL: '이메일',
   INSTAGRAM: '인스타그램',
@@ -90,7 +90,7 @@ function HostContactPopup({
   onExited: () => void;
 }) {
   const action = hostContactPopupActionOf(contact);
-  const label = POPUP_LABEL[contact.type];
+  const label = CONTACT_LABEL[contact.type];
   const copy = async () => {
     // 복사한 값은 로그에 남기지 않는다(전화 · 이메일)
     if (await copyText(contact.value))

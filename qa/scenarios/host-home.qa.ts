@@ -46,11 +46,11 @@ const settingsLink = (page: Page) => page.getByRole('link', { name: '설정' });
 
 scenario(
   'HH-1',
-  '비로그인: ♡는 로그인 링크, ⚙·[+]·멤버 줄 없음, 연락처는 가린 값 → 로그인 안내',
+  '비로그인: ♡는 로그인 링크, ⚙·[+]·멤버 줄 없음, 연락처는 가린 값 + 로그인 안내',
   {
     kind: '권한',
     summary:
-      '관객 뷰(GUI 1452:41324)처럼 멤버 줄이 없고 공개 공연만 공개 상세로 간다. ♡는 요청 없이 /login?redirect=로 가는 링크. 인스타그램 아이콘은 바로 열리는 링크(#281). [⋯] 연락처 시트(공연 상세와 같은 모양 759:22611)의 가린 전화·이메일 아이콘은 "로그인이 필요해요"를 연다.',
+      '관객 뷰(GUI 1452:41324)처럼 멤버 줄이 없고 공개 공연만 공개 상세로 간다. ♡는 요청 없이 /login?redirect=로 가는 링크. 인스타그램 아이콘은 바로 열리는 링크(#281). [⋯] 연락처 시트(1481:7672)는 가린 전화·이메일을 회색으로, 아래에 안내 + [카카오 로그인].',
     basis: [
       'plan P5c 완료 기준 V',
       'GUI 1452:41324 · 1481:7672',
@@ -87,14 +87,23 @@ scenario(
       await expect(insta).toHaveAttribute('href', 'https://www.instagram.com/gosrock_official/');
       await expect(insta).toHaveAttribute('target', '_blank');
     });
-    await step('[⋯]를 누르면 연락처 시트 — 가린 이메일 아이콘은 로그인 안내를 연다', async () => {
+    await step('[⋯]를 누르면 시트에 가린 이메일과 로그인 안내가 보인다', async () => {
       richProfile();
       await page.reload();
       await page.getByRole('button', { name: '연락처 전체 보기' }).click();
-      const dialog = page.getByRole('dialog', { name: '호스트 연락처' });
-      await dialog.getByRole('button', { name: '연락처 보기 — 이메일' }).click();
-      await expect(page.getByRole('alertdialog', { name: '로그인이 필요해요' })).toBeVisible();
-      await expect(page.getByText('kumdoriz@example.com')).toHaveCount(0);
+      const dialog = page.getByRole('dialog', { name: '연락처' });
+      await expect(dialog.getByText('kumdoriz@example.com')).toHaveCount(0);
+      await expect(dialog.getByText(/\*\*\*@example\.com/)).toBeVisible();
+      await expect(dialog.getByText('로그인하면 전화번호와 이메일을 볼 수 있어요')).toBeVisible();
+      await expect(dialog.getByRole('link', { name: '카카오 로그인' })).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fhosts%2F11',
+      );
+      // 로그인으로 가는 버튼은 카카오 로그인 버튼(디자이너 요청 2026-11-15)
+      await expect(dialog.getByRole('link', { name: '카카오 로그인' })).toHaveCSS(
+        'background-color',
+        'rgb(254, 229, 0)',
+      );
     });
   },
 );
@@ -331,8 +340,8 @@ scenario(
   {
     kind: '정상',
     summary:
-      'GUI 741:30896(3개 + ⋯). 전체 보기는 공연 상세와 같은 시트(759:22611 — 사용자 결정 2027-01-01, 옛 1481:7194 줄 목록 대신). 호스트 홈 아이콘은 없다. 아이콘은 GUI "호스트홈_연락처"(유튜브 DS ic_youtube · 기타 ic_link).',
-    basis: ['GUI 741:30896 · 759:22611 · 1478:7210', 'Design Sync #257 · #269'],
+      'GUI 741:30896(3개 + ⋯) · 1481:7194 전체 보기 — 유형 · 값 · 열 수 있으면 >(기타 글자는 > 없음). 아이콘은 GUI "호스트홈_연락처"(유튜브 DS ic_youtube · 기타 ic_link).',
+    basis: ['GUI 741:30896 · 1481:7194 · 1478:7210 · 1481:7193', 'Design Sync #257 · #269'],
   },
   async ({ page, step }) => {
     richProfile();
@@ -343,13 +352,12 @@ scenario(
       await expect(list.getByRole('listitem')).toHaveCount(4);
       await expect(list.getByRole('button', { name: '연락처 전체 보기' })).toBeVisible();
     });
-    await step('[⋯]를 누르면 아이콘 6개 — 전화는 팝업에 원문과 [전화 걸기]', async () => {
+    await step('[⋯]를 누르면 6줄 — 열 수 있는 값은 링크, 기타 글자는 글자만', async () => {
       await page.getByRole('button', { name: '연락처 전체 보기' }).click();
-      const dialog = page.getByRole('dialog', { name: '호스트 연락처' });
+      const dialog = page.getByRole('dialog', { name: '연락처' });
       await expect(dialog.getByRole('listitem')).toHaveCount(6);
-      await expect(dialog.getByRole('link', { name: '호스트 홈' })).toHaveCount(0);
-      await dialog.getByRole('button', { name: '연락처 보기 — 전화' }).click();
-      await expect(page.getByRole('link', { name: '전화 걸기' })).toHaveAttribute(
+      await expect(dialog.getByRole('link')).toHaveCount(5);
+      await expect(dialog.getByRole('link', { name: /010-1234-5678/ })).toHaveAttribute(
         'href',
         'tel:01012345678',
       );
