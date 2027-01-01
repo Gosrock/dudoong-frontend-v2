@@ -38,6 +38,11 @@ export type ResponsiveOverlayProps = {
   sheetBottomSpace?: BottomSheetProps['bottomSpace'];
   /** 모바일 시트 손잡이 → 머리(`BottomSheet` `headGap`) */
   sheetHeadGap?: BottomSheetProps['headGap'];
+  /**
+   * 모바일 시트 머리 ✕(`BottomSheet` `showClose`). 보기만 하는 시트(공유 · 문의 · 포스터 · 미리보기)는 false —
+   * 바깥 누르기 · 끌어내리기 · 뒤로가기로 닫고, 입력이 있는 시트는 ✕를 둔다(사용자 결정 2027-01-01). PC 모달의 ✕는 그대로
+   */
+  sheetShowClose?: boolean;
   /** PC 모달 아래 여백(`Modal` `bottomSpace`). 기본 24 */
   modalBottomSpace?: ModalProps['bottomSpace'];
   /** 제목 크기(모달 · 시트 둘 다). 없으면 각자 기본 */
@@ -63,6 +68,7 @@ export function ResponsiveOverlay({
   sheetVariant,
   sheetBottomSpace,
   sheetHeadGap,
+  sheetShowClose,
   modalBottomSpace,
   showModalTitle = false,
   ...props
@@ -92,6 +98,7 @@ export function ResponsiveOverlay({
       variant={sheetVariant}
       bottomSpace={sheetBottomSpace}
       headGap={sheetHeadGap}
+      showClose={sheetShowClose}
       closeOnBack={false}
     />
   );

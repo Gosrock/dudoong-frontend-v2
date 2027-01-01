@@ -33,6 +33,7 @@ export function openInfoPreview(v: BasicInfoValues, tagGroups: readonly TagGroup
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title="미리보기"
+      sheetShowClose={false}
     >
       <div className={s.preview} data-testid="info-preview">
         {v.poster.url ? (

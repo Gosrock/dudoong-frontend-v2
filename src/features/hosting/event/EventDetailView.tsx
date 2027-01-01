@@ -355,6 +355,7 @@ function openSectionsPreview(sections: Form['sections']) {
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title="미리보기"
+      sheetShowClose={false}
     >
       <div data-testid="sections-preview" className={s.preview}>
         <Tabs defaultValue={sections[0]?.key}>

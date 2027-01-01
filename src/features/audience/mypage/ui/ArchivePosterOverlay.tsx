@@ -23,6 +23,7 @@ export function openArchivePoster({ src, name }: { src: string; name: string | n
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title={name ?? UNNAMED_EVENT}
+      sheetShowClose={false}
       footer={<SaveButton src={src} name={name} />}
     >
       <UploadedImage

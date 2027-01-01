@@ -52,7 +52,7 @@ export type BottomSheetProps = {
   titleSize?: OverlayTitleSize;
   /** 설명 글자(`theme/overlay-text`). 기본 `raised`면 label, 그 밖은 default */
   descriptionStyle?: OverlayDescriptionStyle;
-  /** 머리 오른쪽 ✕. 기본 `flat`만 true */
+  /** 머리 오른쪽 ✕. 기본 `flat`만 true. 보기만 하는 시트는 false(사용자 결정 2027-01-01) — 숨은 [닫기]는 남는다 */
   showClose?: boolean;
   /** 머리 줄 앞쪽(제목 앞) 슬롯 — GUI 옵션 상세 `943:2221` [✎ 수정] + ✕ 한 줄 */
   headerStart?: ReactNode;
