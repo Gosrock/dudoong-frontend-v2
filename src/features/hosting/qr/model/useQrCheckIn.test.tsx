@@ -236,8 +236,8 @@ describe('[호스트가 스캔](PQ-2)', () => {
     expect(result.current.scan.state).toMatchObject({ value: TICKET_UUID.received });
     expect(await scanPosts(sent)).toHaveLength(2);
     expect(sentEvents()).toEqual([
-      ['check_in', { method: 'host_qr' }],
-      ['check_in', { method: 'host_qr' }],
+      ['check_in', { event_id: '101', method: 'host_qr' }],
+      ['check_in', { event_id: '101', method: 'host_qr' }],
     ]);
   });
 

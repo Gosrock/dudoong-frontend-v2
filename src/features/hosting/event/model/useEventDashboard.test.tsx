@@ -155,7 +155,7 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
     expect(result.current.justRegistered).toBe(true);
     expect(result.current.checklistItems).toBeNull();
     expect(result.current.showRegister).toBe(false);
-    expect(sentEvents()).toEqual([['register_event', {}]]);
+    expect(sentEvents()).toEqual([['register_event', { event_id: id }]]);
   });
 
   it('일반 멤버: 체크리스트는 보지만 [등록하기]가 없고 register()는 요청하지 않는다', async () => {

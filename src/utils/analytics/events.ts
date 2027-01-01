@@ -17,6 +17,8 @@ export type AnalyticsItem = {
 type Money = { currency: 'KRW'; value: number };
 type Checkout = Money & { items: [AnalyticsItem]; order_kind: OrderKind };
 type None = Record<string, never>;
+/** 호스트가 고친 공연. 응답이 늦으면 다른 공연 화면에서 나가므로 주소로 알 수 없다 */
+type OfEvent = { event_id: string };
 
 export type AnalyticsEvents = {
   // ─── 관객 ───
@@ -46,22 +48,22 @@ export type AnalyticsEvents = {
   join_group: { group_id: string };
   delete_account: None;
   // ─── 관객 · 호스트 ───
-  /** 입장 완료된 티켓 한 장 */
-  check_in: { method: 'self_qr' | 'host_qr' | 'ticket_no' | 'guest_list' };
+  /** 입장 완료된 티켓 한 장. 관객 스스로(`self_qr`)면 공연 번호가 없다 */
+  check_in: { method: 'self_qr' } | (OfEvent & { method: 'host_qr' | 'ticket_no' | 'guest_list' });
   // ─── 호스트 ───
   create_host: None;
-  create_event: { ticketing: 'yes' | 'no' };
-  save_event_info: { section: 'basic' | 'detail' };
-  create_ticket: { order_kind: OrderKind };
-  register_event: None;
+  create_event: OfEvent & { ticketing: 'yes' | 'no' };
+  save_event_info: OfEvent & { section: 'basic' | 'detail' };
+  create_ticket: OfEvent & { order_kind: OrderKind };
+  register_event: OfEvent;
   invite_member: { count: number };
-  approve_order: { count: number; method: 'detail' | 'list' };
-  refuse_order: { count: number; method: 'detail' | 'list' };
+  approve_order: OfEvent & { count: number; method: 'detail' | 'list' };
+  refuse_order: OfEvent & { count: number; method: 'detail' | 'list' };
   /** 호스트가 승인한 주문을 취소했다 */
-  host_cancel_order: Money;
+  host_cancel_order: OfEvent & Money;
   /** 호스트가 환불을 마쳤다고 표시했다 */
-  refund: Money;
-  cancel_event: None;
+  refund: OfEvent & Money;
+  cancel_event: OfEvent;
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

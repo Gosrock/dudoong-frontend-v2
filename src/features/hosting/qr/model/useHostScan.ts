@@ -91,7 +91,8 @@ export function useHostScan(
   const mutation = useMutation({
     ...hostCheckInMutation(eventId),
     onSuccess: (res) => {
-      if (res.result === 'ENTERED') trackEvent('check_in', { method: 'host_qr' });
+      if (res.result === 'ENTERED')
+        trackEvent('check_in', { event_id: eventId, method: 'host_qr' });
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });

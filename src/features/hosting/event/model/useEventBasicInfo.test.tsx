@@ -278,7 +278,7 @@ describe('기본 정보 — 포스터 · 저장 · 등록된 공연', () => {
       endAt: '2027.03.21 01:00',
       contacts: GOSROCK_CONTACTS,
     });
-    expect(sentEvents()).toEqual([['save_event_info', { section: 'basic' }]]);
+    expect(sentEvents()).toEqual([['save_event_info', { event_id: PREPARING, section: 'basic' }]]);
   });
 });
 

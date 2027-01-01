@@ -90,7 +90,7 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
   const checkInM = useMutation({
     ...hostCheckInMutation(eventId),
     onSuccess: ({ result }) => {
-      if (result === 'ENTERED') trackEvent('check_in', { method: 'guest_list' });
+      if (result === 'ENTERED') trackEvent('check_in', { event_id: eventId, method: 'guest_list' });
     },
   });
   const checkInBlock = hostScanBlockOf(scope.event.status);

@@ -74,7 +74,7 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
       { ticketNo: 't1000001' },
       { ticketNo: '1000001' },
     ]);
-    expect(sentEvents()).toEqual([['check_in', { method: 'ticket_no' }]]);
+    expect(sentEvents()).toEqual([['check_in', { event_id: '101', method: 'ticket_no' }]]);
   });
 
   it('없는 번호 → OTHER_EVENT(티켓 정보 없음)', async () => {

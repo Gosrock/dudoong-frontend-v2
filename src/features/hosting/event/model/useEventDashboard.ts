@@ -85,7 +85,7 @@ export function useEventDashboard(eventId: string) {
   const registerMutation = useMutation({
     ...openEventMutation(eventId),
     onSuccess: (r) => {
-      trackEvent('register_event', {});
+      trackEvent('register_event', { event_id: eventId });
       applyRegistered(queryClient, eventId, r);
     },
   });

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loginWithKakao, registerWithKakao } from '@/api/auth/calls';
 import type { KakaoProfile } from '@/api/auth/schema';
 import { errorMessageOf, notifyError } from '@/api/error-toast';
-import { getErrorCode, getErrorStatus } from '@/api/errors';
+import { getErrorCode, getErrorStatus, isUncertainChange } from '@/api/errors';
 import { AGREEMENT_REJECTED_CODE } from '@/api/shared/agreement';
 import { log } from '@/utils/log';
 
@@ -76,6 +76,8 @@ export function useRegisterForm(input: RegisterInput | null) {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
   const inflight = useRef(false);
+  // 끊긴 가입 요청 — 서버에는 가입됐을 수 있다. 다시 눌러 "이미 가입"이면 방금 가입한 것이다
+  const lost = useRef(false);
 
   // 입력(카카오 프로필)이 처음 오거나 바뀌면 폼을 새로 채운다(렌더 중 상태 조정 — effect를 쓰지 않는다)
   const [filledFor, setFilledFor] = useState<RegisterInput | null>(null);
@@ -156,9 +158,10 @@ export function useRegisterForm(input: RegisterInput | null) {
           }),
         );
       } catch (e) {
+        if (isUncertainChange(e)) lost.current = true;
         if (getErrorCode(e) !== ALREADY_REGISTERED) throw e;
         await loginWithKakao(input.idToken);
-        event = 'login';
+        if (!lost.current) event = 'login';
       }
       // 이동하는 동안 submitting을 유지해 다시 누를 수 없게 둔다
       finishLogin(event);

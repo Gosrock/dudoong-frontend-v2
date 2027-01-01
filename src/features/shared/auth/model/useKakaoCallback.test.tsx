@@ -1,5 +1,5 @@
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -528,6 +528,23 @@ describe('카카오 콜백 — 신규 사용자(회원가입)', () => {
     ]);
     expect(replace).toHaveBeenCalledWith('/gate-check');
     expect(sentEvents()).toEqual([['login', { method: 'kakao' }]]);
+  });
+
+  it('가입 응답이 끊긴 뒤 다시 눌러 "이미 가입"이면 방금 가입한 것 — sign_up을 센다', async () => {
+    const form = await untilRegister('code=mock-new&state=s1');
+    server.use(
+      http.post('*/api/v1/auth/oauth/kakao/register', () => HttpResponse.error(), { once: true }),
+      http.post('*/api/v1/auth/oauth/kakao/register', ({ request }) =>
+        fail(request, 400, 'USER_400_1', '이미 가입한 회원이에요.'),
+      ),
+      http.post('*/api/v1/auth/oauth/kakao/login', () => refreshed()),
+    );
+    act(() => form().setAllConsents(true));
+    await act(() => form().submit());
+    expect(sentEvents()).toEqual([]);
+    await act(() => form().submit());
+    expect(replace).toHaveBeenCalledWith('/gate-check');
+    expect(sentEvents()).toEqual([['sign_up', { method: 'kakao' }]]);
   });
 });
 

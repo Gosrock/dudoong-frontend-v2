@@ -185,7 +185,7 @@ export function useOrderDetail(
       processed(uuid, 'approve'),
     ),
     onSuccess: (d: HostOrderDetail) => {
-      trackEvent('approve_order', { count: 1, method: 'detail' });
+      trackEvent('approve_order', { event_id: eventId, count: 1, method: 'detail' });
       onChanged(true)(d);
     },
   });
@@ -195,7 +195,7 @@ export function useOrderDetail(
     ),
     // 거절도 승인 대기 수량이 빠져 잔여·구매 가능·T-1 잠금이 바뀐다(계약 대조 2026-10-31)
     onSuccess: (d: HostOrderDetail) => {
-      trackEvent('refuse_order', { count: 1, method: 'detail' });
+      trackEvent('refuse_order', { event_id: eventId, count: 1, method: 'detail' });
       onChanged(true)(d);
     },
   });
@@ -204,7 +204,7 @@ export function useOrderDetail(
       processed(v.orderUuid, 'cancel'),
     ),
     onSuccess: (d: HostOrderDetail) => {
-      trackEvent('host_cancel_order', won(d.order.totalAmount));
+      trackEvent('host_cancel_order', { event_id: eventId, ...won(d.order.totalAmount) });
       onChanged(true)(d);
     },
   });
@@ -213,7 +213,7 @@ export function useOrderDetail(
       processed(uuid, 'completeRefund'),
     ),
     onSuccess: (d: HostOrderDetail) => {
-      trackEvent('refund', won(d.order.totalAmount));
+      trackEvent('refund', { event_id: eventId, ...won(d.order.totalAmount) });
       onChanged(false)(d);
     },
   });

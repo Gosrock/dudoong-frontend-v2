@@ -118,8 +118,11 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
 
   const mutation = useMutation({
     ...createEventMutation(),
-    onSuccess: (_created, body) => {
-      trackEvent('create_event', { ticketing: body.hasTicket ? 'yes' : 'no' });
+    onSuccess: ({ eventId }, body) => {
+      trackEvent('create_event', {
+        event_id: String(eventId),
+        ticketing: body.hasTicket ? 'yes' : 'no',
+      });
       applyCreated(queryClient);
     },
   });

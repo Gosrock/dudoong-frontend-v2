@@ -74,7 +74,8 @@ export function useTicketNoCheckIn(eventId: string) {
   const mutation = useMutation({
     ...hostCheckInByTicketNoMutation(eventId),
     onSuccess: (res) => {
-      if (res.result === 'ENTERED') trackEvent('check_in', { method: 'ticket_no' });
+      if (res.result === 'ENTERED')
+        trackEvent('check_in', { event_id: eventId, method: 'ticket_no' });
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });

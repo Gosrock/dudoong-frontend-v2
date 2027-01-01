@@ -271,7 +271,7 @@ export function useEventBasicInfo(
   const saveMutation = useMutation({
     ...updateEventBasicMutation(eventId),
     onSuccess: (saved) => {
-      trackEvent('save_event_info', { section: 'basic' });
+      trackEvent('save_event_info', { event_id: eventId, section: 'basic' });
       applySavedBasic(queryClient, eventId, saved);
     },
   });

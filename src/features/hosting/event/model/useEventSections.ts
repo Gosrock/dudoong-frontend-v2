@@ -133,7 +133,7 @@ export function useEventSections(eventId: string) {
   const saveMutation = useMutation({
     ...updateEventSectionsMutation(eventId),
     onSuccess: (next) => {
-      trackEvent('save_event_info', { section: 'detail' });
+      trackEvent('save_event_info', { event_id: eventId, section: 'detail' });
       applySavedSections(queryClient, eventId, next);
     },
   });

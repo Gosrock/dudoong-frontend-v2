@@ -206,7 +206,9 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     expect(CreateEventRequestSchema.safeParse(create!.body).success).toBe(true);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
     expect(nav.router.replace).toHaveBeenCalledWith('/hosting/events/7001/dashboard?created=1');
-    expect(sentEvents()).toEqual([['create_event', { ticketing: 'no' }]]);
+    expect(sentEvents()).toEqual([
+      ['create_event', { event_id: expect.stringMatching(/^\d+$/), ticketing: 'no' }],
+    ]);
   });
 
   it('칸 오류가 있으면 요청하지 않는다(이름 · 지난 시작). 티켓 여부는 처음에 "티켓 있음"(GUI 55:3164)', async () => {

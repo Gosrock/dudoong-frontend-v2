@@ -263,6 +263,7 @@ export function useBulkOrderActions(eventId: string) {
         const done = out?.succeededUuids ?? [];
         if (done.length > 0) {
           trackEvent(kind === 'approve' ? 'approve_order' : 'refuse_order', {
+            event_id: eventId,
             count: done.length,
             method: 'list',
           });

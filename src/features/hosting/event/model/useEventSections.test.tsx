@@ -113,7 +113,7 @@ describe('상세 정보 — 섹션 전체 교체(PE-6)', () => {
     );
     expect(result.current.status.dirty).toBe(false);
     expect(result.current.savedNotice.kind).toBe('saved');
-    expect(sentEvents()).toEqual([['save_event_info', { section: 'detail' }]]);
+    expect(sentEvents()).toEqual([['save_event_info', { event_id: '140', section: 'detail' }]]);
   });
 
   it('새 공연의 첫 저장 뒤에도 탭 키가 그대로 — 고른 탭이 첫 탭으로 튀지 않는다', async () => {

@@ -21,7 +21,7 @@
 
 - **언제**: "성공"은 서버가 성공을 답한 뒤(끊긴 응답을 다시 읽어 성공으로 확인한 것 포함). "화면"은 그 화면의 `page_view` 하나에 한 번.
 - **전환** ★ = key event로 표시할 것.
-- 모든 이벤트에는 `page_location` · `page_title`이 붙는다(가린 값). 호스팅 화면은 주소에 공연 번호가 있어 `event_id`를 따로 싣지 않는다.
+- 모든 이벤트에는 `page_location` · `page_title`이 붙는다(가린 값). **보낸 순간의 화면**이라 응답이 늦으면 옮겨 간 화면이 붙고, 로그인 · 가입 · 탈퇴는 이동한 뒤 화면이 붙는다. 그래서 어느 공연인지는 주소로 가르지 않는다 — 호스트 이벤트는 `event_id`, 관객 이벤트는 `items`의 `item_id`로 본다(둘 다 공연 번호).
 - 추천 이름 = GA4가 정해 둔 이름.
 
 ### 관객
@@ -48,22 +48,22 @@
 
 | 이벤트 | 언제 | 매개변수 | 보내는 곳 | 답할 질문 |
 |---|---|---|---|---|
-| `check_in` | 성공 — "입장 완료"인 티켓 한 장마다(이미 입장 · 다른 공연은 안 셈) | `method`(`self_qr`·`host_qr`·`ticket_no`·`guest_list`) | `checkin/model/useSelfCheckIn`, `qr/model/useHostScan` · `useTicketNoCheckIn`, `guest/model/useIssuedTicketList` | 어느 입장 방법을 쓰는가 |
+| `check_in` | 성공 — "입장 완료"인 티켓 한 장마다(이미 입장 · 다른 공연은 안 셈) | `method`(`self_qr`·`host_qr`·`ticket_no`·`guest_list`), `event_id`(`self_qr`은 없음) | `checkin/model/useSelfCheckIn`, `qr/model/useHostScan` · `useTicketNoCheckIn`, `guest/model/useIssuedTicketList` | 어느 입장 방법을 쓰는가 |
 
 ### 호스트
 
 | 이벤트 | 추천 이름 | 언제 | 매개변수 | 보내는 곳 | 전환 | 답할 질문 |
 |---|---|---|---|---|---|---|
 | `create_host` | | 성공 | 없음 | `hosting/shared/model/useCreateHost` | | 호스트가 느는가 |
-| `create_event` | | 성공 — 간편 만들기 | `ticketing`(`yes`·`no`) | `event/model/useNewEventWizard` | | 만들기 시작하는가 |
-| `save_event_info` | | 성공 — 저장마다 | `section`(`basic`·`detail`) | `event/model/useEventBasicInfo` · `useEventSections` | | 어느 준비에서 멈추는가 |
-| `create_ticket` | | 성공 | `order_kind` | `ticket/model/useTicketForm` | | 유료 · 무료 중 무엇을 여는가 |
-| `register_event` | | 성공 — 등록(공개) | 없음 | `event/model/useEventDashboard` | ★ | 공연이 실제로 열리는가 |
+| `create_event` | | 성공 — 간편 만들기 | `event_id` · `ticketing`(`yes`·`no`) | `event/model/useNewEventWizard` | | 만들기 시작하는가 |
+| `save_event_info` | | 성공 — 저장마다 | `event_id` · `section`(`basic`·`detail`) | `event/model/useEventBasicInfo` · `useEventSections` | | 어느 준비에서 멈추는가 |
+| `create_ticket` | | 성공 | `event_id` · `order_kind` | `ticket/model/useTicketForm` | | 유료 · 무료 중 무엇을 여는가 |
+| `register_event` | | 성공 — 등록(공개) | `event_id` | `event/model/useEventDashboard` | ★ | 공연이 실제로 열리는가 |
 | `invite_member` | | 성공 — 한 번 제출에 하나 | `count`(보낸 사람 수) | `host/model/useInviteMembers` | | 함께 운영하는가 |
-| `approve_order` · `refuse_order` | | 성공 — 한 번 처리에 하나 | `count`, `method`(`detail`·`list`) | `guest/model/useOrderDetail` · `useBulkOrderActions` | | 승인이 밀리는가, 한꺼번에 하는가 |
-| `host_cancel_order` | | 성공 — 승인 뒤 취소 | `currency` · `value` | `guest/model/useOrderDetail` | | |
-| `refund` | O | 성공 — [환불 완료] | `currency` · `value` | `guest/model/useOrderDetail` | | 환불이 끝나는가 |
-| `cancel_event` | | 성공 — 공연 취소(남은 주문 다시 처리는 안 셈) | 없음 | `event/model/useEventCancel` | | |
+| `approve_order` · `refuse_order` | | 성공 — 한 번 처리에 하나 | `event_id` · `count` · `method`(`detail`·`list`) | `guest/model/useOrderDetail` · `useBulkOrderActions` | | 승인이 밀리는가, 한꺼번에 하는가 |
+| `host_cancel_order` | | 성공 — 승인 뒤 취소 | `event_id` · `currency` · `value` | `guest/model/useOrderDetail` | | |
+| `refund` | O | 성공 — [환불 완료] | `event_id` · `currency` · `value` | `guest/model/useOrderDetail` | | 환불이 끝나는가 |
+| `cancel_event` | | 성공 — 공연 취소(남은 주문 다시 처리는 안 셈) | `event_id` | `event/model/useEventCancel` | | |
 
 ## 3. 깔때기
 
@@ -74,7 +74,7 @@ GA "탐색 > 유입경로 탐색"에서 만든다. 화면 단계는 `page_view`�
 | 주문 | `/events` 또는 `/` → `view_item` → `select_item` → `begin_checkout` → `purchase` | `order_kind`로 나눠 본다. 로그인하지 않은 사람은 `select_item`과 `begin_checkout` 사이에 `/login`이 낀다 |
 | 가입 | `/login` → `/kakao/callback` → `sign_up` | 가입 창에서 그만두는 사람 = 뒤 두 단계의 차이(기존 회원의 `login` 제외) |
 | 선물 | `send_gift` → `share`(`gift`) | 한 사람 안의 단계만. **받는 사람은 다른 브라우저라** `accept_gift` ÷ `send_gift`는 전체 수로 견준다 |
-| 공연 열기 | `/hosting/events/new` → `create_event` → `save_event_info`(`basic`) → `create_ticket` → `register_event` | 티켓 없음 공연은 `create_ticket`이 없다. 며칠에 걸치니 기간을 길게 둔다. 채우는 순서는 자유라 "간접적으로 이어짐"으로 둔다 |
+| 공연 열기 | `/hosting/new/events` → `create_event` → `save_event_info`(`basic`) → `create_ticket` → `register_event` | 티켓 없음 공연은 `create_ticket`이 없다. 며칠에 걸치니 기간을 길게 둔다. 채우는 순서는 자유라 "간접적으로 이어짐"으로 둔다 |
 
 주문 → 승인 → 입장은 사람(브라우저)이 바뀌어 깔때기가 되지 않는다. 수로 견주거나 서버 데이터를 본다.
 
@@ -97,7 +97,7 @@ GA "탐색 > 유입경로 탐색"에서 만든다. 화면 단계는 `page_view`�
 ## 6. 운영 쪽에 부탁할 GA 설정
 
 1. **key event 표시**: `purchase` · `sign_up` · `register_event`. `purchase`는 지금 속성에 이미 표시돼 있다(2027-01-01 공개 스크립트로 확인). 나머지는 이벤트가 한 번 들어온 뒤 목록에 나온다.
-2. **맞춤 측정기준(이벤트 범위)**: `method` · `content_type` · `order_kind` · `order_status` · `section` · `ticketing`. **맞춤 측정항목**: `count`(표준 단위). 등록한 뒤의 데이터부터 보고서에 나오므로 **v2를 여는 날 전에** 등록한다.
+2. **맞춤 측정기준(이벤트 범위)**: `event_id` · `method` · `content_type` · `order_kind` · `order_status` · `section` · `ticketing`. **맞춤 측정항목**: `count`(표준 단위). 등록한 뒤의 데이터부터 보고서에 나오므로 **v2를 여는 날 전에** 등록한다.
 3. **향상된 측정**: "브라우저 기록 이벤트에 따른 페이지 변경" 끄기(v2가 열린 뒤 — cutover-runbook §7-1). "사이트 검색" · "양식 상호작용"은 켜 둬도 새지 않지만 쓸모가 적다 — 검색어와 폼 주소를 코드가 지운다. 끄기를 권한다.
 4. **"사용자 제공 데이터" 자동 수집 끄기**.
 5. 연 뒤 확인: 실시간 보고서에 `purchase`가 한 주문에 한 번 보이는지, 수익 창출 보고서에 금액이 잡히는지. `transaction_id`가 없을 때 그 보고서가 어떻게 되는지는 구글 문서에 없어 실제 데이터로 봐야 한다.

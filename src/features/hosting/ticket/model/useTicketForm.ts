@@ -201,7 +201,7 @@ export function useTicketForm(
   const createMutation = useMutation({
     ...createTicketItemMutation(eventId),
     onSuccess: (created, body) => {
-      trackEvent('create_ticket', { order_kind: orderKindOf(body) });
+      trackEvent('create_ticket', { event_id: eventId, order_kind: orderKindOf(body) });
       applyCreatedTicket(queryClient, eventId, created);
     },
   });
