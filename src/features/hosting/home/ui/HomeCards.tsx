@@ -6,8 +6,8 @@ import type { MyEvent } from '@/api/event/schema';
 import type { MyHost } from '@/api/host/schema';
 import { splitByKeyword } from '@/features/hosting/home/model/hosting-home';
 import {
+  eventChipOf,
   eventLinesOf,
-  homeEventChipOf,
   roleChipOf,
   UNNAMED_HOST,
 } from '@/features/hosting/shared/model/home-cards';
@@ -45,8 +45,7 @@ export function MyEventCard({
   /** 적용된 검색어 — 이름에서 그 부분만 보라(#509) */
   keyword?: string;
 }) {
-  // D-day · 준비중 칩은 화면 디자인 보라(DS Concert state chip은 옛것 — 디자이너 답 2026-12-12)
-  const chip = homeEventChipOf(event);
+  const chip = eventChipOf(event);
   return (
     <li className={s.eventCard} data-testid="my-event" aria-busy={deleting || undefined}>
       {event.posterImageUrl ? (
