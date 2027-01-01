@@ -12,19 +12,17 @@ const ACCOUNT = { bankName: '신한은행', maskedAccountNumber: '***-7890', acc
 function renderAccount({
   refundStatus = 'REQUESTED',
   refundAccount = ACCOUNT as MyOrderDetail['refundAccount'],
-  depositUnconfirmed = false,
-  refundRestored = false,
+  contactsEventId = 1,
 }: {
   refundStatus?: MyOrderDetail['refundStatus'];
   refundAccount?: MyOrderDetail['refundAccount'];
-  depositUnconfirmed?: boolean;
-  refundRestored?: boolean;
+  contactsEventId?: number | null;
 } = {}) {
   const detail = {
     order: { refundStatus, refundAccount },
     refundAccount: { kind: 'open', mode: refundAccount ? 'edit' : 'input', prompt: !refundAccount },
-    depositUnconfirmed,
-    refundRestored,
+    depositUnconfirmed: false,
+    contactsEventId,
   } as OrderDetailState;
   renderWithProviders(<RefundAccount detail={detail} orderUuid="o-1" />);
 }
@@ -32,18 +30,22 @@ function renderAccount({
 describe('환불 계좌 — "아직 환불 전이에요"', () => {
   it('환불 요청 + 계좌가 있으면 환불될 때까지 남는다', () => {
     renderAccount();
-    expect(screen.getByTestId('refund-waiting')).toHaveTextContent('아직 환불 전이에요');
+    expect(screen.getByTestId('refund-waiting')).toHaveTextContent(
+      '아직 환불 전이에요호스트가 아래 계좌로 직접 보내요. 늦어지면 호스트에게 문의해 주세요.',
+    );
   });
 
-  it('입금 미확인으로 거절했다가 환불 대상으로 되돌린 주문(#789)에도 보인다', () => {
-    renderAccount({ depositUnconfirmed: true, refundRestored: true });
-    expect(screen.getByTestId('refund-waiting')).toBeVisible();
+  it('삭제된 공연이면 호스트 문의 문장을 뺀다(문의 입구가 없다)', () => {
+    renderAccount({ contactsEventId: null });
+    expect(screen.getByTestId('refund-waiting')).toHaveTextContent(
+      '호스트가 아래 계좌로 직접 보내요.',
+    );
+    expect(screen.getByTestId('refund-waiting')).not.toHaveTextContent('문의해 주세요');
   });
 
   it.each([
     ['환불 완료', { refundStatus: 'COMPLETED' as const }],
     ['계좌 입력 전(입력 유도가 대신 보인다)', { refundAccount: null }],
-    ['입금을 확인하지 못해 거절한 주문', { depositUnconfirmed: true }],
   ])('%s이면 보이지 않는다', (_, state) => {
     renderAccount(state);
     expect(screen.queryByTestId('refund-waiting')).toBeNull();
