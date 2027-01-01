@@ -19,9 +19,10 @@ export type EmptyStateProps = {
    */
   actionGap?: 'md' | 'sm';
   /**
-   * 크기 — `lg`(기본, 그림 170 · 제목 20 · 설명 16) · `md`(DS `Empty state size=medium` — 제목 18 · 설명 14 · 묶음 사이 12 ·
+   * 크기 — `lg`(기본, 그림 170 · 제목 20 · 설명 16) · `md`(DS `Empty state size=medium` — 제목 18 · 설명 16 · 묶음 사이 12 ·
    * 문구 → 버튼 22, `actionGap`은 무시) · `sm`(DS `Empty state size=small, button=false` — 위아래 40 · 묶음 사이 12 · 제목 `Heading/md2` 18 ·
-   * 문구 사이 4 · 설명 `Body/md` 14 `text/tertiary`, 2026-12-17 알림함 빈 상태 `2370:1544`). 그림 크기는 넘기는 쪽이 정한다(medium 150 · small 100)
+   * 문구 사이 4 · 설명 `text/tertiary`, 2026-12-17 알림함 빈 상태 `2370:1544`).
+   * 설명은 모든 크기가 16(`Body/lg` — DS `835:2975` subtext, 2027-01-02 #857)이다. 그림 크기는 넘기는 쪽이 정한다(medium 150 · small 100)
    */
   size?: 'lg' | 'md' | 'sm';
   className?: string;
@@ -60,11 +61,7 @@ export function EmptyState({
           </Txt>
         )}
         {description && (
-          <Txt
-            as="p"
-            typography={compact ? 'bodyMd' : 'bodyLg'}
-            color={sm ? colors.textTertiary : colors.textSecondary}
-          >
+          <Txt as="p" typography="bodyLg" color={sm ? colors.textTertiary : colors.textSecondary}>
             {description}
           </Txt>
         )}

@@ -139,21 +139,46 @@ test.describe('공연 상세 — 브라우저', () => {
     );
   });
 
-  test('포스터는 칸에 맞춰 줄이고 자르지 않는다(contain — 이슈 #93 §1)', async ({ page }) => {
-    // 가짜 이미지 출처는 응답이 없다 — 1×1 PNG로 채워 포스터가 그려지게 한다
-    await page.route('https://image.mock.dudoong.test/**', (route) =>
+  /** 가짜 이미지 출처는 응답이 없다 — 칸(282:400)보다 긴 그림으로 채워 포스터가 그려지게 한다 */
+  const fillPoster = (page: Page) =>
+    page.route('https://image.mock.dudoong.test/**', (route) =>
       route.fulfill({
-        contentType: 'image/png',
-        body: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-          'base64',
-        ),
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1067"><rect width="100%" height="100%" fill="#264b96"/></svg>',
       }),
     );
+  const poster = (page: Page) => page.getByRole('img', { name: '고스락 제37회 정기공연 포스터' });
+
+  test('PC 포스터는 칸에 맞춰 줄이고 자르지 않는다(contain — 이슈 #93 §1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await fillPoster(page);
     await page.goto('/events/101');
-    const poster = page.getByRole('img', { name: '고스락 제37회 정기공연 포스터' });
-    await expect(poster).toBeVisible();
-    expect(await poster.evaluate((el) => getComputedStyle(el).objectFit)).toBe('contain');
+    await expect(poster(page)).toBeVisible();
+    expect(await poster(page).evaluate((el) => getComputedStyle(el).objectFit)).toBe('contain');
+  });
+
+  test('모바일 포스터는 화면 너비를 채우고 위에 맞춘다. 흰 판에 덮인 뒤에는 화면에서 빠진다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fillPoster(page);
+    await page.goto('/events/101');
+    await expect(poster(page)).toBeVisible();
+    const frame = poster(page).locator('xpath=..');
+    const top = async () => (await frame.boundingBox())!.y;
+    const first = await top();
+    const box = (await poster(page).boundingBox())!;
+    expect(box.x).toBe(0);
+    expect(box.width).toBe(390);
+    expect(box.y).toBe(first);
+    expect(box.height).toBeCloseTo((390 * 1067) / 600, 0);
+
+    // 흰 판이 올라오는 동안은 그 자리에 붙어 있다
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect.poll(top).toBe(first);
+    // 다 덮인 뒤에도 붙어 있으면 iOS에서 빠르게 스크롤할 때 글 대신 포스터가 비친다
+    await page.evaluate(() => window.scrollTo(0, 1400));
+    await expect.poll(async () => (await top()) + 390 * (400 / 282)).toBeLessThan(0);
   });
 
   test('응답 HTML에 재고 값이 없다', async ({ request, mockApi }) => {

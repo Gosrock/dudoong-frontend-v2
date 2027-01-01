@@ -150,18 +150,20 @@ export function EventDetailView({ eventId }: { eventId: string }) {
       <div className={s.grid}>
         <article className={s.mainCol}>
           <section className={s.summary} aria-label="공연 정보">
-            <div className={s.posterWrap}>
-              <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
-              {/* 공유 — 모바일은 포스터 오른쪽 위(GUI `2251:13693`),
+            <div className={s.posterTrack}>
+              <div className={s.posterWrap}>
+                <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
+                {/* 공유 — 모바일은 포스터 오른쪽 위(GUI `2251:13693`),
                   PC는 포스터 왼쪽 위(GUI `2569:22894`, Design Sync #461 · #462 · #688) */}
-              <Button
-                className={s.posterShare}
-                variant="secondary"
-                size="md"
-                icon={<Icon name="link" />}
-                aria-label="공유하기"
-                onClick={share}
-              />
+                <Button
+                  className={s.posterShare}
+                  variant="secondary"
+                  size="md"
+                  icon={<Icon name="link" />}
+                  aria-label="공유하기"
+                  onClick={share}
+                />
+              </div>
             </div>
 
             <div className={`${s.info} ${s.sheetTop}`}>
