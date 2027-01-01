@@ -5,12 +5,14 @@ import { overlay } from 'overlay-kit';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import { banksQuery } from '@/api/bank/queries';
+import type { RefundPolicy } from '@/api/shared/common-schema';
 import { queryStatus } from '@/api/shared/query-status';
 import {
   ContactIcons,
   HOST_CONTACTS_SHEET,
   HostContactsProfile,
 } from '@/features/shared/host-home/ui/HostContactsSheet';
+import { RefundPolicyText } from '@/features/shared/refund-policy/RefundPolicyText';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
 import { Dropdown } from '@/ui/components/Dropdown/Dropdown';
@@ -26,6 +28,7 @@ import type {
 } from '../model/refund-account-form';
 import { useCancelOrder, useRefundAccount } from '../model/useOrderDetail';
 import { useOrderHostContacts } from '../model/useOrderHostContacts';
+import * as p from './OrderDetail.css';
 
 /** 환불 계좌 칸 길이(plan P9 — 예금주 20자 · 계좌번호 30자, 서버 P11/O-5와 같다) */
 const ACCOUNT_HOLDER_MAX = 20;
@@ -198,13 +201,25 @@ function RefundAccountSheet({
  * 노출은 화면이 `canCancel`(`useOrderDetail().cancel.kind === 'cancel'`)로만 정한다.
  * 확인 창 계약(patterns §6)의 `openConfirm`을 쓰지 않는다 — 환불 계좌 칸 오류를 시트 안에 보여야 하는데 EasyOverlay `content`는 열 때 고정된
  * 노드라 훅 상태를 받지 못한다. 닫힘 규칙은 같다: 성공 · 이미 바뀐 주문이면 닫히고, 그 밖 실패면 열린 채.
+ * `refundPolicy`는 주문할 때의 기준(#848) — 없으면(null) 그 상자를 그리지 않는다. 무료 주문은 서버가 늘 null이다
  */
-export function openCancelOrder(orderUuid: string, eventId: number, paid: boolean) {
+export function openCancelOrder({
+  orderUuid,
+  eventId,
+  paid,
+  refundPolicy,
+}: {
+  orderUuid: string;
+  eventId: number;
+  paid: boolean;
+  refundPolicy: RefundPolicy | null;
+}) {
   overlay.open(({ isOpen, close, unmount }) =>
     paid ? (
       <PaidCancelSheet
         orderUuid={orderUuid}
         eventId={eventId}
+        refundPolicy={refundPolicy}
         open={isOpen}
         onClose={close}
         onExited={unmount}
@@ -256,10 +271,11 @@ function FreeCancelPopup({ orderUuid, open, onClose, onExited }: CancelProps) {
 function PaidCancelSheet({
   orderUuid,
   eventId,
+  refundPolicy,
   open,
   onClose,
   onExited,
-}: CancelProps & { eventId: number }) {
+}: CancelProps & { eventId: number; refundPolicy: RefundPolicy | null }) {
   const c = useCancelOrder(orderUuid);
   const formId = useId();
   const [showContacts, setShowContacts] = useState(false);
@@ -285,6 +301,14 @@ function PaidCancelSheet({
       }
     >
       <Flex direction="column" gap={5}>
+        {refundPolicy && (
+          <Flex as="section" direction="column" gap={2} aria-label="주문할 때의 취소·환불 기준">
+            <Txt typography="labelMd">주문할 때의 취소·환불 기준</Txt>
+            <div className={p.policyBox}>
+              <RefundPolicyText policy={refundPolicy} />
+            </div>
+          </Flex>
+        )}
         {/* A-9 [호스트 연락처 확인하기] — v1은 공연 상세로 이동했다. 오버레이 안 이동을 피하려고 같은 시트 안에 연락처를 펼친다(🤖) */}
         <Flex direction="column" gap={3}>
           <span>

@@ -11,6 +11,7 @@ import {
   type EventSort,
   HomeSchema,
   MyEventPageSchema,
+  RefundPolicyHistoryPageSchema,
   TagGroupsSchema,
 } from './schema';
 
@@ -224,6 +225,25 @@ export const eventSectionsManageQuery = (eventId: string | number) =>
     queryKey: [...eventManageKey(eventId), 'sections'],
     queryFn: ({ signal }) =>
       api.get(`${managePath(eventId)}/sections`, EventSectionsSchema, { signal }),
+  });
+
+/**
+ * E-12 취소·환불 기준 변경 이력(Api 2.5.44, 이슈 #848) — 최근 변경부터, 무한 목록(서버 기본 10). **매니저 이상**이라 쓰는 화면이
+ * `can(role, 'editEvent')`로 `enabled`를 정한다(일반 멤버 403 `HOST_400_1`). 아직 화면이 없다(디자인 없음) — 만들 때 PE-4 저장 뒤 무효화도 붙인다
+ */
+export const refundPolicyHistoryQuery = (eventId: string | number, { size }: PageParams = {}) =>
+  infiniteQueryOptions({
+    ...pageInfinite,
+    queryKey: [...eventManageKey(eventId), 'refund-policy-history', { size }],
+    queryFn: ({ pageParam, signal }) => {
+      const searchParams = new URLSearchParams({ page: String(pageParam) });
+      if (size !== undefined) searchParams.set('size', String(size));
+      return api.get(
+        `${managePath(eventId)}/refund-policy/history`,
+        RefundPolicyHistoryPageSchema,
+        { searchParams, signal },
+      );
+    },
   });
 
 /**

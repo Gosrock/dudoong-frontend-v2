@@ -1171,3 +1171,67 @@ scenario(
     });
   },
 );
+
+scenario(
+  'HE-18',
+  '취소·환불 기준 — 기본 정보에서 저장하면 공연 상세 · 결제 화면의 두둥 기본 문구 위에 보이고, 지우면 사라진다',
+  {
+    kind: '정상',
+    summary:
+      '선택 입력(최대 1,000자 + 글자 수). 바뀔 때만 `refundPolicy`를 보내고 빈 문자열이면 지운다. 구매자 화면은 호스트 기준(줄바꿈 그대로)을 두둥 기본 문구 위에 보인다. 주문할 때의 기준은 주문상세 단위 테스트가 본다.',
+    basis: [
+      '이슈 #848(사용자 결정 2027-01-01 — 입력은 선택)',
+      '백엔드 #870(Api 2.5.44) E-4 · P-3 · O-0',
+      '입력 칸 · 표시 자리는 디자인 없음(🤖)',
+    ],
+  },
+  async ({ page, step, testInfo }) => {
+    await setUp(page, testInfo);
+    const field = page.getByRole('textbox', { name: '취소·환불 기준' });
+    const save = async () => {
+      await page.getByRole('button', { name: '저장하기' }).click();
+      const request = page.waitForRequest(
+        (r) => r.method() === 'PATCH' && r.url().endsWith('/events/101/basic'),
+      );
+      const confirm = page.getByRole('alertdialog', { name: '변경 내용을 저장할까요?' });
+      await confirm.getByRole('button', { name: '저장하기' }).click();
+      const body = (await request).postDataJSON() as unknown;
+      // 확인 창은 닫히면서 뒤로가기로 자기 기록을 지운다 — 다 닫히기 전에 다른 화면을 열면 그 이동이 취소된다
+      await expect(confirm).toBeHidden();
+      return body;
+    };
+    const host = page.getByTestId('host-refund-policy').filter({ visible: true });
+    await step('기본 정보 — 빈 칸 0/1000, 두 줄을 쓰고 저장하면 그 칸만 보낸다', async () => {
+      await page.goto('/hosting/events/101/info');
+      await expect(page.getByTestId('refund-policy-field')).toContainText('0/1000');
+      await field.fill('공연 3일 전까지 전액 환불\n그 뒤로는 환불되지 않아요.');
+      expect(await save()).toEqual({
+        refundPolicy: '공연 3일 전까지 전액 환불\n그 뒤로는 환불되지 않아요.',
+      });
+      await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+      await field.scrollIntoViewIfNeeded();
+    });
+    await step('공연 상세 판매정보 — "취소·환불 기준" 묶음에 호스트 기준과 기본 문구', async () => {
+      await page.goto('/events/101');
+      await expect(host).toContainText('공연 3일 전까지 전액 환불');
+      await host.scrollIntoViewIfNeeded();
+    });
+    await step('결제 화면 환불/취소 규정 — 기본 문구 위에 호스트 기준', async () => {
+      await page.goto('/events/101/checkout?ticketItemId=504&quantity=1');
+      if (!isDesktop(testInfo)) {
+        await page.getByRole('button', { name: 'DUDOONG 구매 및 환불/취소 규정 내용' }).click();
+      }
+      await expect(host).toContainText('그 뒤로는 환불되지 않아요.');
+      await host.scrollIntoViewIfNeeded();
+    });
+    await step('지우고 저장하면 빈 문자열 — 공연 상세에는 기본 문구만', async () => {
+      await page.goto('/hosting/events/101/info');
+      await field.fill('');
+      expect(await save()).toEqual({ refundPolicy: '' });
+      await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+      await page.goto('/events/101');
+      await expect(page.getByTestId('refund-policy').filter({ visible: true })).toBeVisible();
+      await expect(host).toHaveCount(0);
+    });
+  },
+);

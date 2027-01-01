@@ -1,6 +1,7 @@
-import type { EventManage, EventSection } from '../event/schema';
+import type { EventManage, EventSection, RefundPolicyHistory } from '../event/schema';
 import { formatKstDateTime } from '../shared/date';
 import { events, type MockEvent, preparingEvents } from './fixtures/event';
+import { normalizeRefundPolicy, refundPolicyOf } from './fixtures/refund-policy';
 import { MOCK_IMAGE_ORIGIN } from './respond';
 import { hasStoredTickets } from './ticket-store';
 
@@ -23,6 +24,8 @@ export type StoredEvent = MockEvent & {
   hasValidTicket: boolean;
   /** E-11이 지금까지 처리한 결과의 합(GE-3 `cancelResult` — 2.5.28) */
   cancelResult?: EventManage['cancelResult'];
+  /** E-12 취소·환불 기준 변경 이력(최근 변경부터) */
+  refundPolicyHistory?: RefundPolicyHistory[];
 };
 
 /** PE-2로 만든 공연이 받는 id의 시작값(fixture id와 겹치지 않게) */
@@ -131,6 +134,7 @@ export function createStoredEvent(input: {
     dDay: null,
     sections: [],
     ticketItems: [],
+    refundPolicy: refundPolicyOf(null),
     openedAt: null,
     hasValidTicket: false,
   };
@@ -151,6 +155,31 @@ export function setStoredStatus(eventId: number, status: StoredEvent['status']) 
   const displayStatus =
     status === 'PREPARING' ? 'PREPARING' : status === 'OPEN' ? 'UPCOMING' : 'PAST';
   store.set(eventId, { ...e, status, displayStatus });
+}
+
+/**
+ * 취소·환불 기준을 바꾸고 이력을 남긴다(`V2EventRefundPolicyDomainService.change`) — 빈 글이면 지우고, 같으면 그대로.
+ * 이미 한 주문은 주문할 때의 기준을 따로 들고 있어 바뀌지 않는다
+ */
+export function withRefundPolicy(e: StoredEvent, raw: string, userId = 1): StoredEvent {
+  const previous = e.refundPolicy.hostPolicy;
+  const next = normalizeRefundPolicy(raw);
+  if (next === previous) return e;
+  const history = e.refundPolicyHistory ?? [];
+  return {
+    ...e,
+    refundPolicy: refundPolicyOf(next),
+    refundPolicyHistory: [
+      {
+        historyId: history.length + 1,
+        previousPolicy: previous,
+        newPolicy: next,
+        changedByUserId: userId,
+        changedAt: mockNow(),
+      },
+      ...history,
+    ],
+  };
 }
 
 /** 이 공연의 종료 시각을 바꾼다(체크인 마감 임박 안내 시나리오 — #769). `yyyy.MM.dd HH:mm` */

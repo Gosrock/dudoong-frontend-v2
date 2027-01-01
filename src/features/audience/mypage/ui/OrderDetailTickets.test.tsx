@@ -119,3 +119,22 @@ describe('주문상세 [주문취소 요청하기] — 취소할 수 없으면 �
     expect(screen.queryByRole('button', { name: '호스트 문의' })).not.toBeInTheDocument();
   });
 });
+
+describe('주문상세 취소·환불 기준(#848)', () => {
+  it('주문할 때의 기준이 있으면 보인다 — 취소 창에도', async () => {
+    await openInfo(P9_ORDER.approvedPaid);
+    const sections = screen.getAllByRole('region', { name: '취소·환불 기준' });
+    for (const s of sections) expect(s).toHaveTextContent('공연 7일 전까지: 전액 환불');
+    fireEvent.click(screen.getAllByRole('button', { name: '주문취소 요청하기' })[0]!);
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('region', { name: '주문할 때의 취소·환불 기준' }),
+    ).toHaveTextContent('공연 7일 전까지: 전액 환불');
+  });
+
+  it('없으면(null — 이 기능 전 주문) 그 자리를 그리지 않는다', async () => {
+    await openInfo(P9_ORDER.giftPending);
+    expect(screen.queryByRole('region', { name: '취소·환불 기준' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('refund-policy')).not.toBeInTheDocument();
+  });
+});

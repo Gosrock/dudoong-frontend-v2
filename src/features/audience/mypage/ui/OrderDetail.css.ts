@@ -210,6 +210,23 @@ export const cancelNoticeList = style([
   { margin: 0, paddingLeft: '1.5em', color: vars.color.text.secondaryLabel },
 ]);
 
+/** 취소·환불 기준(#848) — PC 패널 제목. 글 묶음이 위 16을 가져 아래 여백은 없다 */
+export const policyPanelTitle = style({ margin: 0 });
+
+/** "주문할 때의 기준이에요." ↔ 기준 8 */
+export const policyNote = style({
+  margin: 0,
+  marginBottom: vars.space[2],
+  color: vars.color.text.secondaryLabel,
+});
+
+/** 취소 창 안 기준 상자 — 회색 판 · 모서리 12 · 안쪽 16 */
+export const policyBox = style({
+  padding: vars.space[4],
+  borderRadius: vars.radius[4],
+  background: vars.color.surface.container,
+});
+
 /** PC 주문 요약(`2390:33008` — 포스터 ↔ 글자 24) */
 export const summaryWide = style({ display: 'flex', gap: vars.space[5] });
 

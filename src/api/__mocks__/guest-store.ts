@@ -19,6 +19,7 @@ import type {
   RefuseReasonType,
 } from '../order/schema';
 import { BUYER_INFO_EXPIRED_ANSWER } from '../order/schema';
+import type { RefundPolicy } from '../shared/common-schema';
 import type { TicketPayType } from '../ticket-item/schema';
 import { mockNow, storedEvent } from './event-store';
 import { me } from './fixtures/me';
@@ -29,6 +30,7 @@ import {
   recordHostCanceledOrder,
   revertMyTicketEntrance,
 } from './fixtures/my-ticket';
+import { MOCK_ORDERED_HOST_POLICY, refundPolicyOf } from './fixtures/refund-policy';
 import { maskEmail, maskName, maskPhone } from './privacy-mask';
 import { isUnlimited, saveTicket, storedTicket, ticketsOfEvent } from './ticket-store';
 
@@ -102,6 +104,8 @@ export type StoredGuestOrder = {
   audience: boolean;
   /** GR-2 `canceledBy`(#929) — 예매자 취소 BUYER, 호스트 거절·취소 HOST, 그 밖 null */
   canceledBy: 'BUYER' | 'HOST' | null;
+  /** 주문할 때의 취소·환불 기준(2.5.44). 무료 · 이 기능 전 주문은 null */
+  refundPolicy: RefundPolicy | null;
 };
 
 /** 거절 종류 문구(`OrderRefuseReasonType.label`) — 기타는 입력값 */
@@ -221,6 +225,7 @@ function base(
     refundAccount: null,
     audience: false,
     canceledBy: null,
+    refundPolicy: null,
     ...patch,
   };
 }
@@ -296,6 +301,7 @@ function seed() {
   );
   list.push(
     base(GUEST_ORDER.pendingToss, b.seoyeon, {
+      refundPolicy: refundPolicyOf(MOCK_ORDERED_HOST_POLICY),
       status: 'PENDING_APPROVE',
       totalAmount: 25000,
       paymentChannel: 'TOSS_TRANSFER',
@@ -521,6 +527,7 @@ export function registerAudienceOrder(o: MyOrderDetail) {
     refundAccount: null,
     audience: true,
     canceledBy: null,
+    refundPolicy: o.refundPolicy ?? null,
   };
   orders.set(stored.orderUuid, stored);
 }
@@ -974,6 +981,7 @@ export function toOrderDetail(
     })),
     refundAccount: refundAccountFor(a, o),
     canceledBy: o.canceledBy,
+    refundPolicy: o.refundPolicy,
   };
 }
 
