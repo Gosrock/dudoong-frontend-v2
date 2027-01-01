@@ -66,7 +66,7 @@ export function ConcertCard({
       <span className={s.meta}>
         <span className={s.dateRow}>
           <Txt
-            typography="labelMd"
+            typography="bodySm"
             color={ended ? colors.textTertiary : colors.textSecondary}
             className={s.date}
           >
