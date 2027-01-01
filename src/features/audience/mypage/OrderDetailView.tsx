@@ -37,7 +37,7 @@ import { OrderRefundPolicy } from './ui/OrderRefundPolicy';
  * PC는 `[WEB] 주문내역 - 상세내역` `2390:33002`(1440) · `2404:2427`(1024)(#553 · #554, 2026-12-20 Ready): 제목 없이 두 열(결제 화면 PC와 같은 틀 —
  * 마운트 뒤 `useMediaQueries`로 고른다. 데이터는 게이트 뒤 브라우저에서만 읽으므로 서버 DOM과 어긋나지 않는다).
  * 순서(GUI): 주문상세 + 주문 일시 / 주문 요약 / 승인 거절 사유 / 옵션 적용 / 예매정보(첫 아코디언만 펼침) / 결제정보 / 결제금액 / ↑.
- * GUI에 없는 지금 동작은 그대로 둔다(디자인 Q176): 선물 안내 · 취소 사유 · 환불 계좌 · 예매취소 안내(약관 A-8 — legal-copy 원문) ·
+ * GUI에 없는 지금 동작은 그대로 둔다(디자인 Q176): 선물 안내 · 취소 사유 · 환불 계좌 · 예매취소 안내(약관 A-8) ·
  * 모바일 [목록](PC는 시안대로 없음 — #722). [주문취소 요청하기] · [호스트 문의]는 하단 고정 바(#529, 2026-12-17 Ready `2360:8336` · `2360:20625` · `2360:20804`).
  * - 발급 티켓이 없는 주문은 티켓번호 "미발급" · 티켓상태 = 주문 상태(#713, `2360:20804`)
  * - 금액은 티켓금액 · 옵션금액 · 총액(v2에 할인 없음 — Q12). 결제방식은 `paymentChannel` 하나
@@ -117,7 +117,7 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
               <OrderCancelNotice detail={detail} desktop />
             </div>
           )}
-          {order.refundPolicy && (
+          {!detail.cancelNotice && order.refundPolicy && (
             <div className={d.cancelPanel}>
               <OrderRefundPolicy policy={order.refundPolicy} desktop />
             </div>
@@ -140,7 +140,9 @@ function OrderDetail({ orderUuid }: { orderUuid: string }) {
         </>
       )}
       <OrderCancelNotice detail={detail} />
-      {order.refundPolicy && <OrderRefundPolicy policy={order.refundPolicy} />}
+      {!detail.cancelNotice && order.refundPolicy && (
+        <OrderRefundPolicy policy={order.refundPolicy} />
+      )}
       <Spacing size={5} />
       {/* [목록]은 GUI에 없는 지금 동작이라 모바일만 그대로 둔다(Q176). PC는 "목록 버튼 따로 없음"(#722) */}
       <Flex direction="column" paddingX={5}>

@@ -148,22 +148,19 @@ export function optionMode(order: Pick<MyOrderDetail, 'lines'>): 'none' | 'all' 
 }
 
 /**
- * 취소 영역의 약관 안내 종류(legal-copy A-8 — 문구 원문은 V). 두둥 = `payType === 'DUDOONG'`, 무료 = `FREE`.
+ * 취소 영역의 약관 안내(legal-copy A-8 — 문구는 V, 두둥티켓 · 무료가 같다). 그 밖의 결제 방식은 null.
  * `pendingApproval`은 두둥 ⑤-b(승인 전 취소 안내, 백엔드 #897 확정 문구)를 붙일 조건: `PENDING_APPROVE`(개정 약관 제27조③ —
  * 2026-11-07 시행. 시행일 분기는 시행 뒤 지웠다, legal-copy "B18 확정 문구").
  * "지금 취소할 수 있으며"라고 말하므로 서버 `canCancel`이 true일 때만 붙인다 — 취소 불가 승인 대기 주문(공연 시작 등)에도 안내가 보인다.
  */
 export function cancelNotice(
   order: Pick<MyOrderDetail, 'ticket' | 'status' | 'canCancel'>,
-): { kind: 'DUDOONG' | 'FREE'; pendingApproval: boolean } | null {
+): { pendingApproval: boolean } | null {
   const payType = order.ticket.payType;
   if (payType === 'DUDOONG') {
-    return {
-      kind: 'DUDOONG',
-      pendingApproval: order.status === 'PENDING_APPROVE' && order.canCancel,
-    };
+    return { pendingApproval: order.status === 'PENDING_APPROVE' && order.canCancel };
   }
-  if (payType === 'FREE') return { kind: 'FREE', pendingApproval: false };
+  if (payType === 'FREE') return { pendingApproval: false };
   return null;
 }
 

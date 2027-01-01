@@ -300,7 +300,7 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
         status: 'PENDING_APPROVE',
         canCancel: true,
       },
-      { kind: 'DUDOONG', pendingApproval: true },
+      { pendingApproval: true },
     ],
     [
       '두둥 승인 대기 · 취소 불가 → ⑤-b 없음("지금 취소할 수 있으며"가 거짓)',
@@ -309,7 +309,7 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
         status: 'PENDING_APPROVE',
         canCancel: false,
       },
-      { kind: 'DUDOONG', pendingApproval: false },
+      { pendingApproval: false },
     ],
     [
       '두둥 승인 완료',
@@ -318,7 +318,7 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
         status: 'APPROVED',
         canCancel: true,
       },
-      { kind: 'DUDOONG', pendingApproval: false },
+      { pendingApproval: false },
     ],
     [
       '무료',
@@ -327,7 +327,7 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
         status: 'PENDING_APPROVE',
         canCancel: true,
       },
-      { kind: 'FREE', pendingApproval: false },
+      { pendingApproval: false },
     ],
     [
       'v1 PG(PRICE) → 없음',
@@ -347,7 +347,7 @@ describe('거절 사유 · 금액 · 옵션 · 안내 종류', () => {
       },
       null,
     ],
-  ])('약관 안내 종류: %s', (_, o, expected) => {
+  ])('예매취소 안내: %s', (_, o, expected) => {
     expect(cancelNotice(o)).toEqual(expected);
   });
 
