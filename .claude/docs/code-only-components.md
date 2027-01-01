@@ -46,7 +46,7 @@
 | `Drawer` | 와이어 `128:2875` · `128:2931` 햄버거 | 관객 · 호스팅 드로어 |
 | `Popover` | GUI `759:12049` · `1231:2003` 태그 패널 상자(Ready 밖 — 사용자 결정 2026-11-08 Figma대로, #172) | 태그 패널. 지금 모양: 흰 판 · 테두리 `#dddcda` · 모서리 8 · 그림자 drop(Figma와 같음) |
 | `Tooltip` (2026-12-24 지움 — 쓰는 곳이 없었다, 코드 전수 리뷰 2-8) | GUI `331:11622` 말풍선 · 와이어 로그인 말풍선 | 로그인 말풍선 |
-| `DropdownMenu`(⋮ 메뉴) | GUI `958:20518` = DS `dropdown` 면(2026-11-08 #172) | 공연 카드 · 티켓 ⋮. 면은 `theme/surface.css` `dropdownSurface`(Select 열린 목록과 같이), 항목 28h |
+| `DropdownMenu`(⋮ 메뉴) | GUI `958:20518` = DS `dropdown` 면(2026-11-08 #172) | 공연 카드 · 티켓 ⋮. 면은 `theme/surface.css` `dropdownSurface`(Select 열린 목록과 같이), 항목 29h · 글자 16(2027-01-01) |
 | `DataTable` | GUI `1026:4526` 예매자 관리 표(직접 그린 상자) | 예매자 관리 표 |
 | `Counter` | GUI `759:22015` 수량 줄 | 티켓 선택 |
 | `TagButton` | GUI `759:11869` · `748:33451` | 태그 선택 |
