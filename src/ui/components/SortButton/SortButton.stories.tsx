@@ -59,7 +59,7 @@ export const Default: Story = {
   },
 };
 
-/** 공연 둘러보기(GUI `2168:5503`, #672) — 라벨 글자 12, 메뉴는 그대로 14 */
+/** 공연 둘러보기(GUI `2168:5503`, #672) — 라벨 글자 12, 메뉴는 16(#806) */
 export const Small: Story = {
   render: () => (
     <SortButton
