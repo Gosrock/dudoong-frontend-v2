@@ -73,7 +73,7 @@ export const tabLine = style({
 
 export const tabList = style({ flex: 1, minWidth: 0 });
 
-/** PC 탭 높이 48(`2332:3985`) — 공용 `responsive`는 44 */
+/** FIGMA-CUSTOM: PC 탭 높이 48(gui `2332:3985`) — 공용 `responsive`는 44 */
 export const tab = style({
   '@media': { [media.desktop]: { selectors: { '&&': { height: 48 } } } },
 });

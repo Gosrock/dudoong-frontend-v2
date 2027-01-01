@@ -62,7 +62,6 @@ export const step = style({
 });
 
 export const plain = style({ margin: 0 });
-export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 호스트 줄들 · [더 보기] · 새 호스트 추가 — 사이 12(`2245:33251`) */
 export const hostList = style({ display: 'flex', flexDirection: 'column', gap: vars.space[3] });
