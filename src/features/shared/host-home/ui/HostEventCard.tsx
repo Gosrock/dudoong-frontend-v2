@@ -17,7 +17,7 @@ export function hostEventCardDate(startAt: string | null): string | null {
 /**
  * 호스트 공연 카드 — DS `ConcertCard`(GUI `741:30947` 홈 가로 줄 · `1423:2673` 공연 리스트 2열). 카드 전체가 링크다
  * (준비중은 `/hosting/events/[id]`, 그 밖은 `/events/[id]` — `hostEventHref`).
- * 칩은 준비중만 — 포스터 오른쪽 위 DS `Concert state chip` ready small(`1478:15867` → `Chip` green weak, design-system §3 옛 Tag 대응).
+ * 칩은 준비중만 — 포스터 오른쪽 위 보라(시안 `1478:15867`은 초록 — 공연준비 홈과 같은 보라로, 디자이너 답 2027-01-01 `2062178806`).
  * 지난 공연(`isPast`)은 공연 리스트와 같게 포스터 흐림 + 왼쪽 위 "공연종료"(GUI `939:34039` — 호스트 홈에는 디자인이 없어 🤖, #581 1번 · Q291).
  * 목록이 예정 → 지난 순이라 경계가 보여야 한다. D-day 칩은 GUI에 없어 두지 않는다.
  * 호스트가 취소한 공연은 같은 자리에 "취소됨"(grey fill — 공연준비 홈 카드 `eventChipOf`와 같은 모양, 백엔드 #274 §1-1 · 디자인 없음 Q124 🤖).
@@ -63,7 +63,7 @@ function hostEventChip(item: HostEventCardItem) {
   }
   if (item.isPreparing) {
     return (
-      <Chip color="green" theme="weak" wide>
+      <Chip color="violet" theme="weak" wide>
         준비중
       </Chip>
     );
