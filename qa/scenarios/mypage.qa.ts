@@ -409,7 +409,10 @@ scenario(
     });
     await step('[호스트 연락처 확인하기]를 누르면 시트 안에 연락처', async () => {
       await page.getByRole('button', { name: '호스트 연락처 확인하기' }).click();
-      await expect(dialog(page).getByRole('link', { name: /010-1234-5678/ })).toBeVisible();
+      const icons = dialog(page).getByRole('list', { name: '연락처' });
+      await expect(icons.getByRole('button', { name: '연락처 보기 — 전화' })).toBeVisible();
+      // 적던 계좌를 잃지 않게 호스트 홈으로 나가는 아이콘은 없다
+      await expect(icons.getByRole('link', { name: '호스트 홈' })).toHaveCount(0);
     });
     await step('계좌를 채우고 취소하면 환불요청 · 마스킹 계좌 · 토스트', async () => {
       await fillAccount(page);
@@ -742,14 +745,21 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await page.goto(detail(P9_ORDER.approvedPaid));
     await expect(page.getByTestId('order-no')).toBeVisible();
-    await step('[호스트 문의]를 누르면 "호스트 문의" 시트에 연락처(전화 원문)', async () => {
-      await page.getByRole('button', { name: '호스트 문의', exact: true }).click();
-      await expect(dialog(page).getByRole('link', { name: /010-1234-5678/ })).toBeVisible();
-      const reads = mockApi
-        .calls()
-        .filter((c) => c.path.split('?')[0] === '/api/v2/events/101' && c.from === 'browser');
-      expect(reads).toHaveLength(1);
-    });
+    await step(
+      '[호스트 문의]를 누르면 공연 상세와 같은 시트 — 호스트 이름 · 아이콘 줄 · 호스트 홈, 전화는 팝업에 원문',
+      async () => {
+        await page.getByRole('button', { name: '호스트 문의', exact: true }).click();
+        const sheet = page.getByRole('dialog', { name: '호스트 연락처' });
+        await expect(sheet.getByText('고스락', { exact: true })).toBeVisible();
+        await expect(sheet.getByRole('link', { name: '호스트 홈' })).toBeVisible();
+        await sheet.getByRole('button', { name: '연락처 보기 — 전화' }).click();
+        await expect(page.getByText('010-1234-5678')).toBeVisible();
+        const reads = mockApi
+          .calls()
+          .filter((c) => c.path.split('?')[0] === '/api/v2/events/101' && c.from === 'browser');
+        expect(reads).toHaveLength(1);
+      },
+    );
   },
 );
 

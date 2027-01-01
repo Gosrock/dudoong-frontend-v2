@@ -419,6 +419,8 @@ describe('주문상세 호스트 문의 — useOrderHostContacts(GP-3 viewer)', 
       href: 'tel:01012345678',
     });
     expect(result.current.available).toBe(true);
+    // 시트에 그릴 호스트도 같은 응답에서
+    expect(result.current.host?.hostId).toEqual(expect.any(Number));
   });
 
   it('삭제된 공연(eventId null)이면 요청하지 않고 문의 입구가 없다', async () => {
