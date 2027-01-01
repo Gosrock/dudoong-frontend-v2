@@ -22,7 +22,7 @@ import * as s from './ui/mypage.css';
 const ALL = 'all';
 
 /**
- * `/mypage/archive` 지난 공연 아카이빙(P9-V, 와이어 근거 — 모바일 `503:16328` · PC `671:6692`).
+ * `/mypage/archive` 지난 관람 아카이빙(P9-V, 와이어 근거 — 모바일 `503:16328` · PC `671:6692`).
  * 연도 탭(와이어 "2026년 2025년 …")은 DS `Tabs`로 — 앞에 "전체"를 둔다(서버가 전체 기준 `years`를 주고 `year` 없이 전체를 읽는다).
  * 포스터 그리드(모바일 2열 · PC 4열) + 공연 이름 + 공연 일시. 이름 · 일시는 `orderUuid`가 있으면 그 주문상세 링크, 없으면(선물받은 티켓) 글자만.
  * 포스터를 누르면 크게 보기 + [이미지 저장](Tomato 10-24 "이미지 크게 보이고 이미지 다운로드" — 2026-11-08, 디자인 없음 Q207).
@@ -35,7 +35,7 @@ export function ArchiveView() {
   return (
     <main className={s.page}>
       <Txt as="h1" typography="headingMdEmphasized" className={s.title}>
-        지난 공연 아카이빙
+        지난 관람 아카이빙
       </Txt>
       {a.tabs.length > 1 && (
         <div className={p.tabsBar}>

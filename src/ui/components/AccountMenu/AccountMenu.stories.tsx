@@ -27,7 +27,7 @@ const meta = {
       },
       {
         key: 'archive',
-        label: '지난 공연 아카이빙',
+        label: '지난 관람 아카이빙',
         href: '#archive',
         icon: <Icon name="archiving" />,
       },
