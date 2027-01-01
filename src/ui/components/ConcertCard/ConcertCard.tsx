@@ -66,13 +66,13 @@ export function ConcertCard({
       <span className={s.meta}>
         <span className={s.dateRow}>
           <Txt
-            typography="labelSm"
+            typography="labelMd"
             color={ended ? colors.textTertiary : colors.textSecondary}
             className={s.date}
           >
             {date ?? ''}
           </Txt>
-          <LinkProgress size="sm" />
+          <LinkProgress size="sm" className={s.progress} />
         </span>
         {price ? (
           <Txt typography="labelMdEmphasized" color={colors.textPrimaryLabel}>

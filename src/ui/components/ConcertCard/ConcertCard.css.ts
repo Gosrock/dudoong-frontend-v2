@@ -79,18 +79,23 @@ export const meta = style({
 });
 
 /**
- * 날짜 줄 — 높이를 글자 줄(Label/sm 12 × 1.2 = 14.4, GUI `121:1013`)에 맞춘다. 끝의 이동 표시(`LinkProgress` sm 16)가
- * 줄을 16으로 키워 날짜 ↔ 제목 간격이 Figma(4)보다 벌어지던 것을 막는다 — 표시는 위아래로 넘쳐 그려진다(Design Sync 2026-11-08 밤)
+ * 날짜 줄 — Label/md 14 × 1.2 = 16.8(DS `121:1013`, Design Sync #850). 날짜가 없어도 한 줄을 지키고, 시안(163)보다 좁은 칸(360 · 320의
+ * 2열)에서는 두 줄로 접힌다
  */
-export const dateRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[1],
-  height: 14.4,
-  overflow: 'visible',
-});
+export const dateRow = style({ position: 'relative', display: 'block', minHeight: 16.8 });
 
-export const date = style({ flex: '1 1 auto', minWidth: 0 });
+export const date = style({ display: 'block' });
+
+/**
+ * 이동 표시 — 자리를 차지하면 163 칸에서 날짜(156~160)가 두 줄이 된다. 날짜 끝에 겹쳐 띄우고, 도는 동안만 바탕색으로 글자를 가린다
+ * (대기 중이 아니면 `LinkProgress`가 투명하다)
+ */
+export const progress = style({
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  background: vars.color.background.normal,
+});
 
 /**
  * 제목은 Kartrider Kor ExtraBold 18(Title 스타일 미연결 — design-system §1·§5 `titleSm` 요청). 크기·줄높이는
