@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+
+import { redactHit, redactLocation, redactReferrer } from './redact';
+
+const ORIGIN = 'https://dudoong.com';
+
+describe('redactLocation', () => {
+  it.each([
+    ['/kakao/callback?code=C0DE&state=ST4TE', '/kakao/callback'],
+    ['/check-in?token=tok-1', '/check-in'],
+    ['/login?redirect=%2Forders%2Fuuid-1', '/login'],
+    ['/hosting/events/1/guests?order=uuid-1&keyword=kim', '/hosting/events/1/guests'],
+    ['/events?keyword=kim#frag', '/events'],
+    [
+      '/events/1?utm_source=insta&utm_campaign=open&x=1',
+      '/events/1?utm_source=insta&utm_campaign=open',
+    ],
+    ['/gifts/tok-1?utm_source=kakao', '/gifts?utm_source=kakao'],
+    ['/?utm_source=a%40b.com&utm_content=010-1234-5678&utm_medium=sms', '/?utm_medium=sms'],
+  ])('%s → %s', (raw, expected) => {
+    expect(redactLocation(`${ORIGIN}${raw}`, ORIGIN)).toBe(ORIGIN + expected);
+  });
+
+  it('남의 주소는 출처만, http가 아니면 빈 값', () => {
+    expect(redactLocation('https://x.com/me?a=1', ORIGIN)).toBe('https://x.com/');
+    expect(redactLocation('blob:https://dudoong.com/1', ORIGIN)).toBe('');
+  });
+});
+
+describe('redactReferrer', () => {
+  it.each([
+    ['', ''],
+    [`${ORIGIN}/orders/uuid-1?created=1`, `${ORIGIN}/orders/detail`],
+    [`${ORIGIN}/?utm_source=insta`, `${ORIGIN}/`],
+    ['https://search.naver.com/search?query=kim', 'https://search.naver.com/'],
+    ['https://kauth.kakao.com/oauth/authorize?state=1', ''],
+    ['https://accounts.kakao.com/', ''],
+  ])('%s → %s', (raw, expected) => {
+    expect(redactReferrer(raw, ORIGIN)).toBe(expected);
+  });
+});
+
+describe('redactHit', () => {
+  const url = (params: Record<string, string>) =>
+    `https://www.google-analytics.com/g/collect?${new URLSearchParams(params)}`;
+
+  it('주소 줄의 dl · dr을 가리고 나머지는 그대로 둔다', () => {
+    const hit = redactHit(
+      {
+        url: url({
+          v: '2',
+          tid: 'G-1',
+          dl: `${ORIGIN}/orders/u-1?k=1`,
+          dr: `${ORIGIN}/gifts/t-1`,
+          en: 'page_view',
+        }),
+        body: null,
+      },
+      ORIGIN,
+    );
+    expect(Object.fromEntries(new URL(hit.url).searchParams)).toEqual({
+      v: '2',
+      tid: 'G-1',
+      dl: `${ORIGIN}/orders/detail`,
+      dr: `${ORIGIN}/gifts`,
+      en: 'page_view',
+    });
+    expect(hit.body).toBeNull();
+  });
+
+  it('묶인 본문의 줄마다 자동 이벤트 값을 가린다', () => {
+    const line = (params: Record<string, string>) => new URLSearchParams(params).toString();
+    const hit = redactHit(
+      {
+        url: url({ v: '2', uid: '42', em: 'hash' }),
+        body: [
+          line({ en: 'view_search_results', 'ep.search_term': 'kim' }),
+          line({ en: 'form_start', 'ep.form_destination': `${ORIGIN}/gifts/t-1?x=1` }),
+          line({
+            en: 'click',
+            'ep.link_url': 'https://instagram.com/someone?igsh=1',
+            'ep.outbound': 'true',
+          }),
+          line({ en: 'file_download', 'ep.link_text': '명단', 'ep.file_name': '/kim.xlsx' }),
+        ].join('\r\n'),
+      },
+      ORIGIN,
+    );
+    expect(hit.url).toBe('https://www.google-analytics.com/g/collect?v=2');
+    expect(hit.body!.split('\r\n').map((l) => Object.fromEntries(new URLSearchParams(l)))).toEqual([
+      { en: 'view_search_results' },
+      { en: 'form_start', 'ep.form_destination': `${ORIGIN}/gifts` },
+      { en: 'click', 'ep.link_url': 'https://instagram.com/', 'ep.outbound': 'true' },
+      { en: 'file_download' },
+    ]);
+  });
+});

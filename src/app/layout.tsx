@@ -2,10 +2,11 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@/ui/theme/global.css';
 
 import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import { kartrider } from '@/ui/theme/fonts';
 
+import { Analytics } from './Analytics';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
@@ -29,6 +30,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ko" className={kartrider.variable}>
       <body>
         <Providers>{children}</Providers>
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );

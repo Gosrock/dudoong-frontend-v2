@@ -12,13 +12,14 @@ const directive = (policy: string, name: string) =>
 describe('contentSecurityPolicy', () => {
   const prod = contentSecurityPolicy({ dev: false });
 
-  it('외부 스크립트는 카카오 · 다음 출처만 — jsdelivr 없음(zxing 자체 호스팅)', () => {
+  it('외부 스크립트는 카카오 · 구글 태그 출처만 — jsdelivr 없음(zxing 자체 호스팅)', () => {
     expect(directive(prod, 'script-src')).toEqual([
       "'self'",
       "'unsafe-inline'",
       "'wasm-unsafe-eval'",
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
+      'https://www.googletagmanager.com',
     ]);
     expect(prod).not.toContain('jsdelivr');
   });
@@ -46,6 +47,17 @@ describe('contentSecurityPolicy', () => {
     expect(directive(prod, 'connect-src')).not.toContain('https://*.amazonaws.com');
     expect(directive(prod, 'frame-src')).toEqual(['https://*.kakao.com']);
     expect(prod).not.toContain('daum');
+  });
+
+  it('GA 수집 출처 — 광고 출처는 열지 않는다', () => {
+    expect(directive(prod, 'connect-src')).toEqual(
+      expect.arrayContaining([
+        'https://www.googletagmanager.com',
+        'https://*.google-analytics.com',
+        'https://*.google.com',
+      ]),
+    );
+    expect(prod).not.toMatch(/doubleclick|googlesyndication/);
   });
 
   it('헤더 이름 — 기본 Report-Only, 강제는 플래그로', () => {

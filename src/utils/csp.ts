@@ -19,7 +19,9 @@
  * - 이미지: 섹션 본문·공지 본문이 임의 https 이미지를 가질 수 있어(sanitize가 http·https 허용) `https:` 전체
  * - S3 업로드(presigned PUT) 서울 리전 버킷(운영 `dudoong` — cutover-runbook. 스테이징 버킷 이름은 미확인이라 리전까지만), 자산 도메인 `*.dudoong.com` — `src/api/upload.ts`
  * - zxing wasm은 자체 호스팅(`'self'`) + 인스턴스화에 `'wasm-unsafe-eval'` — `zxing-wasm.ts`
- * - GA·카카오 애드핏은 아직 없다 — 넣을 때 여기에 출처를 더한다(backend-questions #871 행, plan P14)
+ * - Google Analytics(GA4) — `src/utils/analytics/gtag.ts`. 구글 안내의 "광고 기능 없이 GA만" 목록 그대로다
+ *   (https://developers.google.com/tag-platform/security/guides/csp, 2027-01-01 확인 — 그 `img-src` 두 출처는 위 `https:`에 든다)
+ * - 카카오 애드핏은 아직 없다 — 넣을 때 여기에 출처를 더한다(backend-questions #871 행, plan P14)
  */
 
 export const CSP_REPORT_PATH = '/csp-report';
@@ -39,6 +41,7 @@ export function contentSecurityPolicy({ dev }: Options): string {
       ...(dev ? ["'unsafe-eval'"] : []),
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
+      'https://www.googletagmanager.com',
     ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
@@ -48,6 +51,9 @@ export function contentSecurityPolicy({ dev }: Options): string {
       'https://*.s3.ap-northeast-2.amazonaws.com',
       'https://*.dudoong.com',
       'https://*.kakao.com',
+      'https://www.googletagmanager.com',
+      'https://*.google-analytics.com',
+      'https://*.google.com',
       ...(dev ? ['ws:', 'wss:'] : []),
     ],
     'frame-src': ['https://*.kakao.com'],
