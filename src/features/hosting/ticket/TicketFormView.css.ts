@@ -153,7 +153,7 @@ globalStyle(`${right} > *:not(:last-child) > :last-child`, {
   '@media': { [media.desktopS]: { paddingBottom: vars.space[4] } },
 });
 
-/** 하단 바 — 모바일 위아래 36(`767:46664` — 토큰에 없는 값 그대로) · 좌우 24 Large 꽉, PC 위 선 + 오른쪽 Primary medium 342 · 글자 14/500(`821:25779`) */
+/** 하단 바 — 모바일 위아래 36(`767:46664` — 토큰에 없는 값 그대로) · 좌우 24 Large 꽉, PC 위 선 + 오른쪽 Primary medium 342×48 · 글자 16/500(`821:25779`, #813) */
 export const bottomBar = style({
   position: 'sticky',
   bottom: 0,
@@ -178,9 +178,9 @@ export const saveButton = style({
       selectors: {
         '&&': {
           width: 342,
-          height: 46,
+          height: 48,
           borderRadius: vars.radius[3],
-          ...textOf('labelMd'),
+          ...textOf('labelLgMedium'),
         },
       },
     },

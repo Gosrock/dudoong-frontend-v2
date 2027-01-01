@@ -41,10 +41,10 @@ export const actionGap = styleVariants({
 
 /**
  * GUI 빈 화면 버튼(`37:758`·`579:2210`) — Button Primary Large 인스턴스의 채움을 검정(text/primary-label)으로 덮어쓴 것.
- * 높이 48(Large 56과 다름), 모서리 12, 글자 Label/lg emphasized. 링크로도 써야 해서 `Button variant="dark"`와 별도로 둔다.
+ * 높이 48(Large 56과 다름), 모서리 12, 글자는 Large와 같은 18/500(#813). 링크로도 써야 해서 `Button variant="dark"`와 별도로 둔다.
  */
 export const blackButton = style([
-  typography.labelLgEmphasized,
+  typography.headingMd2Medium,
   {
     display: 'inline-flex',
     alignItems: 'center',

@@ -2,6 +2,8 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { fabBottom, fabClearance } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -115,7 +117,7 @@ export const searchField = style({
 globalStyle(`${searchField} input::-webkit-search-cancel-button`, { appearance: 'none' });
 
 /**
- * PC 탭 줄 [+ 새 … 만들기](GUI `2332:2735` — DS Button Primary md 아이콘 + 글자 46, 탭 선과 사이 24는 `tabLine`). 모바일은 오른쪽 아래 [+](`fab`)가 대신한다
+ * PC 탭 줄 [+ 새 … 만들기](GUI `2332:2735` — DS Button Primary md 아이콘 + 글자 48, 탭 선과 사이 24는 `tabLine`). 모바일은 오른쪽 아래 [+](`fab`)가 대신한다
  */
 export const createAction = style({
   display: 'none',
@@ -124,8 +126,14 @@ export const createAction = style({
   '@media': { [media.desktop]: { display: 'inline-flex' } },
 });
 
-/** PC 만들기 아이콘 18(`I2332:2735;36:69`) */
+/** PC 탭 줄 만들기 아이콘 18(`I2332:2735;36:69`) */
 export const createActionIcon = style({ width: 18, height: 18 });
+
+/** 빈 상태 버튼 아이콘 — 모바일 18 · PC 20(`2332:3366`) */
+export const emptyActionIcon = style({
+  selectors: { '&&': { width: 18, height: 18 } },
+  '@media': { [media.desktop]: { selectors: { '&&': { width: 20, height: 20 } } } },
+});
 
 /** 모바일 [+] 자리 — 화면 오른쪽 아래 24(GUI `2257:51616` 오른쪽 21 · 아래 25 → 다른 호스팅 화면 [+]와 같은 24). PC는 숨김 */
 export const fab = style({
@@ -137,12 +145,27 @@ export const fab = style({
   '@media': { [media.desktop]: { display: 'none' } },
 });
 
-/** 빈 상태 버튼 — DS Button Primary Large를 높이 48로(`2257:51569` 위아래 10). 그 밖(좌우 20 · 간격 6 · 모서리 12 · 16/700)은 Large 그대로 */
+/**
+ * 빈 상태 버튼 — 모바일은 DS Button Primary medium 그대로(`2257:51569`, Design Sync #817), PC는 Large를 높이 48로(`2332:3366` 184×48).
+ * FIGMA-CUSTOM: PC 높이 48(DS Large 56) → 이 화면 css. 레시피 md를 이기게 `&&`
+ */
 export const emptyAction = style({
-  height: 48,
   textDecoration: 'none',
-  // 문구 → 버튼 PC 20(`2332:3366`) — 모바일 18(`actionGap="sm"`)보다 2 넓다
-  '@media': { [media.desktop]: { marginTop: 2 } },
+  '@media': {
+    [media.desktop]: {
+      // 문구 → 버튼 PC 20(`2332:3366`) — 모바일 18(`actionGap="sm"`)보다 2 넓다
+      marginTop: 2,
+      selectors: {
+        '&&': {
+          height: 48,
+          padding: `0 ${insideBorder('20px')}`,
+          gap: 6,
+          borderRadius: vars.radius[4],
+          ...textOf('headingMd2Medium'),
+        },
+      },
+    },
+  },
 });
 
 /**
@@ -150,9 +173,6 @@ export const emptyAction = style({
  * 그림은 `<img>`라 색을 못 바꾼다 — 흰 바탕 위 투명도 0.145로 #141413 → #DDDCDA 근사
  */
 export const emptyIllustration = style({ opacity: 0.145 });
-
-/** 빈 상태 버튼 아이콘 20(`I2257:51569;36:79`) */
-export const emptyActionIcon = style({ width: 20, height: 20 });
 
 /**
  * 탭 선 → 빈 상태 그림 128(GUI `37:758` 탭 묶음 아래 8 + 간격 80 + 빈 상태 틀 위 40). 패널 위 16 + 이것 72 + EmptyState 위 40.

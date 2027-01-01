@@ -136,7 +136,7 @@ export const SecondaryLabelColor: Story = {
   },
 };
 
-/** medium 글자만은 모든 색이 45h(2026-11-08 판), 아이콘이 있으면 46 · 아이콘만 46×46 */
+/** medium은 글자만 · 아이콘 + 글자 모두 48h(#813), 아이콘만 46×46 */
 export const MediumHeight: Story = {
   render: () => (
     <Flex gap={3} align="center">
@@ -149,11 +149,11 @@ export const MediumHeight: Story = {
   ),
   play: async ({ canvas }) => {
     for (const name of ['글자', '글자 2', '글자 3']) {
-      await expect(canvas.getByRole('button', { name }).getBoundingClientRect().height).toBe(45);
+      await expect(canvas.getByRole('button', { name }).getBoundingClientRect().height).toBe(48);
     }
     await expect(
       canvas.getByRole('button', { name: '아이콘 글자' }).getBoundingClientRect().height,
-    ).toBe(46);
+    ).toBe(48);
     const add = canvas.getByRole('button', { name: '추가' }).getBoundingClientRect();
     await expect([add.width, add.height]).toEqual([46, 46]);
   },
@@ -193,7 +193,7 @@ export const MinWidth: Story = {
   },
 };
 
-/** primary 2 medium 글자만은 45h(`754:2529`), 아이콘 있는 판은 46 · 아이콘 + 글자 간격 5(`36:68`) */
+/** primary 2 medium 글자만 · 아이콘 있는 판 모두 48h(#813) · 아이콘 + 글자 간격 5(`36:68`) */
 export const TonalMedium: Story = {
   render: () => (
     <Flex gap={3} align="center">
@@ -206,9 +206,9 @@ export const TonalMedium: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole('button', { name: '글자만' }).getBoundingClientRect().height,
-    ).toBe(45);
+    ).toBe(48);
     const withIcon = canvas.getByRole('button', { name: '아이콘' });
-    await expect(withIcon.getBoundingClientRect().height).toBe(46);
+    await expect(withIcon.getBoundingClientRect().height).toBe(48);
     await expect(getComputedStyle(withIcon).columnGap).toBe('5px');
   },
 };

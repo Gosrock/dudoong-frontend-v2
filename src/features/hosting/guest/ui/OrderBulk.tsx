@@ -25,7 +25,7 @@ import { ReasonFields } from './ReasonFields';
 // FIGMA-CUSTOM: 일괄 처리 바(gui 1029:5714 "일괄 처리 바" PC 640×62 · 989:910 모바일 하단) 커스텀 → 커스텀 OrderBulk.css.ts. DS 후보(design-system §3)
 /**
  * 여러 개 선택 바(GUI `1029:5422` PC 가운데 아래 떠 있는 상자 · `989:693` 모바일 하단 고정) — "n개 선택 됨" + [거절] [승인].
- * PC 버튼은 medium(46), 모바일도 같다(`989:912` 57×46)
+ * PC 버튼은 medium, 모바일도 같다(`989:912`)
  */
 export function SelectionBar({
   count,
@@ -41,8 +41,8 @@ export function SelectionBar({
   if (count === 0) return null;
   return (
     <div role="region" aria-label="선택한 주문 처리" className={s.bar} data-testid="selection-bar">
-      {/* 모바일 알림은 이 바(92) 위 16(#803) — 바가 없을 때는 화면의 50 */}
-      <ToastBottomArea bottom={108} />
+      {/* 모바일 알림은 이 바(94) 위 16(#803) — 바가 없을 때는 화면의 50 */}
+      <ToastBottomArea bottom={110} />
       <Txt typography="bodyMd" color={colors.textPrimaryLabel} className={s.count}>
         {count}개 선택 됨
       </Txt>

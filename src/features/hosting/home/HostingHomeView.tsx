@@ -151,7 +151,7 @@ export function HostingHomeView() {
             )}
           </div>
           {list.status !== 'empty' && (
-            // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 134×46 보라, 옛 와이어 검정 md)
+            // PC [+ 새 … 만들기] — DS Button Primary md 아이콘 + 글자(GUI `2332:2735` 146×48 보라, 옛 와이어 검정 md)
             <Link
               href={create.href}
               className={`${button({ variant: 'primary', size: 'md', iconText: true })} ${s.createAction}`}
@@ -287,7 +287,7 @@ function CreateFab({ href, label }: { href: string; label: string }) {
 
 /**
  * 빈 상태(GUI `37:758` · `2260:55771` — 그림 170 + 4 + 문구 16 `interaction/inactive` + 18 + 버튼).
- * 버튼은 DS Button Primary Large 아이콘 + 글자(`2257:51569`) — 높이 48 · 좌우 20 · 아이콘 20은 화면이 덮어쓴 값(`s.emptyAction`).
+ * 버튼은 DS Button Primary 아이콘 + 글자 — 모바일 medium(`2257:51569`) · PC Large 높이 48(`2332:3366`, `s.emptyAction`).
  * 검색 결과 없음도 같은 꼴 — 문구만 "해당 … 찾을 수 없어요."(GUI `2331:61047` · `2331:61206`)
  */
 function Empty({
@@ -308,10 +308,10 @@ function Empty({
       }
       actionGap="sm"
       action={
-        // FIGMA-CUSTOM: 빈 상태 버튼(gui 2257:51569 "Button" Primary Large) 높이 48 · 좌우 20 덮어씀 → 커스텀 HostingHomeView.css.ts emptyAction
+        // 모바일 medium 48(GUI `2257:51569` · `2769:100740`, #817) · PC Large 48(`2332:3366`) — css가 가른다
         <Link
           href={action.href}
-          className={`${button({ variant: 'primary', size: 'lg', iconText: true })} ${s.emptyAction}`}
+          className={`${button({ variant: 'primary', size: 'md', iconText: true })} ${s.emptyAction}`}
         >
           <Icon name="add" className={s.emptyActionIcon} />
           {action.label}

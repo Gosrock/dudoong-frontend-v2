@@ -373,7 +373,7 @@ export const checkError = style({
 globalStyle(`${checkError} > div`, { paddingBlock: 0 });
 
 /**
- * 실패 칸 [다시 시도] 글자 — `Label/sm` 12/500 검정 #141413(GUI `1929:7393` · `1913:39956` · `1887:2382` — Ready 전수조사 2026-12-06 #10).
+ * 실패 칸 [다시 시도] 글자 — `Label/md` 14/500 검정 #141413(GUI `1929:7393` · `1913:39956` · `1887:2382` — Ready 전수조사 2026-12-06 #10).
  * FIGMA-CUSTOM: Ready 화면이 DS Button secondary 글자색(`text/secondary-label`)을 덮어씀 — 이 화면 실패 칸에서만
  */
 globalStyle(`${checkError} button, ${statsState} button`, {

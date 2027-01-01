@@ -130,16 +130,16 @@ export const options = style([
   },
 ]);
 
-/** [티켓 옵션 추가] — DS Button Secondary small(모바일 32 · 글자 `text/primary`) · PC medium(46 · 글자 `text/secondary-label`, `910:3448`) */
+/** [티켓 옵션 추가] — DS Button Secondary small(모바일 32 · 글자 `text/primary`) · PC medium(48 · 글자 `text/secondary-label`, `910:3448`) */
 export const addOption = style({
   '@media': {
     [media.desktop]: {
       selectors: {
         '&&': {
-          height: 46,
+          height: 48,
           borderRadius: vars.radius[3],
           color: vars.color.text.secondaryLabel,
-          ...textOf('labelMdEmphasized'),
+          ...textOf('labelLgMedium'),
         },
         '&&:disabled': { color: vars.color.interaction.disabledText },
       },
