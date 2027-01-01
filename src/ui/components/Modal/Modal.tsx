@@ -52,7 +52,10 @@ export type ModalProps = {
    * 34(멤버 초대 `1496:11298` · 주소 검색 `1592:16568`)
    */
   bottomSpace?: 24 | 32 | 34;
-  /** 제목 크기 — sm 16(기본) · md2 18 · lg 24 · label `Label/lg-emphasized` */
+  /**
+   * 제목 크기 — 모달(md · lg)은 늘 20/700(DS `Modal` `835:2889`, #842)이라 쓰이지 않는다(`ResponsiveOverlay`가 시트와 같이 넘긴다).
+   * 작은 모달(`size="sm"`) · `layout` 판만 따른다 — sm 16(기본) · label `Label/lg-emphasized`
+   */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(`theme/overlay-text`). 기본 `default` */
   descriptionStyle?: OverlayDescriptionStyle;
@@ -148,9 +151,11 @@ export function Modal({
   const quiet = useQuietOpenFocus();
 
   // Txt는 id·ref를 넘기지 않으므로 Radix Title·Description을 바깥에 두고 Txt를 안에 넣는다
+  const titleTypography =
+    layout || size === 'sm' ? overlayTitleTypography[titleSize] : overlayTitleTypography.md;
   const titleNode = (
     <Dialog.Title className={titleAlign === 'center' ? `${s.title} ${s.titleCenter}` : s.title}>
-      <Txt typography={overlayTitleTypography[titleSize]}>{title}</Txt>
+      <Txt typography={titleTypography}>{title}</Txt>
     </Dialog.Title>
   );
   // compact의 ✕는 판 오른쪽 위에 떠 있어(흐름 밖) DOM에서는 버튼 줄 뒤에 둔다 — 첫 포커스가 [취소]에 가게(Popup 계약)

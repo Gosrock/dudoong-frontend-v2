@@ -94,7 +94,7 @@ export const Large: Story = {
   },
 };
 
-/** 제목 18 · 설명 Body/md(GUI 예매자 주문 상세 `1029:6888`) — md 판 값도 확인 */
+/** 예매자 주문 상세(`1029:6888`) — md 판 값 + 글자는 시트 값(md2 · body)을 넘겨도 DS `Modal` 그대로 제목 20 · 설명 16(#842) */
 export const MediumOrderDetail: Story = {
   args: {
     title: '이찬진',
@@ -111,6 +111,10 @@ export const MediumOrderDetail: Story = {
     await expect(css.rowGap).toBe('24px');
     await expect(css.maxWidth).toBe('480px');
     await expect(css.backgroundColor).toBe('rgb(255, 255, 255)');
+    const title = getComputedStyle(within(dialog).getByText('이찬진'));
+    await expect([title.fontSize, title.fontWeight]).toEqual(['20px', '700']);
+    const body = getComputedStyle(within(dialog).getByText('R10000071'));
+    await expect([body.fontSize, body.fontWeight]).toEqual(['16px', '400']);
     await userEvent.keyboard('{Escape}');
   },
 };
