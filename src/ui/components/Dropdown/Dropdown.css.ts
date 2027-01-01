@@ -1,7 +1,9 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
+import { lineCompact } from '../Input/Input.css';
 
 /**
  * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24(회색 — 아래 `icon`).
@@ -110,3 +112,20 @@ export const item = style([
 
 /** ✓를 항목 오른쪽 끝으로(DS `selected=true` SPACE_BETWEEN) */
 export const itemIndicator = style({ display: 'inline-flex', flexShrink: 0, marginLeft: 'auto' });
+
+/**
+ * 밑줄 모양(`look="lineCompact"`, DS `dropdown2` `1253:2028`) — 1024 아래에서 높이 44 · 아래 선 1 · 오른쪽 8 · `ic_chevron-down` 20(보조색).
+ * PC는 네모 칸 + ⌃⌄. 두 아이콘을 다 그리고 CSS로 하나만 보인다
+ */
+globalStyle(`${lineCompact} > ${trigger}${trigger}`, {
+  '@media': { [media.belowDesktop]: { borderBottomWidth: 1, paddingRight: vars.space[2] } },
+});
+globalStyle(`${icon}[data-look="lineCompact"] > svg:last-child`, {
+  width: 20,
+  height: 20,
+  color: vars.color.text.secondary,
+  '@media': { [media.desktop]: { display: 'none' } },
+});
+globalStyle(`${icon}[data-look="lineCompact"] > svg:first-child`, {
+  '@media': { [media.belowDesktop]: { display: 'none' } },
+});

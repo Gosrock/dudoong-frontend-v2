@@ -6,13 +6,15 @@ import type { Typography } from './typography.css';
  * 오버레이(Modal · BottomSheet · Popup) 제목 · 설명 글자 — Ready 화면마다 달라 prop으로 고른다(2026-11-08 `fm-ds-overlays`).
  * 컴포넌트끼리 서로의 `.css.ts`를 import하지 않게 theme에 둔다(patterns §7).
  */
-export type OverlayTitleSize = 'sm' | 'md2' | 'lg' | 'label';
+export type OverlayTitleSize = 'sm' | 'md2' | 'md' | 'lg' | 'label';
 
 export const overlayTitleTypography = {
   /** `Heading/sm - emphasized` 16/700 — 기본 */
   sm: 'headingSmEmphasized',
   /** `Heading/md2 - emphasized` 18/700 — 예매자 주문 · 티켓 상세(`994:1158` · `1029:6892`) */
   md2: 'headingMd2Emphasized',
+  /** `Heading/md - emphasized` 20/700 — 연락처 유형 시트(`2783:110000`) */
+  md: 'headingMdEmphasized',
   /** `Heading/lg-emphasized` 24/700 — 선물 확인 시트(`908:12096`) */
   lg: 'headingLgEmphasized',
   /** `Label/lg-emphasized` 16/700 — 입금 확인 창(`567:9756`) */

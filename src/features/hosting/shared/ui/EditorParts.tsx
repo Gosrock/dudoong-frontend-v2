@@ -29,7 +29,7 @@ export function FormSection({
   dimmed,
   inactive = dimmed,
 }: {
-  title: string;
+  title: ReactNode;
   required?: boolean;
   description?: ReactNode;
   /** 제목 ↔ 칸 16(라디오 줄 · 포스터). 기본은 10 */

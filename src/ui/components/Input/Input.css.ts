@@ -1,7 +1,8 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
-import { typography } from '../../theme/typography.css';
+import { typography, typographySpecs } from '../../theme/typography.css';
 
 /**
  * 입력 칸 공용 모양 — Input · SearchField · TextArea · Dropdown 트리거 · DatePicker · TimePicker가 같이 쓴다.
@@ -124,3 +125,38 @@ export const counter = style([
   typography.labelSm,
   { marginLeft: 'auto', color: vars.color.text.tertiary, fontVariantNumeric: 'tabular-nums' },
 ]);
+
+/**
+ * 밑줄 모양(`look`) — **1024 아래에서만**, PC는 위 상자 그대로(새 호스트 만들기 모바일, Design Sync #825).
+ * - `line`: DS `input field 2`(`1253:1993`) — 라벨 14/500(쓰는 중 보라) 바로 아래 높이 42 · 아래 선 1.5 · 글자 20.
+ * - `lineCompact`: DS `input Field 3`(`1253:2048`) 높이 43 · 아래 선 1.5 · 글자 16, 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
+ */
+export const line = style({});
+export const lineCompact = style({});
+
+const font = (key: 'labelMd' | 'labelLgEmphasized' | 'headingMd') => {
+  const t = typographySpecs[key];
+  return {
+    fontSize: t.size,
+    fontWeight: t.weight,
+    lineHeight: t.lineHeight,
+    letterSpacing: t.letterSpacing,
+  };
+};
+const below = (rule: Parameters<typeof style>[0]) => ({ '@media': { [media.belowDesktop]: rule } });
+
+for (const look of [line, lineCompact]) {
+  globalStyle(
+    `${look} > ${box}`,
+    below({ borderWidth: '0 0 1.5px', borderRadius: 0, paddingLeft: 0, paddingRight: 0 }) as object,
+  );
+  globalStyle(`${look} ${control}`, below({ height: 40 }) as object);
+}
+globalStyle(`${line} > ${header}`, below({ marginBottom: 0 }) as object);
+globalStyle(`${line} > ${box}`, below({ minHeight: 42 }) as object);
+globalStyle(`${lineCompact} > ${box}`, below({ minHeight: 43 }) as object);
+globalStyle(`${line} ${label}`, below(font('labelMd')) as object);
+globalStyle(`${line} ${requiredMark}`, below(font('labelLgEmphasized')) as object);
+globalStyle(`${line}:focus-within ${label}`, below({ color: vars.color.brand.primary }) as object);
+globalStyle(`${line} ${control}`, below({ ...font('headingMd'), fontWeight: 500 }) as object);
+globalStyle(`${line} ${control}::placeholder`, below({ fontWeight: 400 }) as object);

@@ -48,7 +48,7 @@ export type BottomSheetProps = {
   onExited?: () => void;
   /** 모양(위 `BottomSheetVariant`). 기본 `flat` */
   variant?: BottomSheetVariant;
-  /** 제목 크기 — sm 16 · md2 18 · lg 24. 기본 `raised`면 lg, 그 밖은 sm */
+  /** 제목 크기 — sm 16 · md2 18 · md 20 · lg 24. 기본 `raised`면 lg, 그 밖은 sm */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(`theme/overlay-text`). 기본 `raised`면 label, 그 밖은 default */
   descriptionStyle?: OverlayDescriptionStyle;
@@ -61,8 +61,8 @@ export type BottomSheetProps = {
    * 예매자 주문/티켓 상세 `994:1154` · 탭 메뉴 `1336:957` · 주소 검색 `1592:16407`) · 28(공연 상세 티켓 고르기 `759:21725`)
    */
   bottomSpace?: 28 | 32 | 34;
-  /** 손잡이 → 머리 — `narrow`는 12(주소 검색 `1592:16407`), 기본 24 */
-  headGap?: 'default' | 'narrow';
+  /** 손잡이 → 머리 — `narrow` 12(주소 검색 `1592:16407`) · `wide` 32(연락처 유형 `2783:110000`), 기본 24 */
+  headGap?: 'default' | 'narrow' | 'wide';
 };
 
 /**
@@ -164,7 +164,11 @@ export function BottomSheet({
           </div>
           {visibleHead ? (
             <div
-              className={[s.header, s.headerAlign[variant], headGap === 'narrow' && s.headGapNarrow]
+              className={[
+                s.header,
+                s.headerAlign[variant],
+                headGap !== 'default' && s.headGap[headGap],
+              ]
                 .filter(Boolean)
                 .join(' ')}
             >

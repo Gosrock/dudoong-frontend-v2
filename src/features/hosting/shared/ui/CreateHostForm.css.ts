@@ -20,6 +20,26 @@ export const intro = style({
   gap: vars.space[1],
   paddingTop: vars.space[3],
   paddingBottom: vars.space[5],
+  selectors: { '&[data-page]': { '@media': { [media.belowDesktop]: { gap: vars.space[3] } } } },
+});
+const spec = (key: 'headingLgEmphasized' | 'labelLgMedium' | 'labelMd' | 'labelLgEmphasized') => {
+  const t = typographySpecs[key];
+  return {
+    fontSize: t.size,
+    fontWeight: t.weight,
+    lineHeight: t.lineHeight,
+    letterSpacing: t.letterSpacing,
+  };
+};
+export const introNote = style({ color: vars.color.text.primary });
+/** 모바일 독립 화면 제목 24/700 · 안내 16/500 보조색(#825). 간편 공연 만들기 안은 20 · 14 그대로 */
+globalStyle(`${intro}[data-page] h1`, {
+  '@media': { [media.belowDesktop]: spec('headingLgEmphasized') },
+});
+globalStyle(`${intro}[data-page] ${introNote}`, {
+  '@media': {
+    [media.belowDesktop]: { ...spec('labelLgMedium'), color: vars.color.text.secondary },
+  },
 });
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `467:3309` · `467:3314` · `467:3317`) */
@@ -30,15 +50,25 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
+/** 이름 · 소개글 묶음 — 위아래 16(모바일 위 16 · 아래 8, 라벨 바로 아래 칸 — #825). PC 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
 export const field = style({
-  padding: `${vars.space[4]} 0`,
-  '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
+  padding: `${vars.space[4]} 0 ${vars.space[2]}`,
+  '@media': { [media.desktop]: { maxWidth: pcFieldWidth, paddingBottom: vars.space[4] } },
 });
-globalStyle(`${field} ${fieldHeader}`, { marginBottom: vars.space[3] });
+globalStyle(`${field} ${fieldHeader}`, {
+  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
+});
+
+export const mobileNote = style({ '@media': { [media.desktop]: { display: 'none' } } });
+export const desktopNote = style({ '@media': { [media.belowDesktop]: { display: 'none' } } });
 
 /** 연락처 묶음 — 안내 ↔ 줄 12(`467:3317` · PC `2331:55337`). `FormSection` 기본 10을 덮는다 */
 export const contactSection = style({ selectors: { '&&': { gap: vars.space[3] } } });
+/** 모바일 제목은 칸 라벨과 같은 14/500 + `*` 16/700(#825) */
+globalStyle(`${contactSection} h2`, { '@media': { [media.belowDesktop]: spec('labelMd') } });
+globalStyle(`${contactSection} h2 > [class]:not(${mobileNote})`, {
+  '@media': { [media.belowDesktop]: spec('labelLgEmphasized') },
+});
 
 /** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 12(`467:3317` · PC `2331:55337`) */
 export const contacts = style({
@@ -82,7 +112,14 @@ export const contactClasses = {
   remove: removeButton,
 };
 
-export const addButton = style({ alignSelf: 'flex-start' });
+export const addMobile = style({
+  alignSelf: 'flex-start',
+  '@media': { [media.desktop]: { selectors: { '&&': { display: 'none' } } } },
+});
+export const addDesktop = style({
+  alignSelf: 'flex-start',
+  '@media': { [media.belowDesktop]: { selectors: { '&&': { display: 'none' } } } },
+});
 
 /** [+ 문의처 추가] 아이콘 16(DS Button small 아이콘 자리) — 코드 아이콘은 24 그림이라 줄여 그린다 */
 export const addIcon = style({ width: 16, height: 16 });
