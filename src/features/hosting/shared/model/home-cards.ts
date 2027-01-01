@@ -27,8 +27,12 @@ const ROLE_CHIP: Record<HostRole, ChipLook | null> = {
 export const roleChipOf = (role: HostRole): ChipLook | null => ROLE_CHIP[role];
 
 /**
- * 공연 카드 상태 칩. 모르는 표시 상태는 칩 없음. 호스트가 취소한 공연(E-11 `canceledAt`, 상태는 OPEN 그대로)은 표시 상태보다 먼저
- * "취소됨"(grey fill — 지난 공연 grey weak와 구분, 디자인 없음 Q124)
+ * 공연 상태 칩 — 공연준비 홈 카드 · 대시보드 포스터가 같이 쓴다. 보라(GUI `2257:51624` D-15 violet weak · 당일 D-DAY violet fill,
+ * PC `2332:2741` 준비중 violet weak). DS Concert state chip(초록 · 빨강)은 옛것 — 디자이너 답 2026-12-12(`2043454682`),
+ * 대시보드 · 호스트 공연 리스트도 보라로 2027-01-01(`2062178806`).
+ * 공연중은 "공연중 ON AIR" violet fill — PC 홈 왼쪽 칩 정의 `2440:41630`(답 2026-12-20, `2045048578`). 같은 정의의 "공연종료"(`2440:41627`)는
+ * 관객 카드 문구라, Ready 카드(PC `2332:2751`)에 그려진 "지난 공연"을 그대로 둔다 🤖.
+ * 호스트가 취소한 공연(E-11 `canceledAt`, 상태는 OPEN 그대로)은 표시 상태보다 먼저 "취소됨". 모르는 표시 상태는 칩 없음
  */
 export function eventChipOf(
   event: Pick<MyEvent, 'displayStatus' | 'dDay' | 'canceledAt'>,
@@ -37,42 +41,19 @@ export function eventChipOf(
   if (event.canceledAt) return { label: EVENT_CANCELED_LABEL, color: 'grey', theme: 'weak' };
   switch (event.displayStatus) {
     case 'PREPARING':
-      return { label: '준비중', color: 'green', theme: 'weak' };
+      return { label: '준비중', color: 'violet', theme: 'weak' };
     case 'UPCOMING':
       return {
         label: event.dDay === null ? '예정' : formatDday(event.dDay),
-        color: 'red',
-        theme: 'weak',
+        color: 'violet',
+        theme: event.dDay === 0 ? 'fill' : 'weak',
       };
     case 'ONGOING':
-      return { label: '공연중', color: 'red', theme: 'fill' };
+      return { label: '공연중 ON AIR', color: 'violet', theme: 'fill' };
     case 'PAST':
       return { label: '지난 공연', color: 'grey', theme: 'weak' };
     default:
       return null;
-  }
-}
-
-/**
- * 공연준비 홈 카드 상태 칩 — 화면 디자인(보라) 그대로(GUI `2257:51624` D-15 violet weak · 당일 D-DAY violet fill, PC `2332:2741` 준비중 violet weak).
- * 디자이너 답(Figma 코멘트 2043454682, 2026-12-12): DS Concert state chip(초록 · 빨강)은 옛것이라 화면을 따른다. 대시보드는 아직 `eventChipOf`.
- * 공연중(ONGOING)은 "공연중 ON AIR" violet fill — 디자이너가 PC 홈 왼쪽에 둔 칩 정의 `2440:41630`(답 2026-12-20, Figma 코멘트 2045048578).
- * 같은 정의의 "공연종료"(`2440:41627`)는 관객 카드 문구라, Ready 카드(PC `2332:2751`)에 그려진 "지난 공연"을 그대로 둔다 🤖. 취소됨은 grey weak
- */
-export function homeEventChipOf(
-  event: Pick<MyEvent, 'displayStatus' | 'dDay' | 'canceledAt'>,
-): ChipLook | null {
-  const base = eventChipOf(event);
-  if (!base || event.canceledAt) return base;
-  switch (event.displayStatus) {
-    case 'PREPARING':
-      return { ...base, color: 'violet', theme: 'weak' };
-    case 'UPCOMING':
-      return { ...base, color: 'violet', theme: event.dDay === 0 ? 'fill' : 'weak' };
-    case 'ONGOING':
-      return { label: '공연중 ON AIR', color: 'violet', theme: 'fill' };
-    default:
-      return base;
   }
 }
 

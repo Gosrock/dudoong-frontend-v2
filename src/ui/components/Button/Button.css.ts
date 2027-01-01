@@ -168,7 +168,7 @@ export const button = recipe({
       md: [
         typography.labelLgMedium,
         // medium 48h — 글자만 · 아이콘 + 글자 같음(아이콘만은 46, 아래 compound).
-        // FIGMA-CUSTOM: DS는 47(`36:24`) — 화면이 48로 둔 버튼과 1px씩 달라 48로 통일(사용자 결정 2027-01-01). 아이콘 + 글자 간격 5(`36:68`, 토큰에 없는 값 그대로)
+        // 글자 있는 medium 48(DS 2027-01-01 판, Design Sync #826 — 옛 47). 아이콘 + 글자 간격 5(`36:68`, 토큰에 없는 값 그대로)
         {
           height: 48,
           minWidth: 69,

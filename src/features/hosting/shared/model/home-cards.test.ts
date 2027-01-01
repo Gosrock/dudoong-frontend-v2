@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { eventChipOf, eventMetaLineOf, homeEventChipOf } from './home-cards';
+import { eventChipOf, eventMetaLineOf } from './home-cards';
 
 describe('eventChipOf', () => {
   it('취소된 공연은 표시 상태가 UPCOMING이어도 D-n 대신 "취소됨"(이슈 #274 §1-1)', () => {
@@ -32,11 +32,11 @@ describe('eventMetaLineOf', () => {
   });
 });
 
-describe('homeEventChipOf — 공연준비 홈 카드 칩은 화면 디자인(보라)', () => {
+describe('eventChipOf — 공연준비 홈 · 대시보드 칩은 보라', () => {
   const chip = (
     displayStatus: 'PREPARING' | 'UPCOMING' | 'ONGOING' | 'PAST',
     dDay: number | null,
-  ) => homeEventChipOf({ displayStatus, dDay, canceledAt: null });
+  ) => eventChipOf({ displayStatus, dDay, canceledAt: null });
   it('준비중 · D-n은 violet weak, D-DAY · 공연중은 violet fill', () => {
     expect(chip('PREPARING', null)).toEqual({ label: '준비중', color: 'violet', theme: 'weak' });
     expect(chip('UPCOMING', 15)).toEqual({ label: 'D-15', color: 'violet', theme: 'weak' });
@@ -50,7 +50,7 @@ describe('homeEventChipOf — 공연준비 홈 카드 칩은 화면 디자인(�
   it('지난 공연 · 취소됨은 grey 그대로', () => {
     expect(chip('PAST', null)).toEqual({ label: '지난 공연', color: 'grey', theme: 'weak' });
     expect(
-      homeEventChipOf({ displayStatus: 'UPCOMING', dDay: 3, canceledAt: '2026.11.15 12:00' }),
+      eventChipOf({ displayStatus: 'UPCOMING', dDay: 3, canceledAt: '2026.11.15 12:00' }),
     ).toEqual({ label: '취소됨', color: 'grey', theme: 'weak' });
   });
 });
