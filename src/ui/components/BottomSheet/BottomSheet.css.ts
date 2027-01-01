@@ -103,8 +103,11 @@ export const header = style({
   padding: `0 ${vars.space[5]}`,
   marginTop: vars.space[5],
 });
-/** 손잡이 → 머리 12(주소 검색 `1592:16407`). 기본은 24 */
-export const headGapNarrow = style({ marginTop: vars.space[3] });
+/** 손잡이 → 머리 12(주소 검색 `1592:16407`) · 32(연락처 유형 `2783:110000`). 기본은 24 */
+export const headGap = styleVariants({
+  narrow: { marginTop: vars.space[3] },
+  wide: { marginTop: vars.space[6] },
+});
 
 /** raised(선물 확인 시트)는 제목 · 설명 가운데(`908:12096`) */
 export const headerAlign = styleVariants({

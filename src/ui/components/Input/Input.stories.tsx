@@ -106,3 +106,19 @@ export const Matrix: Story = {
     </Flex>
   ),
 };
+
+/** 밑줄 모양(`look`) — 모바일(1024 아래)에서만 밑줄, PC는 네모 그대로(DS `input field 2` `1253:1993` · `input Field 3` `1253:2048`) */
+export const Line: Story = {
+  render: () => (
+    <Flex direction="column" gap={4} fullWidth>
+      <Input look="line" label="호스트 이름" required placeholder="최대 15자" maxLength={15} />
+      <Input look="line" label="에러" defaultValue="잘못된 값" error="형식이 맞지 않아요." />
+      <Input look="lineCompact" aria-label="연락처" placeholder="@dudoong" />
+    </Flex>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByLabelText('연락처').parentElement!;
+    const mobile = window.matchMedia('(max-width: 1023.98px)').matches;
+    await expect(getComputedStyle(box).borderTopWidth).toBe(mobile ? '0px' : '1px');
+  },
+};

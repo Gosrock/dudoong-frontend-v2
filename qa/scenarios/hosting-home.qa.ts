@@ -288,12 +288,12 @@ scenario(
   {
     kind: '정상',
     summary:
-      '유형 드롭다운 6종(유튜브 포함, Q8). 유형 고르기 전 값 칸 "example@dudoong.com"(GUI 467:3325), 고른 뒤: 전화 "-없이 입력해 주세요" · 이메일 "example@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". 이름 · 소개글 글자 수 0/15 · 0/255, [+ 문의처 추가]로 줄이 늘고 ✕가 생긴다(Design Sync #494 · #495). [완료] 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
+      '유형 6종(유튜브 포함, Q8) — 모바일은 바텀시트(#825), PC는 드롭다운. 유형 고르기 전 값 칸 "example@dudoong.com"(GUI 467:3325), 고른 뒤: 전화 "-없이 입력해 주세요" · 이메일 "example@dudoong.com"(Q49) · 인스타 "@dudoong" · 오픈채팅 "URL" · 유튜브 "URL" · 기타 "URL 혹은 텍스트 입력". 이름 · 소개글 글자 수 0/15 · 0/255, [+ 문의처 추가]로 줄이 늘고 ✕가 생긴다(Design Sync #494 · #495). [완료] 뒤 공연준비 홈 호스트 탭 + "새 호스트를 만들었습니다!"(와이어 495:14931).',
     basis: [
       'plan P10a 완료 기준 V "연락처 유형 6종 · placeholder"',
       '와이어 495:14815 · 495:14931',
       'design-requests Q8 · Q19 · Q49',
-      'GUI 61:3484 · 2314:47440 (Design Sync #494 · #495 · #513)',
+      'GUI 61:3484 · 2769:100857 · 2783:110000 · 2314:47440 (Design Sync #494 · #495 · #513 · #825)',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -330,6 +330,22 @@ scenario(
         '기타',
       ]);
       await page.keyboard.press('Escape');
+    });
+    await step('모바일은 유형을 바텀시트로 고르고 PC는 칸 옆 목록으로 고른다', async () => {
+      const sheet = page.getByRole('dialog', { name: '연락처 유형을 선택해 주세요.' });
+      await type.click();
+      const mobile = page.viewportSize()!.width < 1024;
+      if (mobile) {
+        await expect(sheet).toBeVisible();
+        // 키보드 — 탭으로 목록에 들어가 화살표로 옮긴다
+        await sheet.getByRole('option', { name: '전화번호' }).focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(sheet.getByRole('option', { name: '이메일' })).toBeFocused();
+        await page.keyboard.press('End');
+        await expect(sheet.getByRole('option', { name: '기타' })).toBeFocused();
+      } else await expect(page.getByRole('option')).toHaveCount(6);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
     });
     await step('유형을 고를 때마다 입력칸 placeholder가 바뀐다', async () => {
       const cases: [string, string][] = [

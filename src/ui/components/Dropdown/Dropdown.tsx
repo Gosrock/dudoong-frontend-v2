@@ -6,7 +6,7 @@ import type { ReactNode, Ref } from 'react';
 import { useQuietPointerFocus } from '../../hooks/useQuietOpenFocus';
 import { Icon } from '../../icons/Icon';
 import { dropdownSurface } from '../../theme/surface.css';
-import { describedBy, Field, fieldIds, useControlId } from '../Input/Field';
+import { describedBy, Field, fieldIds, type FieldLook, useControlId } from '../Input/Field';
 import * as f from '../Input/Input.css';
 import * as s from './Dropdown.css';
 
@@ -42,6 +42,8 @@ export type DropdownProps = {
   onOpenChange?: (open: boolean) => void;
   'aria-label'?: string;
   className?: string;
+  /** `lineCompact` — 1024 아래에서 밑줄 + ⌄(DS `dropdown2` `1253:2028`). 기본 `box` */
+  look?: Extract<FieldLook, 'box' | 'lineCompact'>;
   /** 목록이 열리는 쪽(Radix Select `side`). 기본 아래 — 공간이 모자라면 Radix가 반대쪽으로 뒤집는다 */
   side?: 'top' | 'bottom';
   /** 칸과 목록 사이(기본 4). 음수면 칸을 덮는다 — 멤버 초대 시트의 역할 목록(GUI `1467:5219`) */
@@ -73,6 +75,7 @@ export function Dropdown({
   onOpenChange,
   'aria-label': ariaLabel,
   className,
+  look = 'box',
   side = 'bottom',
   sideOffset = 4,
 }: DropdownProps) {
@@ -87,6 +90,7 @@ export function Dropdown({
       error={error}
       required={required}
       className={className}
+      look={look}
     >
       <Select.Root
         value={value}
@@ -114,8 +118,9 @@ export function Dropdown({
           <span className={s.value} data-placeholder-tone={placeholderTone}>
             <Select.Value placeholder={placeholder} />
           </span>
-          <Select.Icon className={s.icon}>
+          <Select.Icon className={s.icon} data-look={look}>
             <Icon name="up-down" />
+            {look === 'lineCompact' && <Icon name="chevron-down" />}
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>

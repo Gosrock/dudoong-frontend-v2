@@ -1,7 +1,9 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
-import { typography } from '../../theme/typography.css';
+import { typography, typographySpecs } from '../../theme/typography.css';
+import { adornment, box } from '../Input/Input.css';
 
 /**
  * 네이티브 date/time 입력을 icon input 모양으로 감싼다(GUI `311:1633` 공연 일정 칸).
@@ -13,6 +15,8 @@ export const control = style({
   cursor: 'pointer',
   selectors: {
     '&::-webkit-calendar-picker-indicator': { display: 'none' },
+    // 아이폰 사파리는 값을 가운데로 그린다 — placeholder · 시안처럼 왼쪽
+    '&::-webkit-date-and-time-value': { textAlign: 'left' },
     '&[data-empty="true"]:not(:focus)::-webkit-datetime-edit': { color: 'transparent' },
     '&[data-empty="true"]:not(:focus)': { color: 'transparent' },
     '&:disabled': { cursor: 'not-allowed' },
@@ -44,3 +48,24 @@ export const placeholder = style([
     },
   },
 ]);
+
+/**
+ * 밑줄 모양(`look="line"`, DS `date` · `time` — GUI `2787:17263` · `2787:17290`, #831) — 1024 아래에서 높이 44 · 아래 선 1 · 아이콘 20 · 글자 20
+ */
+export const line = style({});
+globalStyle(`${line}${line} > ${box}`, {
+  '@media': { [media.belowDesktop]: { minHeight: 44, borderBottomWidth: 1 } },
+});
+globalStyle(`${line} ${adornment}${adornment} > svg`, {
+  '@media': { [media.belowDesktop]: { width: 20, height: 20, margin: 0 } },
+});
+globalStyle(`${line} ${placeholder}`, {
+  '@media': {
+    [media.belowDesktop]: {
+      left: `calc(20px + ${vars.space[2]})`,
+      right: 0,
+      fontSize: typographySpecs.headingMd.size,
+      lineHeight: typographySpecs.headingMd.lineHeight,
+    },
+  },
+});

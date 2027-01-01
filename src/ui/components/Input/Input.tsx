@@ -6,6 +6,7 @@ import {
   describedBy,
   Field,
   fieldIds,
+  type FieldLook,
   initialText,
   useControlId,
   useMergedRefs,
@@ -29,6 +30,8 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'children
   trailing?: ReactNode;
   /** `maxLength`가 있을 때 글자 수 카운터를 보일지. 기본 true */
   showCount?: boolean;
+  /** 칸 모양 — `line`(라벨 있는 큰 글자) · `lineCompact`(줄 안 작은 칸)는 모바일에서 밑줄만. 기본 `box` */
+  look?: FieldLook;
   /** 바깥 틀(라벨·칸·에러 묶음)의 class */
   className?: string;
   /** 네이티브 input의 class */
@@ -52,6 +55,7 @@ export function Input({
   leading,
   trailing,
   showCount = true,
+  look,
   className,
   inputClassName,
   id,
@@ -81,6 +85,7 @@ export function Input({
       required={required}
       count={count}
       className={className}
+      look={look}
     >
       <div
         className={s.box}

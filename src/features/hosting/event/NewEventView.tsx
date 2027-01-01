@@ -214,7 +214,7 @@ function PickHostStep({ w }: { w: Wizard }) {
 }
 
 /**
- * Step2(GUI `55:3164` 빈 폼 · `82:2978` 입력됨) — 제목 "<호스트>의\n공연을 새로 만들어볼까요?" + 안내 → 묶음(위아래 16) 셋: 공연 이름 ·
+ * Step2(GUI `55:3164` 빈 폼 · `2788:17784` 입력됨 — 2027-01-01 #831 모바일 밑줄 칸 · 제목 24, 아래는 PC 값) — 제목 "<호스트>의\n공연을 새로 만들어볼까요?" + 안내 → 묶음(위아래 16) 셋: 공연 이름 ·
  * 공연 일정(날짜 + 시작 ~ 종료, 사이 10) · 티켓 여부(안내 + 라디오, 처음 "티켓 있음"). 아래 고정 [완료]는 칸이 비면 Disabled
  */
 function EventStep({ w }: { w: Wizard }) {
@@ -236,7 +236,7 @@ function EventStep({ w }: { w: Wizard }) {
           </span>
         </Txt>
         {/* 안내 문구는 `55:3164` · PC `2332:4586` 판으로 통일(Design Sync #498 — 옛 "언제든 수정할 수 있어요.") */}
-        <Txt as="p" typography="bodyMd" color={colors.textPrimary} className={s.preLine}>
+        <Txt as="p" typography="bodyMd" className={s.introNote}>
           {'공연이 확정되기 전까지 수정할 수 있어요.\n자세한 정보는 나중에 더 추가할 수 있어요.'}
         </Txt>
       </div>
@@ -251,6 +251,7 @@ function EventStep({ w }: { w: Wizard }) {
       >
         <div className={s.field}>
           <Input
+            look="line"
             label="공연 이름"
             required
             placeholder={`최대 ${EVENT_NAME_MAX}자까지 쓸 수 있어요.`}
@@ -261,9 +262,10 @@ function EventStep({ w }: { w: Wizard }) {
             error={show(w.errors.name)}
           />
         </div>
-        <FormSection title="공연 일정" required className={s.schedule}>
+        <FormSection title="공연 일정" required line className={s.schedule}>
           <DatePicker
             aria-label="날짜"
+            look="line"
             iconWeight="bold"
             placeholder="날짜 선택"
             value={w.values.schedule.date}
@@ -272,17 +274,19 @@ function EventStep({ w }: { w: Wizard }) {
           <div className={s.times}>
             <TimePicker
               aria-label="시작 시각"
+              look="line"
               iconWeight="bold"
               className={s.time}
               placeholder="시작 시간"
               value={w.values.schedule.startTime}
               onChange={(e) => w.setSchedule({ startTime: e.target.value })}
             />
-            <Txt typography="headingSm" color={colors.textPrimary} aria-hidden>
+            <Txt typography="headingSm" color={colors.textPrimary} className={s.tilde} aria-hidden>
               ~
             </Txt>
             <TimePicker
               aria-label="종료 시각"
+              look="line"
               iconWeight="bold"
               className={s.time}
               placeholder="종료 시간"
@@ -303,6 +307,7 @@ function EventStep({ w }: { w: Wizard }) {
           title="티켓 여부"
           required
           loose
+          className={s.ticketSection}
           description={
             '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.\n무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 해요.'
           }

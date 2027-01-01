@@ -20,9 +20,15 @@ import * as frame from './CreatePageFrame.css';
 /** 유형을 고르기 전 값 칸 견본(GUI `467:3325` — 처음 줄은 이메일 견본) */
 const CONTACT_EMPTY_PLACEHOLDER = 'example@dudoong.com';
 
+/** 연락처 제목 안내 — 모바일은 제목 옆 괄호(`61:3484`), PC는 제목 아래 줄(`2331:55337`) */
+const CONTACT_NOTE = '호스트 홈에 보이는 정보예요';
+
 /**
  * 새 호스트 만들기 폼 — GUI `61:3484`(공연준비_홈_새 호스트 만들기_모바일, Design Sync #427). 간편 공연 만들기 Step1 안의 같은 폼
  * (`41:2343` · `2252:36353`)도 이것을 쓴다 — 머리(← · 진행 막대)는 부르는 쪽이 그린다.
+ *
+ * 모바일(Design Sync #825 `61:3484` · `2769:100857` · `2783:110000`)은 밑줄 칸(라벨 14 · 글자 20) · 연락처 유형은 바텀시트 · [+ 추가] medium,
+ * 제목 24/700 + 12 + 안내 16(간편 공연 만들기 안 `41:2343` #831도 같다). 아래는 PC 값이다.
  *
  * 제목 "새 호스트 만들기" 20/700 + 4 + 안내 14 → 24 → 묶음(위아래 16, 제목 ↔ 칸 12) 셋: 호스트 이름*(글자 수 0/15) · 소개글(한 줄 DS
  * `input Field`, 0/255) · 호스트 대표 연락처*(안내 + DS `dropdown` 116 "유형 선택" + 8 + `input Field` + 여러 줄이면 ✕ — Design Sync #494 · #495).
@@ -55,7 +61,7 @@ export function CreateHostForm({
         <Txt as={titleAs} typography="headingMdEmphasized" color={colors.textPrimary}>
           <span id={titleId}>새 호스트 만들기</span>
         </Txt>
-        <Txt as="p" typography="bodyMd" color={colors.textPrimary}>
+        <Txt as="p" typography="bodyMd" className={s.introNote}>
           지금 입력한 정보는 나중에 수정할 수 있어요.
         </Txt>
       </div>
@@ -70,6 +76,7 @@ export function CreateHostForm({
       >
         <div className={s.field}>
           <Input
+            look="line"
             label="호스트 이름"
             required
             placeholder={`최대 ${HOST_NAME_MAX}자까지 쓸 수 있어요.`}
@@ -81,6 +88,7 @@ export function CreateHostForm({
         {/* 소개글은 한 줄 DS `input Field`(GUI `467:3316`). 상한 · 안내는 서버 255(Design Sync #494), 글자 수 0/255(`2331:46808`) */}
         <div className={s.field}>
           <Input
+            look="line"
             label="소개글"
             placeholder={`최대 ${HOST_INTRODUCE_MAX}자까지 쓸 수 있어요.`}
             maxLength={HOST_INTRODUCE_MAX}
@@ -89,9 +97,15 @@ export function CreateHostForm({
           />
         </div>
         <FormSection
-          title="호스트 대표 연락처"
+          title={
+            <>
+              호스트 대표 연락처
+              <span className={s.mobileNote}> ({CONTACT_NOTE})</span>
+            </>
+          }
           required
-          description="호스트 홈에 보이는 정보예요."
+          line
+          description={<span className={s.desktopNote}>{CONTACT_NOTE}.</span>}
           className={s.contactSection}
         >
           <div className={s.contacts}>
@@ -107,19 +121,33 @@ export function CreateHostForm({
               onRemove={contacts.remove}
               emptyPlaceholder={CONTACT_EMPTY_PLACEHOLDER}
               typePlaceholderTone="primary"
+              mobileLine
               classes={s.contactClasses}
             />
             <FieldError>{contacts.serverError}</FieldError>
+            {/* 모바일은 [+ 추가] medium 48, PC는 [+ 문의처 추가] small 32 — 둘 다 그리고 CSS로 하나만 보인다 */}
             {contacts.canAdd && (
-              <Button
-                variant="tonal"
-                size="sm"
-                className={s.addButton}
-                icon={<Icon name="add" className={s.addIcon} />}
-                onClick={contacts.add}
-              >
-                문의처 추가
-              </Button>
+              <>
+                <Button
+                  variant="tonal"
+                  size="md"
+                  className={s.addMobile}
+                  icon={<Icon name="add" />}
+                  aria-label="문의처 추가"
+                  onClick={contacts.add}
+                >
+                  추가
+                </Button>
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  className={s.addDesktop}
+                  icon={<Icon name="add" className={s.addIcon} />}
+                  onClick={contacts.add}
+                >
+                  문의처 추가
+                </Button>
+              </>
             )}
           </div>
         </FormSection>

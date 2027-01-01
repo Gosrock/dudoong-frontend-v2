@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import type { HostContactType } from '@/api/host/schema';
@@ -8,9 +9,12 @@ import {
   HOST_CONTACT_OPTIONS,
   type HostContactInput,
 } from '@/features/hosting/shared/model/host-fields';
-import { Dropdown } from '@/ui/components/Dropdown/Dropdown';
+import { Dropdown, type DropdownProps } from '@/ui/components/Dropdown/Dropdown';
 import { Input } from '@/ui/components/Input/Input';
 import { Icon } from '@/ui/icons/Icon';
+import { breakpoints } from '@/ui/theme/breakpoints';
+
+import { openContactTypeSheet } from './ContactTypeSheet';
 
 const OPTIONS = HOST_CONTACT_OPTIONS.map((o) => ({ value: o.type, label: o.label }));
 
@@ -31,6 +35,7 @@ export function ContactRows({
   readOnly = false,
   emptyPlaceholder,
   typePlaceholderTone,
+  mobileLine = false,
   classes,
 }: {
   /** 라벨 이름 — "연락처"(호스트) · "문의처"(공연) */
@@ -51,24 +56,27 @@ export function ContactRows({
   emptyPlaceholder?: string;
   /** "유형 선택" 글자 색 — 새 호스트 만들기는 검정(`61:3484`), 호스트 설정 · 기본 정보는 회색(`1586:15515`) */
   typePlaceholderTone?: 'tertiary' | 'primary';
+  /** 모바일에서 밑줄 칸 + 유형은 바텀시트로 고른다(새 호스트 만들기 `61:3484` · `2783:110000`, #825). PC는 늘 네모 칸 + 목록 */
+  mobileLine?: boolean;
   classes: { row: string; type: string; value: string; remove: string };
 }) {
   return rows.map((row, i) => {
     const type = values[i]?.type ?? null;
     return (
       <div key={row.id} className={classes.row} data-testid="contact-row">
-        <Dropdown
+        <TypeDropdown
+          sheet={mobileLine}
+          type={type}
+          onSelect={(t) => setType(i, t)}
           className={classes.type}
           aria-label={`${noun} 유형 ${i + 1}`}
           placeholder="유형 선택"
           placeholderTone={typePlaceholderTone}
-          options={OPTIONS}
           disabled={readOnly}
-          value={type ?? ''}
-          onValueChange={(v) => v && setType(i, v as HostContactType)}
         />
         <Input
           className={classes.value}
+          look={mobileLine ? 'lineCompact' : 'box'}
           aria-label={`${noun} ${i + 1}`}
           placeholder={contactPlaceholder(type) ?? emptyPlaceholder}
           maxLength={maxLengthOf(type)}
@@ -90,4 +98,38 @@ export function ContactRows({
       </div>
     );
   });
+}
+
+/** 유형 드롭다운. `sheet`면 1024 아래에서는 목록 대신 바텀시트를 연다 — 칸은 같은 DOM이고 누를 때 폭을 본다 */
+function TypeDropdown({
+  sheet,
+  type,
+  onSelect,
+  ...props
+}: {
+  sheet: boolean;
+  type: HostContactType | null;
+  onSelect: (type: HostContactType) => void;
+} & Pick<
+  DropdownProps,
+  'className' | 'aria-label' | 'placeholder' | 'placeholderTone' | 'disabled'
+>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dropdown
+      {...props}
+      look={sheet ? 'lineCompact' : 'box'}
+      options={OPTIONS}
+      value={type ?? ''}
+      onValueChange={(v) => v && onSelect(v as HostContactType)}
+      open={open}
+      onOpenChange={(next) => {
+        if (next && sheet && window.innerWidth < breakpoints.desktop) {
+          openContactTypeSheet(type, onSelect);
+          return;
+        }
+        setOpen(next);
+      }}
+    />
+  );
 }

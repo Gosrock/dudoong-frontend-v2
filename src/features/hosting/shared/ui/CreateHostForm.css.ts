@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { header as fieldHeader } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
@@ -20,6 +21,17 @@ export const intro = style({
   gap: vars.space[1],
   paddingTop: vars.space[3],
   paddingBottom: vars.space[5],
+  '@media': { [media.belowDesktop]: { gap: vars.space[3] } },
+});
+export const introNote = style({ color: vars.color.text.primary });
+/** 모바일 제목 24/700 · 안내 16/500 보조색 · 사이 12(#825 · 간편 공연 만들기 안 `41:2343` #831) */
+globalStyle(`${intro} > :is(h1, h2)`, {
+  '@media': { [media.belowDesktop]: textOf('headingLgEmphasized') },
+});
+globalStyle(`${intro} ${introNote}`, {
+  '@media': {
+    [media.belowDesktop]: { ...textOf('labelLgMedium'), color: vars.color.text.secondary },
+  },
 });
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `467:3309` · `467:3314` · `467:3317`) */
@@ -30,15 +42,25 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 이름 · 소개글 묶음 — 위아래 16. 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
+/** 이름 · 소개글 묶음 — 위아래 16(모바일 위 16 · 아래 8, 라벨 바로 아래 칸 — #825). PC 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
 export const field = style({
-  padding: `${vars.space[4]} 0`,
-  '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
+  padding: `${vars.space[4]} 0 ${vars.space[2]}`,
+  '@media': { [media.desktop]: { maxWidth: pcFieldWidth, paddingBottom: vars.space[4] } },
 });
-globalStyle(`${field} ${fieldHeader}`, { marginBottom: vars.space[3] });
+globalStyle(`${field} ${fieldHeader}`, {
+  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
+});
+
+export const mobileNote = style({ '@media': { [media.desktop]: { display: 'none' } } });
+export const desktopNote = style({ '@media': { [media.belowDesktop]: { display: 'none' } } });
 
 /** 연락처 묶음 — 안내 ↔ 줄 12(`467:3317` · PC `2331:55337`). `FormSection` 기본 10을 덮는다 */
 export const contactSection = style({ selectors: { '&&': { gap: vars.space[3] } } });
+
+/** 모바일은 제목 아래 안내 줄이 비어 있다 — 그 사이 4를 없앤다 */
+globalStyle(`${contactSection} > :first-child`, {
+  '@media': { [media.belowDesktop]: { gap: '0 !important' } },
+});
 
 /** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 12(`467:3317` · PC `2331:55337`) */
 export const contacts = style({
@@ -82,7 +104,14 @@ export const contactClasses = {
   remove: removeButton,
 };
 
-export const addButton = style({ alignSelf: 'flex-start' });
+export const addMobile = style({
+  alignSelf: 'flex-start',
+  '@media': { [media.desktop]: { selectors: { '&&': { display: 'none' } } } },
+});
+export const addDesktop = style({
+  alignSelf: 'flex-start',
+  '@media': { [media.belowDesktop]: { selectors: { '&&': { display: 'none' } } } },
+});
 
 /** [+ 문의처 추가] 아이콘 16(DS Button small 아이콘 자리) — 코드 아이콘은 24 그림이라 줄여 그린다 */
 export const addIcon = style({ width: 16, height: 16 });

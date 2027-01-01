@@ -25,8 +25,12 @@ export type FieldProps = {
   /** 글자 수 카운터 "3/12" */
   count?: { length: number; max: number };
   className?: string;
+  look?: FieldLook;
   children: ReactNode;
 };
+
+/** 칸 모양 — `box`(기본) 네모 · `line` · `lineCompact`는 1024 아래에서 밑줄만(`Input.css`), PC는 늘 네모 */
+export type FieldLook = 'box' | 'line' | 'lineCompact';
 
 /** 칸 id에서 도움말·에러 id를 만든다 */
 export function fieldIds(controlId: string) {
@@ -57,13 +61,14 @@ export function Field({
   required,
   count,
   className,
+  look = 'box',
   children,
 }: FieldProps) {
   const { helperId, errorId } = fieldIds(controlId);
   const hasHeader = Boolean(label || helper);
   const hasFooter = Boolean(error || count);
   return (
-    <div className={className ? `${s.field} ${className}` : s.field}>
+    <div className={[s.field, look !== 'box' && s[look], className].filter(Boolean).join(' ')}>
       {hasHeader && (
         <div className={s.header}>
           {label && (

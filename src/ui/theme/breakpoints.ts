@@ -7,6 +7,8 @@
 export const breakpoints = { desktop: 1024, desktopS: 1280, desktopL: 1440 } as const;
 
 export const media = {
+  /** 1024 아래에서만 — PC 값을 건드리지 않고 모바일만 덮을 때(입력 칸 `look="line"`) */
+  belowDesktop: `screen and (max-width: ${breakpoints.desktop - 0.02}px)`,
   desktop: `screen and (min-width: ${breakpoints.desktop}px)`,
   desktopS: `screen and (min-width: ${breakpoints.desktopS}px)`,
   desktopL: `screen and (min-width: ${breakpoints.desktopL}px)`,
