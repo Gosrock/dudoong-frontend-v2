@@ -23,6 +23,7 @@ export function FormSection({
   required,
   description,
   loose,
+  line,
   children,
   testId,
   className,
@@ -34,6 +35,8 @@ export function FormSection({
   description?: ReactNode;
   /** 제목 ↔ 칸 16(라디오 줄 · 포스터). 기본은 10 */
   loose?: boolean;
+  /** 모바일에서 제목을 밑줄 칸 라벨(14/500 + `*` 16/700)처럼 — 새 호스트 · 공연 만들기(#825 · #831). PC는 그대로 */
+  line?: boolean;
   children: ReactNode;
   testId?: string;
   /** 화면별 간격 덮기(세기는 `'&&'`로 올린다) */
@@ -54,12 +57,17 @@ export function FormSection({
       className={className ? `${s.section} ${className}` : s.section}
       data-testid={testId}
       data-loose={loose ? '' : undefined}
+      data-line={line ? '' : undefined}
     >
       <Flex direction="column" gap={1} className={dimmed ? s.dimmedHead : undefined}>
-        <Txt as="h2" typography="headingMd2Emphasized">
+        <Txt as="h2" typography="headingMd2Emphasized" className={s.sectionTitle}>
           {title}
           {required && (
-            <Txt color={colors.textDangerLabel} typography="headingMd2Emphasized">
+            <Txt
+              color={colors.textDangerLabel}
+              typography="headingMd2Emphasized"
+              className={s.sectionRequired}
+            >
               <span aria-hidden>*</span>
               <VisuallyHidden> (필수)</VisuallyHidden>
             </Txt>

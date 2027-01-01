@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { pcFieldWidth } from '@/features/hosting/shared/ui/CreatePageFrame.css';
 import { media } from '@/ui/theme/breakpoints';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
@@ -146,26 +147,36 @@ export const addCircle = style({
 /** 점선(`I2320:2616;1055:803` 굵기 2 · 점선 4 · 4) — CSS `dashed`는 선 길이를 정할 수 없어 SVG로 그린다 */
 export const addCircleLine = style({ position: 'absolute', inset: 0 });
 
-/** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 36(폼 머리 위 12를 빼고 24), PC 32(`2332:4554` 위 32 — 12를 빼고 20) */
+/** Step1 안 새 호스트 만들기 — 막대 ↔ 제목 24(폼 머리 위 12를 빼고 12 — `2787:13266` #831), PC 32(`2332:4554` 위 32 — 12를 빼고 20) */
 export const createHost = style({
   display: 'flex',
   flexDirection: 'column',
   flex: '1 0 auto',
-  paddingTop: vars.space[5],
+  paddingTop: vars.space[3],
   '@media': { [media.desktop]: { paddingTop: 20 } },
 });
 
 /** Step2 — 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다 */
 export const eventStep = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-/** 제목 + 안내 — 위 36 · 아래 24 · 사이 4(`55:3174`), PC 위 32(`2332:4652`) */
+/** 제목 + 안내 — 모바일 위 24 · 아래 24 · 사이 12(`55:3174` #831), PC 위 32 · 사이 4(`2332:4652`) */
 export const intro = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[1],
-  paddingTop: 36,
+  gap: vars.space[3],
+  paddingTop: vars.space[5],
   paddingBottom: vars.space[5],
-  '@media': { [media.desktop]: { paddingTop: vars.space[6] } },
+  '@media': { [media.desktop]: { gap: vars.space[1], paddingTop: vars.space[6] } },
+});
+/** 모바일 제목 24/700(#831) — PC 20 */
+globalStyle(`${intro} > h1`, {
+  '@media': { [media.belowDesktop]: textOf('headingLgEmphasized') },
+});
+/** 안내 — 모바일 보조색(#831), PC 진한색 */
+export const introNote = style({
+  whiteSpace: 'pre-line',
+  color: vars.color.text.secondary,
+  '@media': { [media.desktop]: { color: vars.color.text.primary } },
 });
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `55:3178` · `55:3183` · `55:3186`) */
@@ -176,10 +187,10 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 공연 이름 묶음 — 위아래 16. 라벨 ↔ 칸은 DS Input 머리. PC 칸 520(`2331:55991`) */
+/** 공연 이름 묶음 — 위아래 16(모바일 아래 8 — #831). 라벨 ↔ 칸은 DS Input 머리. PC 칸 520(`2331:55991`) */
 export const field = style({
-  padding: `${vars.space[4]} 0`,
-  '@media': { [media.desktop]: { maxWidth: pcFieldWidth } },
+  padding: `${vars.space[4]} 0 ${vars.space[2]}`,
+  '@media': { [media.desktop]: { maxWidth: pcFieldWidth, paddingBottom: vars.space[4] } },
 });
 
 /** PC 공연 일정 칸 342(`2332:4765` 날짜 · `2332:4766` 시각 묶음) */
@@ -187,12 +198,48 @@ export const schedule = style({
   '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 342 } } } },
 });
 
-/** 시작 ~ 종료 — 사이 10(`60:3340`) */
-export const times = style({ display: 'flex', alignItems: 'center', gap: 10 });
-export const time = style({ flex: '1 1 0', minWidth: 0 });
+/**
+ * 시작 ~ 종료 — 사이 10(`60:3340`). 모바일은 `~` 자리 48이라 칸이 137씩(`2787:17312` #831).
+ * 네이티브 칸은 "오후 06:30"으로 길어(시안은 "18:30") 좁은 폰(360 · 320)에서는 칸 대신 `~` 자리 · 사이가 먼저 줄어든다
+ */
+export const times = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  '@media': { [media.belowDesktop]: { gap: 'clamp(4px, calc((100vw - 320px) / 4), 10px)' } },
+});
+export const time = style({
+  flex: '1 1 0',
+  minWidth: 0,
+  '@media': { [media.belowDesktop]: { flexBasis: 130 } },
+});
+export const tilde = style({
+  '@media': { [media.belowDesktop]: { flex: '0 1000 48px', minWidth: 11, textAlign: 'center' } },
+});
+
+/** 티켓 여부 — 모바일 위아래 24 · 제목 ↔ 안내 8 · 안내 보조색(`55:3186` #831) */
+export const ticketSection = style({
+  '@media': {
+    [media.belowDesktop]: {
+      selectors: { '&&': { paddingTop: vars.space[5], paddingBottom: vars.space[5] } },
+    },
+  },
+});
+globalStyle(`${ticketSection} > :first-child`, {
+  '@media': { [media.belowDesktop]: { gap: `${vars.space[2]} !important` } },
+});
+globalStyle(`${ticketSection} > :first-child > p`, {
+  '@media': { [media.belowDesktop]: { color: vars.color.text.secondary } },
+});
 
 /** 티켓 있음 ↔ 없음 34(`61:3394`). DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 */
 export const radios = style({ selectors: { '&&': { display: 'flex', gap: 34 } } });
+/** 모바일 라디오 글자 16/500(`61:3378` #831) — PC 14 */
+globalStyle(`${radios} > label`, {
+  '@media': {
+    [media.belowDesktop]: textOf('labelLgMedium'),
+  },
+});
 
 /** 아래 고정 바(`55:3171` — 위아래 36 · 좌우 24, Large 342×56). 모바일은 셸 본문 좌우 24를 되돌려 화면 폭 가득 */
 export const bottom = style({

@@ -28,7 +28,7 @@ const CONTACT_NOTE = '호스트 홈에 보이는 정보예요';
  * (`41:2343` · `2252:36353`)도 이것을 쓴다 — 머리(← · 진행 막대)는 부르는 쪽이 그린다.
  *
  * 모바일(Design Sync #825 `61:3484` · `2769:100857` · `2783:110000`)은 밑줄 칸(라벨 14 · 글자 20) · 연락처 유형은 바텀시트 · [+ 추가] medium,
- * 독립 화면 제목 24/700 + 12 + 안내 16. 간편 공연 만들기 안은 같은 칸에 제목 20 · 안내 14 그대로(`41:2343`). 아래는 PC 값이다.
+ * 제목 24/700 + 12 + 안내 16(간편 공연 만들기 안 `41:2343` #831도 같다). 아래는 PC 값이다.
  *
  * 제목 "새 호스트 만들기" 20/700 + 4 + 안내 14 → 24 → 묶음(위아래 16, 제목 ↔ 칸 12) 셋: 호스트 이름*(글자 수 0/15) · 소개글(한 줄 DS
  * `input Field`, 0/255) · 호스트 대표 연락처*(안내 + DS `dropdown` 116 "유형 선택" + 8 + `input Field` + 여러 줄이면 ✕ — Design Sync #494 · #495).
@@ -53,12 +53,11 @@ export function CreateHostForm({
   const formId = useId();
   const titleId = useId();
   const { contacts } = host;
-  const standalone = titleAs === 'h1';
   const show = (error: string | null) => (host.attempted && error ? error : undefined);
 
   return (
     <section aria-labelledby={titleId} className={s.root}>
-      <div className={s.intro} data-page={standalone ? '' : undefined}>
+      <div className={s.intro}>
         <Txt as={titleAs} typography="headingMdEmphasized" color={colors.textPrimary}>
           <span id={titleId}>새 호스트 만들기</span>
         </Txt>
@@ -105,6 +104,7 @@ export function CreateHostForm({
             </>
           }
           required
+          line
           description={<span className={s.desktopNote}>{CONTACT_NOTE}.</span>}
           className={s.contactSection}
         >

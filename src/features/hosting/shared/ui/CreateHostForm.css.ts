@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { header as fieldHeader } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
@@ -20,25 +21,16 @@ export const intro = style({
   gap: vars.space[1],
   paddingTop: vars.space[3],
   paddingBottom: vars.space[5],
-  selectors: { '&[data-page]': { '@media': { [media.belowDesktop]: { gap: vars.space[3] } } } },
+  '@media': { [media.belowDesktop]: { gap: vars.space[3] } },
 });
-const spec = (key: 'headingLgEmphasized' | 'labelLgMedium' | 'labelMd' | 'labelLgEmphasized') => {
-  const t = typographySpecs[key];
-  return {
-    fontSize: t.size,
-    fontWeight: t.weight,
-    lineHeight: t.lineHeight,
-    letterSpacing: t.letterSpacing,
-  };
-};
 export const introNote = style({ color: vars.color.text.primary });
-/** 모바일 독립 화면 제목 24/700 · 안내 16/500 보조색(#825). 간편 공연 만들기 안은 20 · 14 그대로 */
-globalStyle(`${intro}[data-page] h1`, {
-  '@media': { [media.belowDesktop]: spec('headingLgEmphasized') },
+/** 모바일 제목 24/700 · 안내 16/500 보조색 · 사이 12(#825 · 간편 공연 만들기 안 `41:2343` #831) */
+globalStyle(`${intro} > :is(h1, h2)`, {
+  '@media': { [media.belowDesktop]: textOf('headingLgEmphasized') },
 });
-globalStyle(`${intro}[data-page] ${introNote}`, {
+globalStyle(`${intro} ${introNote}`, {
   '@media': {
-    [media.belowDesktop]: { ...spec('labelLgMedium'), color: vars.color.text.secondary },
+    [media.belowDesktop]: { ...textOf('labelLgMedium'), color: vars.color.text.secondary },
   },
 });
 
@@ -64,10 +56,10 @@ export const desktopNote = style({ '@media': { [media.belowDesktop]: { display: 
 
 /** 연락처 묶음 — 안내 ↔ 줄 12(`467:3317` · PC `2331:55337`). `FormSection` 기본 10을 덮는다 */
 export const contactSection = style({ selectors: { '&&': { gap: vars.space[3] } } });
-/** 모바일 제목은 칸 라벨과 같은 14/500 + `*` 16/700(#825) */
-globalStyle(`${contactSection} h2`, { '@media': { [media.belowDesktop]: spec('labelMd') } });
-globalStyle(`${contactSection} h2 > [class]:not(${mobileNote})`, {
-  '@media': { [media.belowDesktop]: spec('labelLgEmphasized') },
+
+/** 모바일은 제목 아래 안내 줄이 비어 있다 — 그 사이 4를 없앤다 */
+globalStyle(`${contactSection} > :first-child`, {
+  '@media': { [media.belowDesktop]: { gap: '0 !important' } },
 });
 
 /** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 12(`467:3317` · PC `2331:55337`) */

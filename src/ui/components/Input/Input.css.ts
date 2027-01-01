@@ -1,8 +1,9 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '../../theme/breakpoints';
+import { textOf } from '../../theme/text-style';
 import { vars } from '../../theme/tokens.css';
-import { typography, typographySpecs } from '../../theme/typography.css';
+import { typography } from '../../theme/typography.css';
 
 /**
  * 입력 칸 공용 모양 — Input · SearchField · TextArea · Dropdown 트리거 · DatePicker · TimePicker가 같이 쓴다.
@@ -134,15 +135,6 @@ export const counter = style([
 export const line = style({});
 export const lineCompact = style({});
 
-const font = (key: 'labelMd' | 'labelLgEmphasized' | 'headingMd') => {
-  const t = typographySpecs[key];
-  return {
-    fontSize: t.size,
-    fontWeight: t.weight,
-    lineHeight: t.lineHeight,
-    letterSpacing: t.letterSpacing,
-  };
-};
 const below = (rule: Parameters<typeof style>[0]) => ({ '@media': { [media.belowDesktop]: rule } });
 
 for (const look of [line, lineCompact]) {
@@ -155,8 +147,11 @@ for (const look of [line, lineCompact]) {
 globalStyle(`${line} > ${header}`, below({ marginBottom: 0 }) as object);
 globalStyle(`${line} > ${box}`, below({ minHeight: 42 }) as object);
 globalStyle(`${lineCompact} > ${box}`, below({ minHeight: 43 }) as object);
-globalStyle(`${line} ${label}`, below(font('labelMd')) as object);
-globalStyle(`${line} ${requiredMark}`, below(font('labelLgEmphasized')) as object);
+globalStyle(`${line} ${label}`, below(textOf('labelMd')) as object);
+globalStyle(`${line} ${requiredMark}`, below(textOf('labelLgEmphasized')) as object);
 globalStyle(`${line}:focus-within ${label}`, below({ color: vars.color.brand.primary }) as object);
-globalStyle(`${line} ${control}`, below({ ...font('headingMd'), fontWeight: 500 }) as object);
-globalStyle(`${line} ${control}::placeholder`, below({ fontWeight: 400 }) as object);
+globalStyle(`${line} ${control}`, below({ ...textOf('headingMd'), fontWeight: 500 }) as object);
+globalStyle(`${lineCompact} ${control}`, below({ fontWeight: 500 }) as object);
+for (const look of [line, lineCompact]) {
+  globalStyle(`${look} ${control}::placeholder`, below({ fontWeight: 400 }) as object);
+}

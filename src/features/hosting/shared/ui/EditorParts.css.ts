@@ -17,6 +17,20 @@ export const section = style({
   selectors: { '&[data-loose]': { gap: vars.space[4] } },
 });
 
+/** `line` — 모바일 제목을 밑줄 칸 라벨처럼(새 호스트 만들기 `61:3484` · 공연 일정 `2787:13383`) */
+export const sectionTitle = style({
+  selectors: {
+    [`${section}[data-line] &`]: { '@media': { [media.belowDesktop]: textOf('labelMd') } },
+  },
+});
+export const sectionRequired = style({
+  selectors: {
+    [`${section}[data-line] &`]: {
+      '@media': { [media.belowDesktop]: textOf('labelLgEmphasized') },
+    },
+  },
+});
+
 export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 잠긴 칸의 제목 · 안내(GUI 티켓 수정 판매 발생 `2448:9708` — 글자 opacity 0.4) */
