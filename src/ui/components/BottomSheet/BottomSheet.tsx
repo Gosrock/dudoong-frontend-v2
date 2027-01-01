@@ -48,7 +48,7 @@ export type BottomSheetProps = {
   onExited?: () => void;
   /** 모양(위 `BottomSheetVariant`). 기본 `flat` */
   variant?: BottomSheetVariant;
-  /** 제목 크기 — sm · md2 18 · md 20 · lg 24(DS `835:2811`, #859). 기본 `raised`면 lg, 그 밖은 sm */
+  /** 제목 크기 — sm · md 20 · md2 18 · lg 24(DS `835:2811`, #873). 기본 `raised`면 lg, 그 밖은 sm */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(`theme/overlay-text`) — 크기는 모두 16, 색 · 간격만 다르다. 기본 `raised`면 label, 그 밖은 default */
   descriptionStyle?: OverlayDescriptionStyle;
