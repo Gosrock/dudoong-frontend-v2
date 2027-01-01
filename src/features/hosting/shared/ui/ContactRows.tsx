@@ -14,6 +14,7 @@ import { Input } from '@/ui/components/Input/Input';
 import { Icon } from '@/ui/icons/Icon';
 import { breakpoints } from '@/ui/theme/breakpoints';
 
+import * as s from './ContactRows.css';
 import { openContactTypeSheet } from './ContactTypeSheet';
 
 const OPTIONS = HOST_CONTACT_OPTIONS.map((o) => ({ value: o.type, label: o.label }));
@@ -59,7 +60,7 @@ export function ContactRows({
   emptyPlaceholder?: string;
   /** "유형 선택" 글자 색 — 새 호스트 만들기는 검정(`61:3484`), 호스트 설정 · 기본 정보는 회색(`1586:15515`) */
   typePlaceholderTone?: 'tertiary' | 'primary';
-  /** 모바일에서 밑줄 칸 + 유형은 바텀시트로 고른다(새 호스트 만들기 `61:3484` · `2783:110000`, #825). PC는 늘 네모 칸 + 목록 */
+  /** 모바일에서 밑줄 칸 + 회색 동그라미 ✕(`2769:100893`, #837) + 유형은 바텀시트로 고른다(새 호스트 만들기 `61:3484` · `2783:110000`, #825). PC는 늘 네모 칸 + 목록 */
   mobileLine?: boolean;
   classes: { row: string; type: string; value: string; remove: string };
 }) {
@@ -99,7 +100,10 @@ export function ContactRows({
             aria-label={`${noun} ${i + 1} 삭제`}
             onClick={() => onRemove(i)}
           >
-            <Icon name="close" />
+            {mobileLine && (
+              <Icon name="circle-reject-v2" variant="filled" className={s.removeMobile} />
+            )}
+            <Icon name="close" className={mobileLine ? s.removeDesktop : undefined} />
           </button>
         )}
       </div>
