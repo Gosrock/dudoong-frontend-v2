@@ -30,7 +30,6 @@ import {
   hostContactTapOf,
   hostEventsHref,
   type HostManageKey,
-  memberAvatarColor,
 } from './model/host-home-rules';
 import { useHostHome } from './model/useHostHome';
 import { openHostContacts } from './ui/HostContactListSheet';
@@ -226,7 +225,7 @@ export function HostHomeView({ hostId }: { hostId: string }) {
               <ul className={s.scroller} aria-label="멤버">
                 {home.members.map((m) => (
                   <li key={m.userId} className={s.member}>
-                    <Avatar size={60} color={memberAvatarColor(m.userId)} src={m.profileImageUrl} />
+                    <Avatar size={60} src={m.profileImageUrl} />
                     <Txt typography="labelSm" lines={1} align="center" className={s.memberName}>
                       {m.name ?? '이름 없음'}
                     </Txt>
