@@ -4,6 +4,7 @@ import { type MouseEvent, type Ref, useEffect, useRef } from 'react';
 
 import type { TabSize } from './Tabs';
 import * as s from './Tabs.css';
+import { useTabLineMotion } from './useTabLineMotion';
 
 export type TabNavItem = { id: string; label: string };
 
@@ -35,6 +36,7 @@ export function TabNav({
   'aria-label': label,
 }: TabNavProps) {
   const listRef = useRef<HTMLUListElement>(null);
+  useTabLineMotion(listRef);
 
   useEffect(() => {
     const list = listRef.current;

@@ -25,6 +25,7 @@ const selectedWeight = (spec: { weight: number; lineHeight: string }) => ({
  */
 export const tab = recipe({
   base: {
+    position: 'relative',
     display: 'inline-flex',
     alignItems: 'center',
     padding: 0,
@@ -34,11 +35,10 @@ export const tab = recipe({
     color: vars.color.interaction.inactive,
     cursor: 'pointer',
     whiteSpace: 'nowrap',
+    transition: 'color 200ms ease',
+    '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
     selectors: {
-      '&[data-state="active"]': {
-        color: vars.color.text.primaryLabel,
-        borderBottomColor: vars.color.text.primaryLabel,
-      },
+      '&[data-state="active"]': { color: vars.color.text.primaryLabel },
       // 탭 줄이 가로 스크롤 상자라 바깥 테두리는 잘린다 — 안쪽으로 그린다. 누르거나 탭해서 온 포커스는 감춘다(GUI `1360:25654` 테두리 없음)
       '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: -2 },
       '&[data-quiet-focus]:focus-visible': { outline: 'none' },
@@ -46,13 +46,26 @@ export const tab = recipe({
     },
   },
   variants: {
-    /** false = 밑줄 없음(QR 체크인 GUI `1360:13500`) — `TabList` `underline` */
+    /**
+     * 고른 탭 아래 2px — 투명한 아래 테두리 자리에 `::after`로 겹쳐 그린다(탭을 바꿀 때 `useTabLineMotion`이 움직인다).
+     * false = 밑줄 없음(QR 체크인 GUI `1360:13500`) — `TabList` `underline`
+     */
     underline: {
-      true: {},
-      false: {
-        borderBottom: 'none',
-        selectors: { '&[data-state="active"]': { borderBottomColor: 'transparent' } },
+      true: {
+        selectors: {
+          '&[data-state="active"]::after': {
+            content: '""',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: -2,
+            borderBottom: `2px solid ${vars.color.text.primaryLabel}`,
+            transformOrigin: 'left',
+            pointerEvents: 'none',
+          },
+        },
       },
+      false: { borderBottom: 'none' },
     },
     size: {
       md: [
@@ -115,6 +128,6 @@ export const navList = style([
   },
 ]);
 
-/** 링크 탭은 줄지 않고 밑줄(글자 장식)을 쓰지 않는다 — 선택 밑줄은 `tab`의 아래 테두리 */
+/** 링크 탭은 줄지 않고 밑줄(글자 장식)을 쓰지 않는다 — 선택 밑줄은 `tab`의 `::after` */
 export const navItem = style({ display: 'flex', flexShrink: 0 });
 globalStyle(`${navItem} > a`, { textDecoration: 'none' });

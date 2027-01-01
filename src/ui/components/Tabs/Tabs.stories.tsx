@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Tab, TabList, TabPanel, Tabs } from './Tabs';
 
@@ -32,7 +32,9 @@ export const TwoTabs: Story = {
     const unsel = getComputedStyle(unselected);
     // text/primary-label #141413, interaction/inactive #B8B7B3
     await expect(sel.color).toBe('rgb(20, 20, 19)');
-    await expect(sel.borderBottomColor).toBe('rgb(20, 20, 19)');
+    const line = getComputedStyle(selected, '::after');
+    await expect(line.borderBottom).toBe('2px solid rgb(20, 20, 19)');
+    await expect(line.bottom).toBe('-2px');
     await expect(sel.fontWeight).toBe('700');
     await expect(sel.fontSize).toBe('16px');
     await expect(unsel.color).toBe('rgb(184, 183, 179)');
@@ -55,6 +57,9 @@ export const NoUnderline: Story = {
   play: async ({ canvas }) => {
     const selected = getComputedStyle(canvas.getByRole('tab', { name: '호스트가 스캔' }));
     await expect(selected.borderBottomStyle).toBe('none');
+    await expect(
+      getComputedStyle(canvas.getByRole('tab', { name: '호스트가 스캔' }), '::after').content,
+    ).toBe('none');
     await expect(selected.fontWeight).toBe('700');
     await expect(selected.color).toBe('rgb(20, 20, 19)');
   },
@@ -132,6 +137,23 @@ export const Keyboard: Story = {
     await expect(c.getByTestId('tab')).toHaveTextContent('concert');
     await userEvent.click(c.getByRole('tab', { name: '티켓' }));
     await expect(c.getByTestId('tab')).toHaveTextContent('ticket');
+  },
+};
+
+/** 탭을 바꾸면 밑줄이 이전 탭 자리에서 새 탭으로 미끄러지고, 끝나면 새 탭 폭에 딱 맞는다 */
+export const LineMotion: Story = {
+  render: () => <Controlled />,
+  play: async ({ canvas }) => {
+    const ticket = canvas.getByRole('tab', { name: '티켓' });
+    const moving = () => ticket.getAnimations({ subtree: true }).filter((a) => a.effect);
+    await expect(
+      getComputedStyle(canvas.getByRole('tab', { name: '공연' }), '::after').transform,
+    ).toBe('none');
+    ticket.focus();
+    await waitFor(() => expect(moving().some((a) => !(a instanceof CSSTransition))).toBe(true));
+    await waitFor(() => expect(moving()).toHaveLength(0));
+    await expect(getComputedStyle(ticket, '::after').transform).toBe('none');
+    await expect(getComputedStyle(ticket, '::after').width).toBe(getComputedStyle(ticket).width);
   },
 };
 

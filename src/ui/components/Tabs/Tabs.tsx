@@ -1,10 +1,12 @@
 'use client';
 
 import * as RadixTabs from '@radix-ui/react-tabs';
-import { type ComponentPropsWithRef, createContext, use } from 'react';
+import { type ComponentPropsWithRef, createContext, use, useRef } from 'react';
 
 import { useQuietPointerFocus } from '../../hooks/useQuietOpenFocus';
+import { useMergedRefs } from '../Input/Field';
 import * as s from './Tabs.css';
+import { useTabLineMotion } from './useTabLineMotion';
 
 export type TabsProps = Omit<
   ComponentPropsWithRef<typeof RadixTabs.Root>,
@@ -12,7 +14,7 @@ export type TabsProps = Omit<
 >;
 
 /**
- * Figma Tabs(밑줄형). 동작은 Radix Tabs — ←→로 이동하며 바로 선택(activationMode automatic), Home/End.
+ * Figma Tabs(밑줄형). 탭을 바꾸면 밑줄이 옆으로 미끄러진다(`useTabLineMotion`). 동작은 Radix Tabs — ←→로 이동하며 바로 선택(activationMode automatic), Home/End.
  * 화면은 제어형(`value`/`onValueChange`)으로 `?tab=`과 묶는다(tech-decisions §3). 탭 수는 자유.
  * 크기는 `TabList`의 `size` — `md`(기본, Figma `type=모바일` 16) · `lg`(`type=데스크탑` 20).
  *
@@ -49,10 +51,17 @@ export type TabListProps = Omit<ComponentPropsWithRef<typeof RadixTabs.List>, 'a
   underline?: boolean;
 };
 
-export function TabList({ className, size = 'md', underline = true, ...rest }: TabListProps) {
+export function TabList({ className, size = 'md', underline = true, ref, ...rest }: TabListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(listRef, ref);
+  useTabLineMotion(listRef, underline);
   return (
     <TabSizeContext value={{ size, underline }}>
-      <RadixTabs.List className={className ? `${s.list} ${className}` : s.list} {...rest} />
+      <RadixTabs.List
+        ref={mergedRef}
+        className={className ? `${s.list} ${className}` : s.list}
+        {...rest}
+      />
     </TabSizeContext>
   );
 }
