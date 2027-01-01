@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { Logo } from '../brand/Logo';
-import { Avatar, type AvatarColor } from '../components/Avatar/Avatar';
+import { Avatar } from '../components/Avatar/Avatar';
 import { Illustration, illustrationNames } from '../illustrations/Illustration';
 import { Flex } from '../primitives/Flex';
 import { Txt } from '../primitives/Txt';
@@ -55,18 +55,12 @@ export const IllustrationWithAlt: Story = {
   },
 };
 
-const avatarColors: AvatarColor[] = ['teal', 'orange', 'indigo', 'grey'];
-
-/** src/ui/illustrations/avatar-*.svg — Figma Avatar "40"(45px) 변형에서 뽑았다 */
-export const AvatarCharacters: Story = {
+/** src/ui/illustrations/avatar.svg — Figma Avatar 60 변형(`1274:2874`) */
+export const AvatarCharacter: Story = {
   render: () => (
-    <Flex gap={5}>
-      {avatarColors.map((c) => (
-        <Cell key={c} name={`avatar-${c}`}>
-          <Avatar size={45} color={c} />
-        </Cell>
-      ))}
-    </Flex>
+    <Cell name="avatar">
+      <Avatar size={60} />
+    </Cell>
   ),
 };
 

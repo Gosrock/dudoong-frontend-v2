@@ -13,7 +13,6 @@ import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
-import { memberAvatarColor } from '@/features/shared/host-home/model/host-home-rules';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { hostHref } from '@/features/shared/routes';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
@@ -244,12 +243,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
   return (
     <li className={s.memberRow} data-testid="member-row">
       <div className={s.memberMain}>
-        <Avatar
-          size={60}
-          color={memberAvatarColor(member.userId)}
-          className={s.memberAvatar}
-          src={member.profileImageUrl}
-        />
+        <Avatar size={60} className={s.memberAvatar} src={member.profileImageUrl} />
         <div className={s.memberText}>
           <Txt typography="headingSmEmphasized" lines={1}>
             <span data-testid="member-name">{name}</span>
