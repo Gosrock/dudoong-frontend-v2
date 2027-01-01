@@ -136,7 +136,10 @@ scenario(
         await tagChip(page, '락밴드').click();
         await expect.poll(() => here(page)).toBe('?tagIds=1,2');
         await expect(tagChip(page, '정기공연')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.getByRole('button', { name: /^태그.*2개 선택됨/ })).toBeVisible();
+        // 판이 열린 동안 바깥은 화면 읽기에서 빠진다(`modal`) — 보이기는 한다
+        await expect(
+          page.getByRole('button', { name: /^태그.*2개 선택됨/, includeHidden: true }),
+        ).toBeVisible();
         // #395 — 패널 맨 위에 고른 태그 칩(패널 순서)
         await expect(
           tagPanel(page).getByRole('list', { name: '고른 태그' }).getByRole('button'),
