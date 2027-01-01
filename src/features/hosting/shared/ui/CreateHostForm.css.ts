@@ -78,7 +78,10 @@ const contactValue = style({
   selectors: { '&&': { flex: 1, minWidth: 0 } },
   '@media': { [media.desktop]: { selectors: { '&&': { flex: `0 1 ${pcFieldWidth - 124}px` } } } },
 });
-/** ✕ — 누르는 칸 44, 그림 24 자리에 맞춰 좌우 −10(호스트 설정 `1478:9437`과 같다) */
+/**
+ * ✕ — 누르는 칸 44, 그림 24 자리에 맞춰 좌우 −10(호스트 설정 `1478:9437`과 같다).
+ * 모바일은 그림 20(`2769:100893`)이라 −12, 칸 높이 42 가운데에 오고 줄이 늘지 않게 위아래 −1
+ */
 const removeButton = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -95,6 +98,7 @@ const removeButton = style({
   color: vars.color.text.primaryLabel,
   cursor: 'pointer',
   selectors: { '&:hover': { background: vars.color.surface.container } },
+  '@media': { [media.belowDesktop]: { margin: '-1px -12px' } },
 });
 
 export const contactClasses = {
