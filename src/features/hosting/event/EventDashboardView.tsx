@@ -31,6 +31,7 @@ import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
+import { breakpoints } from '@/ui/theme/breakpoints';
 import { colors } from '@/ui/theme/colors';
 
 import * as s from './EventDashboardView.css';
@@ -110,7 +111,12 @@ function DashboardNotices({ d }: { d: Dashboard }) {
   const { createdNotice, dismissCreatedNotice, justRegistered, acknowledgeRegistered } = d;
   useEffect(() => {
     if (!createdNotice) return;
-    toast('새로운 공연이 추가되었습니다!', { id: 'event-created' });
+    // 모바일은 머리 바로 아래(`298:2617` Design Sync #830), PC는 화면 아래(`2332:3763`) — 마운트 뒤라 폭을 읽어도 된다
+    const mobile = window.innerWidth < breakpoints.desktop;
+    toast('새로운 공연이 추가되었습니다!', {
+      id: 'event-created',
+      position: mobile ? 'underHeader' : 'bottom',
+    });
     dismissCreatedNotice();
   }, [createdNotice, dismissCreatedNotice]);
   useEffect(() => {
