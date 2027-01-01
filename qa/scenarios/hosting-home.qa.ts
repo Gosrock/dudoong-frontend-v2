@@ -335,8 +335,15 @@ scenario(
       const sheet = page.getByRole('dialog', { name: '연락처 유형을 선택해 주세요.' });
       await type.click();
       const mobile = page.viewportSize()!.width < 1024;
-      if (mobile) await expect(sheet).toBeVisible();
-      else await expect(page.getByRole('option')).toHaveCount(6);
+      if (mobile) {
+        await expect(sheet).toBeVisible();
+        // 키보드 — 탭으로 목록에 들어가 화살표로 옮긴다
+        await sheet.getByRole('option', { name: '전화번호' }).focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(sheet.getByRole('option', { name: '이메일' })).toBeFocused();
+        await page.keyboard.press('End');
+        await expect(sheet.getByRole('option', { name: '기타' })).toBeFocused();
+      } else await expect(page.getByRole('option')).toHaveCount(6);
       await page.keyboard.press('Escape');
       await expect(sheet).toHaveCount(0);
     });

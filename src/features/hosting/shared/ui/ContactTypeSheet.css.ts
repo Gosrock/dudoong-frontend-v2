@@ -18,6 +18,9 @@ export const option = style({
   fontFamily: 'inherit',
   textAlign: 'left',
   cursor: 'pointer',
+  selectors: {
+    '&:focus-visible': { outline: `2px solid ${vars.color.brand.primary}`, outlineOffset: -2 },
+  },
 });
 
 /** 고른 줄 ✓ 24 보라 */
