@@ -162,13 +162,14 @@ function ActionFooter({
             loading={state.pending === 'completeRefund'}
             disabled={!refund.enabled || busy}
             onClick={async () => {
-              // 되돌릴 수 없는 처리 — 확인 팝업(#106 §5, GUI에 없음 — 🤖 유지). 계좌가 없으면 버튼이 비활성(GUI `1029:8117`)
+              // 되돌릴 수 없는 처리 — 확인 팝업(#106 §5, GUI에 없음 — 🤖 유지). v2 주문은 계좌가 없으면 버튼이 비활성(GUI `1029:8117`)
               // 확인 창 계약(patterns §6): 실패(`false`)면 열린 채, 표의 코드(`'reread'`)는 닫고 안내만 — 토스트는 성공일 때만
               let refunded = false;
               await openConfirm({
                 ...refundConfirmCopy({
                   buyerName: state.detail?.order.buyerName ?? null,
-                  hasAccount: true,
+                  // 일반 멤버에게는 이 버튼이 없다 — null이면 계좌를 받을 수 없는 v1 주문(#802)
+                  hasAccount: state.detail?.refundAccount != null,
                 }),
                 onConfirm: async () => {
                   const result = await state.completeRefund();

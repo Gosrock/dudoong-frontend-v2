@@ -1,4 +1,4 @@
-import type { EventDisplayStatus, EventStatus } from '@/api/event/schema';
+import { type EventDisplayStatus, type EventStatus, isEventCanceled } from '@/api/event/schema';
 import type {
   EntranceFilter,
   EntranceStats,
@@ -17,7 +17,10 @@ import {
   REFUSE_REASON_TEXT_MAX,
   type RefuseOrderRequest,
 } from '@/api/order/schema';
-import { EVENT_ENDED_MESSAGE } from '@/features/hosting/shared/model/event-scope';
+import {
+  EVENT_CANCELED_MESSAGE,
+  EVENT_ENDED_MESSAGE,
+} from '@/features/hosting/shared/model/event-scope';
 import { type ActorRole, can } from '@/features/shared/permission/model/can';
 
 /**
@@ -264,8 +267,7 @@ export const hasExpiredAnswer = (
 
 /** 제목 아래 노란 안내(GUI `2507:12010`, #614 — 취소된 공연 문구는 디자이너 답, Figma 코멘트 `2058993779`) */
 export const ENDED_MASKED_NOTICE = `${EVENT_ENDED_MESSAGE}. 공연이 끝나고 1주가 지나 구매자 정보를 가려서 보여요.`;
-export const CANCELED_MASKED_NOTICE =
-  '취소된 공연은 수정할 수 없어요. 공연이 취소되고 1주가 지나 구매자 정보를 가려서 보여요.';
+export const CANCELED_MASKED_NOTICE = `${EVENT_CANCELED_MESSAGE}. 공연이 취소되고 1주가 지나 구매자 정보를 가려서 보여요.`;
 
 /** 끝난 공연 안내와 가림 안내를 한 상자에. 가리기 전(끝나고 1주 안)이면 끝난 공연 안내만 */
 export function guestsNoticeOf({
@@ -283,7 +285,11 @@ export function guestsNoticeOf({
 
 // ─── 주문 처리 ───────────────────────────────────────────────
 
-type EventForActions = { status: EventStatus; displayStatus: EventDisplayStatus };
+type EventForActions = {
+  status: EventStatus;
+  displayStatus: EventDisplayStatus;
+  canceledAt?: string | null;
+};
 
 /**
  * 공연 시작 후인지. 서버는 실제 시각과 `startAt`을 비교한다 — 화면은 GE-3 `displayStatus`로 본다(진행중·지난 공연 = 시작 후).
@@ -293,7 +299,7 @@ export const isEventStarted = (e: EventForActions) =>
   e.displayStatus !== 'UPCOMING' && e.displayStatus !== 'PREPARING';
 
 export type OrderActionKey = 'approve' | 'refuse' | 'cancel' | 'completeRefund';
-export type OrderActionBlock = 'started' | 'notOpen' | 'ticketUsed' | 'noAccount';
+export type OrderActionBlock = 'started' | 'notOpen' | 'canceled' | 'ticketUsed' | 'noAccount';
 export type OrderAction = {
   key: OrderActionKey;
   label: string;
@@ -311,6 +317,7 @@ export const ORDER_ACTION_LABEL: Record<OrderActionKey, string> = {
 export const ORDER_ACTION_BLOCK_MESSAGE: Record<OrderActionBlock, string> = {
   started: '공연이 시작되어 처리할 수 없어요',
   notOpen: '판매 중인 공연이 아니어서 처리할 수 없어요',
+  canceled: '취소된 공연이라 승인할 수 없어요',
   ticketUsed: '입장했거나 선물한 티켓이 있어 주문을 취소할 수 없어요.',
   noAccount: '예매자가 아직 환불 계좌를 입력하지 않았어요.',
 };
@@ -318,7 +325,8 @@ export const ORDER_ACTION_BLOCK_MESSAGE: Record<OrderActionBlock, string> = {
 /**
  * 주문 상세의 처리 버튼(매니저 이상만 — 일반 멤버는 빈 목록). 승인·거절은 승인 대기, 승인 후 취소는 승인 완료, 환불 완료는 `refundStatus=REQUESTED`.
  * 승인·거절·취소는 공연 OPEN + 시작 전에만 누를 수 있다(시작 후 비활성 — 서버 승인 `Event_400_6`, 거절·취소 `Order_400_9`).
- * 환불 완료는 시작 후에도 된다(서버 검사 없음)
+ * 취소된 공연(`canceledAt` — 상태는 OPEN 그대로)은 승인만 막는다(#804, 서버 `Event_400_30`). 남은 주문을 정리할 수 있게 거절·취소는 둔다.
+ * 환불 완료는 시작 후 · 취소된 공연에서도 된다(서버 검사 없음)
  */
 export function orderActionsOf(
   order: Pick<HostOrderElement, 'status' | 'refundStatus'>,
@@ -333,12 +341,11 @@ export function orderActionsOf(
   const keys: OrderActionKey[] = [];
   if (order.status === 'PENDING_APPROVE') keys.push('approve', 'refuse');
   if (order.status === 'APPROVED') keys.push('cancel');
-  const actions = keys.map((key) => ({
-    key,
-    label: ORDER_ACTION_LABEL[key],
-    enabled: blockedBy === null,
-    blockedBy,
-  }));
+  const actions = keys.map((key) => {
+    const block: OrderActionBlock | null =
+      blockedBy ?? (key === 'approve' && isEventCanceled(event) ? 'canceled' : null);
+    return { key, label: ORDER_ACTION_LABEL[key], enabled: block === null, blockedBy: block };
+  });
   if (order.refundStatus === 'REQUESTED') {
     actions.push({
       key: 'completeRefund',
@@ -440,6 +447,23 @@ export function refundRowStateOf(
 export const REFUND_NO_ACCOUNT_MESSAGE = ORDER_ACTION_BLOCK_MESSAGE.noAccount;
 
 /**
+ * v1에서 들어온 주문(`paymentChannel: null`)은 환불 계좌를 받을 방법이 없다(서버가 새로 받지 않는다) — 계좌가 없어도 [환불 완료]를 누를 수 있다(#802).
+ * v2 주문은 지금대로 막는다
+ */
+export const isLegacyOrder = (order: { paymentChannel: string | null }) =>
+  order.paymentChannel === null;
+
+/** "환불 정보"에 계좌가 없을 때의 안내 — v1 주문은 "아직"이 아니라 받을 수 없는 주문이라고 알린다(🤖 문구는 이슈 #802 예시, 디자인 없음) */
+export function refundNoAccountMessageOf(order: {
+  paymentChannel: string | null;
+  refundStatus: string;
+}): string {
+  if (!isLegacyOrder(order)) return REFUND_NO_ACCOUNT_MESSAGE;
+  const reason = '이전 버전에서 주문해 환불 계좌가 없어요.';
+  return order.refundStatus === 'COMPLETED' ? reason : `${reason} 예매자에게 직접 확인해 주세요.`;
+}
+
+/**
  * 거절 사유 "입금 미확인" 안내(GUI `1029:7114` · `1000:2640` 두 줄 — #616). 백엔드 #929(B35 — 2.5.7)부터 입금 미확인 거절은 결제 금액이 있어도 환불 요청을 만들지
  * 않고 **되돌릴 수 없다**(관객도 환불 계좌를 넣을 수 없다 — `Order_400_27`). 거절 사유 단계(주문 상세 · 표에서 거절)에서 그 사유를 고르면 꼭 보인다.
  * 이슈 #274 §2(WorkBook DEC-041): 실제로 입금됐는데 이 사유를 고르면 환불 목록에 오르지 않아 "되돌릴 수 없다"를 함께 알린다
@@ -505,8 +529,8 @@ export const REFUSE_REASON_INVALID_MESSAGE = REFUSE_ERRORS.reasonText;
 /**
  * [환불 완료] 확인 팝업 문구(스테이징 QA #106 §5 — 되돌릴 수 없는데 확인 없이 바로 처리됐다). 환불 탭·주문 상세 공용.
  * 디자인 없음(Q32 — 환불 탭은 DS로만) → DS `openConfirm`. 🤖 Claude 판단(문구 · 계좌 없음 경고 — design-requests Q96).
- * `hasAccount` — 매니저가 보는 환불 계좌가 있는지. 없으면(구매자가 아직 안 넣음) 경고 한 줄을 더한다 — 막지는 않는다
- * (계좌를 따로 받아 송금했을 수 있다)
+ * `hasAccount` — 매니저가 보는 환불 계좌가 있는지. 없으면 경고 한 줄을 더한다 — 계좌 없이 여기까지 오는 것은
+ * 계좌를 받을 수 없는 v1 주문뿐이다(#802, v2 주문은 버튼이 막힌다)
  */
 export function refundConfirmCopy({
   buyerName,
@@ -520,7 +544,7 @@ export function refundConfirmCopy({
     title: `${who} 환불 완료로 바꿀까요?`,
     description: hasAccount
       ? '송금을 마친 뒤에 눌러 주세요. 환불 완료는 되돌릴 수 없어요.'
-      : '환불 계좌가 아직 입력되지 않았어요. 구매자에게 계좌를 따로 받아 송금했을 때만 눌러 주세요. 환불 완료는 되돌릴 수 없어요.',
+      : '환불 계좌가 없는 주문이에요. 구매자에게 계좌를 따로 받아 송금했을 때만 눌러 주세요. 환불 완료는 되돌릴 수 없어요.',
     confirmLabel: '환불 완료',
   };
 }

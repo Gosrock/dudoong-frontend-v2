@@ -77,7 +77,7 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
   return (
     <>
       <div className={s.readOnly}>
-        <ReadOnlyNotice eventId={eventId} />
+        <ReadOnlyNotice eventId={eventId} only={['role', 'ended']} />
       </div>
       {page}
     </>

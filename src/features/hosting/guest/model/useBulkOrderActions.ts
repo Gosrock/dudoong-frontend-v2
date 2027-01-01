@@ -64,6 +64,7 @@ const FAILURE_LABEL: Record<string, string> = {
   Order_400_9: '시작된 공연',
   Event_400_5: '판매 중이 아닌 공연',
   Event_400_6: '시작된 공연',
+  Event_400_30: '취소된 공연',
   [BULK_NOT_PROCESSED]: '응답 지연',
 };
 const UNKNOWN_FAILURE_LABEL = '알 수 없는 오류';
@@ -71,7 +72,7 @@ const UNKNOWN_FAILURE_LABEL = '알 수 없는 오류';
 const CLEAN_UP_BY_REFUSE = new Set(['Ticket_Item_400_1', 'Ticket_Item_400_6', 'Order_400_14']);
 /** 공연 상태가 화면과 다르다는 실패 — 공연(GE-3)을 다시 읽어 버튼을 맞춘다. 주문 상세(`useOrderDetail`)와 같은 코드.
  * 승인도 거절도 할 수 없어 뒤 문장이 없다(#619) */
-const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Order_400_9']);
+const EVENT_CHANGED = new Set(['Event_400_5', 'Event_400_6', 'Event_400_30', 'Order_400_9']);
 /** 그 사이 처리돼 목록을 다시 읽은 실패 — 뒤 문장이 없다 */
 const ALREADY_DONE = new Set(['Order_400_3', 'Order_400_5', 'Order_400_30']);
 
