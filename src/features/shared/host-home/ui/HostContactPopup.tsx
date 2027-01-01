@@ -57,6 +57,8 @@ export async function openLoginForContacts(navigate: (href: string) => void) {
     // PC도 모바일 다이얼로그 모양 342 + 오른쪽 위 ✕(GUI `1539:15046` "다이얼로그_로그인 필요 + 닫기", Design Sync #291) — 확인 창 기본 모양(Q275)
     // 로그인으로 가는 버튼은 카카오 로그인 버튼(디자이너 요청 — GUI 코멘트 `2008666517`, 2026-11-15 "가이드대로")
     intent: 'kakaoLogin',
+    // FIGMA-CUSTOM: 제목 18(gui 1484:8106 · PC 1539:15046) — DS 다이얼로그 16을 화면이 덮어씀(#866)
+    titleSize: 'md2',
   });
   if (ok) navigate(loginHref(browserLocation.currentPath()));
 }
@@ -67,7 +69,7 @@ export const CONTACT_COPIED = '클립보드에 복사했어요.';
 /**
  * 연락처 팝업(GUI 로컬 컴포넌트 "연락처 팝업" `1529:13695` — 전화 `1529:13696` · 이메일 `1529:13846` · 기타 `1529:14462`,
  * PC `1529:13773` · `1529:13925` · `1529:14540`, Design Sync #281 · #287 · #291). 아이콘 하나를 누르면 뜬다.
- * 342 흰 판: 유형(가운데 `Heading/sm - emphasized`) → 회색 값 칸(값 `Label/lg` + 복사 32) → 꽉 찬 버튼(Primary medium).
+ * 342 흰 판: 유형(가운데 `Heading/md2 - emphasized` 18) → 회색 값 칸(값 `Heading/md2` 18, #866 + 복사 32) → 꽉 찬 버튼(Primary medium).
  * 버튼은 전화 [전화 걸기] · 이메일 [메일 쓰기](`tel:` · `mailto:` 링크) · 인스타그램 [인스타그램 바로가기](새 탭 — 호스트 연락처 창에서만,
  * GUI `2083:51767` #457), 기타(글자) [닫기]. PC만 오른쪽 위 ✕(#291 — 기타의 [닫기] + ✕는 의도).
  * 복사하면 토스트 "클립보드에 복사했어요."(`1522:35609`, 팝업은 열린 채).
@@ -108,6 +110,7 @@ function HostContactPopup({
       onOpenChange={(o) => !o && onClose()}
       onExited={onExited}
       title={label}
+      titleSize="md2"
       layout="compact"
       titleAlign="center"
       footer={
@@ -127,7 +130,7 @@ function HostContactPopup({
       }
     >
       <div className={s.popupValue}>
-        <Txt typography="labelLg" color={colors.textSecondaryLabel} className={s.popupText}>
+        <Txt typography="headingMd2" color={colors.textSecondaryLabel} className={s.popupText}>
           {contact.value}
         </Txt>
         {/* DS Button Secondary small 아이콘만(`1530:16511` "복사하기") + ic_link 16 */}

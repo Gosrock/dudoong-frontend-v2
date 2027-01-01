@@ -22,7 +22,7 @@ export const MASKED_CONTACTS_NOTE = '로그인하면 전화번호와 이메일�
 
 /**
  * 호스트 홈 [⋯] 연락처 전체 보기 — 모바일 바텀시트 · PC 모달(`ResponsiveOverlay`). GUI `1481:7194`(로그인) · `1481:7672`(로그인 전):
- * 제목 "연락처" + ✕, 행(GUI 로컬 "연락처 행" `1481:7193` — 원 36 아이콘 · 유형 Label/sm · 값 Heading/sm · 열 수 있으면 >).
+ * 제목 "연락처"(모바일은 보기만 하는 시트라 ✕ 없음 — #866, PC 모달은 ✕), 행(GUI 로컬 "연락처 행" `1481:7193` — 원 36 아이콘 · 유형 Label/md · 값 Heading/sm · 열 수 있으면 >).
  * 로그인 전 가린 값은 회색 글자 · > 없음(상태=가림), 그 아래 회색 안내 상자 + [카카오 로그인](카카오 로그인 버튼 — 2026-11-16, GUI의 [로그인 하기] 자리).
  * 공연 상세 · 주문상세의 연락처 창(`HostContactsSheet` — 사진 · 동그란 아이콘)과 달리 줄 목록이다(사용자 결정 2027-01-01 — 호스트 홈은 시안대로).
  * 링크로 열 수 없는 값(기타의 글자 등)은 > 없이 글자만(상태=텍스트).
@@ -34,7 +34,10 @@ export function openHostContacts(hostId: string) {
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title="연락처"
-      // 호스팅형 시트 모양(막대 손잡이 · 머리 오른쪽 ✕ · 위 모서리 16 — GUI `1481:7734` "바텀시트_연락처")
+      sheetShowClose={false}
+      // FIGMA-CUSTOM: 제목 18(gui 1481:7259 · 1481:7737) — 화면이 직접 그린 시트 머리, DS Bottom sheet 기본은 20(#873)
+      titleSize="md2"
+      // 호스팅형 시트 모양(막대 손잡이 · 위 모서리 16 — GUI `1481:7734` "바텀시트_연락처")
       sheetVariant="flat"
       modalBottomSpace={32}
     >
@@ -90,7 +93,7 @@ function HostContactsBody({ hostId }: { hostId: string }) {
                 <Icon {...HOST_CONTACT_ICON[c.type]} />
               </span>
               <span className={s.text}>
-                <Txt typography="labelSm" color={colors.textSecondaryLabel}>
+                <Txt typography="labelMd" color={colors.textSecondaryLabel}>
                   {CONTACT_LABEL[c.type]}
                 </Txt>
                 <Txt
