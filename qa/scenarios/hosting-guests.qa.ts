@@ -545,6 +545,20 @@ scenario(
       await page.goBack();
       await expect(detail(page)).toHaveCount(0);
     });
+    await step('v1 주문은 계좌가 없어도 [환불 완료]를 누를 수 있다(#802)', async () => {
+      patchGuestOrder(GUEST_ORDER.refusedNoAccount, { paymentChannel: null });
+      await page.goto(`${GUESTS}?tab=refunds&order=${GUEST_ORDER.refusedNoAccount}`);
+      await expect(detail(page).getByTestId('refund-no-account')).toHaveText(
+        '이전 버전에서 주문해 환불 계좌가 없어요. 예매자에게 직접 확인해 주세요.',
+      );
+      await detail(page).getByRole('button', { name: '환불 완료' }).click();
+      const dialog = page.getByRole('alertdialog', { name: /환불 완료로 바꿀까요/ });
+      await expect(dialog).toContainText('환불 계좌가 없는 주문이에요');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      patchGuestOrder(GUEST_ORDER.refusedNoAccount, { paymentChannel: 'BANK_TRANSFER' });
+      await page.goto(`${GUESTS}?tab=refunds`);
+    });
     await step(
       '환불 요청 주문 상세의 [환불 완료] → 확인하면 환불 완료 · 환불 완료일, 행도 환불 완료',
       async () => {
