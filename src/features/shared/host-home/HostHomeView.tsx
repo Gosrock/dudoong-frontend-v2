@@ -315,7 +315,7 @@ function HostEvents({ events }: { events: Events }) {
       <div className={s.scroller} aria-hidden="true">
         {[0, 1, 2].map((i) => (
           <Flex key={i} direction="column" gap={2} className={card.item}>
-            <Skeleton className={card.skeletonPoster} />
+            <Skeleton height="auto" className={card.skeletonPoster} />
             <Skeleton shape="text" width="80%" />
           </Flex>
         ))}

@@ -124,3 +124,19 @@ test.describe('호스트 홈 — 조회 위치와 시점', () => {
     expect(put.map((c) => `${c.method} ${c.status}`)).toEqual(['PUT 200', 'DELETE 200']);
   });
 });
+
+test('공연 목록을 읽는 동안 스켈레톤 줄이 위아래로 스크롤되지 않는다', async ({ page }) => {
+  await setMockSession(page, 'anonymous');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/api\/v2\/hosts\/11\/events/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/hosts/11');
+  const row = page.getByRole('region', { name: '공연 리스트' }).locator('div[aria-hidden="true"]');
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  release();
+  await expect(page.getByRole('link', { name: '고스락 제37회 정기공연' })).toBeVisible();
+});

@@ -64,7 +64,7 @@ export function HostEventsListView({ hostId }: { hostId: string }) {
         <div className={s.grid} aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <Flex key={i} direction="column" gap={2}>
-              <Skeleton className={s.skeletonPoster} />
+              <Skeleton height="auto" className={s.skeletonPoster} />
               <Skeleton shape="text" width="80%" />
             </Flex>
           ))}
