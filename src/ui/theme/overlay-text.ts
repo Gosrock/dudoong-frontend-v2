@@ -9,7 +9,7 @@ import type { Typography } from './typography.css';
 export type OverlayTitleSize = 'sm' | 'md2' | 'md' | 'lg' | 'label';
 
 export const overlayTitleTypography = {
-  /** `Heading/sm - emphasized` 16/700 — 기본 */
+  /** `Heading/sm - emphasized` 16/700 — 모달 기본. 시트에서는 `md2`와 같은 18이다(`sheetTitleTypography`) */
   sm: 'headingSmEmphasized',
   /** `Heading/md2 - emphasized` 18/700 — 예매자 주문 · 티켓 상세(`994:1158` · `1029:6892`) */
   md2: 'headingMd2Emphasized',
@@ -21,15 +21,22 @@ export const overlayTitleTypography = {
   label: 'labelLgEmphasized',
 } as const satisfies Record<OverlayTitleSize, Typography>;
 
+/** 모바일 시트 제목 — DS `Bottom sheet` `835:2811`의 `title size=sm`이 16 → 18이 됐다(2027-01-02 #859) */
+export const sheetTitleTypography = {
+  ...overlayTitleTypography,
+  sm: overlayTitleTypography.md2,
+} as const satisfies Record<OverlayTitleSize, Typography>;
+
 /**
  * 설명 글자.
- * - `default` — 컴포넌트 기본(시트 `Body/md` 보조색 · 제목 아래 4 / 모달 `Body/lg` 보조색 · 4 — DS `Modal` `835:2889` #842 / 확인 팝업 `Label/md` 보조색 · 8 —
+ * - `default` — 컴포넌트 기본(시트 `Body/lg` 보조색 · 제목 아래 8 — DS `Bottom sheet` `835:2811` #859 / 모달 `Body/lg` 보조색 · 4 — DS `Modal` `835:2889` #842 / 확인 팝업 `Label/md` 보조색 · 8 —
  *   DS `다이얼로그` `758:1714` · `843:449`, 2026-12-28 #770에서 12 → 14)
  * - `body` — `Body/md` 14/400 진한색, 제목 아래 4(예매자 주문 · 티켓 상세 `994:1164` · `1029:6888`)
  * - `caption` — `Label/sm` 12/500 보조색, 제목 아래 8(옵션 추가 `931:1321` · `956:3394`)
  * - `label` — `Label/md` 14/500 보조색, 제목 아래 8(선물 확인 시트 `908:12096`)
  *
- * PC 모달은 DS `Modal`이 글자를 하나로 정해(#842) `body` · `caption` · `label`도 `Body/lg` 16/400 · 제목 아래 4이고 색만 다르다. 위 크기는 시트의 것이다.
+ * 시트와 PC 모달은 DS가 글자를 하나로 정해(`Bottom sheet` #859 · `Modal` #842) `body` · `caption` · `label`도 `Body/lg` 16/400이고 색 · 간격만 다르다
+ * (모달은 간격도 모두 4). 위 크기는 확인 팝업의 것이다.
  * - `labelPrimary` — `Label/md` 14/500 진한색, 제목 아래 8(입금 확인 창 `567:9756`)
  */
 export type OverlayDescriptionStyle = 'default' | 'body' | 'caption' | 'label' | 'labelPrimary';
@@ -37,7 +44,7 @@ export type OverlayDescriptionStyle = 'default' | 'body' | 'caption' | 'label' |
 type DescriptionText = { typography: Typography; color: string; gap: string };
 
 const DEFAULTS: Record<'sheet' | 'modal' | 'popup', DescriptionText> = {
-  sheet: { typography: 'bodyMd', color: colors.textSecondary, gap: gap4 },
+  sheet: { typography: 'bodyLg', color: colors.textSecondary, gap: gap8 },
   modal: { typography: 'bodyLg', color: colors.textSecondary, gap: gap4 },
   popup: { typography: 'labelMd', color: colors.textSecondaryLabel, gap: gap8 },
 };
@@ -55,7 +62,8 @@ export function overlayDescriptionText(
 ): DescriptionText {
   if (style === 'default') return DEFAULTS[kind];
   const text = STYLES[style];
-  return kind === 'modal' && style !== 'labelPrimary'
+  if (kind === 'popup' || style === 'labelPrimary') return text;
+  return kind === 'modal'
     ? { ...DEFAULTS.modal, color: text.color }
-    : text;
+    : { ...text, typography: DEFAULTS.sheet.typography };
 }
