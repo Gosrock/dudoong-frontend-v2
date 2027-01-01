@@ -239,7 +239,10 @@ async function createOrder(request: Request) {
 
   const order = buildMockOrder({
     // 기준은 공연 저장소의 지금 값 — 호스트가 그 뒤에 바꿔도 이 주문은 그대로다
-    event: { ...event, refundPolicy: storedEvent(event.eventId)?.refundPolicy },
+    event: {
+      ...event,
+      refundPolicy: storedEvent(event.eventId)?.refundPolicy ?? event.refundPolicy,
+    },
     ticket,
     quantity,
     applyToAll,

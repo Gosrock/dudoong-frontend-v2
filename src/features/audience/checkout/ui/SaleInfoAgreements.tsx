@@ -39,7 +39,6 @@ export function SaleInfoAgreements({
   eventStartAt: string | null;
 }) {
   const hostShown = c.agreementFields.hostProvision;
-  const { refundPolicy } = c;
   const [open, setOpen] = useState({ host: false, refund: false });
   const hostBoxId = useId();
   const refundBoxId = useId();
@@ -121,27 +120,23 @@ export function SaleInfoAgreements({
               />
             )}
             error={fieldState.error?.message}
-            expand={
-              refundPolicy
-                ? {
-                    label: 'DUDOONG 구매 및 환불/취소 규정 내용',
-                    open: open.refund,
-                    controls: refundBoxId,
-                    onOpenChange: (next) => setOpen((o) => ({ ...o, refund: next })),
-                  }
-                : undefined
-            }
+            expand={{
+              label: 'DUDOONG 구매 및 환불/취소 규정 내용',
+              open: open.refund,
+              controls: refundBoxId,
+              onOpenChange: (next) => setOpen((o) => ({ ...o, refund: next })),
+            }}
           />
         )}
       />
-      {refundPolicy && open.refund && (
+      {open.refund && (
         <div id={refundBoxId} className={`${grayBox} ${s.boxHead}`}>
           <RefundDeadline startAt={eventStartAt} />
-          <RefundPolicyText policy={refundPolicy} />
+          <RefundPolicyText policy={c.refundPolicy} />
         </div>
       )}
       {/* 두둥티켓 고지 · 중개자 문장(A-5) · 링크 — 접어도 보인다. 펼치면 위 상자와 한 판으로 이어진다 */}
-      <div className={`${grayBox} ${open.refund && refundPolicy ? s.boxTail : ''}`}>
+      <div className={`${grayBox} ${open.refund ? s.boxTail : ''}`}>
         <DudoongNotice payType={c.ticket.payType} />
         <RefundPolicyNotice eventId={eventId} />
       </div>

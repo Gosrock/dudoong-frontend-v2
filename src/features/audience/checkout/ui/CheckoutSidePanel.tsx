@@ -105,22 +105,18 @@ export function CheckoutSaleInfoPanel({
             </>
           )}
           {agreeField}
-          {c.refundPolicy && (
-            <div className={s.policy}>
-              <Txt as="h3" typography="labelMd" className={s.policyTitle}>
-                환불/취소 규정
-              </Txt>
-              <RefundPolicyText policy={c.refundPolicy} />
-            </div>
-          )}
+          <div className={s.policy}>
+            <Txt as="h3" typography="labelMd" className={s.policyTitle}>
+              환불/취소 규정
+            </Txt>
+            <RefundPolicyText policy={c.refundPolicy} />
+          </div>
         </Collapsible.Content>
         {/* 두둥티켓 고지 · 중개자 문장(A-5)은 접어도 보이게 접히는 영역 밖(GUI 순서는 같다) */}
         <DudoongNotice payType={c.ticket.payType} />
-        {c.refundPolicy && (
-          <div className={s.notice}>
-            <RefundPolicyNotice eventId={eventId} />
-          </div>
-        )}
+        <div className={s.notice}>
+          <RefundPolicyNotice eventId={eventId} />
+        </div>
       </section>
     </Collapsible.Root>
   );

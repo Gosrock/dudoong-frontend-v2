@@ -141,7 +141,7 @@ export function toManage(e: StoredEvent, myRole: HostRole | null): EventManage {
     cancelReason: e.cancelReason ?? null,
     ...cancelRemainingOf(e),
     cancelResult: e.canceledAt ? (e.cancelResult ?? NO_CANCEL_RESULT) : null,
-    refundPolicy: e.refundPolicy?.hostPolicy ?? null,
+    refundPolicy: e.refundPolicy.hostPolicy,
   };
 }
 
@@ -643,16 +643,6 @@ export const hostingEventSets = {
       const legacy: Partial<EventManage> = toManage(g.event, g.myRole);
       delete legacy.cancelRemainingCount;
       delete legacy.cancelRetryable;
-      return ok(legacy);
-    }),
-  ],
-  /** GE-3이 2.5.43 모양(`refundPolicy` 없음 — 취소·환불 기준 전) */
-  manageWithoutRefundPolicy: (eventId: number) => [
-    http.get(eventPath(eventId, '/manage'), ({ request, cookies }) => {
-      const g = guard(request, cookies, String(eventId), 'GUEST');
-      if ('response' in g) return g.response;
-      const legacy: EventManage = toManage(g.event, g.myRole);
-      delete legacy.refundPolicy;
       return ok(legacy);
     }),
   ],

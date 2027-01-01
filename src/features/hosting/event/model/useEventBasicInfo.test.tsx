@@ -601,7 +601,6 @@ describe('기본 정보 — 취소·환불 기준(#848)', () => {
   it('고치면 그 칸만 보내고, 비우면 ""를 보낸다', async () => {
     const { result } = setup(OPEN);
     await loaded(result);
-    expect(result.current.hasRefundPolicy).toBe(true);
     expect(result.current.values.refundPolicy).toBe('');
     act(() => result.current.edit('refundPolicy', '3일 전까지 전액\n당일 불가'));
     const sent = recordRequests();
@@ -611,17 +610,6 @@ describe('기본 정보 — 취소·환불 기준(#848)', () => {
     act(() => result.current.edit('refundPolicy', ''));
     expect(await save(result)).toBe(true);
     expect((await writes(sent)).at(-1)!.body).toEqual({ refundPolicy: '' });
-    expect(storedEvent(101)!.refundPolicy?.hostPolicy).toBeNull();
-  });
-
-  it('서버가 필드를 주지 않으면(2.5.43 이하) 칸을 숨기고, 다른 칸 저장에 섞이지 않는다', async () => {
-    server.use(...hostingEventSets.manageWithoutRefundPolicy(101));
-    const { result } = setup(OPEN);
-    await loaded(result);
-    expect(result.current.hasRefundPolicy).toBe(false);
-    act(() => result.current.edit('name', '새 이름'));
-    const sent = recordRequests();
-    expect(await save(result)).toBe(true);
-    expect((await writes(sent))[0]!.body).toEqual({ name: '새 이름' });
+    expect(storedEvent(101)!.refundPolicy.hostPolicy).toBeNull();
   });
 });

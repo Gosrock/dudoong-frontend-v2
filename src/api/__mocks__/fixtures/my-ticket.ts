@@ -1079,5 +1079,7 @@ export function readMyTicketOrder(orderUuid: string): MyOrderDetail | null {
         }))
       : [],
     canCancel: false,
+    // 이 기능 전 주문 — 주문할 때의 기준이 없다
+    refundPolicy: null,
   };
 }

@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_DEFAULT_REFUND_POLICY } from '@/api/__mocks__/fixtures/refund-policy';
 
-import {
-  checkoutRefundPolicy,
-  DUDOONG_NOTICE_ITEMS,
-  REFUND_POLICY_ITEMS,
-  refundDeadlineText,
-} from './refund-policy';
+import { DUDOONG_NOTICE_ITEMS, refundDeadlineText } from './refund-policy';
 
 /** 백엔드 #274 §2 제안 원문(legal-copy A-7 "BE-274 확정 문구") */
 const BE_274 = [
@@ -23,20 +18,8 @@ describe('체크아웃 환불 규정(legal-copy A-7 — BE-274 확정 문구, �
     expect(refundDeadlineText(null)).toBe('공연 시작 전 까지');
   });
 
-  it.each(['DUDOONG', 'FREE'] as const)(
-    '%s — 서버 값이 없으면(2.5.43 이하) 제안 원문 네 줄 그대로',
-    (payType) => {
-      expect(checkoutRefundPolicy(undefined, payType)).toEqual({
-        hostPolicy: null,
-        defaultPolicy: BE_274.join('\n'),
-      });
-    },
-  );
-
-  it('서버 값이 있으면 서버 값(호스트 기준 + 기본 문구)을 그대로 쓴다 — 기본 문구는 상수와 글자까지 같다', () => {
-    const policy = { hostPolicy: '당일 환불 불가', defaultPolicy: '서버 문구' };
-    expect(checkoutRefundPolicy(policy, 'DUDOONG')).toBe(policy);
-    expect(MOCK_DEFAULT_REFUND_POLICY).toBe(REFUND_POLICY_ITEMS.join('\n'));
+  it('가짜 서버의 기본 문구는 제안 원문 네 줄 그대로', () => {
+    expect(MOCK_DEFAULT_REFUND_POLICY).toBe(BE_274.join('\n'));
   });
 
   it('두둥티켓 고지 세 가지는 #584 3번 원문 그대로(사용자 승인 2026-12-27)', () => {
@@ -48,14 +31,9 @@ describe('체크아웃 환불 규정(legal-copy A-7 — BE-274 확정 문구, �
   });
 
   it('카드 결제 · 즉시 취소 문구(v2에 없음)와 옛 "승인 전 앱 취소 불가"는 없다', () => {
-    const text = checkoutRefundPolicy(undefined, 'DUDOONG')!.defaultPolicy;
+    const text = MOCK_DEFAULT_REFUND_POLICY;
     expect(text).not.toContain('카드사');
     expect(text).not.toContain('즉시 취소');
     expect(text).not.toContain('승인 전에는 앱에서 취소할 수 없습니다');
-  });
-
-  it('그 밖(PG 유료 · 모름)은 그리지 않는다', () => {
-    expect(checkoutRefundPolicy(undefined, 'PRICE')).toBeNull();
-    expect(checkoutRefundPolicy(undefined, null)).toBeNull();
   });
 });

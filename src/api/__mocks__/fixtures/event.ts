@@ -208,6 +208,7 @@ const base = {
   ],
   sections: [],
   ticketItems: [],
+  refundPolicy: refundPolicyOf(null),
 } satisfies Partial<MockEvent>;
 
 export const events: MockEvent[] = [
@@ -416,7 +417,7 @@ export const toDetail = (e: MockEvent): EventDetail => ({
   // E-11(2.5.8) — 취소 안 됐으면 null
   canceledAt: e.canceledAt ?? null,
   cancelReason: e.cancelReason ?? null,
-  refundPolicy: e.refundPolicy ?? refundPolicyOf(null),
+  refundPolicy: e.refundPolicy,
 });
 
 /**

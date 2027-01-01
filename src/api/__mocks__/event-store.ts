@@ -134,6 +134,7 @@ export function createStoredEvent(input: {
     dDay: null,
     sections: [],
     ticketItems: [],
+    refundPolicy: refundPolicyOf(null),
     openedAt: null,
     hasValidTicket: false,
   };
@@ -161,7 +162,7 @@ export function setStoredStatus(eventId: number, status: StoredEvent['status']) 
  * 이미 한 주문은 주문할 때의 기준을 따로 들고 있어 바뀌지 않는다
  */
 export function withRefundPolicy(e: StoredEvent, raw: string, userId = 1): StoredEvent {
-  const previous = e.refundPolicy?.hostPolicy ?? null;
+  const previous = e.refundPolicy.hostPolicy;
   const next = normalizeRefundPolicy(raw);
   if (next === previous) return e;
   const history = e.refundPolicyHistory ?? [];
@@ -179,12 +180,6 @@ export function withRefundPolicy(e: StoredEvent, raw: string, userId = 1): Store
       ...history,
     ],
   };
-}
-
-/** 이 공연의 지금 호스트 기준을 바꾼다(관객 화면 시나리오) */
-export function setStoredRefundPolicy(eventId: number, hostPolicy: string) {
-  const e = store.get(eventId);
-  if (e) store.set(eventId, withRefundPolicy(e, hostPolicy));
 }
 
 /** 이 공연의 종료 시각을 바꾼다(체크인 마감 임박 안내 시나리오 — #769). `yyyy.MM.dd HH:mm` */

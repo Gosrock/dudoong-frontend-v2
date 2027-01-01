@@ -596,10 +596,4 @@ describe('취소·환불 기준(Api 2.5.44, 이슈 #848) — E-3 · E-4 · P-3 �
     actAsRole(11, 'GUEST');
     expect(await codeOf(history(101))).toEqual([403, 'HOST_400_1']);
   });
-
-  it('2.5.43 이하 응답(필드 없음)도 읽는다', async () => {
-    const event: Partial<EventManage> = { ...(await get<EventManage>(eventManageQuery(101))) };
-    delete event.refundPolicy;
-    expect(EventManageSchema.parse(event).refundPolicy).toBeUndefined();
-  });
 });

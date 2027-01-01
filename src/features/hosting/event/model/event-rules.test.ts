@@ -84,6 +84,7 @@ const manage = (patch: Partial<EventManage> = {}): EventManage => ({
     canOpen: false,
   },
   cancelResult: null,
+  refundPolicy: null,
   ...patch,
 });
 

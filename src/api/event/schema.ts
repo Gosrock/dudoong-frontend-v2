@@ -156,8 +156,8 @@ export const EventDetailSchema = z.object({
   contacts: z.array(ContactSchema),
   displayStatus: EventDisplayStatusSchema,
   ...eventCancelFields,
-  /** 지금 취소·환불 기준(Api 2.5.44, #848). 2.5.43 이하는 필드 없음 */
-  refundPolicy: RefundPolicySchema.optional(),
+  /** 지금 취소·환불 기준(Api 2.5.44, #848) */
+  refundPolicy: RefundPolicySchema,
 });
 export type EventDetail = z.infer<typeof EventDetailSchema>;
 
@@ -298,8 +298,8 @@ export const EventManageSchema = z.object({
       refundRequested: z.number().int(),
     })
     .nullable(),
-  /** 호스트가 적은 취소·환불 기준 그대로(Api 2.5.44, #848). 적지 않았으면 null, 2.5.43 이하는 필드 없음 */
-  refundPolicy: z.string().nullable().optional(),
+  /** 호스트가 적은 취소·환불 기준 그대로(Api 2.5.44, #848). 적지 않았으면 null */
+  refundPolicy: z.string().nullable(),
 });
 export type EventManage = z.infer<typeof EventManageSchema>;
 

@@ -24,7 +24,7 @@ describe('SaleInfoContent — 판매정보 문구(A-2 · B60)', () => {
     expect(body).not.toHaveTextContent('유료티켓');
     expect(body).not.toHaveTextContent('환불받을 계좌를 알려주세요');
     expect(body).not.toHaveTextContent('내 예매내역');
-    // 서버가 기준을 주지 않으면(2.5.43 이하) 묶음이 없다
+    // 기준을 넘기지 않으면(호스팅 미리보기) 묶음이 없다
     expect(screen.queryByTestId('refund-policy')).not.toBeInTheDocument();
   });
 
