@@ -117,6 +117,8 @@ export function useEventCancel(eventId: string) {
 
   // 취소됐는지 모른 채 창에서 사유를 지웠을 때 [주문 처리하기]가 보낼 사유 — 서버는 빈 사유를 거절한다(전수 리뷰 5-9)
   const sentReason = useRef('');
+  // `isPending`은 다시 그린 뒤에야 바뀌어 더블클릭의 둘째 호출이 요청을 또 보냈다(#808) — ref로 막는다
+  const inflight = useRef(false);
 
   const mutation = useMutation({
     mutationFn: (body: { reason: string }) =>
@@ -142,7 +144,8 @@ export function useEventCancel(eventId: string) {
 
   const run = useCallback(
     async (body: { reason: string }): Promise<CancelEventActionResult> => {
-      if (mutation.isPending) return false;
+      if (inflight.current) return false;
+      inflight.current = true;
       setUncertain(null);
       try {
         setResult(await mutation.mutateAsync(body));
@@ -179,6 +182,8 @@ export function useEventCancel(eventId: string) {
           },
         );
         return outcome;
+      } finally {
+        inflight.current = false;
       }
     },
     [canceled, mutation, refetchEvent],

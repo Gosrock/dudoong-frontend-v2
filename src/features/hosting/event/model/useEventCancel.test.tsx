@@ -120,6 +120,21 @@ describe('공연 취소 E-11 — useEventCancel', () => {
     expect(seen).not.toContain(true);
   });
 
+  it('[취소하기] 더블클릭(다시 그리기 전 두 번) → POST는 한 번만, 실패 안내 없음(#808)', async () => {
+    const { result } = setup();
+    await loaded(result);
+    act(() => result.current.setReason('공연장 사정'));
+    const sent = recordRequests();
+    const { cancel } = result.current;
+    let oks: unknown[] = [];
+    await act(async () => {
+      oks = await Promise.all([cancel(), cancel()]);
+    });
+    expect(oks).toEqual([true, false]);
+    expect((await sent.lines()).filter((l) => l.startsWith('POST'))).toHaveLength(1);
+    expect(errorToast).not.toHaveBeenCalled();
+  });
+
   it('사유가 비면 요청하지 않고 칸 오류, 입력하면 지운다', async () => {
     const { result } = setup();
     await loaded(result);
