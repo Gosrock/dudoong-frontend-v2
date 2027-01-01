@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
@@ -24,7 +25,7 @@ afterEach(() => {
   reset();
 });
 
-const render = (eventId: string, only?: 'role') =>
+const render = (eventId: string, only?: ComponentProps<typeof ReadOnlyNotice>['only']) =>
   renderWithProviders(
     <Suspense fallback="불러오는 중">
       <p>화면</p>
@@ -45,7 +46,7 @@ it('일반 멤버와 끝난 공연에 같은 상자로 알린다', async () => {
 
 it.each([
   ['고칠 수 있는 공연', '101', undefined],
-  ['only="role"이고 끝난 공연', '90', 'role'],
+  ['일반 멤버만 알리는 화면의 끝난 공연', '90', ['role']],
 ] as const)('%s에는 없다', async (_, eventId, only) => {
   render(eventId, only);
   await waitFor(() => expect(screen.queryByText('불러오는 중')).not.toBeInTheDocument());

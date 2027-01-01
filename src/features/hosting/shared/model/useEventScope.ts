@@ -38,9 +38,9 @@ export function useEventScope(eventId: string) {
     menu: eventMenuOf(eventId, event.status),
     /** "공연 페이지 보기"(등록 후만) */
     publicHref: eventPublicHref(eventId, event.status),
-    /** 공연·티켓 쓰기를 할 수 있는지(매니저 이상 + 준비중·등록된 공연) */
+    /** 공연·티켓 쓰기를 할 수 있는지(매니저 이상 + 준비중·등록된 공연, 취소된 공연 빼고) */
     canEdit: readOnlyReason === null,
-    /** 읽기 전용인 이유(`role` 일반 멤버 · `ended` 정산중·지난 공연)와 안내 문구 */
+    /** 읽기 전용인 이유(`role` 일반 멤버 · `ended` 정산중·지난 공연 · `canceled` 취소된 공연)와 안내 문구 */
     readOnlyReason,
     readOnlyMessage: readOnlyReason ? READ_ONLY_MESSAGE[readOnlyReason] : null,
     /** 티켓 여부 잠금(등록 후) */
