@@ -13,7 +13,11 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
-import { trackEvent } from '@/utils/analytics/gtag';
+import {
+  trackCheckIn,
+  trackCheckInError,
+  trackCheckInResult,
+} from '@/features/shared/checkin-result/model/track-check-in';
 import { tryCatch } from '@/utils/try-catch';
 
 import { keepCheckInToken } from './check-in-token';
@@ -23,6 +27,8 @@ import {
   type SelfCheckInErrorView,
 } from './self-check-in-errors';
 import { previewStep, type SelfCheckInEvent } from './self-check-in-preview';
+
+const SELF = { method: 'self_qr' } as const;
 
 type ResultView = Extract<CheckInResultView, { kind: 'result' }>;
 
@@ -117,9 +123,7 @@ export function useSelfCheckIn(token: string | null) {
         };
       })(body, context);
     },
-    onSuccess: ({ result }) => {
-      if (result === 'ENTERED') trackEvent('check_in', { method: 'self_qr' });
-    },
+    onSuccess: (res) => trackCheckIn(SELF, res),
   });
 
   const { mutateAsync: readPreview } = useMutation(selfCheckInPreviewMutation());
@@ -134,11 +138,12 @@ export function useSelfCheckIn(token: string | null) {
           return;
         }
         const error = selfCheckInError(getErrorCode(e));
-        setState(
-          error.kind === 'INVALID_QR' || error.kind === 'EVENT_NOT_OPEN'
-            ? { status: 'error', error }
-            : fallback,
-        );
+        if (error.kind !== 'INVALID_QR' && error.kind !== 'EVENT_NOT_OPEN') {
+          setState(fallback);
+          return;
+        }
+        trackCheckInError(SELF, e);
+        setState({ status: 'error', error });
         return;
       }
       setEvent(preview.event);
@@ -151,6 +156,8 @@ export function useSelfCheckIn(token: string | null) {
         setState({ status: 'ready', ticket: step.ticket });
       } else {
         const { view } = step;
+        // 입장 요청 없이 끝난다 — 여기서 센다
+        trackCheckInResult(SELF, view);
         setState({ status: 'result', view, qrTicketNo: view.ticket?.issuedTicketNo ?? null });
       }
     },
@@ -198,6 +205,7 @@ export function useSelfCheckIn(token: string | null) {
           keepCheckInToken(body.token);
           throw e;
         }
+        trackCheckInError(SELF, e);
         const error = selfCheckInError(getErrorCode(e));
         const stop =
           error.kind === 'INVALID_QR' || error.kind === 'EVENT_NOT_OPEN' || isUncertainChange(e);

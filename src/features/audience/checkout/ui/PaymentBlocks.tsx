@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { InfoRow } from '@/ui/components/InfoRow/InfoRow';
 import { toast } from '@/ui/components/Toast/Toast';
 import { Divider } from '@/ui/primitives/Divider';
+import { trackOncePerScreen } from '@/utils/analytics/gtag';
 
 /**
  * 체크아웃과 주문상세가 같이 쓰는 결제정보 · 결제금액 행(코드 패턴 점검 A17, 2026-11-02).
@@ -23,9 +24,13 @@ type DepositAccount = {
   accountHolder: string | null;
 };
 
-const copyToast = (id: string) => ({
-  onCopied: () => toast('계좌번호를 복사했어요', { id }),
-  onCopyError: () => toast('복사하지 못했어요. 계좌번호를 직접 입력해 주세요', { id }),
+const copyToast = (placement: 'checkout' | 'order') => ({
+  onCopied: () => {
+    trackOncePerScreen('copy_account', { placement });
+    toast('계좌번호를 복사했어요', { id: `${placement}:copy` });
+  },
+  onCopyError: () =>
+    toast('복사하지 못했어요. 계좌번호를 직접 입력해 주세요', { id: `${placement}:copy` }),
 });
 
 /**
@@ -35,12 +40,12 @@ const copyToast = (id: string) => ({
  */
 export function DepositAccountRows({
   account,
-  toastId,
+  placement,
   bankAfterAccount = false,
 }: {
   account: DepositAccount | null;
-  /** 복사 토스트 id(`checkout:copy` · `order:copy`) */
-  toastId: string;
+  /** 주문 전(결제 화면 · 입금 확인 창)인지 뒤(완료 · 주문상세)인지 — 복사 토스트 id와 통계 */
+  placement: 'checkout' | 'order';
   /** 은행 줄을 계좌 줄 뒤에(GUI `567:9468`) */
   bankAfterAccount?: boolean;
 }) {
@@ -51,7 +56,7 @@ export function DepositAccountRows({
       {account?.accountNumber ? (
         <InfoRow
           label="결제계좌"
-          account={{ number: account.accountNumber, ...copyToast(toastId) }}
+          account={{ number: account.accountNumber, ...copyToast(placement) }}
         />
       ) : (
         <InfoRow label="결제계좌" value="—" />
