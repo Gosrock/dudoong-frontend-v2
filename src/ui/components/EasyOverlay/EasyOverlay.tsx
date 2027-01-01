@@ -8,7 +8,7 @@ import type { BottomSheetVariant } from '../BottomSheet/BottomSheet';
 import { ResponsiveOverlay } from '../BottomSheet/ResponsiveOverlay';
 import { Button } from '../Button/Button';
 import { LoadingLabel } from '../Loader/Loader';
-import { CONFIRM_VARIANT, type ConfirmIntent, Popup } from '../Popup/Popup';
+import { CONFIRM_VARIANT, type ConfirmIntent, Popup, type PopupProps } from '../Popup/Popup';
 
 export type ConfirmOptions = {
   title: ReactNode;
@@ -42,6 +42,8 @@ export type ConfirmOptions = {
   variant?: 'popup' | 'responsive';
   /** popup에서 PC(1024~)만 [취소]를 숨긴다 — ✕가 취소, 확인 하나가 꽉 참(GUI 권한 변경 PC `1496:10331`, `Popup` 같은 이름) */
   hideCancelOnDesktop?: boolean;
+  /** popup의 제목 크기(`Popup` 같은 이름). 기본 16, `md2` 18 */
+  titleSize?: PopupProps['titleSize'];
   /**
    * 확인 버튼 색 — `delete`면 Warning(DS `다이얼로그_데스크탑` `Property 1=삭제`, #185 · #187). 되돌리기 어려운 동작에 준다.
    * `kakaoLogin`이면 카카오 로그인 버튼(로그인으로 가는 확인). popup · responsive 둘 다
@@ -82,6 +84,7 @@ export function EasyOverlay({
   onOpened,
   variant = 'popup',
   hideCancelOnDesktop,
+  titleSize,
   intent = 'default',
   sheetVariant = 'raised',
 }: EasyOverlayProps) {
@@ -136,6 +139,7 @@ export function EasyOverlay({
         onExited={onExited}
         intent={intent}
         hideCancelOnDesktop={hideCancelOnDesktop}
+        titleSize={titleSize}
       >
         {content}
       </Popup>

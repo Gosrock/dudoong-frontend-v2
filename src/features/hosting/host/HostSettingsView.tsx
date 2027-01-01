@@ -12,6 +12,7 @@ import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-los
 import { hostContactMaxLength } from '@/features/hosting/shared/model/host-fields';
 import { ContactRows } from '@/features/hosting/shared/ui/ContactRows';
 import { EditorBottomBar, useLeaveGuard } from '@/features/hosting/shared/ui/EditorParts';
+import { desktopOnly, mobileOnly } from '@/features/hosting/shared/ui/EditorParts.css';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
 import { hostHref } from '@/features/shared/routes';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
@@ -22,6 +23,7 @@ import { Input } from '@/ui/components/Input/Input';
 import * as field from '@/ui/components/Input/Input.css';
 import { toast } from '@/ui/components/Toast/Toast';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
+import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -40,6 +42,7 @@ import { HostImageField } from './ui/HostImageField';
  * `1524:13269` · `1524:13380` · 자르기 `1458:4961` · `1476:8399`(Design Sync #260 · #278), PC 1440 `1496:12683` · `1556:15393` ·
  * `1556:15548` · `1556:15687` · `1556:15762`(#294 — 가운데 960, 제목 줄 포함) · 저장 바 `1584:19829`(#311 — 화면 폭 바 + Large [저장하기]) ·
  * 연락처 여러 개 `1586:15515`(#312 — 유형 116 · 값 358 · ✕, 줄 사이 10).
+ * 모바일은 밑줄 칸(DS `input field 2 mobile` · `dropdown2` — Design Sync #867 `1452:40541` · `1478:9437`), PC는 네모 칸 그대로.
  * 맨 아래 "호스트 삭제하기"(`741:31204`, 확인 창 `1549:15221` · `1551:104649` · PC `1556:15836` — Design Sync #293, H-22 Api 2.5.16 ·
  * #348 B73)는 마스터에게만(`can(deleteHost)` + H-3 `deletable`) — `DeleteHostSection`.
  * 주소의 id가 숫자가 아니면 요청 없이 공용 404, 비멤버는 공용 403(호스팅 센터는 서버 조회가 없어 상태 코드는 200).
@@ -61,10 +64,14 @@ function HostSettingsBoundary({ hostId }: { hostId: string }) {
   );
 }
 
+/** 이메일 견본 — 모바일만(`1478:9437`), PC는 기본 "example@dudoong.com"(`1586:15515`) */
+const MOBILE_EMAIL_PLACEHOLDER = 'du@dudoong.com';
+
 function HostSettings({ hostId }: { hostId: string }) {
   const settings = useHostSettings(hostId);
   const formId = useId();
-  useLeaveGuard(settings.canEdit && settings.dirty);
+  const viewport = useMediaQueries();
+  useLeaveGuard(settings.canEdit && settings.dirty, { titleSize: 'md2' });
   if (settings.access === 'forbidden') return <HostingForbidden />;
 
   const { contacts } = settings;
@@ -94,6 +101,7 @@ function HostSettings({ hostId }: { hostId: string }) {
         )}
 
         <Input
+          look="lineMobile"
           label="호스트 이름"
           required
           placeholder={`최대 ${HOST_NAME_MAX}자까지 쓸 수 있어요.`}
@@ -105,6 +113,7 @@ function HostSettings({ hostId }: { hostId: string }) {
 
         {/* 소개글은 한 줄 DS `input Field`(GUI `1452:40561` · PC `1496:12763` — Ready 전수조사 2026-12-06). 옛 TextArea */}
         <Input
+          look="lineMobile"
           label="소개글"
           placeholder={`최대 ${HOST_INTRODUCE_MAX}자까지 쓸 수 있어요.`}
           maxLength={HOST_INTRODUCE_MAX}
@@ -114,13 +123,15 @@ function HostSettings({ hostId }: { hostId: string }) {
         />
 
         <fieldset className={`${c.contacts} ${v.contacts}`}>
-          <legend className={`${field.label} ${c.legend}`}>
+          <legend className={`${field.label} ${c.legend} ${v.sectionLabel} ${v.legend}`}>
             호스트 대표 연락처
-            <span aria-hidden className={field.requiredMark}>
+            {/* 안내 — 모바일은 제목 안 괄호(`1452:40541`), PC는 제목 아래 줄(`1496:12683`) */}
+            <span className={mobileOnly}> (호스트 홈에 보이는 정보예요)</span>
+            <span aria-hidden className={`${field.requiredMark} ${v.requiredMark}`}>
               *
             </span>
           </legend>
-          <span className={field.helper}>호스트 홈에 보이는 정보예요.</span>
+          <span className={`${field.helper} ${desktopOnly}`}>호스트 홈에 보이는 정보예요.</span>
           <ContactRows
             noun="연락처"
             rows={contacts.rows}
@@ -132,6 +143,8 @@ function HostSettings({ hostId }: { hostId: string }) {
             canRemove={contacts.canRemove}
             onRemove={contacts.remove}
             readOnly={readOnly}
+            emptyPlaceholder={viewport === 'mobile' ? MOBILE_EMAIL_PLACEHOLDER : undefined}
+            line="mobile"
             classes={c.contactClasses}
           />
           {contacts.serverError && (
@@ -146,14 +159,17 @@ function HostSettings({ hostId }: { hostId: string }) {
               size="sm"
               className={c.addButton}
               icon={<Icon name="add" className={v.addIcon} />}
+              aria-label="문의처 추가"
               onClick={contacts.add}
             >
-              문의처 추가
+              {/* 모바일은 "추가"(`1452:40541` 75×32) */}
+              <span className={mobileOnly}>추가</span>
+              <span className={desktopOnly}>문의처 추가</span>
             </Button>
           )}
         </fieldset>
 
-        {/* 프로필 · 커버는 한 묶음(GUI "호스트 이미지" `1452:40573` — 사이 16, PC `1496:12775` 24) */}
+        {/* 프로필 · 커버는 한 묶음(GUI "호스트 이미지" `1452:40573` — 사이 40, PC `1496:12775` 24) */}
         <div className={v.images}>
           {HOST_IMAGE_SLOTS.map((slot) => (
             <HostImageField
@@ -217,6 +233,7 @@ function DeleteHostSection({ hostId }: { hostId: string }) {
     const outcome: { result: DeleteHostResult } = { result: false };
     const closed = await openConfirm({
       intent: 'delete',
+      titleSize: 'md2',
       title: '호스트를 삭제할까요?',
       description: deleteHostConfirmDescription(deletion.preparingEventCount),
       confirmLabel: '삭제하기',

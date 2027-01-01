@@ -60,16 +60,20 @@ export function ContactRows({
   emptyPlaceholder?: string;
   /** "유형 선택" 글자 색 — 새 호스트 만들기는 검정(`61:3484`), 호스트 설정 · 기본 정보는 회색(`1586:15515`) */
   typePlaceholderTone?: 'tertiary' | 'primary';
-  /** 밑줄 칸 + 회색 동그라미 ✕(새 호스트 만들기 `61:3484` · PC `2331:55316`). 유형은 모바일만 바텀시트로 고른다(`2783:110000`, #825) */
-  line?: boolean;
+  /**
+   * 밑줄 칸 + 회색 동그라미 ✕(새 호스트 만들기 `61:3484` · PC `2331:55316`). 유형은 모바일만 바텀시트로 고른다(`2783:110000`, #825).
+   * `mobile`이면 1024 아래에서만 — 호스트 설정(`1478:9437`, PC `1586:15515`는 네모 칸 + ✕)
+   */
+  line?: boolean | 'mobile';
   classes: { row: string; type: string; value: string; remove: string };
 }) {
+  const look = line === 'mobile' ? 'lineCompactMobile' : line ? 'lineCompact' : 'box';
   return rows.map((row, i) => {
     const type = values[i]?.type ?? null;
     return (
       <div key={row.id} className={classes.row} data-testid="contact-row">
         <TypeDropdown
-          line={line}
+          look={look}
           type={type}
           onSelect={(t) => setType(i, t)}
           className={classes.type}
@@ -80,7 +84,7 @@ export function ContactRows({
         />
         <Input
           className={classes.value}
-          look={line ? 'lineCompact' : 'box'}
+          look={look}
           aria-label={`${noun} ${i + 1}`}
           placeholder={
             (type === 'EMAIL' ? emptyPlaceholder : null) ??
@@ -100,10 +104,15 @@ export function ContactRows({
             aria-label={`${noun} ${i + 1} 삭제`}
             onClick={() => onRemove(i)}
           >
-            {line ? (
-              <Icon name="circle-reject-v2" variant="filled" className={s.removeLine} />
-            ) : (
-              <Icon name="close" />
+            {line && (
+              <Icon
+                name="circle-reject-v2"
+                variant="filled"
+                className={line === 'mobile' ? `${s.removeLine} ${s.mobileOnly}` : s.removeLine}
+              />
+            )}
+            {line !== true && (
+              <Icon name="close" className={line === 'mobile' ? s.desktopOnly : undefined} />
             )}
           </button>
         )}
@@ -112,14 +121,14 @@ export function ContactRows({
   });
 }
 
-/** 유형 드롭다운. `line`이면 1024 아래에서는 목록 대신 바텀시트를 연다 — 칸은 같은 DOM이고 누를 때 폭을 본다 */
+/** 유형 드롭다운. 밑줄 칸이면 1024 아래에서는 목록 대신 바텀시트를 연다 — 칸은 같은 DOM이고 누를 때 폭을 본다 */
 function TypeDropdown({
-  line,
+  look,
   type,
   onSelect,
   ...props
 }: {
-  line: boolean;
+  look: NonNullable<DropdownProps['look']>;
   type: HostContactType | null;
   onSelect: (type: HostContactType) => void;
 } & Pick<
@@ -130,13 +139,13 @@ function TypeDropdown({
   return (
     <Dropdown
       {...props}
-      look={line ? 'lineCompact' : 'box'}
+      look={look}
       options={OPTIONS}
       value={type ?? ''}
       onValueChange={(v) => v && onSelect(v as HostContactType)}
       open={open}
       onOpenChange={(next) => {
-        if (next && line && window.innerWidth < breakpoints.desktop) {
+        if (next && look !== 'box' && window.innerWidth < breakpoints.desktop) {
           openContactTypeSheet(type, onSelect);
           return;
         }

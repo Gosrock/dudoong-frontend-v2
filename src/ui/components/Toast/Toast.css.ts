@@ -87,6 +87,9 @@ const TOP = '93px';
  */
 export const underHeader = style({ marginTop: `calc(66px - ${TOP})` });
 
+/** 머리 아래 끝에 걸침(`position: 'onHeader'`) — 호스트 멤버 모바일(GUI `1422:1164` · `1452:56710` 등 6장, 화면 위 103 − 상태 바 47 = 56) */
+export const onHeader = style({ marginTop: `calc(56px - ${TOP})` });
+
 /** 기본 자리 — PC 화면 아래에서 48(GUI `1496:10576` · `1029:5720`), 600 이하 16 */
 export const toastOffset = { bottom: fallbackVar(toastPosition.bottom, vars.space[7]), top: TOP };
 export const toastMobileOffset = {
