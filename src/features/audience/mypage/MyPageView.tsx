@@ -27,7 +27,7 @@ import { openWithdraw } from './ui/WithdrawPopup';
 const SHORTCUTS = [
   { href: '/orders', label: '주문내역', icon: 'order-detail' },
   { href: '/mypage/following', label: '관심 호스트', icon: 'favorite' },
-  { href: '/mypage/archive', label: '지난 공연 아카이빙', icon: 'archiving' },
+  { href: '/mypage/archive', label: '지난 관람 아카이빙', icon: 'archiving' },
 ] as const;
 
 /**

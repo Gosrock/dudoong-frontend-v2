@@ -110,7 +110,7 @@ describe('메뉴 항목 — 로그인/비로그인', () => {
       '티켓',
       '주문내역',
       '관심 호스트',
-      '지난 공연 아카이빙',
+      '지난 관람 아카이빙',
     ]);
     expect(menu.create.map((l) => [l.label, l.href])).toEqual([
       ['새 호스트 만들기', '/hosting/new/hosts'],
