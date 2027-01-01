@@ -9,5 +9,5 @@ export const item = style({
   scrollSnapAlign: 'start',
 });
 
-/** 로딩 자리 포스터 — DS ConcertCard 포스터 비율(163:231) */
+/** 로딩 자리 포스터 — DS ConcertCard 포스터 비율(163:231). `Skeleton height="auto"`와 같이 쓴다 — 기본 100%면 칸을 다 채워 글자 줄이 밖으로 밀린다 */
 export const skeletonPoster = style({ width: '100%', aspectRatio: '163 / 231' });

@@ -132,7 +132,7 @@ export function EventListView() {
           <ul className={s.grid} aria-hidden>
             {Array.from({ length: SKELETON_COUNT }, (_, i) => (
               <li key={i} className={s.skeletonCard}>
-                <Skeleton className={s.skeletonPoster} />
+                <Skeleton height="auto" className={s.skeletonPoster} />
                 <SkeletonText lines={2} lineHeight={16} />
               </li>
             ))}
