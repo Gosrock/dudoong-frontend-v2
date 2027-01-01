@@ -501,7 +501,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 | 아이콘(`ic` 53종, 변형 69개 — 크기 12·16·20·24) | Figma Icons 페이지(세트 `36:178` + 낱개 `ticket` filled `183:1130`) | `src/ui/icons/svg/` → `registry.ts`(생성) | `<Icon />` 인라인 SVG, `currentColor` | P1 완료 · 2026-10-25 11개 추가 |
 | 일러스트(빈 화면 6종, 로그인, 포스터 준비중) | Figma image 페이지(벡터) | `src/ui/illustrations/*.svg` | Figma SVG 원본 그대로. 다시 뽑는 노드 ID와 넣기 전 검사(`<script>`·`<foreignObject>`·외부 참조 없음)는 `Illustration.tsx` 주석. `<Illustration name />`이 정적 import + `<img>`로 그린다(Storybook에서 `next/image`가 안 돌아서). 빌드 해시로 장기 캐시. P2에서는 Figma 벡터가 0.3~6.5MB(포스터 준비중은 8MB 넘어 SVG 추출 자체가 막힘)라 PNG로 래스터화했다가, 2026-10-25 판에서 벡터가 가벼워져(REST SVG 8~75KB, §3 일러스트 행) SVG로 바꿨다 | P2 완료 · 2026-10-25 SVG 전환 |
 | `illust_dashboard` 4종(36×36) | Figma | `src/ui/illustrations/dashboard-*.svg` | `<Illustration />` | P2 완료 |
-| 아바타 캐릭터(4색) | Figma Avatar("40" = 45px 변형) | `src/ui/illustrations/avatar-*.svg` | Avatar 컴포넌트가 색으로 고른다 | P2 완료 |
+| 아바타 캐릭터(하나 — 2027-01-01 #844) | Figma Avatar 60 변형(`1274:2874`) | `src/ui/illustrations/avatar.svg` | `Avatar` 컴포넌트가 사진이 없을 때 그린다 |
 | 로고(관객·호스팅) | GUI `logo` 페이지 | `src/ui/brand/Logo.tsx` | 인라인 SVG, `currentColor`(호스팅 "host" 글자는 evenodd로 뚫음) | P2 완료 |
 | 폰트 | npm `pretendard`(Saira Condensed는 Q14로 뺌 — 불러오지 않음) · Kartrider는 넥슨 공식 zip | Pretendard는 저장소에 파일 없음 · Kartrider `src/ui/fonts/kartrider/`(원본 그대로 + 저작권 안내) | 루트 레이아웃에서 적재. Kartrider는 `next/font/local`(`preload: false`, 2026-11-09 `fix-kartrider-font`) + 카드 라우트만 `KartriderPreload`(`fix-kartrider-preload`) | P1 완료 |
 | 사용자 업로드(포스터·프로필·호스트 이미지) | 백엔드 S3(presigned 업로드) | 저장소 밖 | `next/image` + `images.remotePatterns`에 업로드 도메인 | P5a |
@@ -619,7 +619,7 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 |---|---|---|
 | Input 플레이스홀더 | "stakeholder" | "placeholder" 또는 실제 예시 문구 |
 | Search Field 아이콘 | 외부 라이브러리 `icon/search` | 자체 `ic/search`로 |
-| Avatar | `size=40` 변형이 실제 45px, 호스트 행에서 60px | 크기 체계 확인, 사진 표시 여부 |
+| Avatar | 크기는 24 · 32 · 40 · 60으로 정리됨(2027-01-01 #844, 40은 실제 40) | 사진 표시 여부 |
 | Tabs | 2개 고정, 선택 44h·미선택 42h(2026-10-25 모바일은 44 통일, 데스크탑 변형은 48·44 → **2026-10-31 데스크탑도 48 통일, 해소**) | 탭 개수 자유 |
 | ~~새로 쓰인 변수 12개(2026-10-25, §1)~~ | 2026-10-31 Desktop Bridge로 이름 확인(§1) — 요청 닫음. 같은 값 의미 색 합치기는 "의미 색 이름 중복"으로. 옛 메모: 이름을 REST로 읽을 수 없다. 대부분 기존 의미 색과 같은 값이다(#F7F7F6·#FFFFFF·#EEEEED·#0A0A09 등) | 이름 알려 주기. 기존 의미 색과 같은 값이면 하나로 |
 | primary 2 상태 색(2026-10-25) | 글자가 Violet 300으로 바뀌어 대비 2.75:1 → 같은 날 Violet 400으로 되돌아가 Normal 4.04:1. Hover 2.76:1은 그대로. **2026-11-29(#409) 배경이 Violet 50 · 100 · 200으로 — Normal 5.47:1 · Hover 4.04:1(해결, Q270 닫음)** | 대비 4.5:1 이상 |
