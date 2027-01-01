@@ -41,7 +41,7 @@ export function SelectionBar({
   if (count === 0) return null;
   return (
     <div role="region" aria-label="선택한 주문 처리" className={s.bar} data-testid="selection-bar">
-      {/* 모바일 알림은 이 바(92) 위 16(#803) — 바가 없을 때는 화면의 50 */}
+      {/* 모바일 알림은 이 바(94) 위 16(#803) — 바가 없을 때는 화면의 50 */}
       <ToastBottomArea bottom={110} />
       <Txt typography="bodyMd" color={colors.textPrimaryLabel} className={s.count}>
         {count}개 선택 됨
