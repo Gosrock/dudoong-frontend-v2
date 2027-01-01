@@ -153,7 +153,8 @@ test.describe('운영 도메인', () => {
       const last = ga.pageViews().at(-1)!;
       expect(last[0]).toBe('/events');
       expect(last[1]).not.toBe('');
-      const all = ga.raw.join('\n');
+      // 우리가 보내는 에러 코드 칸(`error_code`)의 이름만 뺀다 — 주소의 `code=`는 그대로 잡는다
+      const all = ga.raw.join('\n').replaceAll('&ep.error_code=', '&');
       for (const value of [...secrets, 'token=', 'code=', 'state=']) {
         expect(all).not.toContain(value);
       }
