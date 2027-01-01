@@ -33,8 +33,6 @@ import { useMarketingSetting } from './useMarketingSetting';
 import { useProfileEdit } from './useProfileEdit';
 import { useWithdraw } from './useWithdraw';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetMeStore();
@@ -469,7 +467,7 @@ describe('회원 탈퇴 — useWithdraw(v1 DELETE /api/v1/auth/me)', () => {
       'mutation:USER_400_6',
     );
     expect(assign).not.toHaveBeenCalled();
-    expect(sentEvents()).toEqual([]);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'USER_400_6' }]]);
   });
 });
 

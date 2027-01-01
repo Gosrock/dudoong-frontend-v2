@@ -20,8 +20,6 @@ import { recordRequests } from '@/test/requests';
 import { typeInto } from './rhf-test';
 import { useCreateHost } from './useCreateHost';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 

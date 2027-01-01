@@ -1,6 +1,6 @@
 import { startSession } from '@/api/session-flag';
 import { hasOverlayEntry, leaveOverlayEntry } from '@/ui/hooks/useCloseOnBack';
-import { trackAfterReload } from '@/utils/analytics/gtag';
+import { forgetOncePerTab, trackAfterReload } from '@/utils/analytics/gtag';
 
 import { browserLocation } from './browser-location';
 import { clearLoginRedirect, readLoginRedirect } from './login-redirect';
@@ -22,6 +22,7 @@ export const isLeavingAfterLogin = () => leavingOverlay;
  */
 export function finishLogin(event: 'login' | 'sign_up') {
   trackAfterReload(event, { method: 'kakao' });
+  forgetOncePerTab('sign_up_start');
   const to = readLoginRedirect();
   startSession();
   clearLoginRedirect();

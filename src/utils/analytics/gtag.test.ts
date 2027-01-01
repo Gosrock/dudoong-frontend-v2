@@ -1,6 +1,8 @@
 // @vitest-environment-options { "url": "https://dudoong.com/gifts/tok-1?utm_source=insta&x=1" }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.unmock('@/utils/analytics/gtag');
+
 const FIRST = '/gifts/tok-1?utm_source=insta&x=1';
 const COLLECT = 'https://www.google-analytics.com/g/collect?v=2';
 
@@ -158,7 +160,12 @@ describe('gtag(운영 도메인)', () => {
 
   it('화면 이벤트는 page_view 하나에 한 번 — 다시 그리기 · 쿼리 변경은 세지 않고, 다시 들어오면 센다', async () => {
     const { trackOncePerScreen, trackPageView } = await load();
-    const view = () => trackOncePerScreen('view_item', { items: [{ item_id: '1' }] });
+    const view = () =>
+      trackOncePerScreen('view_item', {
+        items: [{ item_id: '1' }],
+        event_status: 'upcoming',
+        ticketing: 'yes',
+      });
     const go = (path: string) => window.history.pushState(null, '', path);
     go('/events/1');
     view();
@@ -171,6 +178,30 @@ describe('gtag(운영 도메인)', () => {
     go('/events/1');
     view();
     expect(eventNames().filter((n) => n === 'view_item')).toHaveLength(2);
+  });
+
+  it('여러 번 눌러도 값마다 한 번(kind)', async () => {
+    const { trackOncePerScreen } = await load();
+    const open = (method: 'auto' | 'button') => trackOncePerScreen('open_toss', { method }, method);
+    open('auto');
+    open('button');
+    open('button');
+    expect(eventNames()).toEqual(['page_view', 'open_toss', 'open_toss']);
+  });
+
+  it('탭에 한 번 — 새로고침해도 다시 보내지 않고, 잊으면 다시 보낸다', async () => {
+    const start = async () => {
+      const ga = await load();
+      ga.trackOncePerTab('sign_up_start', { method: 'kakao' });
+      return ga;
+    };
+    await start();
+    await start();
+    expect(eventNames().filter((n) => n === 'sign_up_start')).toHaveLength(1);
+    (await load()).forgetOncePerTab('sign_up_start');
+    await start();
+    expect(eventNames().filter((n) => n === 'sign_up_start')).toHaveLength(2);
+    sessionStorage.clear();
   });
 
   it('하드 이동 직전 이벤트는 다음 화면이 page_view 뒤에 한 번 보낸다', async () => {

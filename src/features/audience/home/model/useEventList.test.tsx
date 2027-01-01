@@ -14,8 +14,6 @@ import { recordRequests } from '@/test/requests';
 import { KEYWORD_DEBOUNCE_MS } from './event-list-filter';
 import { useEventList } from './useEventList';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 /**
  * Next의 `useSearchParams`를 흉내 낸다 — 앱에서는 `history.replaceState`가 라우터와 맞물려 새 값이 오고,
  * 여기서는 `replaceState`·`popstate` 때 다시 읽게 한다.

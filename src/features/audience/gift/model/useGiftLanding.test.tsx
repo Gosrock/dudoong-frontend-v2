@@ -19,8 +19,6 @@ import { recordRequests } from '@/test/requests';
 import type { GiftActionResult } from './useGiftActions';
 import { type GiftButtonMode, useGiftLanding } from './useGiftLanding';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/ui/components/Toast/Toast', () => ({ toast }));
 

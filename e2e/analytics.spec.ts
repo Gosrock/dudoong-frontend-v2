@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 import { CHECK_IN_TOKEN, GIFT_TOKEN } from '@/api/__mocks__/fixtures/my-ticket';
+import { CHECKOUT_TICKET } from '@/api/__mocks__/fixtures/order';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
+import { orderHandlers } from '@/api/__mocks__/order.handlers';
 import { isAnalyticsTitle } from '@/utils/analytics/routes';
 
 import { setMockSession } from './support/auth';
@@ -203,13 +205,24 @@ test.describe('운영 도메인', () => {
     await expect(page).toHaveURL(/\/orders\/mock-order-[^/?]+\?created=1$/);
     const orderUuid = new URL(page.url()).pathname.split('/').at(-1)!;
 
-    const steps = ['view_item', 'share', 'select_item', 'begin_checkout', 'purchase'];
+    const steps = [
+      'view_item',
+      'view_tickets',
+      'share',
+      ...((page.viewportSize()?.width ?? 0) < 1024 ? ['open_ticket_list'] : []),
+      'select_item',
+      'begin_checkout',
+      'add_payment_info',
+      'purchase',
+    ];
     const sent = () => ours(ga, ...steps).map((h) => h.en);
     await expect.poll(sent, { timeout: FLUSH }).toEqual(steps);
     const purchase = ours(ga, 'purchase')[0]!;
     expect(purchase['epn.value']).toBe('25000');
     expect(purchase['ep.order_kind']).toBe('transfer');
+    expect(purchase['ep.payment_type']).toBe('bank_transfer');
     expect(purchase['ep.transaction_id']).toBeUndefined();
+    expect(ours(ga, 'view_tickets')[0]!['ep.sale_status']).toBe('on_sale');
 
     const views = ga.pageViews().length;
     await page.reload();
@@ -218,6 +231,63 @@ test.describe('운영 도메인', () => {
     // 주문 식별자 · 답 · 공연과 티켓 이름
     const all = ga.raw.join('\n');
     for (const value of [orderUuid, 'SECRET-ANSWER', '고스락', '일반 예매']) {
+      expect(all).not.toContain(value);
+    }
+  });
+
+  test('주문 실패 → 토스 송금: 에러는 코드만, 저절로 연 것과 누른 것을 가르고 계좌 · 금액은 나가지 않는다', async ({
+    page,
+    mockApi,
+  }, testInfo) => {
+    const phone = testInfo.project.name === 'mobile';
+    await session(page, 'loggedIn');
+    const ga = await catchAnalytics(page);
+    await page.addInitScript(() => {
+      crypto.randomUUID ??= () => '00000000-0000-4000-8000-000000000000';
+      // 가짜 브라우저에는 토스가 없다 — 이동만 막고 GA는 누름을 그대로 본다
+      window.addEventListener('click', (e) => {
+        if ((e.target as Element).closest?.('a[href^="supertoss:"]')) e.preventDefault();
+      });
+    });
+    mockApi.use(...orderHandlers.createFailsOnce('Ticket_Item_400_1'));
+    await page.goto(
+      `/events/101/checkout?ticketItemId=${CHECKOUT_TICKET.paidNoOptions}&quantity=1`,
+    );
+    await page.getByRole('radio', { name: '토스간편송금' }).click();
+    await page.getByRole('checkbox', { name: /환불\/취소 규정/ }).click();
+    await page.getByRole('checkbox', { name: '(필수) 호스트에게 개인정보 제공 동의' }).click();
+    const submit = async () => {
+      await page.getByRole('button', { name: '결제하기' }).click();
+      await page.getByRole('button', { name: '주문하고 토스로 송금하기' }).click();
+    };
+    await submit();
+    await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+    await submit();
+    await expect(page).toHaveURL(/\?created=1$/);
+    const orderUuid = new URL(page.url()).pathname.split('/').at(-1)!;
+    if (phone) await page.getByTestId('toss-link').click();
+    await page.getByRole('button', { name: '계좌번호 복사' }).click();
+
+    const names = ['error_shown', 'purchase', 'open_toss', 'view_toss_qr', 'copy_account'];
+    const sent = () =>
+      ours(ga, ...names).map((h) => [
+        h.en,
+        h['ep.error_code'] ?? h['ep.payment_type'] ?? h['ep.method'] ?? h['ep.placement'] ?? '',
+      ]);
+    await expect.poll(() => sent().length, { timeout: FLUSH }).toBe(phone ? 5 : 4);
+    expect(sent()).toEqual([
+      ['error_shown', 'Ticket_Item_400_1'],
+      ['purchase', 'toss_transfer'],
+      ...(phone
+        ? [
+            ['open_toss', 'auto'],
+            ['open_toss', 'button'],
+          ]
+        : [['view_toss_qr', '']]),
+      ['copy_account', 'order'],
+    ]);
+    const all = ga.raw.join('\n');
+    for (const value of ['supertoss', '110123456789', '110-123-456789', orderUuid, '구매할 수']) {
       expect(all).not.toContain(value);
     }
   });

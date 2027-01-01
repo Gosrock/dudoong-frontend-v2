@@ -32,8 +32,6 @@ import { recordRequests } from '@/test/requests';
 import { type Geocoder, GeocoderUnavailableError, PLACE_ERROR } from './place';
 import { useEventBasicInfo } from './useEventBasicInfo';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetHostMockState();

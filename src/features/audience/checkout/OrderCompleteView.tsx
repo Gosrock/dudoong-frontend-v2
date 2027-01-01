@@ -113,7 +113,7 @@ function TossOrderComplete({ order, link }: { order: MyOrderDetail; link: string
         <InfoRow label="입금자명" value={order.depositorName ?? '—'} />
         <DepositAccountRows
           account={order.payment?.account ?? null}
-          toastId="order:copy"
+          placement="order"
           bankAfterAccount
         />
         <Divider />

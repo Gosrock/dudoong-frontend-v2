@@ -7,6 +7,7 @@ import { QrCode } from '@/ui/components/QrCode/QrCode';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { trackOncePerScreen } from '@/utils/analytics/gtag';
 
 import { takeTossAutoOpen } from '../model/toss-transfer';
 import { useCanOpenTossApp } from '../model/useCanOpenTossApp';
@@ -29,10 +30,18 @@ export function TossTransfer({
 }) {
   const canOpenApp = useCanOpenTossApp();
   const appLink = useRef<HTMLAnchorElement>(null);
+  /** 아래 `click()`이 부른 onClick인지 — 사람이 누른 것과 가른다 */
+  const opening = useRef(false);
   useEffect(() => {
     // 예약은 PC에서도 비운다 — 나중에 터치로 바뀌어도 저절로 열리지 않게
-    if (autoOpenOrderUuid && takeTossAutoOpen(autoOpenOrderUuid)) appLink.current?.click();
+    if (!autoOpenOrderUuid || !takeTossAutoOpen(autoOpenOrderUuid)) return;
+    opening.current = true;
+    appLink.current?.click();
+    opening.current = false;
   }, [autoOpenOrderUuid]);
+  useEffect(() => {
+    if (canOpenApp === false) trackOncePerScreen('view_toss_qr', {});
+  }, [canOpenApp]);
 
   if (canOpenApp === null) return null;
   if (canOpenApp) {
@@ -42,6 +51,10 @@ export function TossTransfer({
           ref={appLink}
           href={link}
           data-testid="toss-link"
+          onClick={() => {
+            const method = opening.current ? 'auto' : 'button';
+            trackOncePerScreen('open_toss', { method }, method);
+          }}
           className={button({ variant: 'primary', size: 'lg', fullWidth: true })}
         >
           토스 앱에서 송금하기

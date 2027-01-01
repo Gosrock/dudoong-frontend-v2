@@ -45,7 +45,7 @@ export function PaymentInfo({ c }: { c: CheckoutState }) {
         </Txt>
       </div>
       <InfoRow label="입금자명" value={c.depositorName ?? '—'} />
-      <DepositAccountRows account={c.account} toastId="checkout:copy" bankAfterAccount />
+      <DepositAccountRows account={c.account} placement="checkout" bankAfterAccount />
     </section>
   );
 }
@@ -165,7 +165,7 @@ export function DepositSummary({ c }: { c: CheckoutState }) {
         />
         <InfoRow label="입금자명" value={c.depositorName ?? '—'} />
         <InfoRow label="결제방식" value={CHANNEL_LABEL[channel]} />
-        <DepositAccountRows account={c.account} toastId="checkout:copy" bankAfterAccount />
+        <DepositAccountRows account={c.account} placement="checkout" bankAfterAccount />
       </section>
       <section aria-label="결제금액" className={s.summaryCard}>
         <InfoRow hierarchy="first" label="결제금액" />

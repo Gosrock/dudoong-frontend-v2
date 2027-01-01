@@ -74,10 +74,11 @@ function redactParams(raw: string, origin: string): string {
       // 브라우저 제목이면 화면 이름으로 바꾼다 — 선물 · 공연 · 공지 제목에는 사람이 쓴 글이 있다
       const title = isAnalyticsTitle(value) ? value : titleOf(params.get('dl'), origin);
       if (title) out.append(key, title);
-    } else if (key.startsWith('ep.') && /^https?:/i.test(value)) {
-      // `link_url` 등 — 바깥 링크는 어디로 갔는지만. 경로에는 호스트의 인스타그램 아이디 같은 것이 있다
+    } else if (key.startsWith('ep.') && /^\s*[a-z][a-z\d+.-]*:/i.test(value)) {
+      // `link_url` 등 — 바깥 링크는 어디로 갔는지만. 경로에는 호스트의 인스타그램 아이디 같은 것이 있다.
+      // 웹 주소가 아니면 통째로 뺀다 — `supertoss://`에는 계좌 · 금액, `tel:` · `mailto:`에는 연락처가 있다
       const url = parse(value);
-      if (url) out.append(key, `${url.origin}/`);
+      if (url && isHttp(url)) out.append(key, `${url.origin}/`);
     } else {
       out.append(key, value);
     }

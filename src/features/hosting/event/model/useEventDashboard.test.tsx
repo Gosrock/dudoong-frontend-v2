@@ -19,8 +19,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useEventDashboard } from './useEventDashboard';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const nav = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
   search: { value: '' },
@@ -188,6 +186,7 @@ describe('대시보드 — 체크리스트 모드(준비중)', () => {
     // `false`면 확인 창이 열린 채 이유를 가리고 같은 요청을 되풀이한다 — 표의 코드는 창을 닫는다(5-7, patterns §6)
     expect(ok).toBe('reread');
     expectErrorToast(code, EVENT_ERROR_REASONS[code]);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: code }]]);
     const keys = {
       checklist: eventChecklistQuery(id).queryKey,
       manage: eventManageQuery(id).queryKey,

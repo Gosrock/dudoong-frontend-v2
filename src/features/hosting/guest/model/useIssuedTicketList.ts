@@ -18,8 +18,11 @@ import {
 } from '@/features/hosting/shared/model/qr-check-in-rules';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { checkInResultView } from '@/features/shared/checkin-result/model/checkin-result';
+import {
+  trackCheckIn,
+  trackCheckInError,
+} from '@/features/shared/checkin-result/model/track-check-in';
 import { can } from '@/features/shared/permission/model/can';
-import { trackEvent } from '@/utils/analytics/gtag';
 
 import { invalidateGuestLists } from './guest-cache';
 import {
@@ -89,9 +92,7 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
   // 카메라 고장·QR이 안 읽힐 때 상세에서 바로 입장. 스캔과 같은 API·권한(일반 멤버 이상)·공연 상태(OPEN·정산중)
   const checkInM = useMutation({
     ...hostCheckInMutation(eventId),
-    onSuccess: ({ result }) => {
-      if (result === 'ENTERED') trackEvent('check_in', { event_id: eventId, method: 'guest_list' });
-    },
+    onSuccess: (res) => trackCheckIn({ event_id: eventId, method: 'guest_list' }, res),
   });
   const checkInBlock = hostScanBlockOf(scope.event.status);
   const canManualCheckIn = can(scope.role, 'checkIn');
@@ -109,6 +110,7 @@ export function useIssuedTicketList(eventId: string, mask?: BuyerInfoMask) {
         void invalidateAfterScan(queryClient, eventId, 'ENTERED');
         return view;
       } catch (e) {
+        trackCheckInError({ event_id: eventId, method: 'guest_list' }, e);
         handleError(e, {
           Event_400_27: (error) => {
             toastError(error);

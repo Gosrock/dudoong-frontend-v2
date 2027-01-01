@@ -17,8 +17,6 @@ import { recordRequests } from '@/test/requests';
 import { HOST_INVITATIONS_PATH } from './invite-token';
 import { useHostInvitation } from './useHostInvitation';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 

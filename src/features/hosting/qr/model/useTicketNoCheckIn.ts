@@ -23,8 +23,11 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
+import {
+  trackCheckIn,
+  trackCheckInError,
+} from '@/features/shared/checkin-result/model/track-check-in';
 import { can } from '@/features/shared/permission/model/can';
-import { trackEvent } from '@/utils/analytics/gtag';
 import { tryCatch } from '@/utils/try-catch';
 
 export type TicketNoCheckInState =
@@ -74,8 +77,7 @@ export function useTicketNoCheckIn(eventId: string) {
   const mutation = useMutation({
     ...hostCheckInByTicketNoMutation(eventId),
     onSuccess: (res) => {
-      if (res.result === 'ENTERED')
-        trackEvent('check_in', { event_id: eventId, method: 'ticket_no' });
+      trackCheckIn({ event_id: eventId, method: 'ticket_no' }, res);
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });
@@ -98,6 +100,7 @@ export function useTicketNoCheckIn(eventId: string) {
         return view.kind === 'result';
       }
       if (isSessionLost(error)) return false;
+      trackCheckInError({ event_id: eventId, method: 'ticket_no' }, error);
       handleError(
         error,
         {},
