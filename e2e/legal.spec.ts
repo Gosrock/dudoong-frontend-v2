@@ -97,7 +97,7 @@ test.describe('약관 근거 문구(B28 · B42 확정본)', () => {
     await page.getByRole('option', { name: 'KB국민은행' }).click();
     await dialog.getByRole('textbox', { name: /예금주/ }).fill('두둥이');
     await dialog.getByRole('textbox', { name: /계좌번호/ }).fill('123-456-7890');
-    await page.getByRole('button', { name: '확인했어요, 취소할게요' }).click();
+    await page.getByRole('button', { name: '주문 취소하기' }).click();
     await expect(page.getByText(`예매가 취소되었어요. ${REFUND_SENTENCE}`)).toBeVisible();
   });
 });

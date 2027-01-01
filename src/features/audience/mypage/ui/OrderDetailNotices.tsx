@@ -121,6 +121,17 @@ export function RefundAccount({
             </Txt>
           </div>
         )}
+        {/* 취소는 바로 끝나지만 환불은 호스트가 따로 보낸다 — 토스트가 사라진 뒤에도 환불까지 끝난 것으로 헷갈리지 않게 남긴다
+            (사용자 요청 2027-01-01, 디자인 없음 · 🤖 문구). 삭제된 공연은 호스트 문의 입구가 없어 둘째 문장을 뺀다 */}
+        {current && detail.order.refundStatus === 'REQUESTED' && (
+          <div className={s.notice} role="status" data-testid="refund-waiting">
+            <Txt typography="labelMd">아직 환불 전이에요</Txt>
+            <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+              호스트가 아래 계좌로 직접 보내요.
+              {detail.contactsEventId !== null && ' 늦어지면 호스트에게 문의해 주세요.'}
+            </Txt>
+          </div>
+        )}
         {current && (
           <span data-testid="refund-account">
             <InfoRow label="은행" value={current.bankName} />
