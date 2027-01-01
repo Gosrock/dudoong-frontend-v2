@@ -321,6 +321,7 @@ export function openHostInquiry(eventId: number) {
       onOpenChange={(o) => !o && close()}
       onExited={unmount}
       title="호스트 문의"
+      sheetShowClose={false}
     >
       <HostInquiryBody eventId={eventId} />
     </ResponsiveOverlay>

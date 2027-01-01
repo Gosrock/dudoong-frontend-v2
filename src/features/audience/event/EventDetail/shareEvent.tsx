@@ -48,6 +48,7 @@ export function shareEvent(event: EventDetail) {
         onOpenChange={(o) => !o && close()}
         onExited={unmount}
         title="공유하기"
+        sheetShowClose={false}
       >
         <Flex direction="column" gap={2}>
           <Button

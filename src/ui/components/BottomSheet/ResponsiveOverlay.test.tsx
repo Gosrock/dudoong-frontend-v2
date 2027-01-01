@@ -83,3 +83,26 @@ describe('ResponsiveOverlay — 열린 채 화면 폭이 1024를 넘나들 때',
     expect(dialog).not.toHaveAttribute('data-vaul-drawer');
   });
 });
+
+describe('ResponsiveOverlay — 보기만 하는 시트의 ✕(sheetShowClose)', () => {
+  const view = (desktop: boolean) => {
+    fakeViewport(desktop);
+    render(
+      <ResponsiveOverlay open onOpenChange={() => {}} title="공유하기" sheetShowClose={false}>
+        <button type="button">링크 복사</button>
+      </ResponsiveOverlay>,
+    );
+    return screen.findByRole('button', { name: '닫기' });
+  };
+
+  it('모바일은 ✕ 대신 화면 읽기용 숨은 [닫기]만 남는다', async () => {
+    const close = await view(false);
+    expect(close).toHaveTextContent('닫기'); // ✕는 글자 없이 aria-label만 있다
+    expect(screen.getAllByRole('button', { name: '닫기' })).toHaveLength(1);
+  });
+
+  it('PC 모달의 ✕는 그대로다', async () => {
+    const close = await view(true);
+    expect(close).toHaveAttribute('aria-label', '닫기');
+  });
+});
