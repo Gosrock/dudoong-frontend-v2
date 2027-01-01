@@ -24,8 +24,8 @@ export type ToastOptions = {
    * 설명 `Label/sm`, 둘 다 빨강 · 연한 빨강 판 · 모서리 16 · 왼쪽 정렬). FIGMA-CUSTOM: DS `Toast popup`에 없는 변형(2단계 후보)
    */
   description?: string;
-  /** `bottom`(기본 — 화면 아래 가운데) · `top`(머리 아래 — `908:21508` 화면 위 93) */
-  position?: 'bottom' | 'top';
+  /** `bottom`(기본 — 화면 아래 가운데) · `top`(머리 아래 — `908:21508` 화면 위 93) · `underHeader`(머리 바로 아래 66 — `298:2617`) */
+  position?: 'bottom' | 'top' | 'underHeader';
 };
 
 /**
@@ -37,8 +37,11 @@ export function toast(message: string, options: ToastOptions = {}) {
     id: options.id,
     duration: options.duration,
     description: options.description,
-    className: options.tone === 'danger' ? s.danger : undefined,
-    position: options.position === 'top' ? 'top-center' : undefined,
+    className:
+      [options.tone === 'danger' && s.danger, options.position === 'underHeader' && s.underHeader]
+        .filter(Boolean)
+        .join(' ') || undefined,
+    position: options.position && options.position !== 'bottom' ? 'top-center' : undefined,
   });
 }
 

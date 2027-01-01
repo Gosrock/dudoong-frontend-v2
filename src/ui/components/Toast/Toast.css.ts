@@ -81,6 +81,12 @@ const mobileInset = fallbackVar(toastPosition.mobileInset, '16px');
  */
 const TOP = '93px';
 
+/**
+ * 머리 바로 아래(`position: 'underHeader'`) — 공연을 만든 직후 모바일(GUI `298:2617`, Design Sync #830): 상태 바 아래 56 + 안쪽 10 = 66.
+ * 자리(sonner `offset`)는 목록 전체에 하나라 이 토스트만 위로 당긴다
+ */
+export const underHeader = style({ marginTop: `calc(66px - ${TOP})` });
+
 /** 기본 자리 — PC 화면 아래에서 48(GUI `1496:10576` · `1029:5720`), 600 이하 16 */
 export const toastOffset = { bottom: fallbackVar(toastPosition.bottom, vars.space[7]), top: TOP };
 export const toastMobileOffset = {
