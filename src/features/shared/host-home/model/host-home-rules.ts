@@ -77,7 +77,7 @@ export const hostEventsHref = (hostId: string | number) => `/hosts/${hostId}/eve
  * - `link` — 인스타그램 · 유튜브 · 오픈채팅 · 기타(링크)는 바로 연다(#281 "바로 링크가 열림")
  * - `popup` — 전화 · 이메일 · 기타(글자)는 연락처 팝업(`1529:13695` — 값 + 복사 + [전화 걸기] · [메일 쓰기] · [닫기])
  * 링크로 열 수 없는 인스타그램 · 유튜브 · 오픈채팅 값(형식이 안 맞는 글자)은 팝업으로 글자를 보여 준다(디자이너 답 2026-12-27, Q242).
- * 호스팅 폼은 이런 값을 새로 받지 않지만(`contactLinkError`) 옛 값과 다른 클라이언트가 저장한 값은 온다.
+ * 호스팅 폼은 이런 값을 새로 받지 않지만(`contactFormatError`) 옛 값과 다른 클라이언트가 저장한 값은 온다.
  */
 export type HostContactTap = 'login' | 'sheet' | 'link' | 'popup';
 

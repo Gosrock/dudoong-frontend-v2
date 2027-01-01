@@ -78,29 +78,35 @@ export function introduceError(raw: string): string | null {
   return null;
 }
 
-/** 링크로 열 수 있어야 하는 유형과 오류 문구(🤖 문구 — 규칙은 디자이너 답 2026-12-27, design-requests Q242) */
-const LINK_ERROR: Partial<Record<HostContactType, string>> = {
+/**
+ * 형식을 보는 유형과 오류 문구(🤖 링크 세 유형 문구 — 규칙은 디자이너 답 2026-12-27, design-requests Q242. 전화 · 이메일은 이슈 #864).
+ * 기타는 보지 않는다
+ */
+const FORMAT_ERROR: Partial<Record<HostContactType, string>> = {
+  PHONE: '전화번호를 확인해 주세요',
+  EMAIL: '이메일 주소를 확인해 주세요',
   INSTAGRAM: '인스타그램 주소나 @아이디를 입력해 주세요',
   YOUTUBE: '유튜브 주소를 입력해 주세요',
   OPEN_CHAT: '오픈채팅방 주소를 입력해 주세요',
 };
 
 /**
- * 인스타그램 · 유튜브 · 오픈채팅은 링크로 열리는 값만 받는다 — 판정은 보여 주는 쪽과 같은 `contactLink`(`@아이디` · 유튜브 `@핸들` 포함).
+ * 기타 말고는 링크로 열리는 값만 받는다 — 판정은 보여 주는 쪽과 같은 `contactLink`(`@아이디` · 유튜브 `@핸들` 포함).
+ * 서버도 같은 규칙으로 막는다(백엔드 `ContactFormat`, Backend #1098) — `contact-link.ts`를 고치면 백엔드에도 알린다.
  * `initial`(폼의 처음 값)에 유형 · 값이 같은 줄이 있으면 보지 않는다 — 규칙이 생기기 전에 저장된 값이 다른 줄 저장을 막지 않게(순서는 상관없다).
  * 호스트 연락처와 공연 문의처가 같이 쓴다
  */
-export function contactLinkError(
+export function contactFormatError(
   { type, value }: HostContactInput,
   initial: readonly HostContactInput[] = [],
 ): string | null {
-  const message = type && LINK_ERROR[type];
+  const message = type && FORMAT_ERROR[type];
   if (!type || !message || contactLink({ type, value }).href !== null) return null;
   const kept = initial.some((c) => c.type === type && c.value.trim() === value.trim());
   return kept ? null : message;
 }
 
-/** 연락처 한 줄의 오류. `initial`은 고치는 폼의 처음 값(`contactLinkError`) */
+/** 연락처 한 줄의 오류. `initial`은 고치는 폼의 처음 값(`contactFormatError`) */
 export function contactError(
   contact: HostContactInput,
   initial?: readonly HostContactInput[],
@@ -114,7 +120,7 @@ export function contactError(
   if (value.length > HOST_CONTACT_VALUE_MAX) {
     return `연락처는 ${HOST_CONTACT_VALUE_MAX}자까지 입력할 수 있어요`;
   }
-  return contactLinkError(contact, initial);
+  return contactFormatError(contact, initial);
 }
 
 /** 보내는 연락처(PH-2·PH-4). 값의 앞뒤 공백을 지운다. 칸 오류가 없을 때만 부른다 — 유형 미선택 줄이 있으면 던진다 */
@@ -127,6 +133,6 @@ export function toContactsBody(contacts: readonly HostContactInput[]) {
 
 /**
  * 연락처 형식 서버 오류(`HOST_400_16`). 백엔드 `V2HostDomainService.validateContacts` — 0개·11개 이상, 빈 값,
- * 길이 초과(전화 15·그 밖 200)(432cce4). 서버가 어느 줄인지 알려 주지 않아 연락처 영역 전체 오류로 둔다(PH-2·PH-4 공통)
+ * 길이 초과(전화 15·그 밖 200)(432cce4), 유형별 형식(Backend #1098). 서버가 어느 줄인지 알려 주지 않아 연락처 영역 전체 오류로 둔다(PH-2·PH-4 공통)
  */
 export const HOST_CONTACTS_SERVER_ERROR = '연락처 형식을 확인해 주세요';

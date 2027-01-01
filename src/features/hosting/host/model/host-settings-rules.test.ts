@@ -136,6 +136,16 @@ describe('링크로 열리지 않는 옛 연락처(Q242) — 처음 값 그대�
     expect(errorsOf(contacts)).toEqual(contacts.map(() => null));
   });
 
+  it('형식이 틀린 옛 전화 · 이메일도 그대로면 막지 않는다(#864)', () => {
+    const phone = { type: 'PHONE' as const, value: '문자 주세요' };
+    const email = { type: 'EMAIL' as const, value: 'band at example' };
+    const old = edit({ contacts: [phone, email, mail] });
+    expect(validateHostSettings(old, edit({ contacts: [email, phone] })).contacts).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it('옛 값을 고치거나 유형을 바꾸거나 새로 적은 줄은 거절한다', () => {
     expect(errorsOf([{ ...insta, value: '두둥 검색!' }, mail, chat])).toEqual([
       '인스타그램 주소나 @아이디를 입력해 주세요',
@@ -144,6 +154,12 @@ describe('링크로 열리지 않는 옛 연락처(Q242) — 처음 값 그대�
     ]);
     expect(errorsOf([{ ...insta, type: 'YOUTUBE' }, mail, chat])[0]).toBe(
       '유튜브 주소를 입력해 주세요',
+    );
+    expect(errorsOf([insta, { ...mail, value: 'a@b' }, chat])[1]).toBe(
+      '이메일 주소를 확인해 주세요',
+    );
+    expect(errorsOf([insta, mail, chat, { type: 'PHONE', value: '문자' }])[3]).toBe(
+      '전화번호를 확인해 주세요',
     );
     expect(errorsOf([insta, mail, chat, { type: 'OPEN_CHAT', value: '새 방' }])[3]).toBe(
       '오픈채팅방 주소를 입력해 주세요',

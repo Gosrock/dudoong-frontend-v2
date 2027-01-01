@@ -435,6 +435,25 @@ scenario(
       },
     );
     await step(
+      '전화 · 이메일도 형식이 틀리면 요청 없이 그 칸 아래 오류, 고치면 사라진다(#864)',
+      async () => {
+        const value = page.getByLabel('연락처 1', { exact: true });
+        for (const [type, wrong, message] of [
+          ['전화번호', '문자 주세요', '전화번호를 확인해 주세요'],
+          ['이메일', 'band at example', '이메일 주소를 확인해 주세요'],
+        ] as const) {
+          await page.getByRole('combobox', { name: '연락처 유형 1' }).click();
+          await page.getByRole('option', { name: type }).click();
+          await value.fill(wrong);
+          await page.getByRole('button', { name: '완료', exact: true }).click();
+          await expect(page.getByText(message)).toBeVisible();
+          expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+        }
+        await value.fill('band@example.com');
+        await expect(page.getByText('이메일 주소를 확인해 주세요')).toHaveCount(0);
+      },
+    );
+    await step(
       '채워서 보냈는데 서버가 HOST_400_16이면 연락처 영역 오류가 보이고 머문다',
       async () => {
         await page.getByLabel('호스트 이름').fill('새 밴드');
