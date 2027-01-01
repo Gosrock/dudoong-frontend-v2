@@ -17,7 +17,8 @@ export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0
 export const headerRow = style({
   marginLeft: -24,
   marginRight: -24,
-  '@media': { [media.desktop]: { marginRight: 0 } },
+  // PC ← 줄 → 제목 44(`2331:55322` 위 12 + `2796:18719` 위 32) — 12는 폼 머리가 갖고 있다
+  '@media': { [media.desktop]: { marginRight: 0, marginBottom: vars.space[6] } },
 });
 
 /** 호스트 설정이 쓰는 폼 틀(설정 css가 덮는다) */

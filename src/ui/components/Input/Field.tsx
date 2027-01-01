@@ -29,7 +29,7 @@ export type FieldProps = {
   children: ReactNode;
 };
 
-/** 칸 모양 — `box`(기본) 네모 · `line` · `lineCompact`는 1024 아래에서 밑줄만(`Input.css`), PC는 늘 네모 */
+/** 칸 모양 — `box`(기본) 네모 · `line` · `lineCompact`는 밑줄만(`Input.css`) */
 export type FieldLook = 'box' | 'line' | 'lineCompact';
 
 /** 칸 id에서 도움말·에러 id를 만든다 */

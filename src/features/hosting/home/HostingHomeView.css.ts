@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { fabBottom, fabClearance } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
 import { insideBorder } from '@/ui/theme/inset';
-import { textOf } from '@/ui/theme/text-style';
+import { desktopText, textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -55,8 +55,8 @@ export const page = style({
 
 /**
  * 탭 + 🔍(DS `tab` 342) — 선 색은 GUI 프레임마다 #EEEEED · #DDDCDA가 섞여 있어(`2257:51621` · `298:2540`) `surface/default-border`로.
- * PC [+ 새 … 만들기]는 선 밖 오른쪽이다. 높이 44 안쪽 아래에 선(탭의 선택 밑줄이 그 위에 겹친다). PC는 오른쪽 24를 비우고(만들기 버튼과의 사이, 빈 화면도 936 —
- * `2332:3216`) 아래 8(`2332:2733` 틀 52)
+ * PC [+ 새 … 만들기]는 선 밖 오른쪽이다. 높이 44(PC 48 — `2332:3985`) 안쪽 아래에 선(탭의 선택 밑줄이 그 위에 겹친다). PC는 오른쪽 24를 비우고(만들기 버튼과의 사이, 빈 화면도 936 —
+ * `2332:3216`) 아래 8(`2332:2733` 틀 56)
  */
 export const tabLine = style({
   display: 'flex',
@@ -67,11 +67,16 @@ export const tabLine = style({
   height: 44,
   boxShadow: `inset 0 -1px 0 ${vars.color.surface.defaultBorder}`,
   '@media': {
-    [media.desktop]: { marginRight: vars.space[5], marginBottom: vars.space[2] },
+    [media.desktop]: { height: 48, marginRight: vars.space[5], marginBottom: vars.space[2] },
   },
 });
 
 export const tabList = style({ flex: 1, minWidth: 0 });
+
+/** PC 탭 높이 48(`2332:3985`) — 공용 `responsive`는 44 */
+export const tab = style({
+  '@media': { [media.desktop]: { selectors: { '&&': { height: 48 } } } },
+});
 
 /**
  * 🔍 · ✕ — 44 칸 · 그림 24. 칸이 줄 끝을 10 넘어 그림의 오른쪽 끝이 줄 끝에 맞는다(`39:1503` 칸 332~376 · 본문 끝 366 · PC `2332:2881`)
@@ -81,6 +86,8 @@ export const iconButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   flexShrink: 0,
+  // PC 탭 줄은 48 — 🔍는 위에 붙는다(`2332:2881`)
+  alignSelf: 'flex-start',
   width: 44,
   height: 44,
   marginRight: -10,
@@ -96,8 +103,8 @@ export const iconButton = style({
 });
 
 /**
- * 검색 바(GUI `2318:2564` — 칸 300 + 8 + ✕ 44, 모바일 오른쪽 14로 ✕ 그림이 24 끝에 맞음 · PC `2332:3045` 칸 298 왼쪽).
- * 모바일은 칸이 남은 폭을 채우고, PC는 298 고정
+ * 검색 바(GUI `2318:2564` — 칸 300 + 8 + ✕ 44, 모바일 오른쪽 14로 ✕ 그림이 24 끝에 맞음 · PC `2332:3044` 칸 306 + ✕ 44 사이 없이).
+ * 모바일은 칸이 남은 폭을 채우고, PC는 306 고정
  */
 export const searchRow = style({
   display: 'flex',
@@ -105,29 +112,40 @@ export const searchRow = style({
   gap: vars.space[2],
   // 모바일 셸 헤더 → 칸 8(`2318:2564` 위 8). PC는 위아래 8(`2332:3043`)
   paddingTop: vars.space[2],
-  '@media': { [media.desktop]: { paddingBottom: vars.space[2] } },
+  '@media': { [media.desktop]: { gap: 0, paddingBottom: vars.space[2] } },
 });
 
 export const searchField = style({
   flex: 1,
   minWidth: 0,
-  '@media': { [media.desktop]: { flex: '0 0 298px' } },
+  '@media': { [media.desktop]: { flex: '0 0 306px' } },
+});
+/** 검색 닫기 ✕ — 모바일 검은 ✕(`2318:2568`), PC 회색 동그라미 ✕(`2332:3047`, #841). 둘 다 그리고 CSS로 하나만 보인다 */
+export const closeMobile = style({ '@media': { [media.desktop]: { display: 'none' } } });
+export const closeDesktop = style({
+  color: vars.color.text.tertiary,
+  '@media': { [media.belowDesktop]: { display: 'none' } },
 });
 // DS `input Field`에는 지우기 ×가 없다 — 브라우저 기본 검색 × 를 감춘다(닫기는 오른쪽 ✕)
 globalStyle(`${searchField} input::-webkit-search-cancel-button`, { appearance: 'none' });
 
 /**
- * PC 탭 줄 [+ 새 … 만들기](GUI `2332:2735` — DS Button Primary md 아이콘 + 글자 48, 탭 선과 사이 24는 `tabLine`). 모바일은 오른쪽 아래 [+](`fab`)가 대신한다
+ * PC 탭 줄 [+ 새 … 만들기](GUI `2332:2735` — DS Button Primary md 아이콘 + 글자 160×48(공연 · 호스트 같은 폭, #841), 탭 선과 사이 24는 `tabLine`). 모바일은 오른쪽 아래 [+](`fab`)가 대신한다
  */
 export const createAction = style({
   display: 'none',
   flexShrink: 0,
   textDecoration: 'none',
-  '@media': { [media.desktop]: { display: 'inline-flex' } },
+  '@media': { [media.desktop]: { display: 'inline-flex', width: 160 } },
 });
+/** 글자는 아이콘을 뺀 나머지 폭 가운데(`I2332:2735;36:70`) */
+export const createActionLabel = style({ flex: 1, textAlign: 'center' });
 
 /** PC 탭 줄 만들기 아이콘 18(`I2332:2735;36:69`) */
 export const createActionIcon = style({ width: 18, height: 18 });
+
+/** 빈 상태 문구 — 모바일 16, PC 18/500(`2332:3365`, #841) */
+export const emptyText = style(desktopText('headingMd2Medium'));
 
 /** 빈 상태 버튼 아이콘 — 모바일 18 · PC 20(`2332:3366`) */
 export const emptyActionIcon = style({
