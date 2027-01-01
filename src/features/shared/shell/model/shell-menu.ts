@@ -44,7 +44,7 @@ const LINKS = {
   tickets: { label: '티켓', to: '/tickets', protected: true },
   orders: { label: '주문내역', to: '/orders', protected: true },
   following: { label: '관심 호스트', to: '/mypage/following', protected: true },
-  archive: { label: '지난 공연 아카이빙', to: '/mypage/archive', protected: true },
+  archive: { label: '지난 관람 아카이빙', to: '/mypage/archive', protected: true },
   browse: { label: '공연 둘러보기', to: '/events', protected: false },
   hosting: { label: '공연 준비', to: '/hosting', protected: true },
   newHost: { label: '새 호스트 만들기', to: '/hosting/new/hosts', protected: true },

@@ -33,7 +33,7 @@ const meta = {
     ),
     children: (
       <Flex direction="column" gap={5} fullWidth>
-        {['주문내역', '관심 호스트', '지난 공연 아카이빙'].map((label) => (
+        {['주문내역', '관심 호스트', '지난 관람 아카이빙'].map((label) => (
           <Txt key={label} typography="headingMd2">
             {label}
           </Txt>

@@ -105,7 +105,7 @@ function WizardHeader({ onBack }: { onBack: () => void }) {
 }
 
 /**
- * Step1(GUI `41:1996`) — DS `List`(호스트 행: 아바타 60 · 이름 16/700 · "등록된 공연 N" 13 · 역할 칩) 사이 12, 끝에 `Type=new host`
+ * Step1(GUI `41:1996`) — DS `List`(호스트 행: 아바타 60 · 이름 16/700 · "등록된 공연 N" 14 · 역할 칩 large, #801) 사이 12, 끝에 `Type=new host`
  * "새 호스트 추가"(보라 점선 원 + ＋). 줄을 누르면 바로 Step2([다음] 없음). 누를 때 바탕 #F7F7F6 r12(줄 바깥 좌우 12 · 위아래 8 —
  * `2320:2674` · PC `2332:4379`, Design Sync #497). 일반 멤버인 호스트는 고를 수 없다 — 아바타 · 글자 30%(칩은 100%, #496 · `2332:4302`),
  * 누름 효과 없음(#497), 누르면 토스트 "마스터, 매니저인 호스트만 공연을 만들 수 있어요."(#507 `2331:55767`)
@@ -164,12 +164,12 @@ function PickHostStep({ w }: { w: Wizard }) {
                       <Txt typography="labelLgEmphasized" color={colors.textPrimary} lines={1}>
                         {host.name ?? UNNAMED_HOST}
                       </Txt>
-                      <Txt typography="bodySm" color={colors.textSecondaryLabel}>
+                      <Txt typography="bodyMd" color={colors.textSecondaryLabel}>
                         {`등록된 공연 ${host.eventCount}`}
                       </Txt>
                     </span>
                     {chip && (
-                      <Chip color={chip.color} theme={chip.theme}>
+                      <Chip size="lg" color={chip.color} theme={chip.theme}>
                         {chip.label}
                       </Chip>
                     )}
