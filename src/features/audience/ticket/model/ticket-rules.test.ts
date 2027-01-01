@@ -37,8 +37,8 @@ describe('티켓 state 11값 → 표시', () => {
     ['RECEIVED', '선물티켓', 'gift'],
     ['ENTERED', '입장 완료', 'muted'],
     ['CANCELED', '취소티켓', 'negative'],
-    ['REFUND_REQUESTED', '환불 요청', 'waiting'],
-    ['REFUNDED', '환불 완료', 'muted'],
+    ['REFUND_REQUESTED', '환불요청', 'waiting'],
+    ['REFUNDED', '환불완료', 'muted'],
     ['UNKNOWN', '상태 확인 필요', 'muted'],
   ] as const)('%s → %s', (state, label, tone) => {
     expect(ticketStateView(state)).toEqual({ label, tone });

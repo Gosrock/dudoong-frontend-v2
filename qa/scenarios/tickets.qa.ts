@@ -131,8 +131,8 @@ const CHIP: Record<MyTicketState, string> = {
   RECEIVED: '선물티켓',
   ENTERED: '입장 완료',
   CANCELED: '취소티켓',
-  REFUND_REQUESTED: '환불 요청',
-  REFUNDED: '환불 완료',
+  REFUND_REQUESTED: '환불요청',
+  REFUNDED: '환불완료',
   UNKNOWN: '상태 확인 필요',
 };
 

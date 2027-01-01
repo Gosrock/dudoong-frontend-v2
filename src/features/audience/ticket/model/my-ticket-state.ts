@@ -3,6 +3,7 @@ import type { MyTicketDetail, MyTicketElement, MyTicketState } from '@/api/my-ti
 /**
  * 티켓 `state` 11값 + UNKNOWN → 표시(patterns §17). 라벨은 GUI 상태 칩·`455:8958` 배지 문구를 따른다 — 승인대기 · 승인완료 · 승인거절은
  * 티켓탭 GUI `908:3276`(Ready for dev) 칩 글자 그대로 붙여 쓴다(코드 패턴 점검 A38, 2026-11-02 — 옛 "승인 대기" · "승인 거절").
+ * 환불요청 · 환불완료도 주문상세(`order-status.ts`)와 같게 붙여 쓴다(사용자 결정 2027-01-01). 호스팅 화면은 시안대로 띄어 쓴다.
  * 색은 의미(`tone`)만 정하고 실제 색은 V가 고른다.
  */
 export type TicketTone = 'positive' | 'waiting' | 'gift' | 'muted' | 'negative';
@@ -19,8 +20,8 @@ export const TICKET_STATE_VIEW: Record<MyTicketState, TicketStateView> = {
   RECEIVED: { label: '선물티켓', tone: 'gift' }, // GUI 2301:69515 칩 글자(2026-11-08 — 옛 "받은 선물")
   ENTERED: { label: '입장 완료', tone: 'muted' },
   CANCELED: { label: '취소티켓', tone: 'negative' }, // GUI 2569:28887 칩 글자(#697 — 옛 "취소됨")
-  REFUND_REQUESTED: { label: '환불 요청', tone: 'waiting' },
-  REFUNDED: { label: '환불 완료', tone: 'muted' },
+  REFUND_REQUESTED: { label: '환불요청', tone: 'waiting' },
+  REFUNDED: { label: '환불완료', tone: 'muted' },
   UNKNOWN: { label: '상태 확인 필요', tone: 'muted' },
 };
 

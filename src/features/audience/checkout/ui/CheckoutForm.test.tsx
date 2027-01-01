@@ -122,7 +122,7 @@ describe('체크아웃 폼 — 접힌 자리의 첫 오류로 첫 클릭에 이�
   it('2번 티켓만 비었으면 접힌 2번 티켓이 펼쳐지고 그 빈 옵션으로 간다', async () => {
     const { user } = await openIndividual();
     const [first] = screen.getAllByRole('radiogroup', { name: '뒤풀이 참석' });
-    await user.click(within(first!).getByRole('radio', { name: '아니오' }));
+    await user.click(within(first!).getByRole('radio', { name: '아니요' }));
     await user.type(screen.getAllByRole('textbox', { name: '응원하는 멤버' })[0]!, '드럼');
     await user.click(ticketRow(1));
     await user.click(ticketRow(2));
@@ -286,7 +286,7 @@ describe('체크아웃 폼 — 전수 리뷰 3-2 ~ 3-5(2026-12-24)', () => {
     expect(screen.getByRole('textbox', { name: '응원하는 멤버' })).toBeDisabled();
     // 고른 답은 보이되 바뀌지 않는다
     const answer = within(screen.getByRole('radiogroup', { name: '뒤풀이 참석' }));
-    expect(answer.getByRole('radio', { name: '아니오' })).toBeDisabled();
+    expect(answer.getByRole('radio', { name: '아니요' })).toBeDisabled();
     await user.click(answer.getByRole('radio', { name: '예' }));
     expect(answer.getByRole('radio', { name: '예' })).toBeChecked();
     for (const group of screen.getAllByRole('radiogroup')) {

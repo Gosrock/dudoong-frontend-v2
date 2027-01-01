@@ -153,7 +153,7 @@ export const Raised: Story = {
     footer: (
       <>
         <Button variant="secondary" size="lg">
-          아니오
+          아니요
         </Button>
         <Button size="lg">예</Button>
       </>

@@ -5,7 +5,7 @@ import { SelectButton } from './SelectButton';
 
 const yesNo = [
   { value: 'yes', label: '예' },
-  { value: 'no', label: '아니오' },
+  { value: 'no', label: '아니요' },
 ];
 
 const meta = {
@@ -55,7 +55,7 @@ export const Keyboard: Story = {
     await expect(yes).toHaveAttribute('aria-checked', 'true');
     // Radix는 방향키가 눌린 동안 포커스가 옮겨 간 항목을 선택한다 — 키를 누른 채로 확인하고 뗀다
     await userEvent.keyboard('{ArrowRight>}');
-    const no = c.getByRole('radio', { name: '아니오' });
+    const no = c.getByRole('radio', { name: '아니요' });
     await expect(no).toHaveFocus();
     await expect(no).toHaveAttribute('aria-checked', 'true');
     await expect(args.onValueChange).toHaveBeenLastCalledWith('no');
@@ -74,7 +74,7 @@ export const ReadOnly: Story = {
     const group = c.getByRole('radiogroup', { name: '뒤풀이 참석 답' });
     await expect(group).toHaveAttribute('aria-readonly', 'true');
     const yes = c.getByRole('radio', { name: '예' });
-    const no = c.getByRole('radio', { name: '아니오' });
+    const no = c.getByRole('radio', { name: '아니요' });
     await expect(yes).toHaveAttribute('aria-checked', 'true');
     await expect(no).toBeDisabled();
     await userEvent.click(yes);
