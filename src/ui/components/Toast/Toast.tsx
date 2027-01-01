@@ -93,8 +93,8 @@ export function ToastNarrowArea() {
 }
 
 /**
- * 이 화면의 모바일 토스트를 화면 아래에서 `bottom`px에(기본 16, FAB가 있으면 FAB 위 16). 화면에 하나 둔다 —
- * PC 자리에는 영향 없음. 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의
+ * 이 화면의 모바일 토스트를 화면 아래에서 `bottom`px에(기본 16, FAB가 있으면 FAB 위 16). 화면이나 아래 고정 바 안에 둔다 —
+ * 둘 이상 보이면 큰 값이 이긴다. PC 자리에는 영향 없음. 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의
  * 숨김 표시가 붙지 않아, 떠난 화면의 자리가 다음 화면에 남는다(공연을 만든 뒤 1단계로 돌아간 마법사). 토스트는 서버 HTML에 없어 늦지 않다
  */
 export function ToastBottomArea({ bottom }: { bottom: (typeof TOAST_BOTTOMS)[number] }) {

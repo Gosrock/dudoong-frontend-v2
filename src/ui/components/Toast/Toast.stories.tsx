@@ -137,9 +137,10 @@ export const BottomArea: Story = {
  * 보고 시간을 멈추지 않게 한다. 실제 터치로 사라지는 것까지는 QA `HE-4`(모바일)가 본다
  */
 export const Touched: Story = {
+  render: () => <FabDemo hidden message="터치해도 사라져요" />,
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
-    const item = await screen.findByText('새로운 공연이 추가되었습니다!');
+    const item = await screen.findByText('터치해도 사라져요');
     const end = new Event('touchend', { bubbles: true, cancelable: true });
     item.dispatchEvent(end);
     await expect(end.defaultPrevented).toBe(true);

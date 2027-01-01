@@ -355,6 +355,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
         <ScrollTopButton className={s.scrollTop} />
         {sellsTickets && tickets.selected && (
           <div className={s.pickedBar} aria-label="고른 티켓" role="group">
+            {/* 고른 티켓 줄(185)이 있으면 그 위 16 — 링크 복사 알림이 수량 · ✕를 덮지 않게 */}
+            <ToastBottomArea bottom={290} />
             <PickedTicket selection={tickets} />
           </div>
         )}
