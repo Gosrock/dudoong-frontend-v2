@@ -132,6 +132,20 @@ export const BottomArea: Story = {
   },
 };
 
+/**
+ * 터치한 알림도 시간이 지나면 사라진다(#803) — 터치 뒤 브라우저가 만드는 마우스 이벤트를 막아, sonner가 "마우스가 올라와 있음"으로
+ * 보고 시간을 멈추지 않게 한다. 실제 터치로 사라지는 것까지는 QA `HE-4`(모바일)가 본다
+ */
+export const Touched: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '토스트' }));
+    const item = await screen.findByText('새로운 공연이 추가되었습니다!');
+    const end = new Event('touchend', { bubbles: true, cancelable: true });
+    item.dispatchEvent(end);
+    await expect(end.defaultPrevented).toBe(true);
+  },
+};
+
 /** 숨은 화면(Activity) 안에서 만들어진 자리 표시는 지금 화면의 토스트를 옮기지 않는다 */
 export const HiddenBottomArea: Story = {
   render: () => (

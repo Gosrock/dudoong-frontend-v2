@@ -13,7 +13,7 @@ import { Button } from '@/ui/components/Button/Button';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { ScrollTopButton } from '@/ui/components/ScrollTopButton/ScrollTopButton';
 import { TabNav } from '@/ui/components/Tabs/TabNav';
-import { toast } from '@/ui/components/Toast/Toast';
+import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
 import { useScrollSpy, useStickyOffset } from '@/ui/hooks/useScrollSpy';
 import { Icon } from '@/ui/icons/Icon';
@@ -360,6 +360,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
         )}
         {(hasContacts || sellsTickets) && (
           <div className={s.bottomBar}>
+            {/* 모바일 알림은 이 바(89) 위 16(#803) */}
+            <ToastBottomArea bottom={105} />
             <BuyButtons
               onContact={hasContacts ? openContacts : undefined}
               contactIcon="filled"

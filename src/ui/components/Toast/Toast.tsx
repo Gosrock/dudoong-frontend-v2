@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { toast as sonnerToast, Toaster as SonnerToaster } from 'sonner';
 
 import { useActivityMarker } from '../../hooks/useActivityMarker';
@@ -50,8 +50,21 @@ toast.dismiss = (id?: string) => sonnerToast.dismiss(id);
  * 자리는 화면이 정한다(`toastPosition` — 모바일 FAB 위 · 호스팅 PC 본문 영역 가운데, I-h2)
  */
 export function Toaster() {
+  const ref = useRef<HTMLElement>(null);
+  // 터치하면 브라우저가 뒤이어 만드는 마우스 이벤트(mouseenter)를 sonner가 "마우스가 올라와 있음"으로 봐서, 다른 곳을 누를 때까지
+  // 사라지는 시간이 멈춘다(#803). 토스트에는 누를 것이 없으니 그 이벤트를 만들지 않게 한다 — 밀어서 닫기는 포인터 이벤트라 그대로
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stopMouseEvents = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchend', stopMouseEvents, { passive: false });
+    return () => el.removeEventListener('touchend', stopMouseEvents);
+  }, []);
   return (
     <SonnerToaster
+      ref={ref}
       position="bottom-center"
       duration={3000}
       visibleToasts={3}
