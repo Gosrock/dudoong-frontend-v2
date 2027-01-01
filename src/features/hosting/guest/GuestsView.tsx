@@ -71,7 +71,7 @@ function Guests({ eventId }: { eventId: string }) {
           <RefundsTab eventId={eventId} onOpen={url.openOrder} mask={mask} />
         </TabPanel>
       </Tabs>
-      {/* 모바일 토스트는 화면 아래에서 50(GUI `1268:12346` · `1228:10716`) — 선택 바가 있어도 그 위에 겹친다 */}
+      {/* 모바일 토스트는 화면 아래에서 50(GUI `1268:12346` · `1228:10716`) — 선택 바가 있으면 바 위로(`OrderBulk`, #803) */}
       <ToastBottomArea bottom={50} />
       {detail.open && (
         <OrderDetailOverlay key={url.orderUuid} state={detail} onClose={url.closeOrder} />

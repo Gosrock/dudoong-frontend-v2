@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { toast as sonnerToast, Toaster as SonnerToaster } from 'sonner';
 
 import { useActivityMarker } from '../../hooks/useActivityMarker';
@@ -50,8 +50,21 @@ toast.dismiss = (id?: string) => sonnerToast.dismiss(id);
  * 자리는 화면이 정한다(`toastPosition` — 모바일 FAB 위 · 호스팅 PC 본문 영역 가운데, I-h2)
  */
 export function Toaster() {
+  const ref = useRef<HTMLElement>(null);
+  // 터치하면 브라우저가 뒤이어 만드는 마우스 이벤트(mouseenter)를 sonner가 "마우스가 올라와 있음"으로 봐서, 다른 곳을 누를 때까지
+  // 사라지는 시간이 멈춘다(#803). 토스트에는 누를 것이 없으니 그 이벤트를 만들지 않게 한다 — 밀어서 닫기는 포인터 이벤트라 그대로
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stopMouseEvents = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchend', stopMouseEvents, { passive: false });
+    return () => el.removeEventListener('touchend', stopMouseEvents);
+  }, []);
   return (
     <SonnerToaster
+      ref={ref}
       position="bottom-center"
       duration={3000}
       visibleToasts={3}
@@ -80,8 +93,8 @@ export function ToastNarrowArea() {
 }
 
 /**
- * 이 화면의 모바일 토스트를 화면 아래에서 `bottom`px에(기본 16, FAB가 있으면 FAB 위 16). 화면에 하나 둔다 —
- * PC 자리에는 영향 없음. 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의
+ * 이 화면의 모바일 토스트를 화면 아래에서 `bottom`px에(기본 16, FAB가 있으면 FAB 위 16). 화면이나 아래 고정 바 안에 둔다 —
+ * 둘 이상 보이면 큰 값이 이긴다. PC 자리에는 영향 없음. 표시는 화면이 보일 때만 붙인다 — 숨은 Activity 안에서 새로 만들어진 요소에는 `useActivityMarker`의
  * 숨김 표시가 붙지 않아, 떠난 화면의 자리가 다음 화면에 남는다(공연을 만든 뒤 1단계로 돌아간 마법사). 토스트는 서버 HTML에 없어 늦지 않다
  */
 export function ToastBottomArea({ bottom }: { bottom: (typeof TOAST_BOTTOMS)[number] }) {
