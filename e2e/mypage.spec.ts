@@ -47,7 +47,7 @@ test.describe('마이페이지(보호)', () => {
     await expect(page).toHaveURL('/mypage/following');
     await expect(page.getByTestId('following-host').first()).toBeVisible();
     await page.goBack();
-    await page.getByRole('link', { name: '지난 공연 아카이빙' }).click();
+    await page.getByRole('link', { name: '지난 관람 아카이빙' }).click();
     await expect(page).toHaveURL('/mypage/archive');
     await expect(page.getByTestId('archive-event').first()).toBeVisible();
     expect(

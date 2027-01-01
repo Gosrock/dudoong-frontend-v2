@@ -5,7 +5,7 @@ import { AudienceSubHeader } from '@/features/audience/shell/AudienceSubHeader';
 export default function ArchivePage() {
   return (
     <>
-      <AudienceSubHeader title="지난 공연 아카이빙" />
+      <AudienceSubHeader title="지난 관람 아카이빙" />
       <ArchiveView />
     </>
   );

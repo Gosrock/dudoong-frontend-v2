@@ -37,7 +37,7 @@ export type AccountMenuProps = {
     /** 프로필 줄의 접근성 이름 */
     label: string;
   };
-  /** 티켓 · 주문내역 · 관심 호스트 · 지난 공연 아카이빙 */
+  /** 티켓 · 주문내역 · 관심 호스트 · 지난 관람 아카이빙 */
   items: AccountMenuLink[];
   hosts: {
     title: ReactNode;

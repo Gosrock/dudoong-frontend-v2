@@ -34,6 +34,7 @@ import {
   hasCancelBlockingTicket,
   hasExpiredAnswer,
   isDudoongOrder,
+  isLegacyOrder,
   ORDER_ACTION_BLOCK_MESSAGE,
   type OrderActionKey,
   orderActionsOf,
@@ -50,6 +51,7 @@ import { useMissingDetail } from './useMissingDetail';
 
 /** 공연 상태 · 시작 여부가 바뀌었다는 뜻이라 GE-3도 다시 읽을 코드 */
 const EVENT_CHANGED_CODES: ReadonlySet<string> = new Set([
+  'Event_400_30',
   'Event_400_5',
   'Event_400_6',
   'Order_400_9',
@@ -153,6 +155,8 @@ export function useOrderDetail(
       Order_400_3: reread,
       Event_400_5: reread,
       Event_400_6: reread,
+      // 그새 취소된 공연(#804)
+      Event_400_30: reread,
       Order_404_1: missing,
     }),
     [missing, reread],
@@ -203,7 +207,7 @@ export function useOrderDetail(
   const canSeeRefundAccount = can(scope.role, 'viewRefundAccount');
   /**
    * 처리 버튼. GUI(2026-11-01)가 더한 화면 규칙 둘: 입장했거나 선물한 티켓이 있으면 승인 후 취소 비활성(`ticketUsed` — 서버도
-   * `Order_400_30`으로 막는다, 백엔드 #929 B35. 공연이 시작된 뒤에도 이 이유를 먼저 보인다 — `2503:11005`), 매니저가 보는 환불 계좌가 없으면 [환불 완료] 비활성(`noAccount` — Q96 답)
+   * `Order_400_30`으로 막는다, 백엔드 #929 B35. 공연이 시작된 뒤에도 이 이유를 먼저 보인다 — `2503:11005`), 매니저가 보는 환불 계좌가 없으면 [환불 완료] 비활성(`noAccount` — Q96 답, v1 주문은 계좌를 받을 수 없어 막지 않는다 — #802)
    */
   const actions = useMemo(() => {
     if (!detail) return [];
@@ -211,7 +215,12 @@ export function useOrderDetail(
       if (a.key === 'cancel' && hasCancelBlockingTicket(detail.issuedTickets)) {
         return { ...a, enabled: false, blockedBy: 'ticketUsed' as const };
       }
-      if (a.key === 'completeRefund' && canSeeRefundAccount && detail.refundAccount === null) {
+      if (
+        a.key === 'completeRefund' &&
+        canSeeRefundAccount &&
+        detail.refundAccount === null &&
+        !isLegacyOrder(detail.order)
+      ) {
         return { ...a, enabled: false, blockedBy: 'noAccount' as const };
       }
       return a;

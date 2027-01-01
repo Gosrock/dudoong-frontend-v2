@@ -129,6 +129,13 @@ describe('공연 스코프 — 메뉴 · 읽기 전용 · 잠금 · 삭제', () 
     expect(readOnlyReasonOf({ myRole, status })).toBe(expected);
   });
 
+  it('취소된 공연은 상태가 OPEN이어도 읽기 전용 — 일반 멤버 · 끝난 공연이면 그 이유를 먼저 말한다(#804)', () => {
+    const canceledAt = '2026.10.20 10:00';
+    expect(readOnlyReasonOf({ myRole: 'MASTER', status: 'OPEN', canceledAt })).toBe('canceled');
+    expect(readOnlyReasonOf({ myRole: 'GUEST', status: 'OPEN', canceledAt })).toBe('role');
+    expect(readOnlyReasonOf({ myRole: 'MASTER', status: 'CLOSED', canceledAt })).toBe('ended');
+  });
+
   it.each<[EventStatus, boolean]>([
     ['PREPARING', false],
     ['OPEN', true],
