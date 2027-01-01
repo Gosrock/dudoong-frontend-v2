@@ -6,6 +6,7 @@ import { REFUSE_REASON_TEXT_MAX, type RefuseOrderRequest } from '@/api/order/sch
 import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
 import { ResponsiveOverlay } from '@/ui/components/BottomSheet/ResponsiveOverlay';
 import { Button } from '@/ui/components/Button/Button';
+import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -40,6 +41,8 @@ export function SelectionBar({
   if (count === 0) return null;
   return (
     <div role="region" aria-label="선택한 주문 처리" className={s.bar} data-testid="selection-bar">
+      {/* 모바일 알림은 이 바(92) 위 16(#803) — 바가 없을 때는 화면의 50 */}
+      <ToastBottomArea bottom={108} />
       <Txt typography="bodyMd" color={colors.textPrimaryLabel} className={s.count}>
         {count}개 선택 됨
       </Txt>

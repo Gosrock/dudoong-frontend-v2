@@ -413,6 +413,24 @@ scenario(
       await page.getByRole('button', { name: '저장하기' }).click();
       await expect(page.getByText('저장했어요')).toBeVisible();
     });
+    if (!isDesktop(testInfo)) {
+      await step('모바일 알림은 [저장하기] 위에 뜬다 — 버튼이 가리지 않는다(#803)', async () => {
+        const toast = page.locator('[data-sonner-toast]').filter({ hasText: '저장했어요' });
+        const save = page.getByRole('button', { name: '저장하기' });
+        // 올라오는 움직임이 끝난 자리
+        await expect
+          .poll(async () => {
+            const [t, b] = [await toast.boundingBox(), await save.boundingBox()];
+            return t && b ? t.y + t.height <= b.y : false;
+          })
+          .toBe(true);
+      });
+      await step('알림을 터치해도 시간이 지나면 사라진다(#803)', async () => {
+        const toast = page.locator('[data-sonner-toast]').filter({ hasText: '저장했어요' });
+        await toast.tap();
+        await expect(toast).toHaveCount(0, { timeout: 6_000 });
+      });
+    }
   },
 );
 

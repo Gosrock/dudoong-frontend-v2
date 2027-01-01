@@ -15,6 +15,7 @@ import { NoticeBox } from '@/features/hosting/shared/ui/NoticeBox';
 import { ReadOnlyNotice } from '@/features/hosting/shared/ui/ReadOnlyNotice';
 import { Button } from '@/ui/components/Button/Button';
 import { Header } from '@/ui/components/Header/Header';
+import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -170,6 +171,8 @@ function TicketForm({ eventId, ticketItemId }: { eventId: string; ticketItemId: 
       </div>
       {access.canEdit && (
         <div className={s.bottomBar}>
+          {/* 모바일 알림은 이 바(128) 위 16(#803) */}
+          <ToastBottomArea bottom={144} />
           <Button
             type="submit"
             form={FORM_ID}

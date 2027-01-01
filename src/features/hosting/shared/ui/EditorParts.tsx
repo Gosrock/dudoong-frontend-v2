@@ -6,6 +6,7 @@ import { type ReactNode, useEffect } from 'react';
 
 import { Button } from '@/ui/components/Button/Button';
 import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
+import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
@@ -121,6 +122,8 @@ export function EditorBottomBar({
 }) {
   return (
     <div className={s.bottomBar}>
+      {/* 모바일 알림은 이 바(128) 위 16 — [저장하기]를 덮지 않게(#803) */}
+      <ToastBottomArea bottom={144} />
       <div className={s.bottomInner}>
         {onPreview && (
           <Button

@@ -55,7 +55,7 @@ const BAR_HEIGHT_PC = '62px';
 
 /**
  * 선택 바가 떠 있으면 PC 토스트를 바 위 8로(GUI `1268:11182` · `1268:11544` — 토스트 아래 118 = 바 48 + 62 + 8, #175).
- * 모바일은 GUI도 토스트가 바 위에 겹쳐 떠서(`1268:11906` 아래 50) 그대로 둔다.
+ * 모바일은 `ToastBottomArea`(바 위 16 — `OrderBulk.tsx`, #803)가 정한다. GUI `1268:11906`의 50은 바를 덮어 쓰지 않는다.
  * 호스팅 공연 화면 토스트 자리(`EventScopeFrame.css.ts` — `:root:has([…]:not([…]))`, 0,3,0)보다 구체적이게 `:root`를 겹쳐 쓴다
  */
 globalStyle(`:root:root:root:has(${bar})`, {
