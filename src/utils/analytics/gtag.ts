@@ -36,47 +36,72 @@ const gtag: (...command: unknown[]) => void = function () {
 
 const GOOGLE_HOST =
   /(^|\.)(google-analytics\.com|googletagmanager\.com|google\.com|doubleclick\.net|googlesyndication\.com)$/;
+/** GA 수집 주소. 이 밖의 구글 요청(광고 · 진단 픽셀)은 모두 보내지 않는다 */
+const COLLECT = /^https:\/\/([\w-]+\.)*(google-analytics|google)\.com\/g\/collect$/;
 
-/** 구글로 가는 요청이면 가린 것, 읽을 수 없는 모양이면 `'drop'`, 상관없는 요청이면 `null` */
-function guard(url: unknown, body: unknown): ReturnType<typeof redactHit> | 'drop' | null {
-  const raw = url instanceof Request ? url.url : String(url);
-  let host: string;
+/** 구글로 가는 요청이면 가린 것, 보내지 않을 것이면 `'drop'`, 상관없는 요청이면 `null` */
+function guard(input: unknown, body: unknown): ReturnType<typeof redactHit> | 'drop' | null {
+  let url: URL;
   try {
-    host = new URL(raw, window.location.href).hostname;
+    url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
   } catch {
     return null;
   }
-  if (!GOOGLE_HOST.test(host)) return null;
-  if (url instanceof Request || (body != null && typeof body !== 'string')) return 'drop';
+  if (!GOOGLE_HOST.test(url.hostname)) return null;
+  // 본문을 읽을 수 없는 모양도 보내지 않는다
+  if (input instanceof Request || (body != null && typeof body !== 'string')) return 'drop';
+  if (!COLLECT.test(url.origin + url.pathname)) return 'drop';
   try {
-    return redactHit({ url: raw, body: body ?? null }, window.location.origin);
+    return redactHit({ url: url.href, body: body ?? null }, window.location.origin);
   } catch {
     return 'drop';
   }
 }
 
+const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
 /**
- * gtag.js가 보내는 길(`fetch`, 떠날 때 `sendBeacon`)을 감싸 구글로 가는 요청만 가린다. 향상된 측정의 자동 이벤트는 우리가 준
- * `page_location`을 쓰지 않고 진짜 주소를 읽는다 — 끌 수 있는 곳은 GA 관리 화면뿐이라, 거기 설정과 상관없이 여기서 막는다.
- * 읽을 수 없으면 보내지 않는다.
+ * gtag.js가 보내는 길을 감싸 구글로 가는 요청만 가린다. 향상된 측정의 자동 이벤트는 우리가 준 `page_location`을 쓰지 않고 진짜
+ * 주소를 읽는다 — 끌 수 있는 곳은 GA 관리 화면뿐이라, 거기 설정과 상관없이 여기서 막는다.
+ *
+ * 길은 셋이다(2027-01-01 진짜 스크립트로 확인): `fetch` → 없으면 `sendBeacon` → 둘 다 없거나 실패하면 `new Image().src`.
+ * `XMLHttpRequest`는 있는지만 보고 보내는 데는 쓰지 않는다.
  */
 function installGuard() {
   const originalFetch = window.fetch;
-  window.fetch = function guardedFetch(input, init) {
-    const hit = guard(input, init?.body);
-    if (hit === null) return originalFetch.call(window, input, init);
-    if (hit === 'drop') return Promise.resolve(new Response(null, { status: 204 }));
-    return originalFetch.call(window, hit.url, { ...init, body: hit.body });
-  };
+  if (originalFetch) {
+    window.fetch = function guardedFetch(input, init) {
+      const hit = guard(input, init?.body);
+      if (hit === null) return originalFetch.call(window, input, init);
+      if (hit === 'drop') return Promise.resolve(new Response(null, { status: 204 }));
+      return originalFetch.call(window, hit.url, { ...init, body: hit.body });
+    };
+  }
+
   const originalBeacon = navigator.sendBeacon?.bind(navigator);
-  if (!originalBeacon) return;
-  navigator.sendBeacon = (url, data) => {
-    const hit = guard(url, data);
-    if (hit === null) return originalBeacon(url, data);
-    return hit === 'drop' ? true : originalBeacon(hit.url, hit.body);
-  };
+  if (originalBeacon) {
+    navigator.sendBeacon = (url, data) => {
+      const hit = guard(url, data);
+      if (hit === null) return originalBeacon(url, data);
+      return hit === 'drop' ? true : originalBeacon(hit.url, hit.body);
+    };
+  }
+
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  if (src?.set) {
+    const setSrc = src.set;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(this: HTMLImageElement, value: string) {
+        const hit = guard(value, null);
+        setSrc.call(this, hit === null ? value : hit === 'drop' ? EMPTY_GIF : hit.url);
+      },
+    });
+  }
 }
 
+/** 마지막으로 본 진짜 경로 — 비교에만 쓰고 보내지 않는다. 가린 주소로 견주면 주문 → 다른 주문이 같은 화면이 된다 */
+let seenPath: string | null = null;
 /** 마지막으로 `page_view`를 보낸 화면(가린 주소). 처음이면 `null` */
 let current: string | null = null;
 
@@ -100,7 +125,10 @@ export function trackPageView() {
     const { origin, pathname, href } = window.location;
     const page = analyticsPage(pathname);
     const location = `${origin}${page.path}`;
-    if (current === location) return;
+    if (pathname === seenPath) return;
+    const tokenErased = current === location && pathname === page.path;
+    seenPath = pathname;
+    if (tokenErased) return;
     const first = current === null;
     if (first) start();
     gtag('set', {

@@ -94,4 +94,35 @@ describe('redactHit', () => {
       { en: 'file_download' },
     ]);
   });
+
+  it('브라우저 제목(dt)은 그 화면 이름으로 바꾸고, 어느 화면인지 모르면 뺀다', () => {
+    const dt = (params: Record<string, string>) =>
+      new URL(redactHit({ url: url(params), body: null }, ORIGIN).url).searchParams.get('dt');
+    expect(dt({ dl: `${ORIGIN}/gifts/t-1`, dt: '김두둥님이 보낸 선물 | 두둥' })).toBe('선물 받기');
+    expect(dt({ dl: `${ORIGIN}/events/1`, dt: '공연 상세' })).toBe('공연 상세');
+    expect(dt({ dt: '김두둥님이 보낸 선물' })).toBeNull();
+    const body = new URLSearchParams({ en: 'page_view', dt: '김두둥' }).toString();
+    expect(redactHit({ url: url({ v: '2' }), body }, ORIGIN).body).toBe('en=page_view');
+  });
+
+  it('utm의 날짜 · 광고 번호는 남기고 전화번호는 버린다', () => {
+    const utm = (v: string) =>
+      redactLocation(`/?utm_campaign=${encodeURIComponent(v)}`, ORIGIN).includes('utm_campaign');
+    for (const v of ['20270107', '2027-01-07_open', '120211234567890123']) {
+      expect(utm(v), v).toBe(true);
+    }
+    for (const v of [
+      '010-1234-5678',
+      '010.1234.5678',
+      '01012345678',
+      '+82 10 1234 5678',
+      'a@b.c',
+    ]) {
+      expect(utm(v), v).toBe(false);
+    }
+  });
+
+  it('읽을 수 없는 본문은 던진다(보내지 않는다)', () => {
+    expect(() => redactHit({ url: url({ v: '2' }), body: 'CjAOATwcCBgO' }, ORIGIN)).toThrow();
+  });
 });

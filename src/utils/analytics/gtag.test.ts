@@ -30,7 +30,9 @@ describe('gtag(운영 도메인)', () => {
     });
     delete window.dataLayer;
   });
+  const imageSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
   afterEach(() => {
+    Object.defineProperty(HTMLImageElement.prototype, 'src', imageSrc);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
@@ -88,6 +90,17 @@ describe('gtag(운영 도메인)', () => {
     expect(pageViews()).toBe(1);
   });
 
+  it('가린 주소가 같아도 다른 주문으로 옮기면 새 화면이다', async () => {
+    const { trackPageView } = await load();
+    window.history.replaceState(null, '', '/orders/3f2b8c1e-aaaa');
+    trackPageView();
+    window.history.pushState(null, '', '/orders/3f2b8c1e-bbbb');
+    trackPageView();
+    trackPageView();
+    expect(pageViews()).toBe(2);
+    expect(JSON.stringify(window.dataLayer)).not.toContain('3f2b8c1e');
+  });
+
   it('구글로 가는 fetch · sendBeacon만 가리고, 읽을 수 없으면 보내지 않는다', async () => {
     (await load()).trackPageView();
     await window.fetch('/api/v2/events?keyword=kim');
@@ -105,6 +118,33 @@ describe('gtag(운영 도메인)', () => {
     expect(navigator.sendBeacon(COLLECT, new Blob(['x']))).toBe(true);
     expect(sent).not.toHaveBeenCalled();
     expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('이미지로 보내는 길(fetch · sendBeacon이 없을 때)도 가린다', async () => {
+    (await load()).trackPageView();
+    const image = new Image();
+    image.src = `${COLLECT}&dl=https%3A%2F%2Fdudoong.com%2Fgifts%2Ftok-1&ep.search_term=kim`;
+    expect(image.src).toBe(`${COLLECT}&dl=https%3A%2F%2Fdudoong.com%2Fgifts`);
+    image.src = 'https://example.com/a.png?token=1';
+    expect(image.src).toBe('https://example.com/a.png?token=1');
+  });
+
+  it('GA 수집이 아닌 구글 요청(진단 픽셀 · 광고)은 보내지 않는다', async () => {
+    (await load()).trackPageView();
+    sent.mockClear();
+    const image = new Image();
+    image.src = 'https://www.googletagmanager.com/a?id=G-UNIT&dl=secret';
+    expect(image.src).toMatch(/^data:/);
+    await window.fetch('https://stats.g.doubleclick.net/g/collect?v=2');
+    await window.fetch('https://www.google.com/ccm/collect?dl=secret');
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('fetch · sendBeacon이 없는 브라우저에서도 던지지 않는다', async () => {
+    vi.stubGlobal('fetch', undefined);
+    Object.defineProperty(navigator, 'sendBeacon', { value: undefined, configurable: true });
+    (await load()).trackPageView();
+    expect(pageViews()).toBe(1);
   });
 
   it('gtag가 던져도 화면으로 번지지 않는다', async () => {

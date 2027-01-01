@@ -58,6 +58,11 @@ const matchers = Object.entries(ANALYTICS_PAGES).map(([route, page]) => ({
   re: new RegExp(`^${route.replace(/\[\w+\]/g, page.path ? '[^/]+' : '\\d+')}$`),
 }));
 
+const TITLES = new Set([...Object.values(ANALYTICS_PAGES).map((p) => p.title), NOT_FOUND.title]);
+
+/** 우리가 정한 화면 이름인지(브라우저 제목이 아니라) */
+export const isAnalyticsTitle = (title: string) => TITLES.has(title);
+
 /** 화면 경로 → GA로 보낼 경로와 이름. 이미 가린 경로를 다시 넣어도 같다 */
 export function analyticsPage(pathname: string): { path: string; title: string } {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;

@@ -611,9 +611,9 @@ Sentry 등 외부 수집은 두지 않는다. 구조는 둔다.
 
 - `gtag` · `dataLayer`는 `src/utils/analytics/gtag.ts`만 만진다. 스크립트와 화면 이동은 `src/app/Analytics.tsx`(루트 레이아웃 한 곳).
 - **운영 도메인(`dudoong.com`)에서만 켠다.** `release.yml`이 스테이징 이미지(`:dev`)에 버전 태그만 붙여 운영에 올리므로 측정 ID만으로는 스테이징을 끌 수 없다.
-- `page_view`는 직접 보낸다(`send_page_view: false`). 가린 주소가 바뀔 때만이라 쿼리(필터 · 탭)나 주소에서 토큰만 지우는 것은 세지 않는다.
+- `page_view`는 직접 보낸다(`send_page_view: false`). 경로가 바뀔 때만이라 쿼리(필터 · 탭)는 세지 않고, 주소에서 토큰만 지우는 것도 세지 않는다.
 - **주소는 허용 목록으로 가린다**(`analytics/routes.ts`). 목록에 없는 주소는 `/not-found`, 숫자가 아닌 id 자리는 통과하지 못한다. 쿼리는 `utm_*`만 남긴다. 화면을 더하면 목록에도 더한다 — 테스트가 `src/app`을 훑어 막는다.
-- **나가는 요청에서 한 번 더 가린다**(`window.fetch` · `sendBeacon` 중 구글로 가는 것만). `gtag('set')`만으로는 모자란다: 운영 속성의 gtag.js를 가로채 본 결과, 향상된 측정은 준 `page_location`을 쓰지 않고 진짜 주소를 읽는다 — 기록 변경 `page_view`의 `dl` · `dr`, 사이트 검색의 `search_term`(주소의 `keyword`), 폼의 `form_destination`, 바깥 링크의 `link_url`. GA 관리 화면 설정이 바뀌어도 새지 않게 코드에서 막는다.
+- **나가는 요청에서 한 번 더 가린다**(`fetch` · `sendBeacon` · `Image.src` 중 구글로 가는 것만 — gtag.js는 앞의 둘이 없거나 실패하면 이미지로 보낸다. `/g/collect`가 아닌 진단 · 광고 요청과 읽을 수 없는 본문은 버린다). `gtag('set')`만으로는 모자란다: 운영 속성의 gtag.js를 가로채 본 결과, 향상된 측정은 준 `page_location`을 쓰지 않고 진짜 주소를 읽는다 — 기록 변경 `page_view`의 `dl` · `dr`, 사이트 검색의 `search_term`(주소의 `keyword`), 폼의 `form_destination`, 바깥 링크의 `link_url`. 문서 제목(`dt`)도 우리가 정한 화면 이름이 아니면 바꾼다. GA 관리 화면 설정이 바뀌어도 새지 않게 코드에서 막는다.
 - 광고 신호 · 개인 맞춤 광고 · 광고 저장소 동의는 끄고 `user_id`는 쓰지 않는다. CSP는 구글 안내의 "광고 기능 없이" 목록만 연다.
 
 ## 14. 반응형

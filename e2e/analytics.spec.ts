@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 
 import { CHECK_IN_TOKEN, GIFT_TOKEN } from '@/api/__mocks__/fixtures/my-ticket';
 import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
+import { isAnalyticsTitle } from '@/utils/analytics/routes';
 
 import { setMockSession } from './support/auth';
 import { MOCK_ORIGIN, MOCK_PORT } from './support/env';
@@ -39,6 +40,7 @@ async function catchAnalytics(page: Page) {
   const hits: Hit[] = [];
   const raw: string[] = [];
   const scripts: string[] = [];
+  const types: string[] = [];
   await page.context().route(GOOGLE, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -47,6 +49,7 @@ async function catchAnalytics(page: Page) {
       await route.fulfill({ contentType: 'application/javascript', body: GTAG_JS });
       return;
     }
+    types.push(request.resourceType());
     const body = request.postData();
     raw.push(decodeURIComponent(`${url.href}\n${body ?? ''}`));
     for (const line of body ? body.split(/\r?\n/) : ['']) {
@@ -62,7 +65,7 @@ async function catchAnalytics(page: Page) {
     hits
       .filter((h) => h.en === 'page_view' && h['ep.auto'] === undefined)
       .map((h) => [h.dl, h.dr].map((u) => (u ?? '').replace(ORIGIN, '')));
-  return { hits, raw, scripts, pageViews };
+  return { hits, raw, scripts, types, pageViews };
 }
 
 const expectViews = (ga: { pageViews: () => string[][] }, views: string[][]) =>
@@ -155,8 +158,27 @@ test.describe('운영 도메인', () => {
       for (const value of [...secrets, 'token=', 'code=', 'state=']) {
         expect(all).not.toContain(value);
       }
+      expect(ga.hits.filter((h) => !isAnalyticsTitle(h.dt ?? '')).map((h) => h.dt)).toEqual([]);
     });
   }
+
+  test('fetch · sendBeacon이 없어 이미지로 보내도 가린다', async ({ page }) => {
+    await session(page, 'anonymous');
+    const ga = await catchAnalytics(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'sendBeacon', { value: undefined });
+      // 앱은 fetch가 있어야 돈다 — gtag.js가 읽는 때에만 없는 것처럼
+      let value = window.fetch;
+      Object.defineProperty(window, 'fetch', {
+        get: () => (new Error().stack?.includes('/gtag/js') ? undefined : value),
+        set: (next) => (value = next),
+      });
+    });
+    await page.goto(`/gifts/${GIFT_TOKEN.forMe}?keyword=SECRET-NAME`);
+    await expect.poll(() => ga.pageViews()[0], { timeout: FLUSH }).toEqual(['/gifts', '']);
+    expect(ga.types).toContain('image');
+    expect(ga.raw.join('\n')).not.toMatch(/SECRET-NAME|mock-gift/);
+  });
 });
 
 test('운영 도메인이 아니면 측정 ID가 있어도 GA 요청이 0건', async ({ page }) => {

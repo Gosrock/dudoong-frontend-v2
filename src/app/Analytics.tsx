@@ -2,11 +2,10 @@
 
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 
+import { useIsClient } from '@/ui/hooks/useIsClient';
 import { analyticsScriptSrc, isAnalyticsEnabled, trackPageView } from '@/utils/analytics/gtag';
-
-const noSubscribe = () => () => {};
 
 /**
  * Google Analytics(이슈 #840) — 스크립트를 부르고 화면을 옮길 때마다 `page_view`를 한 번 보낸다. 켜는 조건 · 주소 가리기는
@@ -15,7 +14,7 @@ const noSubscribe = () => () => {};
  */
 export function Analytics() {
   const pathname = usePathname();
-  const enabled = useSyncExternalStore(noSubscribe, isAnalyticsEnabled, () => false);
+  const enabled = useIsClient() && isAnalyticsEnabled();
   useEffect(() => trackPageView(), [pathname]);
   return enabled ? <Script src={analyticsScriptSrc()} strategy="afterInteractive" /> : null;
 }
