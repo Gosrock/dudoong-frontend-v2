@@ -15,7 +15,7 @@ import {
   type OverlayDescriptionStyle,
   overlayDescriptionText,
   type OverlayTitleSize,
-  overlayTitleTypography,
+  sheetTitleTypography,
 } from '../../theme/overlay-text';
 import * as s from './BottomSheet.css';
 
@@ -48,9 +48,9 @@ export type BottomSheetProps = {
   onExited?: () => void;
   /** 모양(위 `BottomSheetVariant`). 기본 `flat` */
   variant?: BottomSheetVariant;
-  /** 제목 크기 — sm 16 · md2 18 · md 20 · lg 24. 기본 `raised`면 lg, 그 밖은 sm */
+  /** 제목 크기 — sm · md2 18 · md 20 · lg 24(DS `835:2811`, #859). 기본 `raised`면 lg, 그 밖은 sm */
   titleSize?: OverlayTitleSize;
-  /** 설명 글자(`theme/overlay-text`). 기본 `raised`면 label, 그 밖은 default */
+  /** 설명 글자(`theme/overlay-text`) — 크기는 모두 16, 색 · 간격만 다르다. 기본 `raised`면 label, 그 밖은 default */
   descriptionStyle?: OverlayDescriptionStyle;
   /** 머리 오른쪽 ✕. 기본 `flat`만 true. 보기만 하는 시트는 false(사용자 결정 2027-01-01) — 숨은 [닫기]는 남는다 */
   showClose?: boolean;
@@ -101,7 +101,7 @@ export function BottomSheet({
 
   const titleNode = (
     <Drawer.Title className={s.title}>
-      <Txt typography={overlayTitleTypography[titleSize]}>{title}</Txt>
+      <Txt typography={sheetTitleTypography[titleSize]}>{title}</Txt>
     </Drawer.Title>
   );
   const closeNode = showClose && (
