@@ -5,10 +5,11 @@ import { typography } from '../../theme/typography.css';
 
 /**
  * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24(회색 — 아래 `icon`).
+ * 글자는 트리거 · 항목 모두 `Heading/sm` 16 · 500(DS 2027-01-01 판, Design Sync #806 — 옛 14).
  * 테두리 상자는 Input과 같은 `box`를 쓰고, 여기서는 트리거 차이만 덧붙인다.
  */
 export const trigger = style([
-  typography.labelMd,
+  typography.headingSm,
   {
     justifyContent: 'space-between',
     gap: vars.space[1],
@@ -81,7 +82,7 @@ export const viewport = style({ display: 'flex', flexDirection: 'column', gap: v
  * hover(키보드 이동 포함)와 disabled는 Figma에 없는 상태다(design-system §3).
  */
 export const item = style([
-  typography.labelMd,
+  typography.headingSm,
   {
     display: 'flex',
     alignItems: 'center',

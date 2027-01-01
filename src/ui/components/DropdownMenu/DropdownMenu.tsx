@@ -25,14 +25,14 @@ export type DropdownMenuProps = {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   /**
-   * 모양. `default` = DS `dropdown`(116 · 항목 28h · Label/md).
+   * 모양. `default` = DS `dropdown`(116 · 항목 29h · Heading/sm).
    * `card` = GUI 상세정보 탭 메뉴(`1318:385` — #191, 화면이 직접 그림): 200 · 모서리 12 · 그림자 `drop shadow` · 안쪽 6 ·
    * 항목 37h(위아래 9 · 좌우 10 · 아이콘 18 ↔ 글자 12) `Label/lg` · 항목 사이 구분선.
    * FIGMA-CUSTOM: DS `dropdown`에 없는 변형(2단계 후보, 2026-11-08 #191)
    */
   variant?: 'default' | 'card';
   /**
-   * 항목 크기 — `default`(28h · Label/md) · `larger`(DS `dropdown item` `size=larger` — 29h · Heading/sm, 면 안쪽 12 · 16 · 항목 사이 8).
+   * 항목 크기 — `default`(면 안쪽 12 · 8 · 항목 사이 4) · `larger`(면 안쪽 12 · 16 · 항목 사이 8). 글자는 둘 다 Heading/sm 16(#806).
    * GUI 대시보드 모바일 화면 메뉴(`1880:34018`, Design Sync #321)
    */
   size?: 'default' | 'larger';
@@ -53,7 +53,7 @@ export type DropdownMenuProps = {
 /**
  * ⋮ 메뉴(Radix DropdownMenu) — 공연 카드(P11), 티켓 수정·삭제·판매 중단·재개(P12).
  * 방향키로 항목 이동, Enter·Space로 선택, Esc로 닫고 트리거로 포커스가 돌아온다.
- * 면은 DS `dropdown`, 항목은 `dropdown item`(GUI 티켓 ⋮ 메뉴 `958:20518` — 116 · 항목 28h, 2026-11-08 O19).
+ * 면은 DS `dropdown`, 항목은 `dropdown item`(GUI 티켓 ⋮ 메뉴 `958:20518` — 116 · 항목 29h, 2026-11-08 O19).
  */
 export function DropdownMenu({
   trigger,
@@ -90,7 +90,7 @@ export function DropdownMenu({
             <Fragment key={i}>
               {card && i > 0 && <RadixMenu.Separator className={s.cardSeparator} />}
               <RadixMenu.Item
-                className={card ? s.cardItem : `${s.item} ${size === 'larger' ? s.itemLarger : ''}`}
+                className={card ? s.cardItem : s.item}
                 disabled={item.disabled}
                 data-danger={item.danger ? 'true' : undefined}
                 data-selected={item.selected ? 'true' : undefined}
