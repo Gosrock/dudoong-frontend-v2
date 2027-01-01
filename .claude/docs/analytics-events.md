@@ -46,7 +46,7 @@
 | `share` | O | 카카오 창 열림 · 복사 성공 · 기본 공유 성공 · 메시지 누름 | `method`(`kakao`·`copy_link`·`native`·`sms`), `content_type`(`event`·`gift`) | `event/EventDetail/shareEvent`, `gift/GiftActionSections`, `kakao-share/model/kakao-sdk` | | 무엇으로 퍼지는가 |
 | `select_item` | O | 누름 — 티켓을 새로 고름 | `items` | `event/model/useTicketSelection` | | 보고 나서 고르는가 |
 | `begin_checkout` | O | 화면 — 주문서(살 수 있을 때만) | `currency` · `value` · `items` · `order_kind` | `checkout/model/useCheckout` | | 주문서까지 오는가 |
-| `add_payment_info` | O | 누름 — 결제 방식을 고름(방식마다 화면에 한 번) | `begin_checkout`과 같음 · `payment_type`(`toss_transfer`·`bank_transfer`) | `checkout/model/useCheckout` | | 결제 방식을 고른 뒤 그만두는가 |
+| `add_payment_info` | O | 누름 — 결제 방식을 고름(방식마다 화면에 한 번 — 골라 둔 채 나갔다 뒤로 돌아오면 새 화면이라 `begin_checkout`과 함께 다시) | `begin_checkout`과 같음 · `payment_type`(`toss_transfer`·`bank_transfer`) | `checkout/model/useCheckout` | | 결제 방식을 고른 뒤 그만두는가 |
 | `purchase` | O | 성공 — 주문 접수 | `begin_checkout`과 같음(서버 금액) · `payment_type`(무료는 없음) | `checkout/model/useCheckout` | ★ | 주문하는가, 어디서 온 사람이 |
 | `open_toss` | | 토스 앱 열기. 저절로(`auto`) · 누름(`button`), 각각 화면에 한 번. **앱이 열렸는지 · 송금했는지는 모른다** | `method`(`auto`·`button`) | `checkout/ui/TossTransfer` | | 저절로 안 열려 다시 누르는가 |
 | `view_toss_qr` | | PC에 송금 QR이 보임(화면에 한 번). 찍었는지는 모른다 | 없음 | 위와 같음 | | PC 주문이 송금까지 가는가 |
@@ -78,8 +78,8 @@
 | `error_shown` | 서버 · 네트워크 실패를 알림 — 에러 하나에 한 번(토스트 · 칸 오류 · 결과 화면 모두). 로그인이 풀린 것은 세지 않는다 | `error_code` | `src/api/error-tracking`(`handleError` · `toastError` · 조회 토스트가 부름) | 무엇에 막히는가. 화면은 `page_location`으로 |
 
 **빠지는 것**(2027-01-02 조사):
-- 첫 조회 실패("불러오지 못했어요" · 404 · 403 화면)와 `meta.silent` 조회. 결제 화면을 열다 난 실패도 여기 든다. 이미 본 화면을 다시 읽다 난 실패는 토스트가 떠서 센다.
-- 보내기 전 검사(빈 칸 · 동의 안 함 · 입금자명 없음 · 번호 모양). 서버에 가지 않아 코드가 없다.
+- 첫 조회 실패("불러오지 못했어요" · 404 · 403 화면)와 `meta.silent` 조회. 결제 화면을 열다 난 실패와 목록의 다음 쪽 실패("더 불러오지 못했어요")도 여기 든다. 이미 본 화면을 다시 읽다 난 실패는 토스트가 떠서 센다.
+- 보내기 전 검사(빈 칸 · 동의 안 함 · 입금자명 없음 · 번호 모양 · 토큰이 없거나 깨진 셀프 체크인 주소). 서버에 가지 않아 코드가 없다. 이미지의 형식 · 크기 검사만 코드(`UPLOAD_*`)가 있어 센다.
 - 결제 화면을 열 수 없어 공연 상세로 돌아가는 것(매진 · 판매 종료). 공연 상세의 `view_tickets`로 본다.
 - 일괄 승인 · 거절의 주문별 실패(표 위 안내), 호스트 초대가 만료 · 취소된 결과 화면.
 - 카카오에서 동의를 취소했거나 `state`가 달라 로그인 화면으로 조용히 돌아가는 것.
