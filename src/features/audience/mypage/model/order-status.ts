@@ -41,8 +41,8 @@ const REFUNDED_VIEW: Record<RefundStatus, Omit<OrderStatusView, 'refund'>> = {
 
 const REFUND_SUFFIX: Record<RefundStatus, string | null> = {
   NONE: null,
-  REQUESTED: '환불 대기',
-  COMPLETED: '환불 완료',
+  REQUESTED: '환불대기',
+  COMPLETED: '환불완료',
   UNKNOWN: '환불 상태 확인 필요',
 };
 
@@ -65,7 +65,7 @@ const isCardChipStatus = (status: MyOrderStatus | null): status is CardChipStatu
 /**
  * 주문 카드(목록 O-2) 상태 칩 — 승인대기 · 승인완료 · 승인거절만, 라벨 · 색은 상세(`orderStatusView`)와 같다.
  * - `CANCELED` · `REFUNDED`(·`null` · 모르는 값)는 칩 없음(`null`) — 자세한 상태는 주문 상세에서 본다
- * - "환불 대기" / "환불 완료" 보조 칩은 달지 않는다(`refund: null`) — 승인거절도 칩 하나(#381)
+ * - "환불대기" / "환불완료" 보조 칩은 달지 않는다(`refund: null`) — 승인거절도 칩 하나(#381)
  */
 export function orderCardChip(status: MyOrderStatus | null): OrderStatusView | null {
   if (!isCardChipStatus(status)) return null;

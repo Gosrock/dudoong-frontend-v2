@@ -77,7 +77,8 @@ export function OptionFields({
                     readOnly={c.locked}
                     options={[
                       { value: 'YES', label: '예' },
-                      { value: 'NO', label: '아니오' },
+                      // 주문상세(서버 글자)와 같은 "아니요"(시안은 "아니오", 2027-01-01)
+                      { value: 'NO', label: '아니요' },
                     ]}
                   />
                 )}

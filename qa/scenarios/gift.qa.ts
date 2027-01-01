@@ -218,7 +218,7 @@ scenario(
 
 scenario(
   'GIFT-5',
-  '[거절하기] → "선물을 거절할까요?" [아니오] [예] → 선물 거절 완료',
+  '[거절하기] → "선물을 거절할까요?" [아니요] [예] → 선물 거절 완료',
   {
     kind: '정상',
     summary:
@@ -235,8 +235,8 @@ scenario(
       await expect(sheet).toBeVisible();
       await expect(sheet.getByText('확인을 누르시면 해당 티켓 선물이 반환돼요.')).toBeVisible();
     });
-    await step('[아니오]는 닫기만 한다', async () => {
-      await sheet.getByRole('button', { name: '아니오' }).click();
+    await step('[아니요]는 닫기만 한다', async () => {
+      await sheet.getByRole('button', { name: '아니요' }).click();
       await expect(sheet).toHaveCount(0);
       await expect(statusArea(page)).toHaveAttribute('data-view-state', 'AVAILABLE');
     });

@@ -210,12 +210,12 @@ scenario(
     const card = (uuid: string) =>
       page.getByTestId('order-row').filter({ has: page.locator(`a[href="/orders/${uuid}"]`) });
     await step(
-      '거절된 유료 주문(환불 요청) 카드는 "승인거절" 칩 하나 — "환불 대기" 보조 칩 없음',
+      '거절된 유료 주문(환불 요청) 카드는 "승인거절" 칩 하나 — "환불대기" 보조 칩 없음',
       async () => {
         const row = card(P9_ORDER.refusedAmount);
         await row.scrollIntoViewIfNeeded();
         await expect(row.getByTestId('order-status')).toHaveText('승인거절');
-        await expect(row).not.toContainText('환불 대기');
+        await expect(row).not.toContainText('환불대기');
       },
     );
     await step(
@@ -230,7 +230,7 @@ scenario(
           const row = card(uuid);
           await expect(row).toBeVisible();
           await expect(row.getByTestId('order-status')).toHaveCount(0);
-          await expect(row).not.toContainText(/환불 대기|환불 완료|환불요청|환불완료|주문취소완료/);
+          await expect(row).not.toContainText(/환불대기|환불요청|환불완료|주문취소완료/);
         }
         await card(P9_ORDER.refundCompleted).scrollIntoViewIfNeeded();
       },

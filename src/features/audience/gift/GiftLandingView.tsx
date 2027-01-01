@@ -118,14 +118,14 @@ export function GiftLandingView({ giftToken }: { giftToken: string }) {
                 fullWidth
                 disabled={landing.receiveMode !== 'enabled'}
                 onClick={() =>
-                  // 거절 확인 — GUI `2301:71913`(시트 `2301:71524`, 2026-12-12 Ready #488) "선물을 거절할까요?" [아니오] [예]
+                  // 거절 확인 — GUI `2301:71913`(시트 `2301:71524`, 2026-12-12 Ready #488) "선물을 거절할까요?" [아니요] [예](시안 글자는 "아니오" — 맞춤법대로, 사용자 결정 2027-01-01)
                   // FIGMA-CUSTOM: 거절 확인 시트(gui 2301:71913 "Frame 1707480354") Figma대로 — 확인 창 responsive(모바일 BottomSheet raised: 막대 · 제목 24 ·
                   // 가운데 · 버튼 사이 12, 2026-11-08 fm-ds-overlays O15~O17). Figma 코멘트 2026-11-01 · 고침 2026-11-08
                   void openConfirm({
                     variant: 'responsive',
                     title: '선물을 거절할까요?',
                     description: '확인을 누르시면 해당 티켓 선물이 반환돼요.',
-                    cancelLabel: '아니오',
+                    cancelLabel: '아니요',
                     confirmLabel: '예',
                     onConfirm: () => finish('reject', landing.reject),
                   })

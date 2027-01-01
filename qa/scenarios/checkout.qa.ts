@@ -60,7 +60,7 @@ async function confirmDeposit(page: Page) {
 }
 
 /** 첫 티켓(또는 모든 티켓 동일)의 옵션 — 개별 옵션이면 티켓이 모두 펼쳐져 있어(GUI 567:8532) 첫 칸을 고른다 */
-async function fillPaidOptions(page: Page, answer: '예' | '아니오' = '예') {
+async function fillPaidOptions(page: Page, answer: '예' | '아니요' = '예') {
   await page
     .getByRole('radiogroup', { name: /뒤풀이 참석/ })
     .first()
@@ -315,11 +315,11 @@ scenario(
         await expect(page.getByText('답변을 입력해 주세요')).toBeVisible();
       },
     );
-    await step('2번 티켓을 "아니오"로 채우면 총액이 40,000 원이다', async () => {
+    await step('2번 티켓을 "아니요"로 채우면 총액이 40,000 원이다', async () => {
       await page
         .getByRole('radiogroup', { name: /뒤풀이 참석/ })
         .nth(1)
-        .getByRole('radio', { name: '아니오' })
+        .getByRole('radio', { name: '아니요' })
         .click();
       await page.getByRole('textbox', { name: '응원하는 멤버' }).nth(1).fill('드럼');
       await expect(page.getByTestId('checkout-amount')).toHaveText('40,000 원');
