@@ -183,7 +183,7 @@ export const sheetEnd = style({
 });
 
 /**
- * 흰 판 맨 위(정보) — 포스터에 20 겹쳐 올라온다 · 위 모서리 20 · 위로 그림자 y −4 blur 6 15% · 안쪽 위 32(GUI `759:13003`)
+ * 흰 판 맨 위(정보) — 포스터에 20 겹쳐 올라온다 · 위 모서리 20 · 안쪽 위 32 · 그림자 없음(GUI `759:13003`, 2027-01-02)
  */
 export const sheetTop = style({
   position: 'relative',
@@ -194,14 +194,12 @@ export const sheetTop = style({
   borderTopLeftRadius: vars.radius[6],
   borderTopRightRadius: vars.radius[6],
   background: vars.color.background.normal,
-  boxShadow: `0 -4px 6px ${vars.color.overlay.shadow}`,
   '@media': {
     [media.desktop]: {
       marginTop: 0,
       marginInline: 0,
       padding: 0,
       borderRadius: 0,
-      boxShadow: 'none',
     },
   },
 });
