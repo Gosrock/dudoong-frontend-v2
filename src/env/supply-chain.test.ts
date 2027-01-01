@@ -16,6 +16,17 @@ describe('CI 액션 고정(보안 전수 검토 L14) — 이미지 푸시 권한
   });
 });
 
+describe('GA 측정 ID 빌드 인자(이슈 #840)', () => {
+  it('Dockerfile은 빈 값이 기본이고, 이미지를 만드는 두 워크플로가 저장소 변수를 넘긴다', () => {
+    expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG NEXT_PUBLIC_GA_ID=$/m);
+    for (const file of ['image.yml', 'release.yml']) {
+      expect(readFileSync(`${DIR}/${file}`, 'utf8')).toContain(
+        'NEXT_PUBLIC_GA_ID=${{ vars.NEXT_PUBLIC_GA_ID }}',
+      );
+    }
+  });
+});
+
 describe('CSP 강제 빌드 인자 — 자리만 있고 기본은 꺼짐', () => {
   it('Dockerfile은 빈 값이 기본이고, 이미지를 만드는 두 워크플로가 저장소 변수를 넘긴다', () => {
     expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG CSP_ENFORCE=$/m);

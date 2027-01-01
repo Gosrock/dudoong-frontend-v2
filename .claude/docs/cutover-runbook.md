@@ -38,7 +38,12 @@ nginx 설정은 이미지에 구워진다(`nginx/Dockerfile`이 `site.conf` · `
 하나라도 아니면 컷오버하지 않는다.
 
 - [ ] **백엔드 `AGREEMENT_ENFORCE` 값 확인**(plan P15, v1 Front #384). 켜져 있으면 v2에 동의 칸(Q42)과 플래그 3개(`AGE_OVER_14_FIELD` · `HOST_PROVISION_FIELD` · `REFUND_OBLIGATION_FIELD`)가 켜져 있고, 두둥티켓 주문의 `dudoongTicketNoticeConfirmed`가 환불/취소 규정 동의를 체크했을 때 `true`로 실려야 한다(2026-12-27부터 따로 칸 · 플래그 없음, #682 · #584 3번) — **칸 없이 출시하면 가입 · 주문 · 두둥티켓 생성 · 무료→두둥 수정이 전부 400(`Agreement_400_1`)이다.** 꺼져 있어도 **v2는 이 동의 4가지를 모두 받는 채로 출시한다**(동의는 법적으로 받아야 하는 값 — v2만 기록 모드로 두는 길은 없다, Backend #905 §1-1). 강제 날짜는 Backend #898에 미리 남겨 준다 **2026-11-01 칸 4개를 DS로 붙이고 플래그를 모두 켰다**(#101 — 위치는 디자인 Q42 답 전 잠정). 남은 확인: 스테이징만 `AGREEMENT_ENFORCE=true`로 켠 리허설(§4 — 가입 · 두둥/무료 주문 · 두둥티켓 생성 · 무료→두둥 수정이 통과하는지)
-- [ ] GA · 카카오 애드핏이 들어가 있다(처리방침이 수집을 이미 적고 있다 — plan P14, 사용자가 직접)
+- [ ] GA가 켜진 이미지다 — 저장소 variable `NEXT_PUBLIC_GA_ID`(v1과 같은 속성)를 넣은 **뒤에** 만든 이미지여야 한다(빌드 때 굽는다). 스테이징에서는 켜지지 않으므로(운영 도메인에서만) 이미지 안에 `G-…` 값이 있는지 본다(이슈 #840)
+  ```bash
+  curl -s https://staging.dudoong.com/login | grep -oE '/_next/static/chunks/[^"?\\]+\.js' | sort -u \
+    | while read -r f; do curl -s "https://staging.dudoong.com$f"; done | grep -oE 'G-[A-Z0-9]{8,}' | sort -u
+  ```
+- [ ] 카카오 애드핏이 들어가 있다(처리방침이 수집을 이미 적고 있다 — plan P14, 사용자가 직접)
 - [ ] 단계 A · B 끝 — 스테이징 리허설(§4) 전부 체크
 - [ ] `v2.0.0` 이미지가 ECR에 있고(단계 C), 그 이미지가 스테이징에서 본 이미지다(`release.yml` 로그 "태그만 붙인다")
 - [ ] 롤백용 nginx 이미지(단계 D)가 ECR에 있다
@@ -444,6 +449,9 @@ v2는 컷오버 때 `/home` · `/history/*` · `/ticket/*` · `/admin/*` 등에 
   - [ ] `og:url` = `https://dudoong.com/events/<id>`(§4의 curl)
   - [ ] **운영 쿠키 `SameSite=Strict`**: 로그인 상태로 카카오톡 메시지의 링크 → `/tickets` 진입 유지, 카카오 로그인 복귀 유지
   - [ ] 주문 1회(무료 공연이 있으면 무료로), 호스트 QR 화면 열림
+- [ ] **GA 설정 바꾸기**(이슈 #840) — GA 관리 > 데이터 스트림 > 웹 > 향상된 측정 > 페이지 조회수 > 고급 설정의 **"브라우저 기록 이벤트에 따른 페이지 변경" 끄기**. v2는 화면 이동을 직접 보내므로 켜 두면 `page_view`가 두 번 잡힌다. **v2가 열린 뒤에 끈다** — v1은 이 설정으로만 화면 이동을 잡아, 먼저 끄면 v1의 이동이 빠진다. 롤백하면 다시 켠다
+  - [ ] 같은 데이터 스트림의 **"사용자 제공 데이터" 자동 수집 끄기** — 지금 켜져 있다(이메일 · 전화 · 주소). 코드가 막고 있지만 설정도 맞춘다
+  - [ ] GA 실시간 보고서에서 공연 상세 → 주문하기로 옮길 때 `page_view`가 하나씩, 주소에 쿼리가 없다
 - [ ] 30분 관찰: CloudWatch `dudoong-prod` `front`(에러 로그 · `csp.violation`), `backend`(4xx 급증 — 특히 `Agreement_400_1` · `AUTH_*`)
 - [ ] §5-1 기준에 걸리면 바로 §5-2
 

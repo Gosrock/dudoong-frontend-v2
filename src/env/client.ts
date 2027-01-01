@@ -5,8 +5,16 @@ const schema = z.object({
   NEXT_PUBLIC_KAKAO_JS_KEY: z
     .string({ error: 'NEXT_PUBLIC_KAKAO_JS_KEY 가 없다(.env.example 참고)' })
     .min(1, 'NEXT_PUBLIC_KAKAO_JS_KEY 가 비어 있다'),
+  // 비면 GA를 쓰지 않는다. 읽는 곳은 src/utils/analytics/gtag.ts — 여기서는 잘못 넣은 값으로 빌드되는 것만 막는다
+  NEXT_PUBLIC_GA_ID: z
+    .union([
+      z.literal(''),
+      z.string().regex(/^G-[A-Z0-9]+$/, 'NEXT_PUBLIC_GA_ID 는 G-로 시작하는 측정 ID다'),
+    ])
+    .optional(),
 });
 
 export const clientEnv = schema.parse({
   NEXT_PUBLIC_KAKAO_JS_KEY: process.env.NEXT_PUBLIC_KAKAO_JS_KEY,
+  NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
 });

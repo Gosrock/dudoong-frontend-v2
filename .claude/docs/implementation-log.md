@@ -6273,3 +6273,15 @@ Backend #1130이 오류 문구 325개를 해요체로 바꿔(코드 · HTTP 상�
 
 **상태**: done (2027-01-01)
 **변경**: Design Sync #844(DS `Avatar` `91:1057`). 네 색 캐릭터 → 회색 하나(`illustrations/avatar.svg`, 60 변형 `1274:2874`에서 뽑아 소수 둘째 자리로 줄임). `Avatar`의 `color`와 회원 번호로 색을 고르던 `memberAvatarColor` 삭제. 사진이 없는 회원이 나오는 모든 화면(머리 · 메뉴 · 마이페이지 · 호스트 홈 멤버 · 멤버 관리)이 같은 그림이다. 호스트 기본 그림(검정 원)은 그대로.
+
+## GA4 바탕 · `ga4`
+
+**상태**: done (2027-01-01)
+**변경**: 이슈 #840(사용자 결정 2027-01-01 — plan P14의 "사용자가 직접"을 바꿈). gtag.js · 화면마다 `page_view` 한 번 · 주소 가리기 · CSP 출처 · 빌드 인자 `NEXT_PUBLIC_GA_ID`. 규칙과 이유는 tech-decisions §13 "GA4".
+- 이슈 표에 없던 것: `/check-in?token=`, `/login?redirect=`, `/hosting/events/{id}/guests?order={주문 UUID}`, `/tickets?gift=`, 사이트 검색 · 폼 · 바깥 링크 자동 이벤트. 모두 막았다.
+- 확인: `e2e/analytics.spec.ts` — 운영 빌드를 `dudoong.com`으로 열고 구글 요청을 가로채 본다. 운영 속성의 진짜 gtag.js(측정 ID만 가짜로 바꿈)로도 같은 시나리오를 돌렸다(`GTAG_JS=`).
+**🤖 Claude 판단**:
+- 화면 이름(`page_title`)은 라우트마다 정한 말로 보낸다 — `document.title`은 옮긴 직후 앞 화면 제목이고 사람이 쓴 글이 섞인다. v1과 이름이 달라진다.
+- 바깥 링크 · 바깥 referrer는 출처만 남긴다(인스타그램 아이디 등). 카카오 로그인에서 돌아온 것은 유입으로 치지 않는다(referrer 비움).
+- `connect-src`는 이슈의 `*.analytics.google.com`이 아니라 지금 구글 안내대로 `*.google.com`.
+**남은 것**: 운영 쪽 — 저장소 variable 등록, 전환 날 "브라우저 기록 이벤트에 따른 페이지 변경" 끄기(cutover-runbook §7-1). 이벤트 · 전환은 다음 PR.
