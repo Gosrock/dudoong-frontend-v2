@@ -37,8 +37,6 @@ import { useIssuedTicketList } from './useIssuedTicketList';
 import { useOrderList } from './useOrderList';
 import { useRefundList } from './useRefundList';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 vi.mock('@/utils/download', () => ({ saveBlob: vi.fn() }));
 
 let restore: () => void;
@@ -272,6 +270,9 @@ describe('발급된 티켓 탭(GI-1 · GI-2 · GI-3)', () => {
       view = await result.current.checkIn.run(before.ticketUuid!);
     });
     expect(view).toMatchObject({ result: 'ALREADY_ENTERED' });
+    expect(sentEvents('check_in_fail')).toEqual([
+      ['check_in_fail', { event_id: '101', method: 'guest_list', reason: 'already_entered' }],
+    ]);
   });
 
   it('수동 입장 처리를 두 번 빨리 눌러도(다시 그리기 전) PQ-2는 한 번만 — 둘째는 null(직접 써 보기 2026-12-19)', async () => {

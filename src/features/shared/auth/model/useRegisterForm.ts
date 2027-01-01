@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loginWithKakao, registerWithKakao } from '@/api/auth/calls';
 import type { KakaoProfile } from '@/api/auth/schema';
 import { errorMessageOf, notifyError } from '@/api/error-toast';
+import { trackErrorShown } from '@/api/error-tracking';
 import { getErrorCode, getErrorStatus, isUncertainChange } from '@/api/errors';
 import { AGREEMENT_REJECTED_CODE } from '@/api/shared/agreement';
 import { log } from '@/utils/log';
@@ -168,6 +169,8 @@ export function useRegisterForm(input: RegisterInput | null) {
     } catch (e) {
       inflight.current = false;
       setSubmitting(false);
+      // 칸 오류 · 창 안 안내로 보이는 실패도 센다
+      trackErrorShown(e);
       log('warn', 'auth.register_failed', { status: getErrorStatus(e), code: getErrorCode(e) });
       if (getErrorCode(e) === PHONE_INVALID_CODE) {
         setRejectedPhone(values.phoneNumber.trim());
@@ -201,6 +204,7 @@ export function useRegisterForm(input: RegisterInput | null) {
     try {
       await startKakaoEmailConsent();
     } catch (e) {
+      trackErrorShown(e);
       log('warn', 'auth.kakao_email_reconsent_failed', {
         status: getErrorStatus(e),
         code: getErrorCode(e),

@@ -8,7 +8,6 @@ import { copyText } from '@/utils/copy-text';
 
 import { GiftLinkView } from './GiftActionSections';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
 vi.mock('@/utils/copy-text', () => ({ copyText: vi.fn(async () => true) }));
 
 it('선물 링크 공유 — 메시지 · 링크 복사마다 share 한 번, 복사가 안 되면 보내지 않는다(토큰은 싣지 않는다)', async () => {

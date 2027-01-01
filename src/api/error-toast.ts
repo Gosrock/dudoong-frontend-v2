@@ -1,3 +1,4 @@
+import { trackErrorShown } from './error-tracking';
 import {
   getErrorCode,
   isApiError,
@@ -51,5 +52,6 @@ export function errorMessageOf(e: unknown): string {
  */
 export function toastError(e: unknown) {
   if (isSessionLost(e)) return;
+  trackErrorShown(e);
   notifyError(errorMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
 }

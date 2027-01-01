@@ -1,4 +1,5 @@
 import { toastError } from './error-toast';
+import { trackErrorShown } from './error-tracking';
 import { type ApiError, getErrorCode, isApiError, isSessionLost } from './errors';
 
 /** 코드 → 화면 처리(동작). 문구는 새로 쓰지 않고 `toastError(e)`로 서버 것을 보인다. 키는 백엔드 에러 코드(`Order_400_22`, `BAD_REQUEST` …) */
@@ -30,6 +31,7 @@ export type HandleErrorOptions = {
  * 3. `otherwise`가 있으면 그 처리
  * 4. 공용 토스트(`toastError`) — 서버 `reason` 그대로(없으면 고정 문구, 검증 실패 `BAD_REQUEST`는 `VALIDATION_ERROR_MESSAGE`)
  *
+ * 1번이 아니면 어느 처리로 가든 통계(`error_shown`)를 한 번 센다 — 칸 오류 · 결과 화면으로 보이는 실패도 빠지지 않는다.
  * 로그는 전역 `MutationCache.onError`가 모든 변경 실패에 남기므로 여기서 다시 남기지 않는다.
  */
 export function handleError(
@@ -38,6 +40,7 @@ export function handleError(
   options: HandleErrorOptions = {},
 ): void {
   if (isSessionLost(error)) return;
+  trackErrorShown(error);
   const code = getErrorCode(error);
   if (code !== null && isApiError(error) && Object.hasOwn(handlers, code)) {
     handlers[code]!(error);

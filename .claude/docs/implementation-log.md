@@ -6320,6 +6320,19 @@ Backend #1130이 오류 문구 325개를 해요체로 바꿔(코드 · HTTP 상�
 **변경**: 예매취소 안내 본문 = 주문할 때의 호스트 기준(있으면) + 네 줄. "취소·환불 기준" 칸은 예매취소 안내가 없는 끝난 주문(취소 · 거절 · 환불)에만 남는다. 기준이 null인 주문은 같은 문구의 상수 `DEFAULT_REFUND_POLICY`. 무료 주문도 같은 네 줄. 승인 전 안내(⑤-b)는 네 줄에 없는 내용이라 글 맨 위에 남긴다.
 네 줄 아래에는 시안대로 중개자 문장(legal-copy A-5 첫 줄, 결제 화면과 같은 상수 `INTERMEDIARY_NOTICE`)을 한 줄 띄고 둔다(사용자 결정).
 
+## GA4 이벤트 보강 — 막힌 곳과 이유 · `ga4-detail`
+
+**상태**: done (2027-01-02)
+**변경**: 이슈 #840의 셋째(사용자 승인 2027-01-02). 표 · 깔때기 · 빠지는 것 · 새로 등록할 측정기준은 [`analytics-events.md`](./analytics-events.md)(🆕 표시).
+- 새 이벤트: `error_shown` · `add_payment_info` · `open_toss` · `view_toss_qr` · `copy_account` · `open_ticket_list` · `view_tickets` · `sign_up_start` · `check_in_fail`. 더한 값: `purchase`의 `payment_type`, `view_item`의 `event_status` · `ticketing`.
+- `error_shown`은 공용 길(`toastError` · `handleError` · 조회 토스트)이 `src/api/error-tracking.ts`로 센다 — 에러 객체마다 한 번, 세션 상실 제외, 코드는 모양을 본 것만(아니면 `UNKNOWN`). 공용 길을 지나지 않는 가입 · 카카오 · 주문 결과 모름은 그 자리에서 부른다.
+- 입장 네 길은 `features/shared/checkin-result/model/track-check-in.ts` 하나로 센다.
+- GA의 바깥 링크 자동 이벤트에 `supertoss://`(계좌 · 금액)가 실리지 않게 `redact.ts`가 웹 주소가 아닌 링크 값을 통째로 뺀다.
+- 테스트: GA 감시를 `vitest.setup.ts`로 옮겼다 — setup이 `src/api/error-toast`를 먼저 불러 테스트 파일의 `vi.mock`이 거기에 닿지 않았다. 테스트 파일에서 다시 부르지 않는다(`gtag.test.ts`만 `vi.unmock`).
+- 확인: `e2e/analytics.spec.ts`(가짜 · 진짜 gtag.js). 진짜 스크립트로는 `page_view` 횟수 검사만 실패한다 — 운영 속성의 "브라우저 기록 이벤트에 따른 페이지 변경"이 켜져 있어서다(전환 날 끔, cutover-runbook §7-1).
+**🤖 Claude 판단**: 판매 상태는 `view_item`을 늦추지 않으려고 `view_tickets`로 따로 · "판매 예정"은 서버 값으로 구별되지 않아 `no_tickets` · 요청이 실패한 입장은 `check_in_fail`과 `error_shown` 둘 다 · `sign_up_start`는 탭에서 로그인/가입을 마칠 때까지 한 번 · 완료 화면과 주문상세의 계좌 복사는 `placement: order` 하나.
+**남은 것**: GA 관리 화면의 측정기준 등록(analytics-events §6) — 운영.
+
 ## 공연 상세 포스터 · 공연 리스트 태그 판 · `detail-scroll-tag-popover`
 
 **상태**: done (2027-01-02)

@@ -19,8 +19,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useNewEventWizard } from './useNewEventWizard';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const nav = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
   search: { value: '' },
@@ -234,6 +232,7 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     fillStep2(result);
     await act(() => result.current.submit());
     expect(result.current.scheduleServerError).toBe('종료 시각을 다시 확인해 주세요');
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'Event_400_2' }]]);
     expect(errorToast).not.toHaveBeenCalled();
     expect(nav.router.replace).not.toHaveBeenCalled();
     act(() => result.current.setSchedule({ endTime: '02:00' }));
@@ -247,6 +246,6 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     await act(() => result.current.submit());
     expect(errorToast).toHaveBeenCalledWith(VALIDATION_ERROR_MESSAGE, 'mutation:BAD_REQUEST');
     expect(result.current.submitting).toBe(false);
-    expect(sentEvents()).toEqual([]);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'BAD_REQUEST' }]]);
   });
 });

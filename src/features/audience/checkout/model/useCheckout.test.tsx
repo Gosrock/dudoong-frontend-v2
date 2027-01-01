@@ -48,8 +48,6 @@ import {
   type UseCheckoutInput,
 } from './useCheckout';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/ui/components/Toast/Toast', () => ({ toast: vi.fn() }));
@@ -276,12 +274,24 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
         },
       ],
       [
+        'add_payment_info',
+        {
+          currency: 'KRW',
+          value: 50000,
+          items: [{ item_id: '101', price: 25000, quantity: 2 }],
+          order_kind: 'transfer',
+          payment_type: 'bank_transfer',
+        },
+        'bank_transfer',
+      ],
+      [
         'purchase',
         {
           currency: 'KRW',
           value: 50000,
           items: [{ item_id: '101', price: 25000, quantity: 2 }],
           order_kind: 'transfer',
+          payment_type: 'bank_transfer',
         },
       ],
     ]);
@@ -664,7 +674,9 @@ describe('무료 선착순 확정 실패 — 주문이 아니라 에러', () => 
     await submitAndWait(r.result);
     expectReasonToast('Ticket_Item_400_1');
     expect(router.replace).not.toHaveBeenCalled();
-    expect(sentEvents('purchase')).toEqual([]);
+    expect(sentEvents('purchase', 'error_shown')).toEqual([
+      ['error_shown', { error_code: 'Ticket_Item_400_1' }],
+    ]);
   });
 
   it('5xx는 토스트로 알리고, 다시 내면 주문된다', async () => {
@@ -744,6 +756,7 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     await submitAndWait(r.result);
     expectUncertainToast();
     expect(mockOrderCount()).toBe(before + 1);
+    expect(sentEvents('error_shown')).toHaveLength(1);
 
     await submitAndWait(r.result);
     expect(keys).toHaveLength(2);

@@ -27,8 +27,6 @@ import {
 } from './event-cancel';
 import { useEventCancel } from './useEventCancel';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 /** 고스락(11, mock 사용자 마스터)의 등록된 시작 전 공연 — 예매자 주문이 있다 */
 const EVENT = '101';
 

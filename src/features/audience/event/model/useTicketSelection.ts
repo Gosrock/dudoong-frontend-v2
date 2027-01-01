@@ -106,6 +106,8 @@ export function useTicketSelection(
     tickets,
     /** 목록 전체 상태(매진·판매 불가·지난 공연·없음). 조회 전에는 `null` */
     listState,
+    /** 목록을 받은 때(ms). 앞서 본 캐시인지 가른다 */
+    updatedAt: query.dataUpdatedAt,
     /** 고른 티켓(최신 GP-5 기준으로 맞춘 수량). 없으면 `null` */
     selected,
     quantity,
