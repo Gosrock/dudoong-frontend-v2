@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 
 import { toastError } from '@/api/error-toast';
+import { isForbidden } from '@/api/errors';
 import { deleteEventMutation } from '@/api/event/mutations';
 import { MY_EVENTS_KEY } from '@/api/event/queries';
 import type { EventStatus } from '@/api/event/schema';
@@ -12,8 +13,8 @@ import { applyDeleted } from '@/features/hosting/shared/model/event-cache';
 import { canDeleteEvent } from '@/features/hosting/shared/model/event-scope';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 
-/** 삭제 결과 — 성공 `true` · 막힘(`Event_400_19`, 목록을 다시 읽음) `'blocked'` · 이미 없는 공연(`Event_404_1`, 목록에서 뺌) `'missing'` · 그 밖 실패 `false` */
-export type DeleteEventResult = boolean | 'blocked' | 'missing';
+/** 삭제 결과 — 성공 `true` · 막힘(`Event_400_19`, 목록을 다시 읽음) `'blocked'` · 이미 없는 공연(`Event_404_1`, 목록에서 뺌) `'missing'` · 그새 내 역할이 바뀜(403, 목록을 다시 읽음) `'reread'` · 그 밖 실패 `false` */
+export type DeleteEventResult = boolean | 'blocked' | 'missing' | 'reread';
 
 /**
  * 공연 삭제(DE-9, plan P11) — 공연준비 홈 준비중 공연 카드의 ⋮(P10a 자리). 확인 팝업은 V.
@@ -46,6 +47,11 @@ export function useDeleteEvent() {
         return true;
       } catch (e) {
         let result: DeleteEventResult = false;
+        if (isForbidden(e)) {
+          toastError(e);
+          void queryClient.invalidateQueries({ queryKey: MY_EVENTS_KEY });
+          return 'reread';
+        }
         handleError(e, {
           Event_400_19: (error) => {
             toastError(error);

@@ -227,7 +227,8 @@ function DeleteHostSection({ hostId }: { hostId: string }) {
       },
     });
     // 창이 history 항목을 소비한 뒤에 옮긴다(patterns §6)
-    if (!closed || outcome.result === 'blocked') return;
+    // 막힘 · 그새 권한이 바뀜은 이 화면에 남는다(다시 읽은 화면이 답)
+    if (!closed || outcome.result === 'blocked' || outcome.result === 'reread') return;
     // 이미 없는 호스트(`'missing'`)는 훅이 서버 문구로 알렸다 — 이동만(#809)
     if (outcome.result === true) toast('호스트를 삭제했습니다.');
     del.leave();

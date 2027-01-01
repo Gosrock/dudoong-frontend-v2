@@ -10,7 +10,7 @@ import { EVENT_ERROR_REASONS, hostingEventSets } from '@/api/__mocks__/hosting-e
 import { server } from '@/api/__mocks__/server';
 import { MY_EVENTS_KEY } from '@/api/event/queries';
 import { MY_HOSTS_KEY } from '@/api/host/queries';
-import { expectErrorToast } from '@/test/error-toast';
+import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -93,6 +93,19 @@ describe('공연 삭제(DE-9) — 준비중 공연 카드 ⋮', () => {
     });
     expect(outcome).toBe('missing');
     expectErrorToast('Event_404_1', reason);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
+  });
+
+  it('403(그새 일반 멤버가 됨) → 서버 문구 토스트 + 목록 다시 읽기, reread(확인 창 닫음, #809)', async () => {
+    server.use(http.delete('*/api/v2/events/140', ({ request }) => errors.forbidden(request)));
+    const { result, queryClient } = setup();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.deleteEvent(preparing);
+    });
+    expect(outcome).toBe('reread');
+    expect(errorToast).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
   });
 

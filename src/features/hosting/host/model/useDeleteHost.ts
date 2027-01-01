@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 
 import { toastError } from '@/api/error-toast';
+import { isForbidden } from '@/api/errors';
 import { handleError } from '@/api/handle-error';
 import { deleteHostMutation } from '@/api/host/mutations';
 import { hostViewerQuery } from '@/api/host/queries';
@@ -14,8 +15,8 @@ import { can, superAdminOrRole } from '@/features/shared/permission/model/can';
 
 import { DELETE_HOST_BLOCKED_MESSAGE, hostDeletionOf } from './host-delete-rules';
 
-/** 삭제 결과 — 성공 `true` · 막힘(`HOST_400_22`, 최신 값을 다시 읽음) `'blocked'` · 이미 없는 호스트(404) `'missing'` · 그 밖 실패 `false` */
-export type DeleteHostResult = boolean | 'blocked' | 'missing';
+/** 삭제 결과 — 성공 `true` · 막힘(`HOST_400_22`, 최신 값을 다시 읽음) `'blocked'` · 이미 없는 호스트(404) `'missing'` · 그새 마스터가 아님(403, 호스트를 다시 읽음) `'reread'` · 그 밖 실패 `false` */
+export type DeleteHostResult = boolean | 'blocked' | 'missing' | 'reread';
 
 /**
  * 호스트 삭제(H-22 — Api 2.5.16, #348 B73 · Design Sync #293). 호스트 설정 화면 맨 아래 "호스트 삭제하기"의 L.
@@ -53,6 +54,11 @@ export function useDeleteHost(hostId: string) {
       return true;
     } catch (e) {
       let result: DeleteHostResult = false;
+      if (isForbidden(e)) {
+        toastError(e);
+        void refetch();
+        return 'reread';
+      }
       handleError(e, {
         HOST_400_22: (error) => {
           toastError(error);
