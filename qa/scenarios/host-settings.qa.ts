@@ -82,6 +82,16 @@ scenario(
         await expect(page.getByTestId('contact-row')).toHaveCount(3);
         await expect(page.getByRole('button', { name: '문의처 추가' })).toBeVisible();
         await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
+        // 모바일은 밑줄 칸(이름 20 · 연락처 16 — Design Sync #867 `1452:40541`), PC는 네모 칸 16(`1496:12683`)
+        const mobile = page.viewportSize()!.width < 1024;
+        await expect(page.getByLabel('호스트 이름')).toHaveCSS(
+          'font-size',
+          mobile ? '20px' : '16px',
+        );
+        await expect(page.getByTestId('contact-row').first().getByRole('textbox')).toHaveCSS(
+          'font-size',
+          '16px',
+        );
       },
     );
     await step('이름을 바꾸고 [저장]하면 "저장했어요" 토스트', async () => {
@@ -567,6 +577,12 @@ scenario(
       const guide = page.getByRole('table', { name: '권한 가이드' });
       await expect(guide).toBeVisible();
       await expect(guide).not.toContainText('호스트 삭제');
+      // 보기만 하는 시트 — ✕(aria-label)는 PC 모달만, 모바일은 숨은 글자 [닫기](`1452:54461` · `1496:10001`)
+      await expect(
+        page
+          .getByRole('dialog', { name: '멤버 권한에 대해서' })
+          .locator('button[aria-label="닫기"]'),
+      ).toHaveCount(page.viewportSize()!.width < 1024 ? 0 : 1);
     });
   },
 );
@@ -651,6 +667,10 @@ scenario(
         const toast = await page.locator('[data-sonner-toast]').boundingBox();
         const width = page.viewportSize()!.width;
         expect(Math.round(toast!.width)).toBe(width <= 600 ? width - 32 : 358);
+        // 자리 — 모바일은 머리 줄 아래 끝(Design Sync #871), PC는 화면 아래
+        const height = page.viewportSize()!.height;
+        if (width < 1024) expect(toast!.y).toBeLessThan(height / 4);
+        else expect(toast!.y).toBeGreaterThan(height / 2);
       },
     );
   },

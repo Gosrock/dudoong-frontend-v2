@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 
 import { Button } from '@/ui/components/Button/Button';
-import { openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
+import { type ConfirmOptions, openConfirm } from '@/ui/components/EasyOverlay/EasyOverlay';
 import { ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
@@ -166,6 +166,9 @@ export function EditorBottomBar({
   );
 }
 
+/** 창 제목 크기 — 호스트 홈 설정은 18(`1452:42653`), 나머지 편집 화면은 기본 16(`1336:1168`) */
+type LeaveConfirmOptions = Pick<ConfirmOptions, 'titleSize'>;
+
 /**
  * 저장하지 않은 변경이 있으면 떠나기 전에 묻는다 — GUI 상세정보_저장 없이 이동시 확인(PC `1331:838` · 모바일 `1336:1168`, #194 · #195):
  * DS `다이얼로그`(모바일) · `다이얼로그_데스크탑 Property 1=삭제`(PC) — "저장하지 않고 이동할까요?" · [계속 작성][이동하기](Warning).
@@ -176,7 +179,7 @@ export function EditorBottomBar({
  *   (Ready 전수조사 2026-12-06 #7, GUI `1336:1168`)
  * 브라우저 뒤로가기는 막지 않는다(App Router에 이동 차단 API가 없다 — 오버레이 뒤로가기 규칙과 겹치지 않게).
  */
-export function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean, { titleSize }: LeaveConfirmOptions = {}) {
   const router = useRouter();
   useEffect(() => {
     if (!dirty) return;
@@ -202,7 +205,7 @@ export function useLeaveGuard(dirty: boolean) {
       if (!inPopover) e.stopPropagation();
       // 드로어 안 링크는 오버레이 안 이동이라 replace(patterns §6). 팝오버는 기록을 쌓지 않아 아니다
       const inOverlay = Boolean(dialog) && !inPopover;
-      void openLeaveConfirm().then((ok) => {
+      void openLeaveConfirm({ titleSize }).then((ok) => {
         if (!ok) return;
         const to = url.pathname + url.search + url.hash;
         if (inOverlay) router.replace(to);
@@ -216,14 +219,15 @@ export function useLeaveGuard(dirty: boolean) {
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [dirty, router]);
+  }, [dirty, router, titleSize]);
 }
 
 /** 지금 화면에 저장하지 않은 변경이 있는 `useLeaveGuard` 수 — 효과에서만 바뀐다(렌더 중 읽지 않는다) */
 let dirtyGuards = 0;
 
-function openLeaveConfirm() {
+function openLeaveConfirm({ titleSize }: LeaveConfirmOptions = {}) {
   return openConfirm({
+    titleSize,
     title: '저장하지 않고 이동할까요?',
     description: '저장하지 않은 변경 사항은 사라져요.',
     cancelLabel: '계속 작성',

@@ -49,7 +49,15 @@ export const uploadingCover = style({
 });
 
 /** 상자 가운데 [이미지 업로드] — 올리는 중에는 사진 · 덮개 위 */
-export const upload = style({ position: 'relative' });
+export const upload = style({
+  position: 'relative',
+  // 올리는 중 폭 — 모바일 97(`1524:13308`), PC는 버튼 기본 92(`1556:15393`)
+  '@media': {
+    [media.belowDesktop]: {
+      selectors: { '[aria-busy="true"] > &&': { minWidth: 97 } },
+    },
+  },
+});
 
 /** 사진 오른쪽 위 연필 — 상자 바깥 모서리에서 8(`2649:69308` · `2649:69303`). 테두리 1 안쪽부터 재므로 7 */
 export const edit = style({
@@ -63,7 +71,7 @@ export const uploadIcon = style({
   selectors: { ':enabled > &': { color: vars.color.text.primaryLabel } },
 });
 
-/** 올리는 중 — 글자 · 아이콘 없이 최소 폭 92만 남는다(`1556:15393` · `1524:13308` 높이 48). 이름은 버튼의 `aria-label`이 전한다 */
+/** 올리는 중 — 글자 · 아이콘 없이 최소 폭만 남는다(`upload`, 높이 48). 이름은 버튼의 `aria-label`이 전한다 */
 export const uploadingLabel = style({ display: 'none' });
 
 /** 버튼 자리 가운데 스피너 20 — `brand/primary`(`1524:13364` track · arc #633ee7) */
