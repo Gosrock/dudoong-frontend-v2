@@ -21,15 +21,14 @@ import * as s from './BottomSheet.css';
 
 /**
  * 시트 모양.
- * - `default` — 옛 시트(⌄ 손잡이 · 위 테두리 + 위로 그림자 · 모서리 0). Ready 화면이 아직 없는 시트가 쓴다.
- * - `flat` — 호스팅 시트(GUI `994:1154` 주문 상세 · `931:1314` 옵션 추가 등): 위 모서리 16 · 막대 손잡이 · 머리 오른쪽 ✕ ·
+ * - `flat` — 기본. 시안이 없는 시트도 이 모양이다(사용자 결정 2027-01-01). 호스팅 시트(GUI `994:1154` 주문 상세 · `931:1314` 옵션 추가 등): 위 모서리 16 · 막대 손잡이 · 머리 오른쪽 ✕ ·
  *   테두리 · 그림자 없음 · 안쪽 위 12 · 좌우 24 · 손잡이 · 머리 · 본문 · 버튼 사이 24 · 버튼 위 구분선 없음.
  * - `raised` — 선물 확인 시트(GUI `908:12096` · `908:21340` · `2301:71913`): 막대 손잡이 · 머리 가운데 · 위 테두리 + 위로 그림자 ·
  *   손잡이 → 제목 24 · 글자 → 버튼 20(안 12 + 간격 8) · 버튼 사이 12 · 버튼 위 구분선 없음.
  * - `rounded` — 공연 상세 시트(GUI `1948:39697` 티켓 구매하기 · `1383:40495` 호스트 연락처): `raised`에 위 모서리 16.
  *   보통 제목을 숨긴다(`hideTitle`). 버튼 줄은 `footer`에 한 덩어리로 넘긴다(버튼 폭은 쓰는 쪽이 정한다).
  */
-export type BottomSheetVariant = 'default' | 'flat' | 'raised' | 'rounded';
+export type BottomSheetVariant = 'flat' | 'raised' | 'rounded';
 
 export type BottomSheetProps = {
   open: boolean;
@@ -47,7 +46,7 @@ export type BottomSheetProps = {
   closeOnBack?: boolean;
   /** 닫힘 애니메이션 뒤. overlay-kit의 `unmount`를 넘긴다 */
   onExited?: () => void;
-  /** 모양(위 `BottomSheetVariant`). 기본 `default` */
+  /** 모양(위 `BottomSheetVariant`). 기본 `flat` */
   variant?: BottomSheetVariant;
   /** 제목 크기 — sm 16 · md2 18 · lg 24. 기본 `raised`면 lg, 그 밖은 sm */
   titleSize?: OverlayTitleSize;
@@ -58,11 +57,11 @@ export type BottomSheetProps = {
   /** 머리 줄 앞쪽(제목 앞) 슬롯 — GUI 옵션 상세 `943:2221` [✎ 수정] + ✕ 한 줄 */
   headerStart?: ReactNode;
   /**
-   * 막대 손잡이 시트의 아래 여백(버튼 또는 본문 → 화면 끝) — 32(기본) · 34(멤버 초대 `1476:6806` · 옵션 상세 `943:2200` ·
-   * 예매자 주문/티켓 상세 `994:1154` · 탭 메뉴 `1336:957` · 주소 검색 `1592:16407`) · 28(공연 상세 티켓 고르기 `759:21725`). `default` 모양에는 영향 없음
+   * 아래 여백(버튼 또는 본문 → 화면 끝) — 32(기본) · 34(멤버 초대 `1476:6806` · 옵션 상세 `943:2200` ·
+   * 예매자 주문/티켓 상세 `994:1154` · 탭 메뉴 `1336:957` · 주소 검색 `1592:16407`) · 28(공연 상세 티켓 고르기 `759:21725`)
    */
   bottomSpace?: 28 | 32 | 34;
-  /** 손잡이 → 머리 — `narrow`는 12(주소 검색 `1592:16407`), 기본 24. 막대 손잡이 시트만 */
+  /** 손잡이 → 머리 — `narrow`는 12(주소 검색 `1592:16407`), 기본 24 */
   headGap?: 'default' | 'narrow';
 };
 
@@ -82,7 +81,7 @@ export function BottomSheet({
   dismissible = true,
   closeOnBack = true,
   onExited,
-  variant = 'default',
+  variant = 'flat',
   titleSize = variant === 'raised' ? 'lg' : 'sm',
   descriptionStyle = variant === 'raised' ? 'label' : 'default',
   showClose = variant === 'flat',
@@ -96,8 +95,7 @@ export function BottomSheet({
   const quiet = useQuietOpenFocus();
   const { setSheet, setOverlay, setFooter } = useSheetKeyboard();
 
-  const bar = variant !== 'default';
-  const bottom = bar && s.bottomSpace[bottomSpace];
+  const bottom = s.bottomSpace[bottomSpace];
   const hasBody = Children.toArray(children).length > 0;
   const desc = overlayDescriptionText(descriptionStyle, 'sheet');
 
@@ -155,67 +153,37 @@ export function BottomSheet({
           onKeyDownCapture={quiet.onKeyDownCapture}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
-          {bar ? (
-            <div className={s.barRow[variant]}>
-              {/* 막대 손잡이는 장식(끌어내리기는 시트 어디서나). ✕가 없으면 화면 읽기 · 키보드용 닫기를 첫 포커스로 둔다 */}
-              <span className={s.bar} aria-hidden />
-              {!closeNode && (
-                <VisuallyHidden asChild>
-                  <Drawer.Close disabled={!dismissible}>닫기</Drawer.Close>
-                </VisuallyHidden>
-              )}
+          <div className={s.barRow[variant]}>
+            {/* 막대 손잡이는 장식(끌어내리기는 시트 어디서나). ✕가 없으면 화면 읽기 · 키보드용 닫기를 첫 포커스로 둔다 */}
+            <span className={s.bar} aria-hidden />
+            {!closeNode && (
+              <VisuallyHidden asChild>
+                <Drawer.Close disabled={!dismissible}>닫기</Drawer.Close>
+              </VisuallyHidden>
+            )}
+          </div>
+          {visibleHead ? (
+            <div
+              className={[s.header, s.headerAlign[variant], headGap === 'narrow' && s.headGapNarrow]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {headRow}
+              {!hideTitle && descriptionNode}
             </div>
           ) : (
-            <div className={s.handleRow}>
-              <Drawer.Close className={s.handle} aria-label="닫기" disabled={!dismissible}>
-                <Icon name="chevron-down" />
-              </Drawer.Close>
-            </div>
-          )}
-          {bar ? (
-            visibleHead ? (
-              <div
-                className={[
-                  s.headerVariant[variant],
-                  s.headerAlign[variant],
-                  headGap === 'narrow' && s.headGapNarrow,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {headRow}
-                {!hideTitle && descriptionNode}
-              </div>
-            ) : (
-              <VisuallyHidden asChild>{titleNode}</VisuallyHidden>
-            )
-          ) : hideTitle ? (
             <VisuallyHidden asChild>{titleNode}</VisuallyHidden>
-          ) : (
-            <div className={s.header}>
-              {titleNode}
-              {descriptionNode}
-            </div>
           )}
           {hideTitle && description && (
             <VisuallyHidden asChild>
               <Drawer.Description>{description}</Drawer.Description>
             </VisuallyHidden>
           )}
-          {(!bar || hasBody || !footer) && (
-            <div
-              className={[s.body, s.bodyVariant[variant], !footer && s.bodyLast, !footer && bottom]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {children}
-            </div>
+          {(hasBody || !footer) && (
+            <div className={[s.body, !footer && bottom].filter(Boolean).join(' ')}>{children}</div>
           )}
           {footer && (
-            <div
-              ref={setFooter}
-              className={[s.footer, s.footerVariant[variant], bottom].filter(Boolean).join(' ')}
-            >
+            <div ref={setFooter} className={[s.footer, s.footerVariant[variant], bottom].join(' ')}>
               {footer}
             </div>
           )}

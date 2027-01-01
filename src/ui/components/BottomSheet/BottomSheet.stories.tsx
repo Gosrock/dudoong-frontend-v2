@@ -52,7 +52,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** GUI `331:5853` — 화면 제목 없음(접근성 이름만), 손잡이(chevron-down), 내용 높이 */
+/** 기본(`flat`) — 화면 제목 없음(접근성 이름만), 막대 손잡이 · ✕, 내용 높이 */
 export const Default: Story = {
   play: ({ canvasElement }) =>
     playOverlayBasics({ canvasElement, trigger: '열기', name: '티켓 선택' }),
@@ -106,10 +106,9 @@ export const WithInput: Story = {
   },
 };
 
-/** flat — 호스팅 시트(GUI `994:1154` 주문 상세): 위 모서리 16 · 막대 손잡이 · ✕ · 사이 24 · 구분선 없음, 제목 18 · 설명 Body/md */
+/** flat(기본) — 호스팅 시트(GUI `994:1154` 주문 상세): 위 모서리 16 · 막대 손잡이 · ✕ · 사이 24 · 구분선 없음, 제목 18 · 설명 Body/md */
 export const Flat: Story = {
   args: {
-    variant: 'flat',
     hideTitle: false,
     title: '이찬진',
     titleSize: 'md2',
@@ -131,7 +130,6 @@ export const Flat: Story = {
 /** flat + 머리 앞 슬롯 — 옵션 상세(GUI `943:2221`): [✎ 수정] 왼쪽 + ✕ 오른쪽, 제목은 접근성 이름만 */
 export const FlatHeaderStart: Story = {
   args: {
-    variant: 'flat',
     title: '옵션 상세',
     hideTitle: true,
     headerStart: (

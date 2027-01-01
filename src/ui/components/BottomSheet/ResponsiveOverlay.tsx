@@ -32,7 +32,7 @@ export type ResponsiveOverlayProps = {
   modalSize?: 'sm' | 'md' | 'lg';
   /** `hideTitle`이어도 PC 모달에는 제목을 보인다(모바일 시트만 숨김 — GUI 문의하기 PC `1989:28800`) */
   showModalTitle?: boolean;
-  /** 모바일 시트 모양(`BottomSheet` `variant`). PC 모달에는 영향 없음. 기본 `default` */
+  /** 모바일 시트 모양(`BottomSheet` `variant`). PC 모달에는 영향 없음. 기본 `flat` */
   sheetVariant?: BottomSheetVariant;
   /** 모바일 시트 아래 여백(`BottomSheet` `bottomSpace`). 기본 32 */
   sheetBottomSpace?: BottomSheetProps['bottomSpace'];
