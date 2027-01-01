@@ -17,6 +17,11 @@ export type PopoverProps = {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /**
+   * 열린 동안 바깥을 막는다 — 바깥을 누르면 닫히기만 하고(밑의 카드 · 링크는 눌리지 않음) 바탕 스크롤이 멈춘다(기본 false).
+   * 안에서 여러 개를 고르는 판처럼 화면 일부를 덮고 머무는 말풍선에 쓴다
+   */
+  modal?: boolean;
 };
 
 /**
@@ -32,9 +37,15 @@ export function Popover({
   open,
   defaultOpen,
   onOpenChange,
+  modal = false,
 }: PopoverProps) {
   return (
-    <RadixPopover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <RadixPopover.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+      modal={modal}
+    >
       <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
