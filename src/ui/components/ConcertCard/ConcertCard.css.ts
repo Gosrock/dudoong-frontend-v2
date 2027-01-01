@@ -4,7 +4,7 @@ import { palette } from '../../theme/palette';
 import { vars } from '../../theme/tokens.css';
 
 /**
- * Figma ConcertCard(디자인 시스템, GUI 공연홈 `759:22415`) — 포스터 163×231 모서리 8, 간격 10, 날짜·제목 묶음 간격 4.
+ * Figma ConcertCard(디자인 시스템, GUI 공연홈 `759:22415`) — 포스터 163×231 모서리 8, 간격 10, 날짜·제목은 붙는다(`121:1063` 간격 0 — #870).
  * 폭은 놓이는 칸이 정한다(목록 2·3·4열, 캐러셀 고정 폭). 포스터는 Figma 비율(163:231)을 지킨다.
  */
 export const root = style({
@@ -74,15 +74,14 @@ export const posterImageEnded = style({ opacity: 0.8 });
 export const meta = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[1],
   minWidth: 0,
 });
 
 /**
- * 날짜 줄 — Label/md 14 × 1.2 = 16.8(DS `121:1013`, Design Sync #850). 날짜가 없어도 한 줄을 지키고, 시안(163)보다 좁은 칸(360 · 320의
+ * 날짜 줄 — Body/sm 13 × 1.4 = 18.2(DS `121:1013`, Design Sync #869). 날짜가 없어도 한 줄을 지키고, 시안(163)보다 좁은 칸(360 · 320의
  * 2열)에서는 두 줄로 접힌다
  */
-export const dateRow = style({ position: 'relative', display: 'block', minHeight: 16.8 });
+export const dateRow = style({ position: 'relative', display: 'block', minHeight: 18.2 });
 
 export const date = style({ display: 'block' });
 

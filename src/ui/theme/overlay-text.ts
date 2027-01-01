@@ -9,7 +9,7 @@ import type { Typography } from './typography.css';
 export type OverlayTitleSize = 'sm' | 'md2' | 'md' | 'lg' | 'label';
 
 export const overlayTitleTypography = {
-  /** `Heading/sm - emphasized` 16/700 — 모달 기본. 시트에서는 `md2`와 같은 18이다(`sheetTitleTypography`) */
+  /** `Heading/sm - emphasized` 16/700 — 모달 기본. 시트에서는 `md`와 같은 20이다(`sheetTitleTypography`) */
   sm: 'headingSmEmphasized',
   /** `Heading/md2 - emphasized` 18/700 — 예매자 주문 · 티켓 상세(`994:1158` · `1029:6892`) */
   md2: 'headingMd2Emphasized',
@@ -21,10 +21,10 @@ export const overlayTitleTypography = {
   label: 'labelLgEmphasized',
 } as const satisfies Record<OverlayTitleSize, Typography>;
 
-/** 모바일 시트 제목 — DS `Bottom sheet` `835:2811`의 `title size=sm`이 16 → 18이 됐다(2027-01-02 #859) */
+/** 모바일 시트 제목 — DS `Bottom sheet` `835:2811`의 `title size=sm`이 20이다(2027-01-02 #859 16 → 18 · #873 18 → 20). 18로 그린 Ready 화면은 `md2`를 쓴다 */
 export const sheetTitleTypography = {
   ...overlayTitleTypography,
-  sm: overlayTitleTypography.md2,
+  sm: overlayTitleTypography.md,
 } as const satisfies Record<OverlayTitleSize, Typography>;
 
 /**
