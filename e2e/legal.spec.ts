@@ -1,6 +1,7 @@
 import { http } from 'msw';
 
 import { P9_ORDER } from '@/api/__mocks__/fixtures/order';
+import { MOCK_DEFAULT_REFUND_POLICY } from '@/api/__mocks__/fixtures/refund-policy';
 import { resetMeStore } from '@/api/__mocks__/me.handlers';
 import { resetOrderStore } from '@/api/__mocks__/order.handlers';
 import { errors } from '@/api/__mocks__/respond';
@@ -47,7 +48,7 @@ test.describe('약관 경로', () => {
 
 /**
  * 화면의 약관 근거 문구 — 운영 확정본(B28 · 백엔드 #928, 2026-11-04 / B42 · 백엔드 #938, 2026-11-06).
- * legal-copy A-1 · A-8 ④ · A-9 · A-11.
+ * legal-copy A-1 · A-9 · A-11, 그리고 A-8(BE-274 확정 문구).
  * 문구를 바꿀 때는 이 테스트와 legal-copy를 같이 고친다.
  */
 test.describe('약관 근거 문구(B28 · B42 확정본)', () => {
@@ -67,21 +68,20 @@ test.describe('약관 근거 문구(B28 · B42 확정본)', () => {
     await expect(notice).not.toContainText('판매정보');
   });
 
-  test('주문 상세(A-8 ④) · 취소 시트(A-9) · 취소 토스트(A-11) — 입력한 환불 계좌로 호스트가 환불', async ({
+  test('주문 상세(A-8 네 줄) · 취소 시트(A-9) · 취소 토스트(A-11) — 입력한 환불 계좌로 호스트가 환불', async ({
     page,
   }) => {
     resetOrderStore();
     await setMockSession(page, 'loggedIn');
     await page.goto(`/orders/${P9_ORDER.approvedPaid}`);
-    await expect(page.getByText(`환불 방법 : ${REFUND_SENTENCE}`, { exact: false })).toBeVisible();
-    await expect(page.getByText('환불받을 계좌를 알려주세요', { exact: false })).toHaveCount(0);
-    // A-8 ④ 뒤 문장(B42) — "호스트는 지체 없이 환불해야 하며"를 뺐다. [공연 상세 페이지] 링크는 그대로
-    const refundItem = page.getByText(`환불 방법 : ${REFUND_SENTENCE}`, { exact: false });
-    await expect(refundItem).toHaveText(
-      `환불 방법 : ${REFUND_SENTENCE} 호스트 연락처는 공연 상세 페이지에서 확인할 수 있습니다.`,
+    // A-8 — 결제 화면과 같은 네 줄(BE-274 확정 문구, 사용자 결정 2027-01-02)
+    await expect(
+      page.getByRole('region', { name: '예매취소 안내' }).getByRole('listitem'),
+    ).toHaveText(MOCK_DEFAULT_REFUND_POLICY.split('\n'));
+    await expect(page.getByRole('region', { name: '예매취소 안내' })).toContainText(
+      '두둥은 통신판매중개자로서 공연의 당사자가 아니며, 공연에 관한 의무와 책임은 호스트에게 있습니다.',
     );
-    await expect(refundItem.getByRole('link', { name: '공연 상세 페이지' })).toBeVisible();
-    await expect(page.getByText('지체 없이 환불해야', { exact: false })).toHaveCount(0);
+    await expect(page.getByText('수수료 없이 취소', { exact: false })).toHaveCount(0);
 
     await page.getByRole('button', { name: '주문취소' }).click();
     const dialog = page.getByRole('dialog');
