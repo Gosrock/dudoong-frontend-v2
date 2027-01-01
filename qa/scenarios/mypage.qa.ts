@@ -353,7 +353,7 @@ scenario(
     await step('아래 예매취소 안내에 승인 전 취소 문구(⑤-b)가 있다', async () => {
       const notice = page.getByRole('region', { name: '예매취소 안내' });
       await notice.scrollIntoViewIfNeeded();
-      await expect(notice).toContainText('두둥티켓은 호스트 계좌로 입금한 티켓이라');
+      await expect(notice).toContainText('두둥티켓(계좌이체): 대금은 호스트 계좌로 직접 입금되며');
       await expect(notice.getByText('아직 호스트가 승인하기 전이에요')).toBeVisible();
     });
     await step(

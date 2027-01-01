@@ -5,7 +5,6 @@ import { belowBars, TOP_BAR_HEIGHT } from '@/ui/theme/bars';
 import { media } from '@/ui/theme/breakpoints';
 import { rowInline, rowInlinePadding } from '@/ui/theme/row-inset.css';
 import { vars } from '@/ui/theme/tokens.css';
-import { typography } from '@/ui/theme/typography.css';
 
 /** 주문상세(`OrderDetailView`) 조각 모양 — GUI `1175:19046` · `1175:19358` · `1175:19628` */
 
@@ -204,19 +203,20 @@ export const cancelNoticeBody = style({
   '@media': { [media.desktop]: { paddingBottom: 0, background: 'none' } },
 });
 
-/** 번호 목록(`2390:33249` — `Body/sm` 13 · 줄 18.2 · 항목 사이 0). 들여쓰기 1.5em = Figma 목록 한 단계(글자 시작 19.5) */
-export const cancelNoticeList = style([
-  typography.bodySm,
-  { margin: 0, paddingLeft: '1.5em', color: vars.color.text.secondaryLabel },
-]);
-
 /** 취소·환불 기준(#848) — PC 패널 제목. 글 묶음이 위 16을 가져 아래 여백은 없다 */
 export const policyPanelTitle = style({ margin: 0 });
 
-/** "주문할 때의 기준이에요." ↔ 기준 8 */
+/** 승인 전 안내 · "주문할 때의 기준이에요." ↔ 아래 글 8 */
 export const policyNote = style({
   margin: 0,
   marginBottom: vars.space[2],
+  color: vars.color.text.secondaryLabel,
+});
+
+/** 중개자 문장 — 네 줄 아래 한 줄 띄고(`2390:33249` 빈 줄 18.2) */
+export const intermediaryNotice = style({
+  margin: 0,
+  marginTop: 18.2,
   color: vars.color.text.secondaryLabel,
 });
 
