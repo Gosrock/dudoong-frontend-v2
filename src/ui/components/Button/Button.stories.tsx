@@ -31,7 +31,7 @@ export const Warning: Story = {
 };
 /**
  * 카카오 로그인 버튼 — GUI 컴포넌트 `카카오 로그인 버튼`(`1516:55992`, 디자이너 2026-11-16): #FEE500 · 레이블 #000000 85% ·
- * 심볼 18 자동 · 45h · 모서리 10 · 간격 8 · Pretendard Bold 14. 색 · 심볼은 카카오 가이드(`124:973`) 그대로.
+ * 심볼 18 자동 · 45h · 모서리 10 · 간격 8 · Pretendard Medium 16. 색 · 심볼은 카카오 가이드(`124:973`) 그대로.
  * `size`와 상관없이 한 벌, 폭만 글자에 맞춤 또는 꽉 찬 폭(사용자 결정 2026-11-16)
  */
 export const Kakao: Story = {
@@ -43,8 +43,8 @@ export const Kakao: Story = {
     await expect(style.color).toBe('rgba(0, 0, 0, 0.85)');
     await expect(style.borderRadius).toBe('10px');
     await expect(style.height).toBe('45px');
-    await expect(style.fontSize).toBe('14px');
-    await expect(style.fontWeight).toBe('700');
+    await expect(style.fontSize).toBe('16px');
+    await expect(style.fontWeight).toBe('500');
     await expect(style.fontFamily).toMatch(/^"Pretendard Variable"/);
     await expect(style.gap).toBe('8px');
     await expect(btn.querySelector('svg')).toHaveAttribute('width', '18');
@@ -62,16 +62,16 @@ export const KakaoWidths: Story = {
       </Button>
     </Flex>
   ),
-  /** `size`와 상관없이 한 벌 — sm · lg에서도 모서리 10 · 45h · 14 / 700 */
+  /** `size`와 상관없이 한 벌 — sm · lg에서도 모서리 10 · 45h · 16 / 500 */
   play: async ({ canvas }) => {
     for (const btn of canvas.getAllByRole('button', { name: '카카오 로그인' })) {
       const style = getComputedStyle(btn);
       await expect(getComputedStyle(btn.querySelector('svg')!).width).toBe('18px');
       await expect(style.borderRadius).toBe('10px');
       await expect(style.height).toBe('45px');
-      await expect(style.fontSize).toBe('14px');
-      await expect(style.fontWeight).toBe('700');
-      await expect(style.lineHeight).toBe('16.8px');
+      await expect(style.fontSize).toBe('16px');
+      await expect(style.fontWeight).toBe('500');
+      await expect(style.lineHeight).toBe('19.2px');
     }
   },
 };

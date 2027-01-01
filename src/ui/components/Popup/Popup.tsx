@@ -132,6 +132,7 @@ export function Popup({
           <Button
             variant={CONFIRM_VARIANT[intent]}
             size={summary ? 'lg' : 'md'}
+            className={intent === 'kakaoLogin' ? s.kakaoConfirm : undefined}
             disabled={loading || confirmDisabled}
             aria-busy={loading || undefined}
             onClick={onConfirm}
