@@ -13,7 +13,7 @@ export const overlayTitleTypography = {
   sm: 'headingSmEmphasized',
   /** `Heading/md2 - emphasized` 18/700 — 예매자 주문 · 티켓 상세(`994:1158` · `1029:6892`) */
   md2: 'headingMd2Emphasized',
-  /** `Heading/md - emphasized` 20/700 — 연락처 유형 시트(`2783:110000`) */
+  /** `Heading/md - emphasized` 20/700 — 연락처 유형 시트(`2783:110000`) · PC 모달 전부(DS `Modal` `835:2889`, #842) */
   md: 'headingMdEmphasized',
   /** `Heading/lg-emphasized` 24/700 — 선물 확인 시트(`908:12096`) */
   lg: 'headingLgEmphasized',
@@ -23,11 +23,13 @@ export const overlayTitleTypography = {
 
 /**
  * 설명 글자.
- * - `default` — 컴포넌트 기본(시트 `Body/md` 보조색 · 제목 아래 4 / 모달 `Label/md` 보조색 · 4 — 선물하기 PC `2322:89973` / 확인 팝업 `Label/md` 보조색 · 8 —
+ * - `default` — 컴포넌트 기본(시트 `Body/md` 보조색 · 제목 아래 4 / 모달 `Body/lg` 보조색 · 4 — DS `Modal` `835:2889` #842 / 확인 팝업 `Label/md` 보조색 · 8 —
  *   DS `다이얼로그` `758:1714` · `843:449`, 2026-12-28 #770에서 12 → 14)
  * - `body` — `Body/md` 14/400 진한색, 제목 아래 4(예매자 주문 · 티켓 상세 `994:1164` · `1029:6888`)
  * - `caption` — `Label/sm` 12/500 보조색, 제목 아래 8(옵션 추가 `931:1321` · `956:3394`)
  * - `label` — `Label/md` 14/500 보조색, 제목 아래 8(선물 확인 시트 `908:12096`)
+ *
+ * PC 모달은 DS `Modal`이 글자를 하나로 정해(#842) `body` · `caption` · `label`도 `Body/lg` 16/400 · 제목 아래 4이고 색만 다르다. 위 크기는 시트의 것이다.
  * - `labelPrimary` — `Label/md` 14/500 진한색, 제목 아래 8(입금 확인 창 `567:9756`)
  */
 export type OverlayDescriptionStyle = 'default' | 'body' | 'caption' | 'label' | 'labelPrimary';
@@ -36,7 +38,7 @@ type DescriptionText = { typography: Typography; color: string; gap: string };
 
 const DEFAULTS: Record<'sheet' | 'modal' | 'popup', DescriptionText> = {
   sheet: { typography: 'bodyMd', color: colors.textSecondary, gap: gap4 },
-  modal: { typography: 'labelMd', color: colors.textSecondary, gap: gap4 },
+  modal: { typography: 'bodyLg', color: colors.textSecondary, gap: gap4 },
   popup: { typography: 'labelMd', color: colors.textSecondaryLabel, gap: gap8 },
 };
 
@@ -51,5 +53,9 @@ export function overlayDescriptionText(
   style: OverlayDescriptionStyle,
   kind: 'sheet' | 'modal' | 'popup',
 ): DescriptionText {
-  return style === 'default' ? DEFAULTS[kind] : STYLES[style];
+  if (style === 'default') return DEFAULTS[kind];
+  const text = STYLES[style];
+  return kind === 'modal' && style !== 'labelPrimary'
+    ? { ...DEFAULTS.modal, color: text.color }
+    : text;
 }
