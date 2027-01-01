@@ -17,6 +17,11 @@ async function openTags(page: Page) {
     await page.getByRole('button', { name: /^태그(\s*,|$)/ }).click();
   await expect(tagPanel(page)).toBeVisible();
 }
+/** 판이 열린 동안 바깥은 누를 수 없고 화면 읽기에서도 빠진다 — 닫고 본다 */
+async function closeTags(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(tagPanel(page)).toBeHidden();
+}
 
 test.describe('공연 리스트 /events', () => {
   test('서버에서 조회하지 않고 브라우저가 GP-2·GE-11을 읽는다', async ({ page, mockApi }) => {
@@ -41,6 +46,7 @@ test.describe('공연 리스트 /events', () => {
     await expect(chip(page, '정기공연')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip(page, '락밴드')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip(page, '서울')).toHaveAttribute('aria-pressed', 'false');
+    await closeTags(page);
     await expect(page.getByRole('link', { name: '고스락 제37회 정기공연' })).toBeVisible();
     const list = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/events?'));
     expect(list.map((c) => decodeURIComponent(c.path))).toEqual([
@@ -57,6 +63,7 @@ test.describe('공연 리스트 /events', () => {
     await expect.poll(() => here(page)).toBe('?tagIds=2');
     await chip(page, '정기공연').click();
     await expect.poll(() => here(page)).toBe('?tagIds=1,2');
+    await closeTags(page);
     await page.getByRole('searchbox').fill('고스락');
     await expect.poll(() => here(page)).toBe('?keyword=고스락&tagIds=1,2');
 
@@ -64,7 +71,7 @@ test.describe('공연 리스트 /events', () => {
     await expect(page.getByRole('searchbox')).toHaveValue('고스락');
     await openTags(page);
     await expect(chip(page, '락밴드')).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
+    await closeTags(page);
 
     await page.getByRole('link', { name: '고스락 제37회 정기공연' }).click();
     await expect(page).toHaveURL(/\/events\/101$/);
@@ -94,6 +101,28 @@ test.describe('공연 리스트 /events', () => {
     const list = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/events?'));
     expect(decodeURIComponent(list[0]!.path)).toBe('/api/v2/events?tagIds=2&page=0');
     expect(list.map((c) => c.path)).toContain('/api/v2/events?tagIds=2&sort=RECENT&page=0');
+  });
+
+  test('태그 판이 열린 동안 바깥을 누르면 닫히기만 하고, 배경은 스크롤되지 않는다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/events');
+    const card = page.getByRole('main').locator('a[href^="/events/"]').last();
+    await expect(card).toBeVisible();
+    await openTags(page);
+
+    await page.mouse.move(370, 700);
+    await page.mouse.wheel(0, 500);
+    await expect(tagPanel(page)).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // 판 오른쪽으로 삐져나온 카드를 누른다 — 카드로 들어가지 않는다
+    await page.mouse.click(350, 300);
+    await expect(tagPanel(page)).toBeHidden();
+    await expect(page).toHaveURL(/\/events$/);
+    await page.mouse.click(350, 300);
+    await expect(page).toHaveURL(/\/events\/\d+/);
   });
 
   test('필터를 바꿔도 기록이 쌓이지 않는다(뒤로가기는 이전 화면)', async ({ page }) => {

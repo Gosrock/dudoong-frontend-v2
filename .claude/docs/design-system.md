@@ -704,6 +704,12 @@ Ready 화면이 Figma에서 옛 Concert state chip을 쓰는 곳(대시보드 9�
 
 디자인 시스템 파일이 바뀔 때마다 절 하나를 위에 더한다. 받는 길은 둘이다 — 디자이너의 `Design: 디자인 시스템` 이슈, 그리고 화면 작업 시작 때 버전 목록 확인(이슈 없이 바뀐 것). 비교는 `python3 -I .claude/skills/gui-implement/ds_diff.py diff <기준 버전> --out <scratchpad>`, 변수 값은 Desktop Bridge(스킬 `gui-implement` "디자인 시스템 변경"). 끝나면 머리의 "동기화 기준 버전"을 올린다.
 
+### 2027-01-02 — Empty state 설명 16 · #857
+
+| 컴포넌트 | 바뀐 것 | 코드 |
+|---|---|---|
+| Empty state `835:2975` | `small` · `medium` 설명 `Body/md` 14 → `Body/lg` 16(large는 이미 16) | **반영함** — `EmptyState` 설명을 모든 크기 `bodyLg`로. 공연 리스트 "검색 결과 없음"(GUI `1184:33829` Ready)은 아직 14라 화면대로 둔다 |
+
 ### 2027-01-02 — Bottom sheet 글자 · 버튼 · #859
 
 | 컴포넌트 | 바뀐 것 | 코드 |
