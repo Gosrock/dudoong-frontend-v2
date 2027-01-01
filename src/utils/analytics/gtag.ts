@@ -101,8 +101,8 @@ function installGuard() {
   }
 }
 
-/** 이번 화면에서 이미 보낸 이벤트 이름(`trackOncePerScreen`) */
-const sentOnScreen = new Set<AnalyticsEventName>();
+/** 이번 화면에서 이미 보낸 것(`trackOncePerScreen`) */
+const sentOnScreen = new Set<string>();
 /** 마지막으로 본 진짜 경로 — 비교에만 쓰고 보내지 않는다. 가린 주소로 견주면 주문 → 다른 주문이 같은 화면이 된다 */
 let seenPath: string | null = null;
 /** 마지막으로 `page_view`를 보낸 화면(가린 주소). 처음이면 `null` */
@@ -171,16 +171,47 @@ export function trackEvent<K extends AnalyticsEventName>(name: K, params: Analyt
   }
 }
 
-/** 화면이 열렸다는 이벤트 — `page_view` 하나에 이름마다 한 번. 다시 그리기 · StrictMode · 쿼리 변경에는 보내지 않는다 */
+/**
+ * `page_view` 하나에 이름마다 한 번. 다시 그리기 · StrictMode · 쿼리 변경 · 여러 번 누름에는 다시 보내지 않는다.
+ * 값마다 한 번이면 `kind`로 가른다(결제 방식 등)
+ */
 export function trackOncePerScreen<K extends AnalyticsEventName>(
   name: K,
   params: AnalyticsEvents[K],
+  kind = '',
 ) {
   if (!isAnalyticsEnabled()) return;
   trackPageView();
-  if (sentOnScreen.has(name)) return;
-  sentOnScreen.add(name);
+  const key = `${name}:${kind}`;
+  if (sentOnScreen.has(key)) return;
+  sentOnScreen.add(key);
   trackEvent(name, params);
+}
+
+const onceKey = (name: AnalyticsEventName) => `dd:analytics-once:${name}`;
+
+/**
+ * 이 탭에서 `forgetOncePerTab`을 부를 때까지 한 번 — 새로고침하거나 바깥(카카오)에 다녀와도 다시 보내지 않는다.
+ * 탭 저장소를 못 쓰면 화면마다 한 번
+ */
+export function trackOncePerTab<K extends AnalyticsEventName>(name: K, params: AnalyticsEvents[K]) {
+  if (!isAnalyticsEnabled()) return;
+  try {
+    if (sessionStorage.getItem(onceKey(name))) return;
+    sessionStorage.setItem(onceKey(name), '1');
+  } catch {
+    // 아래에서 화면마다 한 번
+  }
+  trackOncePerScreen(name, params);
+}
+
+export function forgetOncePerTab(name: AnalyticsEventName) {
+  if (!isAnalyticsEnabled()) return;
+  try {
+    sessionStorage.removeItem(onceKey(name));
+  } catch {
+    // 통계 때문에 화면이 멈추지 않는다
+  }
 }
 
 const KEPT_KEY = 'dd:analytics-kept';

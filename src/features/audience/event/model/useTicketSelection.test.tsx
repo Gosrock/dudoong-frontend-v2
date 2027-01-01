@@ -12,8 +12,6 @@ import { recordRequests } from '@/test/requests';
 
 import { ONE_TICKET_KIND_WARNING, useTicketSelection } from './useTicketSelection';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 afterEach(() => {
   vi.restoreAllMocks();
 });

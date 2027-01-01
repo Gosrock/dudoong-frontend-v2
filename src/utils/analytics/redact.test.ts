@@ -95,6 +95,22 @@ describe('redactHit', () => {
     ]);
   });
 
+  it.each([
+    'supertoss://send?bank=%EC%8B%A0%ED%95%9C&accountNo=110123456789&amount=36000',
+    'tel:010-1234-5678',
+    'mailto:kim@example.com',
+    'sms:?body=hi',
+  ])('웹 주소가 아닌 링크(%s)는 통째로 뺀다', (link) => {
+    const hit = redactHit(
+      { url: url({ en: 'click', 'ep.link_url': link, 'ep.outbound': 'true' }), body: null },
+      ORIGIN,
+    );
+    expect(Object.fromEntries(new URL(hit.url).searchParams)).toEqual({
+      en: 'click',
+      'ep.outbound': 'true',
+    });
+  });
+
   it('브라우저 제목(dt)은 그 화면 이름으로 바꾸고, 어느 화면인지 모르면 뺀다', () => {
     const dt = (params: Record<string, string>) =>
       new URL(redactHit({ url: url(params), body: null }, ORIGIN).url).searchParams.get('dt');

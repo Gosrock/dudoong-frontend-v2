@@ -35,8 +35,6 @@ import { useOrderDetail } from './useOrderDetail';
 import { useOrderList } from './useOrderList';
 import { useRefundList } from './useRefundList';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 /** 입장한 티켓이 있으면 승인 후 취소가 막힌다(GUI `1029:7706`, L 변경 p13a-gui-guests) — 취소 흐름 테스트는 입장 전으로 바꿔 둔다 */
 /** 입장 · 선물한 티켓을 없앤다(승인 후 취소가 되도록 — 화면과 서버 모두 막는다, #929 B35) */
@@ -462,7 +460,7 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
     expect(result.current.detail.pending).toBeNull();
     expect(await posts(sent)).toHaveLength(1);
-    expect(sentEvents()).toEqual([]);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'NETWORK' }]]);
   });
 
   it('거절됨 → 성공', async () => {

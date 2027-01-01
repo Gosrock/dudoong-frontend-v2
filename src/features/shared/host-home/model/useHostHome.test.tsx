@@ -18,8 +18,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useHostHome } from './useHostHome';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 let realFetch: typeof fetch;
@@ -423,7 +421,7 @@ describe('호스트 홈 — 관심(♡, PH-13)', () => {
       '일시적인 오류가 발생했어요. 문제가 계속되면 고객센터로 문의해 주세요.',
       'mutation:GLOBAL_500_1',
     );
-    expect(sentEvents()).toEqual([]);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'GLOBAL_500_1' }]]);
   });
 
   it('팔로우는 공개 키(followerCount)를 바꾸거나 무효화하지 않는다', async () => {

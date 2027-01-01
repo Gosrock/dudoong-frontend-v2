@@ -9,6 +9,7 @@ import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-for
 
 import { hasSessionLostFired } from '@/api/auth-handlers';
 import { notifyError, toastError } from '@/api/error-toast';
+import { trackErrorShown } from '@/api/error-tracking';
 import {
   type ApiError,
   getErrorCode,
@@ -35,7 +36,7 @@ import {
 import { handleSessionLost } from '@/features/shared/auth/model/session-lost';
 import { eventHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
-import { eventItem, orderKindOf, won } from '@/utils/analytics/events';
+import { eventItem, orderKindOf, paymentTypeOf, won } from '@/utils/analytics/events';
 import { trackEvent, trackOncePerScreen } from '@/utils/analytics/gtag';
 import { formatWon } from '@/utils/money';
 
@@ -234,15 +235,21 @@ export function useCheckout({
   }, [quantity, wanted]);
 
   // ─── 통계 ───
+  const checkoutValues = () => ({
+    ...won(amount),
+    items: eventItem(eventId, { total: amount, quantity }),
+    order_kind: orderKindOf(ticket),
+  });
   const trackBegin = useEffectEvent(() => {
-    if (quantity < 1) return;
-    trackOncePerScreen('begin_checkout', {
-      ...won(amount),
-      items: eventItem(eventId, { total: amount, quantity }),
-      order_kind: orderKindOf(ticket),
-    });
+    if (quantity >= 1) trackOncePerScreen('begin_checkout', checkoutValues());
   });
   useEffect(() => trackBegin(), []);
+  const trackPayment = useEffectEvent(() => {
+    const payment_type = paymentTypeOf(paymentChannel);
+    if (!payment_type || quantity < 1) return;
+    trackOncePerScreen('add_payment_info', { ...checkoutValues(), payment_type }, payment_type);
+  });
+  useEffect(() => trackPayment(), [paymentChannel]);
 
   // ─── 모드 · 수량 ───
   const setMode = useCallback(
@@ -368,6 +375,7 @@ export function useCheckout({
     onSuccess: (order) => {
       queryClient.setQueryData(myOrderQuery(order.orderUuid).queryKey, order);
       const total = order.payment?.totalAmount ?? 0;
+      const payment_type = paymentTypeOf(order.paymentChannel);
       trackEvent('purchase', {
         ...won(total),
         items: eventItem(eventId, { total, quantity: order.quantity }),
@@ -375,6 +383,7 @@ export function useCheckout({
           payType: order.ticket.payType,
           approvalRequired: order.approvalRequired,
         }),
+        ...(payment_type && { payment_type }),
       });
     },
   });
@@ -464,6 +473,7 @@ export function useCheckout({
       if (orderMayExist(e, retrying)) {
         // 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
         void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
+        trackErrorShown(e);
         notifyError(uncertainMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
         return;
       }

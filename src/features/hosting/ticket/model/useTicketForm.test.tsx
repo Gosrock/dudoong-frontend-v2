@@ -27,8 +27,6 @@ import { recordRequests } from '@/test/requests';
 
 import { useTicketForm } from './useTicketForm';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 const nav = vi.hoisted(() => ({ router: { replace: vi.fn(), push: vi.fn() } }));
 vi.mock('next/navigation', () => ({ useRouter: () => nav.router }));
 

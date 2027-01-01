@@ -7,6 +7,9 @@ import { server } from './src/api/__mocks__/server';
 import { resetErrorToast } from './src/test/error-toast';
 import { TEST_NOW } from './vitest.clock';
 
+// 통계 감시(src/test/analytics.ts). 위 import가 `src/api/error-tracking`을 먼저 불러 테스트 파일의 `vi.mock`이 거기에는 닿지 않는다
+vi.mock('@/utils/analytics/gtag', { spy: true });
+
 // jsdom에 없는 브라우저 API — Radix Tooltip(늘 열린 말풍선, P4b-V 로그인)은 ResizeObserver를, ResponsiveOverlay는 matchMedia를,
 // 그 모바일 바텀시트(vaul)는 포인터 캡처를 쓴다(P4b-V 가입 오버레이). jsdom 환경(unit)에서만 채운다. matchMedia는 늘 모바일 폭
 if (typeof window !== 'undefined') {

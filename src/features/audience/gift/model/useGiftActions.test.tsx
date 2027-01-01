@@ -23,8 +23,6 @@ import { recordRequests } from '@/test/requests';
 import type { GiftActionResult } from './useGiftActions';
 import { useCancelGift, useGiftLink, useReturnGift, useSendGift } from './useGiftActions';
 
-vi.mock('@/utils/analytics/gtag', { spy: true });
-
 let restore: () => void;
 beforeEach(() => {
   resetTicketStore();

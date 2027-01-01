@@ -34,7 +34,7 @@ export function OrderPaymentInfo({ order }: { order: MyOrderDetail }) {
         valueEmphasized
       />
       <InfoRow label="입금자명" value={order.depositorName ?? '—'} />
-      {account && <DepositAccountRows account={account} toastId="order:copy" bankAfterAccount />}
+      {account && <DepositAccountRows account={account} placement="order" bankAfterAccount />}
       <InfoRow
         label="결제방식"
         value={order.paymentChannel ? (PAYMENT_CHANNEL_LABEL[order.paymentChannel] ?? '—') : '—'}

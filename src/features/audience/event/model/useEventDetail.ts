@@ -1,16 +1,25 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useMemo } from 'react';
 
 import { eventDetailQuery, eventSectionsQuery } from '@/api/event/queries';
+import { type EventDetail, isEventCanceled } from '@/api/event/schema';
 import { toSectionTabs } from '@/features/shared/section-viewer/model/section-tabs';
-import { eventItem } from '@/utils/analytics/events';
+import { eventItem, type EventStatusValue } from '@/utils/analytics/events';
 import { trackOncePerScreen } from '@/utils/analytics/gtag';
 
 import { eventSchedule } from './event-schedule';
 import { eventTitle } from './event-summary';
 import { toHashtags } from './hashtags';
+
+const EVENT_STATUS: Record<EventDetail['displayStatus'], EventStatusValue> = {
+  PREPARING: 'unknown',
+  UPCOMING: 'upcoming',
+  ONGOING: 'ongoing',
+  PAST: 'past',
+  UNKNOWN: 'unknown',
+};
 
 /**
  * 공연 상세 화면 상태(UI 무관). 라우트가 `<Prefetch>`로 GP-3 + GE-5를 넘겨 주므로 `useSuspenseQuery`로 읽는다
@@ -24,8 +33,15 @@ export function useEventDetail(eventId: string) {
   const { data: event } = useSuspenseQuery(eventDetailQuery(eventId));
   const { data: sections } = useSuspenseQuery(eventSectionsQuery(eventId));
 
-  const { eventId: id } = event;
-  useEffect(() => trackOncePerScreen('view_item', { items: eventItem(id) }), [id]);
+  const trackView = useEffectEvent(() =>
+    // 판매 상태는 티켓 목록이 와야 안다 — 기다리지 않고 지금 아는 것만(`useViewTickets`가 나중에 보낸다)
+    trackOncePerScreen('view_item', {
+      items: eventItem(event.eventId),
+      event_status: isEventCanceled(event) ? 'canceled' : EVENT_STATUS[event.displayStatus],
+      ticketing: event.hasTicket ? 'yes' : 'no',
+    }),
+  );
+  useEffect(() => trackView(), [event.eventId]);
 
   const derived = useMemo(
     () => ({

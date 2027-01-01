@@ -9,6 +9,7 @@ import {
 import { log } from '@/utils/log';
 
 import { errorMessageOf, notifyError } from './error-toast';
+import { trackErrorShown } from './error-tracking';
 import { ApiError, isApiError, isForbidden, isSessionLost, isUncertainChange } from './errors';
 import { rereadAfterLost } from './uncertain';
 
@@ -67,6 +68,7 @@ function makeQueryClient() {
         log('warn', 'query.failed', logFields(error));
         recheckEventAccess(client, error, query.queryKey);
         if (!shouldToastQueryError(error, query.state, query.meta)) return;
+        trackErrorShown(error);
         // 같은 쿼리가 한꺼번에 실패해도 하나만 뜨게 queryKey 해시를 id로
         notifyError(errorMessageOf(error), `query:${query.queryHash}`);
       },
