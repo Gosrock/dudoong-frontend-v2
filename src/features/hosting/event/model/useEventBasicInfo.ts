@@ -241,7 +241,11 @@ export function useEventBasicInfo(
         latitude: null,
         longitude: null,
       });
-      if (!trimmed) return;
+      if (!trimmed) {
+        // 찾는 중에 지웠으면 늦게 온 답은 버려진다(`seq`) — 여기서 끝내지 않으면 저장이 계속 막힌다
+        setGeocoding(false);
+        return;
+      }
       setGeocoding(true);
       let coords: Awaited<ReturnType<Geocoder>>;
       let failure: PlaceLookupFailure | null = null;

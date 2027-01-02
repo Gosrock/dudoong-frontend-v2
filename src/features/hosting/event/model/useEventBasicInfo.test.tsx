@@ -152,6 +152,23 @@ describe('기본 정보 — 장소(주소 → 좌표 → 공연장 이름·상�
     expect(await writes(sent)).toEqual([]);
   });
 
+  it('좌표를 찾는 중에 주소를 지우면 찾기도 끝나고, 늦게 온 좌표는 버린다(#894 주소 지우기)', async () => {
+    let answer: (v: Awaited<ReturnType<Geocoder>>) => void = () => {};
+    const slow: Geocoder = () => new Promise((resolve) => (answer = resolve));
+    const { result } = setup(PREPARING, slow);
+    await loaded(result);
+    await act(async () => void result.current.place.selectAddress('서울 마포구 어울마당로 35'));
+    expect(result.current.place.geocoding).toBe(true);
+    await act(async () => void result.current.place.selectAddress(''));
+    expect(result.current.place.geocoding).toBe(false);
+    await act(async () => answer({ latitude: 37.5509, longitude: 126.9219 }));
+    expect(result.current.values.place).toMatchObject({
+      address: '',
+      latitude: null,
+      longitude: null,
+    });
+  });
+
   it('지도 SDK를 불러오지 못하면 주소 탓이 아닌 서비스 오류로 안내하고 저장하지 않는다(#92-1)', async () => {
     const unavailable: Geocoder = vi.fn(async () => {
       throw new GeocoderUnavailableError('Kakao Maps SDK load failed');

@@ -19,6 +19,7 @@ import {
   emptyPlace,
   isPlaceEmpty,
   isSamePlace,
+  PLACE_ERROR,
   placeError,
   type PlaceInput,
   placeInputOf,
@@ -168,7 +169,13 @@ export function validateBasicInfo(
           now,
         })
       : null,
-    place: changed.place ? placeError(values.place) : null,
+    // 있던 장소를 모두 비우면 보낼 수 없다 — 옛 장소가 말없이 남지 않게 알린다(#894 주소 지우기)
+    place:
+      isPlaceEmpty(values.place) && !isPlaceEmpty(base.place)
+        ? PLACE_ERROR.address
+        : changed.place
+          ? placeError(values.place)
+          : null,
     contacts: values.contacts.map((c) =>
       changed.contacts ? eventContactError(c, base.contacts) : null,
     ),
