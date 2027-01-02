@@ -41,7 +41,7 @@ export function FormSection({
   loose?: boolean;
   /** 제목을 밑줄 칸 라벨처럼 작게(모바일 14/500 · PC 16/500) — 새 호스트 · 공연 만들기(#825 · #831 · PC #841) */
   line?: boolean;
-  /** 제목을 모바일 16/700 · PC 18/700으로(공연 기본 정보 — Design Sync #894). 기본은 폭과 상관없이 18 */
+  /** 공연 기본 정보 모양(Design Sync #894 · #895) — 제목 모바일 16/700 · PC 18/700, 안내 글자는 보조색. 기본은 제목 18 · 안내 검정 */
   responsive?: boolean;
   children: ReactNode;
   testId?: string;

@@ -1,4 +1,4 @@
-import { globalStyle, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { insideBorder } from '@/ui/theme/inset';
@@ -67,17 +67,16 @@ export const bottomBar = style({
 
 /**
  * 모바일 바 바탕을 위에서 아래로 흰색으로 — 내용이 바 밑으로 흐려지며 들어간다(기본 정보 `2959:55538` 투명 → 34에서 흰색, #894).
- * 흐린 자리는 눌리지 않게 비워 밑의 칸을 누를 수 있다
+ * FIGMA-CUSTOM: 아래 바 바탕(gui 2959:55538)을 화면에 직접 그림 → 커스텀 EditorParts.css.ts. DS 후보(design-system §3)
+ * 바 전체가 눌림을 받는다 — [저장하기]를 살짝 빗나가게 눌렀을 때 밑에 깔린 칸이 바뀌지 않게
  */
 export const bottomBarFade = style({
   '@media': {
     [media.belowDesktop]: {
       background: `linear-gradient(to bottom, transparent, ${vars.color.background.normal} 34px)`,
-      pointerEvents: 'none',
     },
   },
 });
-globalStyle(`${bottomBarFade} button`, { pointerEvents: 'auto' });
 
 /** 두 버튼 사이 10(`767:39585` · `767:39645` · `748:34006`) — 토큰에 없는 값 그대로 */
 export const bottomInner = style({

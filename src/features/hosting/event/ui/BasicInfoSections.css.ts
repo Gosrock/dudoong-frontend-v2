@@ -42,14 +42,15 @@ export const poster = style({
 /**
  * 모바일은 DS `Button` primary 2를 포스터 폭(180)으로 · 아이콘 ↔ 글자 8(`2959:55506`), PC는 Secondary 글자 폭(`748:34516`) —
  * 버튼은 Secondary로 그리고 1024 아래에서만 primary 2 색을 입힌다(폭마다 버튼 색이 다르다)
- * FIGMA-CUSTOM: 간격 8 — DS medium은 5(gui 2959:55506 "Button")
+ * FIGMA-CUSTOM: 포스터 버튼(gui 2959:55506 "Button")이 DS 간격 5를 8로 덮어씀 → DS(변형)
  */
 export const posterButton = style({
   '@media': {
     [media.belowDesktop]: {
       selectors: {
         '&&': { width: 180, gap: vars.space[2] },
-        '&&:not(:disabled)': {
+        // 올리는 중(aria-busy)에는 비활성이지만 색을 유지한다(`Button`과 같은 규칙)
+        '&&:not(:disabled), &&[aria-busy="true"]': {
           background: vars.color.brand.secondary,
           borderColor: 'transparent',
           color: vars.color.brand.onPrimaryContainer,
@@ -173,7 +174,10 @@ globalStyle(`${contactRow}:has(> ${removeButton})`, {
   '@media': { [media.desktop]: { marginRight: `calc(-1 * (${vars.space[2]} + 24px))` } },
 });
 
-/** 취소·환불 기준 칸 높이 133(`2959:57692`) = 입력 107 + 안쪽 12 · 테두리 1씩 */
+/**
+ * 취소·환불 기준 칸 높이 133 = 입력 107 + 안쪽 12 · 테두리 1씩
+ * FIGMA-CUSTOM: 취소·환불 기준 칸(gui 2959:57692)이 DS 높이를 133으로 덮어씀 → DS(변형)
+ */
 export const refundPolicy = style({});
 globalStyle(`${refundPolicy} textarea`, { height: 107 });
 

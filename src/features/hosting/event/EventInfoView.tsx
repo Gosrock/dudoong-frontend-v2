@@ -15,6 +15,7 @@ import { Input } from '@/ui/components/Input/Input';
 import { Txt } from '@/ui/primitives/Txt';
 
 import * as s from './EventInfoView.css';
+import { isPlaceEmpty } from './model/place';
 import { useEventBasicInfo } from './model/useEventBasicInfo';
 import {
   ContactsSection,
@@ -101,7 +102,8 @@ function EventInfo({ eventId }: { eventId: string }) {
               register={form.register}
               value={values.place}
               place={info.place}
-              error={status.attempted ? errors.place : null}
+              // 모두 비우면 [저장하기]가 켜지지 않을 수 있어 누르기 전에도 이유를 보인다
+              error={status.attempted || isPlaceEmpty(values.place) ? errors.place : null}
               readOnly={readOnly}
             />
             <HasTicketSection

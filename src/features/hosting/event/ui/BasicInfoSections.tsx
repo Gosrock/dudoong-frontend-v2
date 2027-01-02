@@ -315,7 +315,7 @@ export function HasTicketSection({
         disabled={readOnly || hasTicket.locked}
         onValueChange={(v) => hasTicket.set(v === 'yes')}
       >
-        {/* 글자 `Label/lg/medium` 16(`748:33502` · `748:34548`, #894 · #895 — 옛 14) */}
+        {/* FIGMA-CUSTOM: 라디오 글자(gui 748:33502 · 748:34548)가 DS `Body/lg` 400을 `Label/lg/medium` 500으로 덮어씀 → DS(변형) */}
         <Radio value="yes" label={<Txt typography="labelLgMedium">티켓 있음</Txt>} />
         <Radio value="no" label={<Txt typography="labelLgMedium">티켓 없음</Txt>} />
       </RadioGroup>

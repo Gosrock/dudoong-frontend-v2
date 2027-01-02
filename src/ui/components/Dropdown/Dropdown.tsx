@@ -46,7 +46,10 @@ export type DropdownProps = {
    * `lineCompact` — 밑줄 + ⌄(DS `dropdown2` `1253:2028`). 모바일은 쓰는 쪽이 바텀시트를 연다(`ContactRows`). 기본 `box`
    */
   look?: Extract<FieldLook, 'box' | 'lineCompact'>;
-  /** 네모 칸(`box`)의 아이콘을 1024 아래에서만 ⌄로 — 모바일에서 목록 대신 시트를 여는 칸(기본 정보 문의처 `748:33513`) */
+  /**
+   * 네모 칸(`box`)의 아이콘을 1024 아래에서만 ⌄로 — 모바일에서 목록 대신 시트를 여는 칸.
+   * FIGMA-CUSTOM: 문의처 유형 칸(gui 748:33513 "dropdown" 모바일)이 DS 아이콘 ⇅를 ⌄로 바꿈 → DS(변형)
+   */
   mobileChevron?: boolean;
   /** 목록이 열리는 쪽(Radix Select `side`). 기본 아래 — 공간이 모자라면 Radix가 반대쪽으로 뒤집는다 */
   side?: 'top' | 'bottom';

@@ -107,7 +107,7 @@ export const control = style([
 
 export const controlMultiline = style({ height: 'auto', resize: 'vertical' });
 
-/** 앞 아이콘·뒤 단위("원" — 입력 글자와 같은 `Label/lg`, DS `512:2050`). icon input의 아이콘은 24 아이콘을 20으로 줄여 쓴다(Figma `295:1811`) */
+/** 앞 아이콘·뒤 단위("원" — `Label/lg` 16/400, 쓴 글자만 500이다. DS `512:2050`). icon input의 아이콘은 24 아이콘을 20으로 줄여 쓴다(Figma `295:1811`) */
 export const adornment = style([
   typography.labelLg,
   {

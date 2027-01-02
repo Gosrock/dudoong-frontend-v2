@@ -24,7 +24,7 @@ function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
 }
 
 /**
- * 연락처 유형 고르기 바텀시트 — GUI `2783:110000`(새 호스트 만들기 모바일, Design Sync #825). 줄을 누르면 고르고 닫는다.
+ * 연락처 유형 고르기 바텀시트 — GUI `2783:110000`(새 호스트 만들기 모바일, Design Sync #825) · `2991:69863`(공연 기본 정보 모바일, #904). 줄을 누르면 고르고 닫는다.
  * 시안은 다섯 줄이지만 앱에는 유튜브도 있어 여섯 줄이다(Q8)
  */
 export function openContactTypeSheet(
