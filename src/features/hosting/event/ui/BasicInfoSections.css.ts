@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { breakpoints, media } from '@/ui/theme/breakpoints';
+import { media } from '@/ui/theme/breakpoints';
 import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
@@ -30,21 +30,23 @@ export const poster = style({
       borderRadius: vars.radius[2],
       objectFit: 'cover',
       background: vars.color.surface.imageBg,
-      // PC 270 폭은 모서리 12(GUI `748:34429`, #895 — 옛 15)
-      '@media': { [media.desktopS]: { width: 270, borderRadius: vars.radius[4] } },
+      // PC는 모서리 12 · 1280부터 폭 270(GUI `748:34429`, #895 — 옛 15)
+      '@media': {
+        [media.desktop]: { borderRadius: vars.radius[4] },
+        [media.desktopS]: { width: 270 },
+      },
     },
   },
 });
 
 /**
  * 모바일은 DS `Button` primary 2를 포스터 폭(180)으로 · 아이콘 ↔ 글자 8(`2959:55506`), PC는 Secondary 글자 폭(`748:34516`) —
- * 버튼은 Secondary로 그리고 1280 아래에서만 primary 2 색을 입힌다(폭마다 버튼 색이 다르다)
+ * 버튼은 Secondary로 그리고 1024 아래에서만 primary 2 색을 입힌다(폭마다 버튼 색이 다르다)
  * FIGMA-CUSTOM: 간격 8 — DS medium은 5(gui 2959:55506 "Button")
  */
-const narrow = `screen and (max-width: ${breakpoints.desktopS - 0.02}px)`;
 export const posterButton = style({
   '@media': {
-    [narrow]: {
+    [media.belowDesktop]: {
       selectors: {
         '&&': { width: 180, gap: vars.space[2] },
         '&&:not(:disabled)': {
@@ -64,11 +66,11 @@ export const posterButton = style({
     },
   },
 });
-export const posterIconMobile = style({ '@media': { [media.desktopS]: { display: 'none' } } });
+export const posterIconMobile = style({ '@media': { [media.desktop]: { display: 'none' } } });
 /** 아이콘은 글자(#5F5E5A)와 달리 `text/primary-label`(`748:34516`) */
 export const posterIconDesktop = style({
   color: vars.color.text.primaryLabel,
-  '@media': { [narrow]: { display: 'none' } },
+  '@media': { [media.belowDesktop]: { display: 'none' } },
 });
 
 /**

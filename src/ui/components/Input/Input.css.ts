@@ -94,7 +94,12 @@ export const control = style([
         fontWeight: 400,
         letterSpacing: '-0.01em',
       },
-      '&:disabled': { cursor: 'not-allowed', color: vars.color.interaction.disabledText },
+      // DS `State=disabled` 글자는 400
+      '&:disabled': {
+        cursor: 'not-allowed',
+        color: vars.color.interaction.disabledText,
+        fontWeight: 400,
+      },
       '&:disabled::placeholder': { color: vars.color.interaction.disabledText },
     },
   },
