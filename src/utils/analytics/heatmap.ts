@@ -28,6 +28,8 @@ type HeatmapEvent = {
   properties: Record<string, unknown>;
 };
 
+type Point = { x: number; y: number; target_fixed: boolean; type: string };
+
 declare global {
   interface Window {
     posthog?: { init: (key: string, config: Record<string, unknown>) => unknown };
@@ -56,6 +58,10 @@ const KEPT = [
   '$process_person_profile',
   '$viewport_width',
   '$viewport_height',
+];
+
+/** 앞 화면의 스크롤 깊이. 앞 화면도 공개 화면일 때만 보낸다 */
+const SCROLL = [
   '$prev_pageview_max_scroll',
   '$prev_pageview_max_scroll_percentage',
   '$prev_pageview_max_content',
@@ -76,10 +82,13 @@ export function redactHeatmapEvent(event: HeatmapEvent): HeatmapEvent | null {
   for (const key of KEPT) if (from[key] !== undefined) properties[key] = from[key];
 
   if (event.event === '$$heatmap') {
-    const points: Record<string, unknown[]> = {};
-    for (const [raw, list] of Object.entries(from.$heatmap_data as Record<string, unknown[]>)) {
+    const points: Record<string, Point[]> = {};
+    for (const [raw, list] of Object.entries(from.$heatmap_data as Record<string, Point[]>)) {
       const url = publicUrl(raw);
-      if (url) points[url] = [...(points[url] ?? []), ...list];
+      if (!url) continue;
+      (points[url] ??= []).push(
+        ...list.map(({ x, y, target_fixed, type }) => ({ x, y, target_fixed, type })),
+      );
     }
     if (Object.keys(points).length === 0) return null;
     properties.$heatmap_data = points;
@@ -87,10 +96,12 @@ export function redactHeatmapEvent(event: HeatmapEvent): HeatmapEvent | null {
     const url = publicUrl(from.$current_url);
     if (!url) return null;
     properties.$current_url = url;
-    // 스크롤 깊이는 앞 화면의 것이다
     const previous = from.$prev_pageview_pathname;
     const path = typeof previous === 'string' ? heatmapPath(previous) : null;
-    if (path) properties.$prev_pageview_pathname = path;
+    if (path) {
+      properties.$prev_pageview_pathname = path;
+      for (const key of SCROLL) if (from[key] !== undefined) properties[key] = from[key];
+    }
   } else {
     return null;
   }
@@ -120,6 +131,8 @@ export function startHeatmap() {
       person_profiles: 'never',
       save_referrer: false,
       save_campaign_params: false,
+      // 주소에 `__posthog_debug=true`를 붙여도 켜지지 않게 — 켜지면 localStorage에 쓴다
+      debug: false,
       // 브라우저의 추적 거부(DNT · GPC)를 켠 사람은 모으지 않는다
       respect_dnt: true,
     });

@@ -51,7 +51,7 @@ describe('redactHeatmapEvent', () => {
     const sent = redactHeatmapEvent(
       event('$$heatmap', {
         $heatmap_data: {
-          [`${ORIGIN}/events?keyword=홍길동`]: [at(1)],
+          [`${ORIGIN}/events?keyword=홍길동`]: [{ ...at(1), text: '홍길동' }],
           [`${ORIGIN}/events`]: [at(2)],
           ...Object.fromEntries(SECRET.map((path) => [ORIGIN + path, [at(3)]])),
         },
@@ -90,10 +90,32 @@ describe('redactHeatmapEvent', () => {
         token: 'phc_unit',
         distinct_id: 'd-1',
         $geoip_disable: true,
-        $prev_pageview_max_scroll: 320,
         $current_url: `${ORIGIN}/events/101`,
       },
     });
+  });
+
+  it('스크롤 깊이는 앞 화면도 공개 화면일 때만 보낸다', () => {
+    const scrolled = (previous: string) =>
+      redactHeatmapEvent(
+        event('$pageview', {
+          $current_url: `${ORIGIN}/events`,
+          $prev_pageview_pathname: previous,
+          $prev_pageview_max_scroll: 320,
+          $prev_pageview_max_content: 900,
+        }),
+      )?.properties;
+    expect(scrolled('/events/101')).toMatchObject({
+      $prev_pageview_pathname: '/events/101',
+      $prev_pageview_max_scroll: 320,
+      $prev_pageview_max_content: 900,
+    });
+    expect(Object.keys(scrolled('/orders/0b6f2c1e-order-uuid')!)).toEqual([
+      '$geoip_disable',
+      'token',
+      'distinct_id',
+      '$current_url',
+    ]);
   });
 
   it.each(['$autocapture', '$snapshot', '$exception', '$identify', '$rageclick', 'custom'])(

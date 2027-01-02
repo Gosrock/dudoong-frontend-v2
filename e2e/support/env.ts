@@ -17,3 +17,11 @@ export const VIEWPORTS = {
   mobile: { width: 390, height: 844 },
   desktop: { width: 1280, height: 800 },
 } as const;
+
+/**
+ * 운영 도메인(`dudoong.com`)을 가짜 백엔드로 여는 브라우저 옵션. 그 밖의 바깥 주소는 모두 막는다 — 페이지를 떠날 때 보내는
+ * `sendBeacon`은 `route()`에 잡히지 않아, 막지 않으면 통계 요청이 진짜 서버로 나간다(2027-01-02 확인).
+ */
+export const PRODUCTION_HOST_ARGS = [
+  '--host-resolver-rules=MAP dudoong.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+];

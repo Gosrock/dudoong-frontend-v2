@@ -8,7 +8,7 @@ import { MOCK_INVITE_TOKEN } from '@/api/__mocks__/host-store';
 import { HEATMAP_SCRIPT } from '@/utils/analytics/heatmap';
 
 import { setMockSession } from './support/auth';
-import { MOCK_ORIGIN, MOCK_PORT } from './support/env';
+import { MOCK_ORIGIN, MOCK_PORT, PRODUCTION_HOST_ARGS } from './support/env';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -23,7 +23,7 @@ const FLUSH = { timeout: 12_000 };
 const ORDER_UUID = 'mock-order-tickets-a';
 
 test.use({
-  launchOptions: { args: ['--host-resolver-rules=MAP dudoong.com 127.0.0.1'] },
+  launchOptions: { args: PRODUCTION_HOST_ARGS },
   // posthog-js는 봇(헤드리스 크롬)에서 아무것도 보내지 않는다
   userAgent:
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
@@ -35,6 +35,8 @@ async function catchHeatmap(page: Page) {
   const urls: string[] = [];
   const raw: string[] = [];
   const events: Sent[] = [];
+  /** 본문을 읽지 못한 요청 — 하나라도 있으면 확인하지 못한 것이다 */
+  const unread: string[] = [];
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     Object.defineProperty(navigator, 'userAgentData', { get: () => undefined });
@@ -47,7 +49,12 @@ async function catchHeatmap(page: Page) {
       await route.fulfill({ contentType: 'text/javascript', headers, body: SCRIPT });
       return;
     }
-    const buffer = request.postDataBuffer() ?? Buffer.from('{}');
+    const buffer = request.postDataBuffer();
+    if (!buffer) {
+      unread.push(request.url());
+      await route.abort();
+      return;
+    }
     // gzip이거나 그냥 JSON. 그 밖의 모양이면 읽지 못한 것이라 여기서 던져 실패한다
     const text = (buffer[0] === 0x1f ? gunzipSync(buffer) : buffer).toString();
     const body = JSON.parse(text) as { batch?: Sent[] } & Partial<Sent>;
@@ -68,7 +75,11 @@ async function catchHeatmap(page: Page) {
         .map((url) => url.replace(ORIGIN, '')),
     ),
   ];
-  return { urls, raw, events, pages, heated };
+  const left = () =>
+    events
+      .filter((e) => e.event === '$pageleave')
+      .map((e) => String(e.properties.$current_url).replace(ORIGIN, ''));
+  return { urls, raw, events, unread, pages, heated, left };
 }
 
 /** 문서를 새로 열지 않는 진짜 화면 이동 */
@@ -80,6 +91,12 @@ const push = (page: Page, to: string) =>
       ),
     to,
   );
+/**
+ * 떠날 때 보내는 것(`$pageleave` · 남은 점)을 페이지가 살아 있는 채 내보낸다. 진짜로 떠날 때의 `sendBeacon`은 `route()`에
+ * 잡히지 않아 본문을 볼 수 없다.
+ */
+const leave = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
 /** 아무것도 없는 자리를 누르고 내린다 */
 async function touch(page: Page) {
   await page.mouse.click(3, 300);
@@ -128,6 +145,10 @@ test.describe('운영 도메인', () => {
     await expect.poll(heat.pages, FLUSH).toEqual(['/events', '/events/101']);
     await touch(page);
     await expect.poll(() => heat.heated().toSorted(), FLUSH).toEqual(['/events', '/events/101']);
+
+    await leave(page);
+    await expect.poll(heat.left, FLUSH).toEqual(['/events/101']);
+    expect(heat.unread).toEqual([]);
 
     expect(heat.urls.filter((url) => url === HEATMAP_SCRIPT.src)).toHaveLength(1);
     expect(new Set(heat.urls.map((url) => new URL(url).host))).toEqual(
@@ -180,8 +201,16 @@ test.describe('운영 도메인', () => {
       // 새 문서로 공개 화면에 오면 앞 화면(referrer)이 그 주소다
       await push(page, path);
       await expect(page).not.toHaveURL(/\/events$/);
+      await touch(page);
+      await leave(page);
       await page.evaluate((url) => window.location.assign(url), `${ORIGIN}/hosts/12`);
       await expect.poll(heat.pages, FLUSH).toContain('/hosts/12');
+      expect(heat.left()).toEqual([]);
+      expect(heat.unread).toEqual([]);
+
+      // 막은 화면의 스크롤 깊이도 공개 화면 이벤트에 붙지 않는다
+      const scrolled = heat.events.filter((e) => '$prev_pageview_max_scroll' in e.properties);
+      expect(scrolled.filter((e) => !e.properties.$prev_pageview_pathname)).toEqual([]);
 
       const all = heat.raw.join('\n');
       expect(all).not.toContain(secret);

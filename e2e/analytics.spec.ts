@@ -9,7 +9,7 @@ import { orderHandlers } from '@/api/__mocks__/order.handlers';
 import { isAnalyticsTitle } from '@/utils/analytics/routes';
 
 import { setMockSession } from './support/auth';
-import { MOCK_ORIGIN, MOCK_PORT } from './support/env';
+import { MOCK_ORIGIN, MOCK_PORT, PRODUCTION_HOST_ARGS } from './support/env';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -28,9 +28,7 @@ const GOOGLE = /^https:\/\/([\w-]+\.)*(google-analytics|googletagmanager|google|
 
 // 브라우저 실행 옵션은 파일 맨 위에서만 줄 수 있다(새 워커)
 test.use({
-  launchOptions: {
-    args: ['--host-resolver-rules=MAP dudoong.com 127.0.0.1'],
-  },
+  launchOptions: { args: PRODUCTION_HOST_ARGS },
 });
 
 type Hit = Record<string, string>;
