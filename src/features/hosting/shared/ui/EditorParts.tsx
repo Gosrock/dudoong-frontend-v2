@@ -21,9 +21,11 @@ import * as s from './EditorParts.css';
 export function FormSection({
   title,
   required,
+  requiredNote,
   description,
   loose,
   line,
+  responsive,
   children,
   testId,
   className,
@@ -32,11 +34,15 @@ export function FormSection({
 }: {
   title: ReactNode;
   required?: boolean;
+  /** `*` 바로 뒤에 같은 빨강으로 잇는 안내(기본 정보 티켓 여부 `748:34543`) */
+  requiredNote?: ReactNode;
   description?: ReactNode;
   /** 제목 ↔ 칸 16(라디오 줄 · 포스터). 기본은 10 */
   loose?: boolean;
   /** 제목을 밑줄 칸 라벨처럼 작게(모바일 14/500 · PC 16/500) — 새 호스트 · 공연 만들기(#825 · #831 · PC #841) */
   line?: boolean;
+  /** 공연 기본 정보 모양(Design Sync #894 · #895) — 제목 모바일 16/700 · PC 18/700, 안내 글자는 보조색. 기본은 제목 18 · 안내 검정 */
+  responsive?: boolean;
   children: ReactNode;
   testId?: string;
   /** 화면별 간격 덮기(세기는 `'&&'`로 올린다) */
@@ -60,7 +66,11 @@ export function FormSection({
       data-line={line ? '' : undefined}
     >
       <Flex direction="column" gap={1} className={dimmed ? s.dimmedHead : undefined}>
-        <Txt as="h2" typography="headingMd2Emphasized" className={s.sectionTitle}>
+        <Txt
+          as="h2"
+          typography="headingMd2Emphasized"
+          className={responsive ? s.sectionTitleResponsive : s.sectionTitle}
+        >
           {title}
           {required && (
             <Txt
@@ -70,11 +80,18 @@ export function FormSection({
             >
               <span aria-hidden>*</span>
               <VisuallyHidden> (필수)</VisuallyHidden>
+              {requiredNote}
             </Txt>
           )}
         </Txt>
         {description && (
-          <Txt as="p" typography="bodyMd" className={s.preLine}>
+          <Txt
+            as="p"
+            typography="bodyMd"
+            // 기본 정보 안내는 `text/secondary-label`(`748:33467` · `748:34428`)
+            color={responsive ? colors.textSecondaryLabel : undefined}
+            className={s.preLine}
+          >
             {description}
           </Txt>
         )}
@@ -100,25 +117,22 @@ export function FieldError({ children }: { children: ReactNode }) {
  * 하단 고정 바 [미리보기][저장하기] — 모바일 `748:33553`(primary 2 Large 121 + Primary Large, 좌우 24 · 위아래 36),
  * PC `748:34686`(오른쪽 정렬 primary 2 medium + Primary medium 229, 위 테두리 `surface/default-border`).
  * 미리보기는 저장할 수 있을 때만 연다(plan P11 V — 코멘트 Nemin 09-20).
- * 기본 정보는 [미리보기]가 Secondary(Design Sync #398 · #399 — 2026-11-29, 모바일 Large · PC medium) — `previewVariant`.
- * 상세 정보는 아직 primary 2(`767:39585` · `767:39645`)라 기본값 그대로.
+ * [미리보기]는 기본 정보 · 상세 정보 모두 primary 2다(기본 정보는 Design Sync #894 · #895에서 Secondary → primary 2).
  * `onPreview`를 주지 않으면 [저장]만 그린다(호스트 설정 P10b — 와이어 `503:32374`).
  */
 export function EditorBottomBar({
   canPreview = false,
   onPreview,
-  previewVariant = 'tonal',
   canSave,
   saving,
   formId,
   saveLabel = '저장하기',
   large = false,
+  fade = false,
 }: {
   canPreview?: boolean;
   /** 없으면 [미리보기]를 그리지 않는다 */
   onPreview?: () => void;
-  /** [미리보기] 색 — 기본 primary 2(`tonal`), 기본 정보는 Secondary */
-  previewVariant?: 'tonal' | 'secondary';
   canSave: boolean;
   saving: boolean;
   /** 저장 버튼이 제출할 폼 */
@@ -127,15 +141,17 @@ export function EditorBottomBar({
   saveLabel?: string | { mobile: string; desktop: string };
   /** PC 저장 버튼도 Large 342×56(호스트 홈 설정 `1584:19831`). 기본은 PC medium 221×48 */
   large?: boolean;
+  /** 모바일 바 바탕을 투명 → 흰색으로 흐리게(기본 정보 `2959:55538`) */
+  fade?: boolean;
 }) {
   return (
-    <div className={s.bottomBar}>
+    <div className={fade ? `${s.bottomBar} ${s.bottomBarFade}` : s.bottomBar}>
       {/* 모바일 알림은 이 바(128) 위 16 — [저장하기]를 덮지 않게(#803) */}
       <ToastBottomArea bottom={144} />
       <div className={s.bottomInner}>
         {onPreview && (
           <Button
-            variant={previewVariant}
+            variant="tonal"
             className={s.previewButton}
             icon={<Icon name="preview-concept" />}
             disabled={!canPreview}

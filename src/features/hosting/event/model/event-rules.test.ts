@@ -442,6 +442,17 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     expect(changedBasicFields(base, { ...base, place: emptyPlace() }).place).toBe(false);
   });
 
+  it('있던 장소를 모두 비우면 칸 오류로 알린다 — 처음부터 없었으면 오류가 아니다', () => {
+    const ctx = { registered: false, now: NOW };
+    const placed = {
+      ...base,
+      place: { ...emptyPlace(), address: '서울 마포구 어울마당로 35', name: '롤링홀' },
+    };
+    const emptied = { ...base, place: emptyPlace() };
+    expect(validateBasicInfo(placed, emptied, ctx).place).toBe('주소를 검색해 골라 주세요');
+    expect(validateBasicInfo(emptied, emptied, ctx).place).toBeNull();
+  });
+
   it.each([
     [{ type: null, value: '' }, null],
     [{ type: null, value: 'x' }, '문의처 유형을 골라 주세요'],

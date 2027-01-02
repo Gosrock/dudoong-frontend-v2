@@ -32,16 +32,17 @@ export const overlayText = style({
 });
 
 /**
- * 지도 칸 — 높이 147(GUI 모바일 `748:33391`·`748:33492`·`1269:29539`, PC 실패 `1277:30239` — Design Sync #180),
- * 모서리 8, 빈 칸 배경 #EEEEED(GUI `A4 - 1` = `surface.imageBg`). PC 정상 `748:34508`은 아직 144 — 147로 통일(Q210 🤖)
+ * 지도 칸 — 높이 모바일 170(`748:33492` · `1269:29502` · `2959:56845`, #894) · PC 147(`748:34508` · `1588:53014`, #895),
+ * 모서리 8, 빈 칸 배경 #EEEEED(GUI `A4 - 1` = `surface.imageBg`). PC 실패 `1277:29907`만 144 — 많은 쪽 147(🤖)
  */
 export const map = style({
   position: 'relative',
   width: '100%',
-  height: 147,
+  height: 170,
   overflow: 'hidden',
   borderRadius: vars.radius[2],
   background: vars.color.surface.imageBg,
+  '@media': { [media.desktop]: { height: 147 } },
 });
 
 export const mapCanvas = style({ width: '100%', height: '100%' });
