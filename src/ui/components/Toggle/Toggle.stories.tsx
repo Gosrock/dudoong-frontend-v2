@@ -49,7 +49,7 @@ export const Keyboard: Story = {
   },
 };
 
-/** Figma `Size=18`(2026-11-28, Design Sync #390 · #391) — 트랙 34×18 · 손잡이 14 · 안쪽 2 */
+/** Figma `Size=18`(2026-11-28, Design Sync #390 · #391) — 트랙 34×18 · 손잡이 12 · 둘레 3(#910) */
 export const Size18: Story = {
   render: (args) => (
     <Flex gap={3} align="center">
