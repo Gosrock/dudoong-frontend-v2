@@ -27,7 +27,8 @@ export const page = style({
   alignItems: 'center',
   width: '100%',
   paddingBottom: vars.space[9],
-  // PC 위 여백은 페이지 제목이 준다(40)
+  // PC 위 여백은 페이지 제목이 준다(40). 아래는 [주문상세] 밑 24(`2322:88725` — 본문 16 + 공지 바 영역 8) — 900 높이에서 스크롤이 생기지 않게
+  '@media': { [media.desktop]: { paddingBottom: vars.space[5] } },
 });
 
 /** 화면에서 숨기되 읽기 프로그램에는 남긴다(Radix VisuallyHidden과 같은 값) */
@@ -84,8 +85,8 @@ export const noticeWrap = style({
   maxWidth: 390,
   padding: `${vars.space[2]} ${vars.space[5]}`,
   '@media': {
-    // PC 위 8 — 제목 아래 8과 합쳐 16(`2371:43666` 공지 바 영역, 2026-12-17 제목이 생기며 48 → 8)
-    [media.desktop]: { maxWidth: `calc(410px + ${vars.space[5]} * 2)` },
+    // PC 위 8 — 제목 아래 8과 합쳐 16(`2371:43666` 공지 바 영역, 2026-12-17 제목이 생기며 48 → 8). 아래는 간격 10(토큰에 없는 Figma 값)
+    [media.desktop]: { maxWidth: `calc(410px + ${vars.space[5]} * 2)`, paddingBottom: 10 },
   },
 });
 
