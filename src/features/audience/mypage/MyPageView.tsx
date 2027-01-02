@@ -12,6 +12,7 @@ import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
 import { Input } from '@/ui/components/Input/Input';
 import { requiredMark } from '@/ui/components/Input/Input.css';
+import { Spinner } from '@/ui/components/Loader/Loader';
 import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Divider } from '@/ui/primitives/Divider';
@@ -53,6 +54,23 @@ function MyPage() {
   const logout = useLogout();
   const [draft, setDraft] = useState(profile?.name ?? '');
   const nameFormId = useId();
+  // 올리는 동안 아바타에 먼저 보이는 고른 사진(브라우저 안 주소). 실패하면 옛 사진으로 돌아간다
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const changePhoto = async (file: File) => {
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    const ok = await image.change(file);
+    setPreview(null);
+    URL.revokeObjectURL(url);
+    if (ok) toast('사진을 바꿨어요', { id: 'profile-photo' });
+  };
+  const retryPhoto = async () => {
+    if (await image.retry()) toast('사진을 바꿨어요', { id: 'profile-photo' });
+  };
+  const resetPhoto = async () => {
+    if (await image.reset()) toast('기본 이미지로 바꿨어요', { id: 'profile-photo' });
+  };
 
   const onSubmitName = (e: FormEvent) => {
     e.preventDefault();
@@ -70,13 +88,19 @@ function MyPage() {
 
       <section aria-label="프로필">
         <div className={p.profile}>
-          <span className={p.avatarWrap}>
+          <span className={p.avatarWrap} aria-busy={image.pending || undefined}>
             <Avatar
               size={80}
-              src={profile?.profileImageUrl}
+              src={preview ?? profile?.profileImageUrl}
               alt="프로필 이미지"
               className={p.avatar}
             />
+            {/* 올리는 중 — 시안 없음. 호스트 이미지 칸(`1524:13356` · `1524:13364`)과 같은 흰 60% 덮개 + 보라 스피너 */}
+            {image.pending && (
+              <span className={p.avatarLoading}>
+                <Spinner size="md" label="사진을 바꾸는 중이에요" />
+              </span>
+            )}
             {/* 사진 고르기 — 모바일 카메라(`3002:3566`) · PC 연필(와이어 `128:2875`). 파일 칸은 숨기고 label로 연다 */}
             <label className={p.editBadge} aria-disabled={image.pending || undefined}>
               <Icon name="camera-concept" className={`${p.editIcon} ${p.mobileOnly}`} />
@@ -90,7 +114,7 @@ function MyPage() {
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
-                    if (file) void image.change(file);
+                    if (file) void changePhoto(file);
                   }}
                 />
               </VisuallyHidden>
@@ -113,7 +137,7 @@ function MyPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => void image.reset()}
+                  onClick={() => void resetPhoto()}
                   disabled={image.pending}
                 >
                   기본 이미지로
@@ -122,15 +146,6 @@ function MyPage() {
             )}
           </div>
         </div>
-        {image.pending && (
-          <div role="status">
-            <Flex paddingX={5}>
-              <Txt typography="labelSm" color={colors.textTertiaryLabel}>
-                사진을 바꾸는 중이에요
-              </Txt>
-            </Flex>
-          </div>
-        )}
         {image.error && (
           <div className={s.warningNotice} role="alert">
             <Txt typography="labelMd" color={colors.textDangerLabel}>
@@ -138,7 +153,7 @@ function MyPage() {
             </Txt>
             {image.canRetry && (
               <span>
-                <Button variant="secondary" size="sm" onClick={() => void image.retry()}>
+                <Button variant="secondary" size="sm" onClick={() => void retryPhoto()}>
                   다시 올리기
                 </Button>
               </span>

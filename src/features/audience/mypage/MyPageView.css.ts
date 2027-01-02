@@ -69,6 +69,18 @@ export const avatar = style({
   },
 });
 
+/** 사진을 올리는 중 덮개 — 흰 60% + 가운데 스피너(호스트 이미지 칸과 같은 값) */
+export const avatarLoading = style({
+  position: 'absolute',
+  inset: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: vars.radius.full,
+  background: `color-mix(in srgb, ${vars.color.background.normal} 60%, transparent)`,
+  color: vars.color.brand.primary,
+});
+
 /**
  * 사진 고르기 단추 — 모바일은 검정 원 32 · 카메라 16, 아바타 오른쪽 · 아래 4 밖(`3002:3566`).
  * FIGMA-CUSTOM: DS Button `small-round`의 색을 덮어쓴 모양(파일 칸을 여는 `label`이라 Button이 아니다). PC는 와이어 `128:2904` 24 원 + 흰 테두리 2

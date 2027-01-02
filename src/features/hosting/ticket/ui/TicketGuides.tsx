@@ -24,6 +24,8 @@ export function openOptionGuide() {
       // PC 모달 520 · 안쪽 24 · 간격 24(GUI 956:* 티켓 옵션 모달, I-h1)
       modalSize="lg"
       sheetVariant="flat"
+      // 보기만 하는 시트라 ✕ 없음(`924:1281`, #922). PC 모달의 ✕는 그대로
+      sheetShowClose={false}
       onExited={unmount}
       title="티켓 옵션이란?"
       footer={
