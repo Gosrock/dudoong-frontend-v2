@@ -122,10 +122,15 @@ jobs:
 
   # Playwright e2e 전체 — main push에서만(사용자 결정 2026-11-01, P14 회귀 · tech-decisions §10·§CI). PR에서는 skipped로 보인다.
   # PR 전에는 세션이 바꾼 라우트의 e2e를, 그룹 경계에서는 관제탑이 전체 회귀를 돌린다 — PR마다 러너·빌드를 쓰지 않는다.
-  # 한 job · 빌드 1번(QR 판독 주입을 켠 e2e 빌드 — playwright.config.ts). CI 약 20분(2026-12-26, 902개).
+  # 화면 크기(mobile · desktop)로 나눠 두 job이 나란히 돈다(사용자 결정 2027-01-03 — 1,066개를 한 job으로 돌리다 27분 상한에 끊김).
+  # 각자 빌드한다(QR 판독 주입을 켠 e2e 빌드 — playwright.config.ts). 한쪽이 실패해도 다른 쪽은 끝까지 돈다.
   # QA 시나리오(`pnpm qa`)는 캡처 리포트라 여기에도 넣지 않는다.
   e2e:
     if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -153,13 +158,13 @@ jobs:
           done
           exit 1
       - name: e2e
-        # 902개 · 약 20분(2026-12-26). 20분 상한이던 때 실패 없이 885개째에서 끊겨 main이 빨갛게 보였다
+        # 상한에 걸리면 실패한 테스트가 없어도 main이 빨갛게 보인다 — 걸린 시간이 20분에 가까워지면 더 나눈다
         timeout-minutes: 27
-        run: pnpm test:e2e --reporter=line
+        run: pnpm test:e2e --project=${{ matrix.project }} --reporter=line
       - name: 실패 trace 올리기
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4(v4.6.2)
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.project }}
           path: test-results/e2e
           retention-days: 7
