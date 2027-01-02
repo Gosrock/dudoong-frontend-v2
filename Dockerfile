@@ -17,14 +17,14 @@ COPY . .
 ARG NEXT_PUBLIC_KAKAO_JS_KEY
 # GA4 측정 ID(선택). 비면 GA를 부르지 않는다. 있어도 운영 도메인에서만 켜진다(src/utils/analytics/gtag.ts)
 ARG NEXT_PUBLIC_GA_ID=
-# 히트맵(PostHog) 프로젝트 키(선택). 처리방침을 시행하기 전에는 비워 둔다(src/utils/analytics/heatmap.ts)
-ARG NEXT_PUBLIC_POSTHOG_KEY=
+# 히트맵(Microsoft Clarity) 프로젝트 ID(선택). 처리방침을 시행하기 전에는 비워 둔다(src/utils/analytics/heatmap.ts)
+ARG NEXT_PUBLIC_CLARITY_ID=
 ARG GIT_SHA
 # CSP를 막는 모드로(`1`). 비면 Report-Only — 빌드 때 정해져 스테이징 이미지를 승격한 운영에도 그대로 간다(cutover-runbook)
 ARG CSP_ENFORCE=
 ENV NEXT_PUBLIC_KAKAO_JS_KEY=$NEXT_PUBLIC_KAKAO_JS_KEY \
     NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID \
-    NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY \
+    NEXT_PUBLIC_CLARITY_ID=$NEXT_PUBLIC_CLARITY_ID \
     GIT_SHA=$GIT_SHA \
     CSP_ENFORCE=$CSP_ENFORCE \
     NEXT_TELEMETRY_DISABLED=1

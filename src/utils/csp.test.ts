@@ -12,7 +12,7 @@ const directive = (policy: string, name: string) =>
 describe('contentSecurityPolicy', () => {
   const prod = contentSecurityPolicy({ dev: false });
 
-  it('외부 스크립트는 카카오 · 구글 태그 · PostHog 출처만 — jsdelivr 없음(zxing 자체 호스팅)', () => {
+  it('외부 스크립트는 카카오 · 구글 태그 · Clarity 출처만 — jsdelivr 없음(zxing 자체 호스팅)', () => {
     expect(directive(prod, 'script-src')).toEqual([
       "'self'",
       "'unsafe-inline'",
@@ -20,7 +20,7 @@ describe('contentSecurityPolicy', () => {
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
       'https://www.googletagmanager.com',
-      'https://eu-assets.i.posthog.com',
+      'https://scripts.clarity.ms',
     ]);
     expect(prod).not.toContain('jsdelivr');
   });
@@ -61,9 +61,9 @@ describe('contentSecurityPolicy', () => {
     expect(prod).not.toMatch(/doubleclick|googlesyndication/);
   });
 
-  it('PostHog는 EU 수집 주소만', () => {
-    expect(directive(prod, 'connect-src')).toContain('https://eu.i.posthog.com');
-    expect(prod).not.toMatch(/\*\.posthog|us\.i\.posthog/);
+  it('Clarity는 수집 주소 하나만', () => {
+    expect(directive(prod, 'connect-src')).toContain('https://n.clarity.ms');
+    expect(prod).not.toMatch(/\*\.clarity|bing\.com/);
   });
 
   it('헤더 이름 — 기본 Report-Only, 강제는 플래그로', () => {

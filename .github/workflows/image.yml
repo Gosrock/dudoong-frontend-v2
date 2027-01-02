@@ -57,7 +57,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_KAKAO_JS_KEY=${{ vars.NEXT_PUBLIC_KAKAO_JS_KEY }}
             NEXT_PUBLIC_GA_ID=${{ vars.NEXT_PUBLIC_GA_ID }}
-            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            NEXT_PUBLIC_CLARITY_ID=${{ vars.NEXT_PUBLIC_CLARITY_ID }}
             GIT_SHA=${{ github.sha }}
             CSP_ENFORCE=${{ vars.CSP_ENFORCE }}
           tags: ${{ steps.meta.outputs.tags }}

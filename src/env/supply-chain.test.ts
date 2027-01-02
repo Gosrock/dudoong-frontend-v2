@@ -27,12 +27,12 @@ describe('GA 측정 ID 빌드 인자(이슈 #840)', () => {
   });
 });
 
-describe('히트맵(PostHog) 키 빌드 인자', () => {
+describe('히트맵(Clarity) ID 빌드 인자', () => {
   it('Dockerfile은 빈 값이 기본이고, 이미지를 만드는 두 워크플로가 저장소 변수를 넘긴다', () => {
-    expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG NEXT_PUBLIC_POSTHOG_KEY=$/m);
+    expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG NEXT_PUBLIC_CLARITY_ID=$/m);
     for (const file of ['image.yml', 'release.yml']) {
       expect(readFileSync(`${DIR}/${file}`, 'utf8')).toContain(
-        'NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}',
+        'NEXT_PUBLIC_CLARITY_ID=${{ vars.NEXT_PUBLIC_CLARITY_ID }}',
       );
     }
   });
