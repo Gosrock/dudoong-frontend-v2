@@ -1,5 +1,5 @@
 // @vitest-environment-options { "url": "https://dudoong.com/events/101" }
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { heatmapPath, redactHeatmap } from './heatmap';
 
@@ -167,7 +167,7 @@ describe('redactHeatmap', () => {
   });
 
   it('화면 구조 안의 우리 주소는 가리고 한글은 지운다. 빌드 파일 주소는 둔다', () => {
-    const css = `href=${ORIGIN}/_next/static/css/a.css?v=1`;
+    const css = 'src=/_next/static/a.js?v=1';
     const sent = redact(
       [],
       [
@@ -176,7 +176,7 @@ describe('redactHeatmap', () => {
           5,
           3,
           'A',
-          `href=${SECRET[0]}`,
+          `action=${SECRET[0]}`,
           css,
           'href=/_next/static/b.css',
           `*B=${ORIGIN}/orders/X-UUID`,
@@ -190,7 +190,7 @@ describe('redactHeatmap', () => {
       5,
       3,
       'A',
-      'href=/gifts',
+      'action=/gifts',
       css,
       'href=/_next/static/b.css',
       `*B=${ORIGIN}/orders/detail`,
@@ -206,5 +206,118 @@ describe('redactHeatmap', () => {
       'see /host-invitations/T',
     ])
       expect(redact([], [[1, 6, 3, left]])).toBeNull();
+  });
+
+  it('링크 주소는 스타일 파일만 남긴다 — 포스터 preload도 없다', () => {
+    const links = [
+      'href=/_next/static/a.css',
+      'href=https://asset.dudoong.com/poster.png',
+      'href=/_next/image?url=poster',
+      'imagesrcset=/_next/image?url=poster 1x',
+    ];
+    expect(redact([], [[1, 5, 3, 'LINK', ...links]])?.p?.[0]?.slice(4)).toEqual([
+      'href=/_next/static/a.css',
+      'href=',
+      'href=',
+      'imagesrcset=',
+    ]);
+  });
+
+  it('제목 글자를 가린다. 되풀이된 `*T`도 알아본다', () => {
+    const dom = [
+      1,
+      5,
+      2,
+      1,
+      'TITLE',
+      3,
+      2,
+      '*T',
+      'Hong Live 2027',
+      -4,
+      1,
+      [7],
+      'e',
+      5,
+      2,
+      [7],
+      'Kim',
+    ];
+    expect(redact([], [dom])?.p?.[0]).toEqual([
+      1,
+      5,
+      2,
+      1,
+      'TITLE',
+      3,
+      2,
+      '*T',
+      '•••• •••• ••••',
+      -4,
+      1,
+      [7],
+      'e',
+      5,
+      2,
+      [7],
+      '•••',
+    ]);
+  });
+});
+
+describe('켜고 끄기', () => {
+  const load = async (id: string) => {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_CLARITY_ID', id);
+    const clarity = vi.fn();
+    window.clarity = Object.assign(clarity, { v: '0.8.78' });
+    return { clarity, heatmap: await import('./heatmap') };
+  };
+  const starts = (clarity: ReturnType<typeof vi.fn>) =>
+    clarity.mock.calls.filter(([method]) => method === 'start');
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/events/101');
+    delete window.clarity;
+  });
+
+  it('ID가 없으면 켜지 않는다', async () => {
+    const { clarity, heatmap } = await load('');
+    expect(heatmap.isHeatmapEnabled()).toBe(false);
+    heatmap.startHeatmap('/events/101');
+    expect(clarity).not.toHaveBeenCalled();
+  });
+
+  it.each([{ doNotTrack: '1' }, { globalPrivacyControl: true }])(
+    '추적 거부(%o)면 켜지 않는다',
+    async (signal) => {
+      vi.stubGlobal('navigator', signal);
+      const { heatmap } = await load('unit');
+      expect(heatmap.isHeatmapEnabled()).toBe(false);
+    },
+  );
+
+  it('글자를 가리고 쿠키 없이 한 번만 켠다', async () => {
+    const { clarity, heatmap } = await load('unit');
+    heatmap.startHeatmap('/events/101');
+    heatmap.startHeatmap('/events/101');
+    expect(starts(clarity)).toEqual([
+      ['start', expect.objectContaining({ projectId: 'unit', content: false, track: false })],
+    ]);
+  });
+
+  it('주소와 그린 화면이 다르면 켜지 않는다', async () => {
+    const { clarity, heatmap } = await load('unit');
+    heatmap.startHeatmap('/orders/X-UUID');
+    expect(starts(clarity)).toEqual([]);
+  });
+
+  it('켜다가 던져도 화면은 그대로', async () => {
+    const { clarity, heatmap } = await load('unit');
+    clarity.mockImplementation(() => {
+      throw new Error('boom');
+    });
+    expect(() => heatmap.startHeatmap('/events/101')).not.toThrow();
   });
 });

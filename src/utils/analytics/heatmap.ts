@@ -61,6 +61,7 @@ const EVENTS = new Set([
   36, 44, 45, 46, 47, 51, 53,
 ]);
 const DIMENSION = 1;
+const [DISCOVER, MUTATION] = [5, 6];
 const CLICK = 9;
 /** 이벤트 1에서 보내는 항목(`Dimension`) — 기기 · 언어 · 시간대 · 화면. 제목 · 본문 · JSON-LD에서 읽은 것은 버린다 */
 const DIMENSIONS = new Set([
@@ -74,14 +75,18 @@ const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/g;
 /** 다 가린 뒤에도 남아 있으면 통째로 버린다 */
 const SECRET_PATH = /(\/|%2F)(gifts|host-invitations|orders)(\/|%2F)(?!detail\b)/i;
 
-/** 우리 주소는 GA와 같은 목록으로 가리고 쿼리를 뗀다. 빌드 파일(`/_next/`)은 모양을 그리는 데 필요해 그대로 둔다 */
+/** `<link>`의 주소는 Clarity가 가리지 않는다 — 스타일 파일만 두고 비운다(포스터 preload가 여기로 나간다) */
+const LINK_URL = /^(href|imagesrcset)=(?!\/_next\/static\/).*$/s;
+
+/** 우리 주소는 GA와 같은 목록으로 가리고 쿼리를 뗀다. 빌드 파일은 모양을 그리는 데 필요해 그대로 둔다 */
 const maskPath = (path: string) =>
-  path.startsWith('/_next/') ? path : analyticsPage(path.split(/[?#]/)[0] || '/').path;
+  path.startsWith('/_next/static/') ? path : analyticsPage(path.split(/[?#]/)[0] || '/').path;
 
 function clean(value: unknown, origin: string): unknown {
   if (Array.isArray(value)) return value.map((item) => clean(item, origin));
   if (typeof value !== 'string') return value;
   return value
+    .replace(LINK_URL, '$1=')
     .split(origin)
     .map((part, i) =>
       i === 0 ? part : origin + part.replace(/^[^\s"'()<>,]*/, (path) => maskPath(path)),
@@ -89,6 +94,29 @@ function clean(value: unknown, origin: string): unknown {
     .join('')
     .replace(/^([\w:-]+=)(\/(?!\/)\S*)$/, (_, name: string, path: string) => name + maskPath(path))
     .replace(HANGUL, '•');
+}
+
+/**
+ * 화면 구조(이벤트 5 · 6)에 남은 글자를 가린다. Clarity는 `<title>`의 글자를 늘 그대로 보낸다. 글자 조각은 `*T` 바로 뒤에 오고,
+ * 이미 가린 것은 그 앞의 번호가 음수다. 되풀이되는 값은 앞자리를 가리키는 배열(`[3, 7]`)로 온다(clarity-js `data/token.ts`)
+ */
+function maskText(event: unknown[]): unknown[] {
+  let id = 0;
+  let idNext = true;
+  let isText = false;
+  return event.map((token, i) => {
+    if (i < 2) return token;
+    if (typeof token === 'number') {
+      if (idNext) id = token;
+      idNext = false;
+      return token;
+    }
+    idNext = true;
+    const masked =
+      isText && id > 0 && typeof token === 'string' ? token.replace(/\S/g, '•') : token;
+    isText = (Array.isArray(token) ? event[token.at(-1) as number] : token) === '*T';
+    return masked;
+  });
 }
 
 function cleanEvent(event: unknown[], page: { origin: string; title: string }): unknown[] {
@@ -109,16 +137,21 @@ function cleanEvent(event: unknown[], page: { origin: string; title: string }): 
     }
     return kept;
   }
+  if (event[1] === DISCOVER || event[1] === MUTATION) return maskText(event);
   if (event[1] === CLICK) return event.map((value, i) => (CLICK_CLEARED.has(i) ? '' : value));
   return event;
 }
 
 /** Clarity가 만든 묶음(`{ e: 머리, a: 이벤트, p: 화면 구조 }`)을 보낼 값만으로 다시 만든다. 보낼 수 없으면 `null` */
-export function redactHeatmap(raw: string, origin: string): { body: string; last: boolean } | null {
+export function redactHeatmap(
+  raw: string,
+  origin: string,
+): { body: string; path: string; last: boolean } | null {
   const { e, a, p } = JSON.parse(raw) as { e: unknown[]; a: unknown[][]; p?: unknown[][] };
   // 머리의 11번이 지금 주소, 9번이 마지막 묶음인지
   const { pathname } = new URL(String(e[11]));
-  if (heatmapPath(pathname) === null) return null;
+  const path = heatmapPath(pathname);
+  if (path === null) return null;
   const page = { origin, title: analyticsPage(pathname).title };
   // 주소 · 글자를 먼저 가리고, 이벤트마다 남은 것을 거른다
   const events = (list: unknown[][]) =>
@@ -126,9 +159,11 @@ export function redactHeatmap(raw: string, origin: string): { body: string; last
       .filter((event) => EVENTS.has(event[1] as number))
       .map((event) => cleanEvent(event, page));
   const body = JSON.stringify({ e: clean(e, origin), a: events(a), ...(p && { p: events(p) }) });
-  return SECRET_PATH.test(body) ? null : { body, last: e[9] === 1 };
+  return SECRET_PATH.test(body) ? null : { body, path, last: e[9] === 1 };
 }
 
+/** React가 지금 그린 경로. 뒤로가기는 주소가 먼저 바뀌고 화면은 준비될 때까지 앞의 것이 남는다 */
+let shown: string | null = null;
 /** 지금 기록하는 화면. 막은 화면이면 `null` — 그동안 온 것은 보내지 않는다 */
 let recording: string | null = null;
 /** 서버가 그만 보내라고 했다 */
@@ -137,9 +172,10 @@ let listening = false;
 
 async function send(raw: string) {
   try {
-    if (ended || recording === null || heatmapPath(window.location.pathname) === null) return;
+    if (ended || recording === null) return;
     const hit = redactHeatmap(raw, window.location.origin);
-    if (!hit) return;
+    // 옮긴 뒤에 멈추면 머리에 새 주소가 적힌다 — 다른 화면의 것으로 보내지 않는다
+    if (hit?.path !== recording) return;
     // 마지막 묶음은 화면을 떠나는 중이라 압축을 기다리지 않는다
     const zip = !hit.last && 'CompressionStream' in window;
     const response = await fetch(HEATMAP_UPLOAD, {
@@ -184,14 +220,21 @@ function stopBeforeLeaving(event: Event) {
   const { url } = (event as Event & { destination: { url: string } }).destination;
   if (url.split('#')[0] === window.location.href.split('#')[0]) return;
   stop();
-  setTimeout(startHeatmap, 250);
+  setTimeout(resumeHeatmap, 250);
 }
 
-/** 스크립트가 온 뒤, 그리고 화면을 옮길 때마다. 같은 화면이면 아무것도 하지 않는다 */
-export function startHeatmap() {
+/** 화면을 그린 뒤에 부른다 */
+export function startHeatmap(pathname: string) {
+  shown = pathname;
+  resumeHeatmap();
+}
+
+/** 스크립트가 온 뒤, 쿼리가 바뀐 뒤에 부른다. 같은 화면을 기록하는 중이면 아무것도 하지 않는다 */
+export function resumeHeatmap() {
   try {
     if (!isHeatmapEnabled() || ended || !window.clarity) return;
-    const path = heatmapPath(window.location.pathname);
+    // 주소만 바뀌고 앞 화면이 남아 있으면 켜지 않는다. 새 화면을 그리면 다시 불린다
+    const path = shown === window.location.pathname ? heatmapPath(shown) : null;
     if (path === recording) return;
     // 막은 화면에서는 먼저 비워 마지막 묶음이 나가지 않게 한다
     recording = null;

@@ -9,6 +9,7 @@ import {
   HEATMAP_SCRIPT,
   heatmapPath,
   isHeatmapEnabled,
+  resumeHeatmap,
   startHeatmap,
 } from '@/utils/analytics/heatmap';
 
@@ -19,13 +20,13 @@ import {
 export function Heatmap() {
   const pathname = usePathname();
   const enabled = useIsClient() && isHeatmapEnabled() && heatmapPath(pathname) !== null;
-  useEffect(startHeatmap, [pathname]);
+  useEffect(() => startHeatmap(pathname), [pathname]);
   return enabled ? (
     <Script
       {...HEATMAP_SCRIPT}
       crossOrigin="anonymous"
       strategy="afterInteractive"
-      onReady={startHeatmap}
+      onReady={resumeHeatmap}
     />
   ) : null;
 }
