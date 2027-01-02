@@ -18,12 +18,14 @@ export type DrawerProps = {
   children?: ReactNode;
   /** 머리 줄 오른쪽(✕ 반대편). 햄버거는 알림 벨 */
   headerTrailing?: ReactNode;
+  /** 닫기 그림. 기본 `branding-close`(GUI `2386:24102`) */
+  closeIcon?: ReactNode;
   /** 뒤로가기로 닫기. 바깥 컴포넌트가 맡으면 false. 기본 true */
   closeOnBack?: boolean;
   /** 닫힘 애니메이션 뒤. overlay-kit의 `unmount`를 넘긴다 */
   onExited?: () => void;
   /**
-   * 여백. `default` — 와이어 값(머리 줄 아이콘 쪽 8, 본문 위 8 · 좌우 24). `menu` — GUI 햄버거 `1047:19428` · `2386:24102`(옛 `1174:15071`)
+   * 여백. `default` — 와이어 값(머리 줄 아이콘 쪽 8, 본문 위 8 · 좌우 24). `menu` — GUI 햄버거 `2834:10476` · `2386:24102`
    * (Ready 2026-11-07): ✕ · 벨이 가장자리에서 24(Top app bar 패딩 16 + 슬롯 40), 본문 좌우 24 · 위 0
    */
   variant?: 'default' | 'menu';
@@ -41,6 +43,7 @@ export function Drawer({
   title,
   children,
   headerTrailing,
+  closeIcon = <Icon name="branding-close" />,
   closeOnBack = true,
   onExited,
   variant = 'default',
@@ -59,7 +62,7 @@ export function Drawer({
           </VisuallyHidden>
           <div className={s.header[variant]}>
             <Vaul.Close className={s.iconButton} aria-label="닫기">
-              <Icon name="branding-close" />
+              {closeIcon}
             </Vaul.Close>
             <div className={s.trailing}>{headerTrailing}</div>
           </div>

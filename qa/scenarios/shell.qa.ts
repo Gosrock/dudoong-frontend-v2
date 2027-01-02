@@ -167,8 +167,11 @@ scenario(
       await step('햄버거를 열면 벨이 드로어 머리 줄에 있고 같은 메뉴가 보인다', async () => {
         const drawer = await openDrawer(page);
         await expect(drawer.getByRole('link', { name: /^알림/ })).toBeVisible();
-        // GUI 햄버거(1047:19428) — 섹션 이름 "공연 준비하기"(Ready 2026-12-06 — #369 · #370 때는 "공연 준비"), 말풍선 없음(Q184)
-        await expect(drawer.getByRole('link', { name: /^공연 준비하기/ })).toBeVisible();
+        // GUI 햄버거(2834:10476 — #911)는 관객 · 호스팅이 같다
+        await expect(drawer.getByRole('link', { name: '공연 준비하기' })).toHaveAttribute(
+          'href',
+          '/hosting',
+        );
         await expect(drawer.getByRole('link', { name: /호스팅 센터/ })).toHaveCount(0);
         await expect(page.getByRole('tooltip')).toHaveCount(0);
         // 로그아웃 위 "공지사항" — 호스팅 드로어는 호스팅 공지 목록(P9c-V · Q4)
@@ -259,43 +262,56 @@ scenario(
 
 scenario(
   'SHELL-4',
-  '관객 로그인 — 햄버거의 호스트 줄은 0개면 안내, 1~4개 그대로, 4개 넘으면 앞 4개만',
+  '관객 로그인 — 햄버거는 프로필 [설정] · 바로가기 3 · 메뉴 5줄이고 호스트 줄은 없다',
   {
     kind: '정상',
     summary:
-      'GM-1 hosts(최대 10) + hostCount. 0개 문구, 드로어는 최대 4개(Design Sync #370 — GUI 1989:37165 네 칸), "더 보기" 칸 없음(🤖 — 나머지는 공연 준비 ↗).',
-    basis: [
-      'plan P4s 완료 기준 V 3',
-      'P4s-L shellHostRow',
-      'GUI 1047:19428 햄버거바 - 로그인(Ready, 2026-11-22 #370)',
-    ],
+      '프로필 옆 [설정]은 프로필 설정으로, "공연 준비하기"는 호스트 목록 · 새로 만들기가 있는 공연준비 홈으로 간다.',
+    basis: ['GUI 2834:10476 햄버거바 - 로그인(Design Sync #911)'],
     viewports: ['mobile'],
   },
   async ({ page, step, mockApi }) => {
     await setMockSession(page, 'loggedIn');
-    const cases: [string, number, number][] = [
-      ['0개', 0, 0],
-      ['3개', 3, 3],
-      ['10개', 10, 10],
-      ['13개', 10, 13],
-    ];
-    for (const [label, given, total] of cases) {
-      await step(`호스트 ${label}면 햄버거 호스트 줄이 그에 맞다`, async () => {
-        mockApi.use(meWith(given, total));
+    mockApi.use(meWith(3, 3));
+    await step('햄버거를 열면 시안의 항목만 순서대로 보인다', async () => {
+      await page.goto('/');
+      const drawer = await openDrawer(page);
+      const hrefs = await drawer
+        .getByRole('listitem')
+        .getByRole('link')
+        .evaluateAll((els) => els.map((e) => [e.textContent, e.getAttribute('href')]));
+      expect(hrefs).toEqual([
+        ['공연 둘러보기', '/events'],
+        ['공연 준비하기', '/hosting'],
+        ['MY 티켓', '/tickets'],
+        ['주문 내역', '/orders'],
+        ['관심 호스트', '/mypage/following'],
+        ['지난 공연 아카이빙', '/mypage/archive'],
+        ['공지사항', '/notices'],
+      ]);
+      await expect(drawer.getByRole('button', { name: '로그아웃' })).toBeVisible();
+      await expect(drawer.getByText('호스트 1')).toHaveCount(0);
+    });
+    await step('[설정]을 누르면 프로필 설정으로 간다', async () => {
+      await page
+        .getByRole('dialog', { name: '메뉴' })
+        .getByRole('link', { name: '프로필 설정' })
+        .click();
+      await expect(page).toHaveURL('/mypage');
+      await expect(page.getByRole('heading', { level: 1, name: '프로필 설정' })).toBeAttached();
+      await expect(page.getByRole('dialog', { name: '메뉴' })).toHaveCount(0);
+    });
+    await step(
+      '"공연 준비하기" → 호스트 탭에서 호스트 목록과 새 호스트 만들기로 갈 수 있다',
+      async () => {
         await page.goto('/');
         const drawer = await openDrawer(page);
-        const row = drawer.getByRole('list', { name: '내 호스트' });
-        if (given === 0) {
-          await expect(
-            drawer.getByText('아직 두둥에서 호스트가 없어요', { exact: true }),
-          ).toBeVisible();
-        } else {
-          await expect(row.getByRole('link')).toHaveCount(Math.min(given, 4));
-          await expect(row.getByText(/개 더 보기/)).toHaveCount(0);
-        }
-        await page.keyboard.press('Escape');
-      });
-    }
+        await drawer.getByRole('link', { name: '공연 준비하기' }).click();
+        await expect(page).toHaveURL('/hosting');
+        await page.getByRole('tab', { name: '호스트' }).click();
+        await expect(page.getByRole('link', { name: '새 호스트 만들기' })).toBeVisible();
+      },
+    );
   },
 );
 
