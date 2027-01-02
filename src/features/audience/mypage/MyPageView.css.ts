@@ -57,7 +57,7 @@ export const profileText = style({
 
 export const avatarWrap = style({ position: 'relative', flexShrink: 0 });
 
-/** 모바일 96 · 테두리 2 #141413(`3002:3565`), PC 80 */
+/** FIGMA-CUSTOM: DS Avatar에 크기 · 테두리를 덮어씀 — 모바일 96 · 테두리 2 #141413(`3002:3565`), PC 80 */
 export const avatar = style({
   '@media': {
     [media.belowDesktop]: {
@@ -105,7 +105,7 @@ export const nameForm = style({
   '@media': { [media.desktop]: { padding: `${vars.space[4]} ${vars.space[5]} 0` } },
 });
 
-/** 모바일은 라벨과 칸 사이를 비우고(`3002:3570`) 안내를 칸 아래 `nameHelp`로 보인다 */
+/** FIGMA-CUSTOM: 모바일은 라벨과 칸 사이를 비우고(`3002:3570`) 안내를 칸 아래 `nameHelp`로 보인다(DS Input 도움말은 라벨 밑) */
 globalStyle(`${nameForm} ${helper}`, {
   '@media': { [media.belowDesktop]: { display: 'none' } },
 });
@@ -130,6 +130,13 @@ export const saveBar = style({
       marginTop: 0,
       padding: `${vars.space[3]} ${vars.space[5]} ${vars.space[4]}`,
     },
+  },
+});
+
+/** 탭으로 옮긴 곳이 고정 [저장](128) 뒤에 숨지 않게 — 그만큼 더 스크롤한다 */
+globalStyle(`${page} > :not(${saveBar}) :is(a, button, input)`, {
+  '@media': {
+    [media.belowDesktop]: { scrollMarginBottom: 'calc(136px + env(safe-area-inset-bottom))' },
   },
 });
 

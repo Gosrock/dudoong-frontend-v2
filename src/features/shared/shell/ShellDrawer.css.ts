@@ -74,7 +74,7 @@ globalStyle(`${row} > svg, ${shortcut} > svg`, { flexShrink: 0 });
 // ─── 로그인(`2834:10476`) ───
 
 export const drawerBell = style({ display: 'inline-flex' });
-/** 새 알림 점 — 종 어깨에 겹친다: 24 아이콘의 왼쪽 위에서 (14, 1)(`2975:41564`). PC 상단 바는 그대로 */
+/** FIGMA-CUSTOM: 새 알림 점 자리 — 종 어깨에 겹친다: 24 아이콘의 왼쪽 위에서 (14, 1)(`2975:41564`). PC 상단 바는 그대로 */
 globalStyle(`${drawerBell} ${bellDot}`, { top: 1, left: 14 });
 
 /** 프로필 줄 — 머리 아래 18 · 좌우 32 · 아바타 60 ↔ 글자 12, 아래 28 */
@@ -85,7 +85,7 @@ export const sessionProfile = style({
   padding: `18px ${vars.space[2]} 28px`,
 });
 
-/** 아바타 테두리 1 #141413(`2975:41499`) */
+/** FIGMA-CUSTOM: DS Avatar에 테두리 1 #141413을 덮어씀(`2975:41499`) */
 export const sessionAvatar = style({
   boxSizing: 'border-box',
   border: `1px solid ${vars.color.text.primaryLabel}`,
@@ -93,7 +93,7 @@ export const sessionAvatar = style({
 
 globalStyle(`${sessionProfile} > ${profileText}`, { flex: 1 });
 
-/** 바로가기 칸(`2834:10489` — 화면 폭 · 높이 105 · 테두리 1 · 모서리 12). 세 칸은 106씩 가운데 */
+/** FIGMA-CUSTOM: 바로가기 칸(`2834:10489`, DS에 없는 묶음 — 화면 폭 · 높이 105 · 테두리 1 · 모서리 12). 세 칸은 106씩 가운데 */
 export const quick = style([
   sprinkles({ listStyle: 'none' }),
   {
@@ -114,7 +114,7 @@ export const quickLink = style({
   whiteSpace: 'nowrap',
 });
 
-/** 줄 목록 — 첫 아이콘이 칸 아래 24. 줄마다 위아래 10을 넣어 누르는 높이 44(시안의 24 + 사이 20) */
+/** FIGMA-CUSTOM: 메뉴 줄 목록(DS에 없는 묶음) — 첫 아이콘이 칸 아래 24. 줄마다 위아래 10을 넣어 누르는 높이 44(시안의 24 + 사이 20) */
 export const sessionList = style([list, { paddingTop: 14 }]);
 
 export const sessionRow = style({

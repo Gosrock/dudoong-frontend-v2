@@ -160,6 +160,28 @@ scenario(
       await expect(page.getByRole('switch', { name: '이벤트·혜택 정보 받기' })).toBeVisible();
       await expect(page.getByRole('button', { name: '회원 탈퇴' })).toBeVisible();
     });
+    await step(
+      '낮은 화면에서 탭으로 옮겨도 알림 설정 · 탈퇴가 [저장] 뒤에 숨지 않는다',
+      async () => {
+        const size = page.viewportSize()!;
+        await page.setViewportSize({ width: size.width, height: 480 });
+        const save = page.getByRole('button', { name: '저장' });
+        for (const target of [
+          page.getByRole('switch', { name: '이벤트·혜택 정보 받기' }),
+          page.getByRole('button', { name: '회원 탈퇴' }),
+        ]) {
+          await page.evaluate(() => scrollTo(0, 0));
+          await target.focus();
+          await expect
+            .poll(async () => {
+              const [t, b] = [(await target.boundingBox())!, (await save.boundingBox())!];
+              return t.y + t.height <= b.y;
+            })
+            .toBe(true);
+        }
+        await page.setViewportSize(size);
+      },
+    );
     await step('사진을 고르면 새 사진과 [기본 이미지로]가 보인다', async () => {
       await page.locator('input[type=file]').setInputFiles(PNG);
       await expect(photo).toHaveAttribute('src', /image\.mock\.dudoong\.test/);
