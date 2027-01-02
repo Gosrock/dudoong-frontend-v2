@@ -21,6 +21,8 @@
  * - zxing wasm은 자체 호스팅(`'self'`) + 인스턴스화에 `'wasm-unsafe-eval'` — `zxing-wasm.ts`
  * - Google Analytics(GA4) — `src/utils/analytics/gtag.ts`. 구글 안내의 "광고 기능 없이 GA만" 목록 그대로다
  *   (https://developers.google.com/tag-platform/security/guides/csp, 2027-01-01 확인 — 그 `img-src` 두 출처는 위 `https:`에 든다)
+ * - PostHog(히트맵) — `src/utils/analytics/heatmap.ts`. 스크립트와 수집 주소 하나씩만. 공식 안내의 `*.posthog.com`은
+ *   녹화 · 툴바까지 쓸 때의 것이다
  * - 카카오 애드핏은 아직 없다 — 넣을 때 여기에 출처를 더한다(backend-questions #871 행, plan P14)
  */
 
@@ -42,6 +44,7 @@ export function contentSecurityPolicy({ dev }: Options): string {
       'https://t1.kakaocdn.net',
       'https://dapi.kakao.com',
       'https://www.googletagmanager.com',
+      'https://eu-assets.i.posthog.com',
     ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
@@ -54,6 +57,7 @@ export function contentSecurityPolicy({ dev }: Options): string {
       'https://www.googletagmanager.com',
       'https://*.google-analytics.com',
       'https://*.google.com',
+      'https://eu.i.posthog.com',
       ...(dev ? ['ws:', 'wss:'] : []),
     ],
     'frame-src': ['https://*.kakao.com'],

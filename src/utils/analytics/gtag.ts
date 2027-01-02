@@ -21,10 +21,10 @@ declare global {
   }
 }
 
-export const isAnalyticsEnabled = () =>
-  Boolean(MEASUREMENT_ID) &&
-  typeof window !== 'undefined' &&
-  window.location.hostname === PRODUCTION_HOST;
+export const isProductionHost = () =>
+  typeof window !== 'undefined' && window.location.hostname === PRODUCTION_HOST;
+
+export const isAnalyticsEnabled = () => Boolean(MEASUREMENT_ID) && isProductionHost();
 
 export const analyticsScriptSrc = () =>
   `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;

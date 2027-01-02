@@ -27,6 +27,17 @@ describe('GA 측정 ID 빌드 인자(이슈 #840)', () => {
   });
 });
 
+describe('히트맵(PostHog) 키 빌드 인자', () => {
+  it('Dockerfile은 빈 값이 기본이고, 이미지를 만드는 두 워크플로가 저장소 변수를 넘긴다', () => {
+    expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG NEXT_PUBLIC_POSTHOG_KEY=$/m);
+    for (const file of ['image.yml', 'release.yml']) {
+      expect(readFileSync(`${DIR}/${file}`, 'utf8')).toContain(
+        'NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}',
+      );
+    }
+  });
+});
+
 describe('CSP 강제 빌드 인자 — 자리만 있고 기본은 꺼짐', () => {
   it('Dockerfile은 빈 값이 기본이고, 이미지를 만드는 두 워크플로가 저장소 변수를 넘긴다', () => {
     expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG CSP_ENFORCE=$/m);

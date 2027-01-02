@@ -53,7 +53,7 @@ dudoong-frontend-v2/
    ├─ ui/
    ├─ api/
    ├─ utils/
-   ├─ env/                     # client.ts — 빌드 때 검증하는 공개 값(카카오 키 · GA 측정 ID)
+   ├─ env/                     # client.ts — 빌드 때 검증하는 공개 값(카카오 키 · GA 측정 ID · 히트맵 키)
    └─ test/                    # render.tsx — renderWithProviders(QueryClient·OverlayProvider·Suspense + user-event). *.test.* 파일만 import(eslint)
 ```
 
@@ -68,6 +68,7 @@ src/app/
 ├─ providers.tsx                       # P2·P4a  'use client' — QueryClientProvider(서버 렌더마다 새 것, 브라우저는 하나), OverlayProvider, 인증 핸들러 등록, storage(다른 탭 로그아웃)·pageshow(bfcache) 감시 — dd:session 값 비교. 경로는 읽지 않는다
 ├─ OverlayRouteReset.tsx               # P2  'use client' 말단 — 경로가 바뀌면 overlay.unmountAll(). children을 감싸지 않고 providers.tsx 안에서 <Suspense fallback={null}>로 감싸 형제로 둔다(<Toaster />도 여기)
 ├─ Analytics.tsx                       # 2027-01-01(#840)  GA4 스크립트 + 화면 이동 page_view. 말단 — layout.tsx가 자체 <Suspense>로 감싼다
+├─ Heatmap.tsx                         # 2027-01-02  히트맵(PostHog) 스크립트. 키가 없으면 아무것도 안 한다. Analytics와 같은 말단
 ├─ not-found.tsx                       # 어느 라우트에도 맞지 않는 주소 — 관객 셸을 직접 둘러 그린다
 ├─ global-error.tsx                    # 2026-11-02(패턴 점검 A5)  루트 레이아웃·Providers 오류 — <html>·<body>·전역 스타일을 스스로 둔다, src/ui RouteErrorView
 ├─ robots.ts / sitemap.ts              # P14  검색 노출(메타데이터 파일 — sitemap은 src/api/server/sitemap-source)
@@ -287,7 +288,7 @@ React·앱 상태·`features`에 기대지 않는 함수만 둔다. 브라우저
 
 ```
 src/utils/
-├─ analytics/                  # 2027-01-01(#840)  GA4 — gtag.ts(gtag를 부르는 유일한 곳) · routes.ts(보낼 화면 목록) · redact.ts(주소 · 요청 가리기)
+├─ analytics/                  # 2027-01-01(#840)  GA4 — gtag.ts(gtag를 부르는 유일한 곳) · routes.ts(보낼 화면 목록) · redact.ts(주소 · 요청 가리기) · heatmap.ts(히트맵 — PostHog를 만지는 유일한 곳)
 ├─ log.ts                      # 구조화 stdout 로그 log(level, event, fields)
 ├─ copy-text.ts                # copyText() — 실패 폴백 포함(P5b-V)
 ├─ money.ts                    # 2026-11-02(A3)  formatWon(1,000원)·formatPrice(0 → 무료)·formatSignedWon(+1,000원)·formatCount
