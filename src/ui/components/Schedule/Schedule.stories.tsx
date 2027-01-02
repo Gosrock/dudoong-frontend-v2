@@ -32,7 +32,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** `현재 단계=홍보·판매`(GUI `1868:2240`) */
+/** `현재 단계=홍보·판매`(GUI `712:1646` 인스턴스) */
 export const Promotion: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
