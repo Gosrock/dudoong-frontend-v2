@@ -133,10 +133,6 @@ export const iconButton = style({
   borderRadius: vars.radius[1],
 });
 
-/** 같은 DOM에서 폭마다 하나만 보인다 */
-export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
-export const desktopOnly = style({ '@media': { [media.belowDesktop]: { display: 'none' } } });
-
 /** 제목 옆 "(등록 후에는 바꿀 수 없어요)" — PC만, `*`와 같은 빨강 · 16/700(`748:34543`) */
 export const lockNote = style({
   ...textOf('labelLgEmphasized'),

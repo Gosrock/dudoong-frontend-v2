@@ -102,9 +102,11 @@ function ImageCropOverlay({
       onExited={onExited}
       title="이미지 위치 조정"
       sheetVariant="flat"
-      // 시트 제목 18(`1458:4961` · `1476:8399`) — PC 모달은 늘 20
+      // 시트 제목 18(`1458:4961` · `1476:8399`)
       titleSize="md2"
       modalBottomSpace={32}
+      // FIGMA-CUSTOM: PC 모달 제목 18(gui 1556:15687 · 1556:15762) → DS Modal(변형 headSize=sm) — 기본은 20 · 16(#890)
+      modalHeadSize="sm"
       dismissible={!busy}
       footer={
         <div className={s.buttons}>

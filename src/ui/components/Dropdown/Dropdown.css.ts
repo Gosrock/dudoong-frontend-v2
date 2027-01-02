@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
-import { lineCompact, lineCompactMobile } from '../Input/Input.css';
+import { lineCompact } from '../Input/Input.css';
 
 /**
  * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24(회색 — 아래 `icon`).
@@ -121,19 +121,13 @@ const lineChevron = { width: 20, height: 20, color: vars.color.text.secondary };
 globalStyle(`${lineCompact} > ${trigger}${trigger}`, lineTrigger);
 globalStyle(`${icon}[data-look="lineCompact"] > svg`, lineChevron);
 
-/** `lineCompactMobile` — 1024 아래만 위 모양. 읽기 전용(Disabled)은 회색 채움 없이 글자만 흐리게(🤖 시안 없음) */
-globalStyle(`${lineCompactMobile} > ${trigger}${trigger}`, {
-  '@media': { [media.belowDesktop]: lineTrigger },
+/** 읽기 전용(Disabled)은 회색 채움 없이 글자만 흐리게(🤖 시안 없음) */
+globalStyle(`${lineCompact} > ${trigger}${trigger}:disabled`, {
+  background: vars.color.background.normal,
 });
-globalStyle(`${lineCompactMobile} > ${trigger}${trigger}:disabled`, {
-  '@media': { [media.belowDesktop]: { background: vars.color.background.normal } },
-});
-export const mobileIcon = style({
-  ...lineChevron,
-  '@media': { [media.desktop]: { display: 'none' } },
-});
-/** `mobileChevron` — 네모 칸의 모바일 ⌄ 24(회색은 `icon` 그대로) */
+
+/** `mobileChevron` — 네모 칸의 모바일 ⌄ 24 · PC ⇅(회색은 `icon` 그대로) */
 export const boxMobileIcon = style({ '@media': { [media.desktop]: { display: 'none' } } });
-export const desktopIcon = style({
+export const boxDesktopIcon = style({
   '@media': { [media.belowDesktop]: { display: 'none' } },
 });

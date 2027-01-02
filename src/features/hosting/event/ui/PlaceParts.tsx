@@ -33,6 +33,7 @@ export function openAddressSearch(): Promise<string | null> {
       sheetShowClose={false}
       sheetBottomSpace={34}
       sheetHeadGap="narrow"
+      modalHeadSize="sm"
       modalBottomSpace={34}
     >
       <PostcodeEmbed onPick={(address) => close(address)} />

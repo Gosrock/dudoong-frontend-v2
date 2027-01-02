@@ -97,7 +97,7 @@ export function HostHomeView({ hostId }: { hostId: string }) {
         {settingsHref && (
           <span className={s.desktopSettings}>
             <Link href={settingsHref} aria-label="설정" className={bar.circle}>
-              <Icon name="settings" />
+              <Icon name="settings" variant="filled" />
             </Link>
           </span>
         )}

@@ -8,6 +8,7 @@ import { REFUND_POLICY_MAX } from '@/api/shared/common-schema';
 import type { HostContactInput } from '@/features/hosting/shared/model/host-fields';
 import { ContactRows } from '@/features/hosting/shared/ui/ContactRows';
 import { FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
+import { desktopOnly, mobileOnly } from '@/features/hosting/shared/ui/EditorParts.css';
 import { TAG_CATEGORY_LABEL } from '@/features/shared/event-labels';
 import { Button } from '@/ui/components/Button/Button';
 import { DatePicker } from '@/ui/components/DatePicker/DatePicker';
@@ -301,9 +302,9 @@ export function HasTicketSection({
         // 모바일은 문장마다 한 줄 · "해요"(`748:33498`), PC는 한 문단 · "합니다"(`748:34544`)
         <>
           버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.
-          <br className={s.mobileOnly} /> 무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야{' '}
-          <span className={s.mobileOnly}>해요.</span>
-          <span className={s.desktopOnly}>합니다.</span>
+          <br className={mobileOnly} /> 무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야{' '}
+          <span className={mobileOnly}>해요.</span>
+          <span className={desktopOnly}>합니다.</span>
         </>
       }
     >
@@ -319,7 +320,7 @@ export function HasTicketSection({
         <Radio value="no" label={<Txt typography="labelLgMedium">티켓 없음</Txt>} />
       </RadioGroup>
       {hasTicket.locked && (
-        <p data-testid="has-ticket-locked" className={`${s.note} ${s.mobileOnly}`}>
+        <p data-testid="has-ticket-locked" className={`${s.note} ${mobileOnly}`}>
           <Txt typography="bodySm" color={colors.textSecondaryLabel}>
             등록 후에는 바꿀 수 없어요
           </Txt>
