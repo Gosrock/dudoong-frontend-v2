@@ -119,28 +119,29 @@ function lookOf(line: boolean | 'mobile'): RowLook {
   return line ? 'lineCompact' : 'box';
 }
 
-/** 삭제 그림 — 네모 칸은 ✕, 밑줄 칸은 회색 동그라미 ✕. 모바일만 밑줄이면 둘 다 그리고 CSS가 하나만 보인다 */
+/** 삭제 그림 — 밑줄 칸은 회색 동그라미 ✕. 네모 칸 · 모바일만 밑줄은 둘 다 그리고 CSS가 폭마다 하나만 보인다 */
 function RemoveIcon({ look }: { look: RowLook }) {
   switch (look) {
     case 'box':
-      return <Icon name="close" />;
+      // 모바일은 회색 동그라미 ✕ 20, PC는 ✕ 24(기본 정보 `2959:55550` · `748:35292`)
+      return <RemoveIconByWidth />;
     case 'lineCompact':
       return <Icon name="circle-reject" variant="filled" className={s.removeLine} />;
     case 'lineCompactMobile':
-      return (
-        <>
-          <Icon
-            name="circle-reject"
-            variant="filled"
-            className={`${s.removeLine} ${s.mobileOnly}`}
-          />
-          <Icon name="close" className={s.desktopOnly} />
-        </>
-      );
+      return <RemoveIconByWidth />;
   }
 }
 
-/** 유형 드롭다운. 밑줄 칸이면 1024 아래에서는 목록 대신 바텀시트를 연다 — 칸은 같은 DOM이고 누를 때 폭을 본다 */
+function RemoveIconByWidth() {
+  return (
+    <>
+      <Icon name="circle-reject" variant="filled" className={`${s.removeLine} ${s.mobileOnly}`} />
+      <Icon name="close" className={s.desktopOnly} />
+    </>
+  );
+}
+
+/** 유형 드롭다운. 1024 아래에서는 목록 대신 바텀시트를 연다(기본 정보도 — `2991:69863`, #904) — 칸은 같은 DOM이고 누를 때 폭을 본다 */
 function TypeDropdown({
   look,
   type,
@@ -159,12 +160,13 @@ function TypeDropdown({
     <Dropdown
       {...props}
       look={look}
+      mobileChevron
       options={OPTIONS}
       value={type ?? ''}
       onValueChange={(v) => v && onSelect(v as HostContactType)}
       open={open}
       onOpenChange={(next) => {
-        if (next && look !== 'box' && window.innerWidth < breakpoints.desktop) {
+        if (next && window.innerWidth < breakpoints.desktop) {
           openContactTypeSheet(type, onSelect);
           return;
         }

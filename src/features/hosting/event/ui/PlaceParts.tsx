@@ -28,8 +28,9 @@ export function openAddressSearch(): Promise<string | null> {
       onExited={unmount}
       title="주소 검색"
       titleSize="md2"
-      // 모바일 시트: 막대 손잡이 + 머리 오른쪽 ✕(`1592:16560` · `1592:16563`) — 호스팅 시트 `flat`
+      // 모바일 시트: 막대 손잡이 + 제목만(`1592:16559` — ✕가 빠졌다, #894)
       sheetVariant="flat"
+      sheetShowClose={false}
       sheetBottomSpace={34}
       sheetHeadGap="narrow"
       modalBottomSpace={34}
@@ -103,7 +104,7 @@ function PostcodeEmbed({ onPick }: { onPick: (address: string) => void }) {
 }
 
 /**
- * 장소 아래 지도 미리보기(GUI `748:33492` 모바일 342×147 — #180, PC `748:34508` 600×144 → 147로 맞춤 Q210 — 디자이너 코멘트 "지도 프리뷰", Q3 해결).
+ * 장소 아래 지도 미리보기(GUI `748:33492` 모바일 342×170 — #894, PC `748:34508` 600×147 — 디자이너 코멘트 "지도 프리뷰", Q3 해결).
  * 카카오맵 SDK `kakao.maps.Map` + 마커(Geocoder와 같은 SDK). 좌표가 없으면 GUI `1588:53077`(PC) · `748:33351` 모바일대로
  * 돋보기 일러스트 + "지도를 검색하면 지도가 보여요"(Design Sync #313 — 2026-11-08의 빈 회색 칸을 대신한다),
  * 지도 서비스를 불러오지 못하면(키 없음 · SDK 실패 · 좌표 찾기에서 이미 실패) GUI `1269:29539`·`1277:30239`대로 일러스트 + 문구(#181)

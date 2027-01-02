@@ -132,6 +132,8 @@ export const mobileIcon = style({
   ...lineChevron,
   '@media': { [media.desktop]: { display: 'none' } },
 });
+/** `mobileChevron` — 네모 칸의 모바일 ⌄ 24(회색은 `icon` 그대로) */
+export const boxMobileIcon = style({ '@media': { [media.desktop]: { display: 'none' } } });
 export const desktopIcon = style({
   '@media': { [media.belowDesktop]: { display: 'none' } },
 });

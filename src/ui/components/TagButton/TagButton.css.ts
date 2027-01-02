@@ -5,7 +5,8 @@ import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 
 /**
- * GUI 태그 버튼(`329:7170`·`311:1633` 태그 칸): 40h, 최소 폭 78, 모서리 4, 여백 10·16, 14 Medium, 테두리 `surface/default-border`.
+ * GUI 태그 버튼(기본 정보 `748:33451` · `748:34006` 태그 칸): 33h, 최소 폭 78, 모서리 8, 여백 8·16, 14 Medium, 테두리 `surface/default-border`
+ * (Design Sync #894 · #895 — 옛 40h · 모서리 4).
  * 선택은 배경 `Background/dark` + 글자 `text/inverse`(검정 채움). 디자인 시스템 컴포넌트는 아니다.
  */
 export const chip = style([
@@ -16,10 +17,10 @@ export const chip = style([
     justifyContent: 'center',
     // 짧은 이름(세 글자 이하)은 78로 맞춘다(gui `748:33351` 외 기본 정보 6개 프레임)
     minWidth: 78,
-    height: 40,
+    height: 33,
     padding: `0 ${insideBorder(vars.space[4])}`,
     border: `1px solid ${vars.color.surface.defaultBorder}`,
-    borderRadius: vars.radius[1],
+    borderRadius: vars.radius[2],
     background: vars.color.background.normal,
     color: vars.color.text.primary,
     cursor: 'pointer',

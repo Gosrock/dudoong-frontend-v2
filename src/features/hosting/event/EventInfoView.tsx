@@ -29,7 +29,7 @@ import { openInfoPreview } from './ui/InfoPreview';
 import { REGISTERED_SAVE_DESCRIPTION, REGISTERED_SAVE_TITLE, SavedNotice } from './ui/SavedNotice';
 
 /**
- * `/hosting/events/[eventId]/info` 기본 정보 — GUI Ready 모바일 `748:33351`(입력 전)·`748:33451`(입력 후) · PC `748:34006`(1440).
+ * `/hosting/events/[eventId]/info` 기본 정보 — GUI Ready 모바일 `2959:56845`(입력 전)·`748:33451`(입력 후) · PC `748:34006`(1440).
  * 모바일 한 열, PC 1280~ 두 열(왼쪽 342 포스터 | 간격 48 | 오른쪽 칸 최대 600), 1024~1279는 한 열(Q39 7번 — 2열 접힘 폭이 Figma에 없다).
  * 하단 고정 바 [미리보기][저장하기] — 등록된 공연은 저장 전 확인 "변경 내용을 저장할까요?"(`1595:2407`, #319), 뒤에는 토스트. 주소는 Daum 우편번호 창 → 카카오 Geocoder 좌표 → 지도 미리보기(카카오맵 SDK).
  * 칸 묶음은 `ui/BasicInfoSections.tsx` — 묶음마다 훅 결과에서 자기 몫만 받는다.
@@ -79,7 +79,7 @@ function EventInfo({ eventId }: { eventId: string }) {
         >
           <PosterSection poster={info.poster} readOnly={readOnly} />
           <div className={s.fields}>
-            <FormSection title="공연 이름" required>
+            <FormSection title="공연 이름" required responsive>
               <Input
                 aria-label="공연 이름"
                 placeholder={`최대 ${EVENT_NAME_MAX}자까지 쓸 수 있어요.`}
@@ -138,7 +138,7 @@ function EventInfo({ eventId }: { eventId: string }) {
           formId={formId}
           canPreview={status.canPreview}
           onPreview={() => openInfoPreview(values, info.tags.groups)}
-          previewVariant="secondary"
+          fade
           canSave={status.canSave}
           saving={status.saving}
         />

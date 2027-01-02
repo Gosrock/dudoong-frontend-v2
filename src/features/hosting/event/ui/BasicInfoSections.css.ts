@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { media } from '@/ui/theme/breakpoints';
+import { breakpoints, media } from '@/ui/theme/breakpoints';
+import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -29,34 +30,45 @@ export const poster = style({
       borderRadius: vars.radius[2],
       objectFit: 'cover',
       background: vars.color.surface.imageBg,
-      // PC 270 폭은 모서리 15(GUI `748:34429` — 값 그대로)
-      '@media': { [media.desktopS]: { width: 270, borderRadius: 15 } },
+      // PC 270 폭은 모서리 12(GUI `748:34429`, #895 — 옛 15)
+      '@media': { [media.desktopS]: { width: 270, borderRadius: vars.radius[4] } },
     },
   },
 });
-
-/** 포스터가 없을 때의 그림은 각진 그대로(GUI `748:34006` · `748:33351`) */
-export const posterEmpty = style({ selectors: { '&&&': { borderRadius: 0 } } });
 
 /**
- * 모바일은 포스터 폭(180)에 아이콘 왼쪽(안쪽 16) · 글자는 남은 칸 가운데(GUI `748:33369` — 아이콘 x 40, 글자 칸 125),
- * PC는 글자 폭(아이콘 + 글자 붙여, `748:34516` 130)
+ * 모바일은 DS `Button` primary 2를 포스터 폭(180)으로 · 아이콘 ↔ 글자 8(`2959:55506`), PC는 Secondary 글자 폭(`748:34516`) —
+ * 버튼은 Secondary로 그리고 1280 아래에서만 primary 2 색을 입힌다(폭마다 버튼 색이 다르다)
+ * FIGMA-CUSTOM: 간격 8 — DS medium은 5(gui 2959:55506 "Button")
  */
+const narrow = `screen and (max-width: ${breakpoints.desktopS - 0.02}px)`;
 export const posterButton = style({
-  selectors: {
-    '&&': {
-      width: 180,
-      justifyContent: 'flex-start',
-      '@media': { [media.desktopS]: { width: 'auto', justifyContent: 'center' } },
+  '@media': {
+    [narrow]: {
+      selectors: {
+        '&&': { width: 180, gap: vars.space[2] },
+        '&&:not(:disabled)': {
+          background: vars.color.brand.secondary,
+          borderColor: 'transparent',
+          color: vars.color.brand.onPrimaryContainer,
+        },
+        '&&:hover:not(:disabled)': {
+          background: vars.color.brand.secondaryHover,
+          color: vars.color.brand.onPrimaryContainerHover,
+        },
+        '&&:active:not(:disabled)': {
+          background: vars.color.brand.secondaryPressed,
+          color: vars.color.text.onBrandFixed,
+        },
+      },
     },
   },
 });
+export const posterIconMobile = style({ '@media': { [media.desktopS]: { display: 'none' } } });
 /** 아이콘은 글자(#5F5E5A)와 달리 `text/primary-label`(`748:34516`) */
-export const posterButtonIcon = style({ color: vars.color.text.primaryLabel });
-export const posterButtonText = style({
-  flex: '1 1 auto',
-  textAlign: 'center',
-  '@media': { [media.desktopS]: { flex: '0 0 auto' } },
+export const posterIconDesktop = style({
+  color: vars.color.text.primaryLabel,
+  '@media': { [narrow]: { display: 'none' } },
 });
 
 /**
@@ -105,6 +117,10 @@ export const placeRow = style({
 });
 globalStyle(`${placeRow} > *`, { flex: '1 1 0', minWidth: 0 });
 
+/** 주소 지우기 ✕ · 돋보기 — 20씩, 사이 8(`748:33489`) */
+export const addressButtons = style({ display: 'inline-flex', gap: vars.space[2] });
+export const clearIcon = style({ width: 20, height: 20 });
+
 export const iconButton = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -112,10 +128,19 @@ export const iconButton = style({
   padding: 0,
   border: 'none',
   background: 'transparent',
-  // FIGMA-CUSTOM: 돋보기 색 #AAAAAA(gui 748:34505 · 748:33388)는 토큰에 없는 Figma 직접 값 그대로 — DS SearchField와 같다
-  color: '#AAAAAA',
+  color: vars.color.text.tertiary,
   cursor: 'pointer',
   borderRadius: vars.radius[1],
+});
+
+/** 같은 DOM에서 폭마다 하나만 보인다 */
+export const mobileOnly = style({ '@media': { [media.desktop]: { display: 'none' } } });
+export const desktopOnly = style({ '@media': { [media.belowDesktop]: { display: 'none' } } });
+
+/** 제목 옆 "(등록 후에는 바꿀 수 없어요)" — PC만, `*`와 같은 빨강 · 16/700(`748:34543`) */
+export const lockNote = style({
+  ...textOf('labelLgEmphasized'),
+  '@media': { [media.belowDesktop]: { display: 'none' } },
 });
 
 /** 티켓 있음 · 없음 — 사이 34(GUI `748:33499` — 값 그대로) */
@@ -150,7 +175,17 @@ globalStyle(`${contactRow}:has(> ${removeButton})`, {
   '@media': { [media.desktop]: { marginRight: `calc(-1 * (${vars.space[2]} + 24px))` } },
 });
 
-/** 분류 이름 — 글자 줄 상자(17)만 차지하게. 인라인이면 바탕 글자 줄 높이(19)로 커져 분류마다 2씩 밀린다(`1590:807`) */
+/** 취소·환불 기준 칸 높이 133(`2959:57692`) = 입력 107 + 안쪽 12 · 테두리 1씩 */
+export const refundPolicy = style({});
+globalStyle(`${refundPolicy} textarea`, { height: 107 });
+
+/** 안내 ↔ 첫 분류 — 모바일 18(`1590:814`) · PC 24(`748:34640`). 묶음 간격 10을 뺀 나머지 */
+export const tagGroups = style({
+  paddingTop: vars.space[2],
+  '@media': { [media.desktop]: { paddingTop: 14 } },
+});
+
+/** 분류 이름 — 글자 줄 상자(14)만 차지하게. 인라인이면 바탕 글자 줄 높이(19)로 커져 분류마다 2씩 밀린다(`1590:807`) */
 export const tagLabel = style({ display: 'flex' });
 
 /** 태그 칩 줄 — 글자 폭대로 줄바꿈, 칸 · 줄 사이 10(GUI `1589:832` · `1589:976` itemSpacing 10 — 토큰에 없는 값 그대로) */

@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media } from '@/ui/theme/breakpoints';
 import { insideBorder } from '@/ui/theme/inset';
@@ -25,6 +25,10 @@ export const sectionTitle = style({
       '@media': { [media.desktop]: textOf('labelLgMedium') },
     },
   },
+});
+/** `responsive` — 모바일 제목만 `Label/lg-emphasized` 16/700(`*`는 18 그대로), PC는 18(기본 정보 `748:33466` · `748:34427`) */
+export const sectionTitleResponsive = style({
+  '@media': { [media.belowDesktop]: { selectors: { '&&': textOf('labelLgEmphasized') } } },
 });
 export const sectionRequired = style({
   selectors: {
@@ -60,6 +64,20 @@ export const bottomBar = style({
     },
   },
 });
+
+/**
+ * 모바일 바 바탕을 위에서 아래로 흰색으로 — 내용이 바 밑으로 흐려지며 들어간다(기본 정보 `2959:55538` 투명 → 34에서 흰색, #894).
+ * 흐린 자리는 눌리지 않게 비워 밑의 칸을 누를 수 있다
+ */
+export const bottomBarFade = style({
+  '@media': {
+    [media.belowDesktop]: {
+      background: `linear-gradient(to bottom, transparent, ${vars.color.background.normal} 34px)`,
+      pointerEvents: 'none',
+    },
+  },
+});
+globalStyle(`${bottomBarFade} button`, { pointerEvents: 'auto' });
 
 /** 두 버튼 사이 10(`767:39585` · `767:39645` · `748:34006`) — 토큰에 없는 값 그대로 */
 export const bottomInner = style({

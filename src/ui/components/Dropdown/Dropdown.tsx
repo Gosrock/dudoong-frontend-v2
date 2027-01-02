@@ -47,6 +47,8 @@ export type DropdownProps = {
    * 모바일은 쓰는 쪽이 바텀시트를 연다(`ContactRows`). 기본 `box`
    */
   look?: Extract<FieldLook, 'box' | 'lineCompact' | 'lineCompactMobile'>;
+  /** 네모 칸(`box`)의 아이콘을 1024 아래에서만 ⌄로 — 모바일에서 목록 대신 시트를 여는 칸(기본 정보 문의처 `748:33513`) */
+  mobileChevron?: boolean;
   /** 목록이 열리는 쪽(Radix Select `side`). 기본 아래 — 공간이 모자라면 Radix가 반대쪽으로 뒤집는다 */
   side?: 'top' | 'bottom';
   /** 칸과 목록 사이(기본 4, `lineCompact`는 −2 — 밑줄에 겹친다 GUI `2332:4479`). 음수면 칸을 덮는다 — 멤버 초대 시트의 역할 목록(GUI `1467:5219`) */
@@ -79,6 +81,7 @@ export function Dropdown({
   'aria-label': ariaLabel,
   className,
   look = 'box',
+  mobileChevron = false,
   side = 'bottom',
   sideOffset = look === 'lineCompact' ? -2 : 4,
 }: DropdownProps) {
@@ -122,10 +125,15 @@ export function Dropdown({
             <Select.Value placeholder={placeholder} />
           </span>
           <Select.Icon className={s.icon} data-look={look}>
+            {look === 'box' && mobileChevron && (
+              <Icon name="chevron-down" className={s.boxMobileIcon} />
+            )}
             {look !== 'lineCompact' && (
               <Icon
                 name="up-down"
-                className={look === 'lineCompactMobile' ? s.desktopIcon : undefined}
+                className={
+                  look === 'lineCompactMobile' || mobileChevron ? s.desktopIcon : undefined
+                }
               />
             )}
             {look !== 'box' && (
