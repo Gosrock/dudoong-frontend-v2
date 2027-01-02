@@ -134,7 +134,7 @@ export function PickedTicket({
  */
 const DUDOONG_TICKET_NOTICE = [
   '호스트 계좌로 입금하면, 호스트가 확인한 뒤 티켓이 발급돼요.',
-  '예매를 취소해도 자동으로 환불되지 않아요. 호스트에게 연락해 환불받아야 해요.',
+  '예매를 취소해도 자동으로 환불되지 않아요. 취소할 때 환불받을 계좌를 입력하면 호스트가 확인 후 송금해요.',
   "호스트 연락처는 공연 상세의 '호스트'에서 볼 수 있어요.",
 ] as const;
 
@@ -143,7 +143,7 @@ function DudoongTicketNotice() {
     <ul className={s.notice}>
       {DUDOONG_TICKET_NOTICE.map((line) => (
         <li key={line}>
-          <Txt typography="bodySm" color={colors.textTertiary}>
+          <Txt typography="bodySm" color={colors.textSecondary}>
             {line}
           </Txt>
         </li>
