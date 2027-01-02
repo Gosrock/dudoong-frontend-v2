@@ -80,7 +80,7 @@ scenario(
         ).toBeVisible();
         await expect(
           picked(page).getByText(
-            '예매를 취소해도 자동으로 환불되지 않아요. 호스트에게 연락해 환불받아야 해요.',
+            '예매를 취소해도 자동으로 환불되지 않아요. 취소할 때 환불받을 계좌를 입력하면 호스트가 확인 후 송금해요.',
           ),
         ).toBeVisible();
         await expect(

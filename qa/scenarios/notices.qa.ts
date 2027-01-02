@@ -85,15 +85,19 @@ scenario(
     ],
   },
   async ({ page, step }) => {
-    await step('목록을 열면 긴 제목이 행과 배너에서 한 줄로 잘려 보인다', async () => {
-      await page.goto('/notices');
-      await expect(rows(page)).toHaveCount(1);
-      await expect(banner(page)).toBeVisible();
-      for (const el of [rows(page).getByText(LONG_TITLE), banner(page).getByText(LONG_TITLE)]) {
-        const box = await el.boundingBox();
-        expect(box?.height ?? 0).toBeLessThan(30);
-      }
-    });
+    await step(
+      '목록을 열면 긴 제목이 행과 배너에서 한 줄로 잘려 보인다(배너는 공연준비에만)',
+      async () => {
+        await setMockSession(page, 'loggedIn');
+        await page.goto('/hosting/notices');
+        await expect(rows(page)).toHaveCount(1);
+        await expect(banner(page)).toBeVisible();
+        for (const el of [rows(page).getByText(LONG_TITLE), banner(page).getByText(LONG_TITLE)]) {
+          const box = await el.boundingBox();
+          expect(box?.height ?? 0).toBeLessThan(30);
+        }
+      },
+    );
   },
 );
 
@@ -142,26 +146,34 @@ scenario(
 
 scenario(
   'NTC-4',
-  '셸 상단 배너 — 관객: 누르면 상세, 닫으면 새로고침해도 다시 뜨지 않는다',
+  '상단 배너 — 공연준비에만: 누르면 상세, 닫으면 새로고침해도 다시 뜨지 않는다',
   {
     kind: '정상',
-    summary: '공연홈 헤더 위에 배너 한 줄. 관객에게는 ALL 배너 하나뿐.',
-    basis: ['plan P9c 완료 기준 V "관객·호스팅 셸에 배너"', 'implementation-log P9c-L 결정 1 · 2'],
+    summary: '관객 화면(공연홈)에는 배너가 없다. 공연준비 화면은 상단 바 아래에 배너 한 줄.',
+    basis: ['사용자 결정 2027-01-03', 'implementation-log P9c-L 결정 1 · 2'],
   },
   async ({ page, step }) => {
-    await step('공연홈을 열면 헤더 위에 공지 배너 한 줄이 보인다', async () => {
+    await step('공연홈에는 공지 배너가 없다', async () => {
+      await setMockSession(page, 'loggedIn');
       await page.goto('/');
+      await expect(page.getByRole('main')).toBeVisible();
+      await expect(banner(page)).toHaveCount(0);
+    });
+    await step('공연준비 홈을 열면 상단 바 아래에 공지 배너 한 줄이 보인다', async () => {
+      await page.goto('/hosting');
       await expect(banner(page)).toContainText('[점검] 11월 2일 새벽 서버 점검 안내');
     });
     await step('배너를 누르면 그 공지 상세로 간다', async () => {
       await banner(page).getByRole('link').click();
-      await expect(page).toHaveURL(`/notices/${SANITIZE_NOTICE_ID}`);
+      await expect(page).toHaveURL(`/hosting/notices/${SANITIZE_NOTICE_ID}`);
     });
-    await step('[×]로 닫으면 배너가 사라지고 새로고침해도 다시 뜨지 않는다', async () => {
+    await step('[×]로 모두 닫으면 사라지고 새로고침해도 다시 뜨지 않는다', async () => {
+      await page.getByRole('button', { name: '배너 닫기' }).click();
+      await expect(banner(page)).toContainText('[호스트]');
       await page.getByRole('button', { name: '배너 닫기' }).click();
       await expect(banner(page)).toHaveCount(0);
       await page.reload();
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByTestId('notice-content')).toBeVisible();
       await expect(banner(page)).toHaveCount(0);
     });
   },
