@@ -313,9 +313,6 @@ for (const viewport of [
       await page.goto('/events/101');
       const nav = sectionNav(page);
       await expect(sectionTab(page, '섹션 1')).toHaveAttribute('aria-current', 'true');
-      // 공지 배너가 있다(mock 상시 배너) — 탭 줄은 헤더 + 배너 아래에 붙는다(사용자 요청 2026-12-20)
-      const banner = page.getByTestId('notice-banner');
-      await expect(banner).toBeVisible();
 
       // 누르면 그 섹션 머리가 탭 줄 바로 아래(가리지 않게) + 그 탭이 골라지고 포커스는 섹션으로
       await sectionTab(page, '섹션 5').click();
@@ -329,10 +326,9 @@ for (const viewport of [
         })
         .toBe(0);
       await expect(nav.locator('[aria-current="true"]')).toHaveCount(1);
-      // 탭 줄은 배너 바로 아래(배너 밑에 숨지 않는다)
-      const bannerBox = (await banner.boundingBox())!;
+      // 탭 줄은 헤더 바로 아래(관객 화면에는 공지 배너가 없다 — 2027-01-03)
       const navBox = (await nav.boundingBox())!;
-      expect(Math.round(navBox.y)).toBe(Math.round(bannerBox.y + bannerBox.height));
+      expect(Math.round(navBox.y)).toBe(viewport.width >= 1024 ? 58 : 64);
 
       // 직접 스크롤하면 그 자리 섹션 탭으로 바뀐다
       await section(page, '섹션 3').evaluate((el) => {
