@@ -585,7 +585,7 @@ GitHub Actions. Dockerfile 하나(`output: 'standalone'`, 멀티 스테이지). 
 |---|---|---|---|
 | 카카오 JS 키 | `NEXT_PUBLIC_KAKAO_JS_KEY` | 빌드(인라인) | 빌드 때 — `next.config.ts`가 `env/client.ts`를 import해 누락 시 빌드 실패 |
 | GA4 측정 ID | `NEXT_PUBLIC_GA_ID` | 빌드(인라인, 선택) | 있으면 `G-…` 모양인지만. 비면 GA를 부르지 않고, 있어도 운영 도메인에서만 켠다(§13 "GA4") |
-| 히트맵 키 | `NEXT_PUBLIC_POSTHOG_KEY` | 빌드(인라인, 선택) | 있으면 `phc_…` 모양인지만. 비면 아무것도 부르지 않고, 있어도 운영 도메인에서만 켠다([`heatmap.md`](./heatmap.md)) |
+| 히트맵 ID | `NEXT_PUBLIC_CLARITY_ID` | 빌드(인라인, 선택) | 있으면 영문 소문자 · 숫자인지만. 비면 아무것도 부르지 않고, 있어도 운영 도메인에서만 켠다([`heatmap.md`](./heatmap.md)) |
 | 서버 내부용 API 주소 | `API_INTERNAL_URL` | 런타임 | `/api/v2`로 끝나는지 요청할 때 검사(아니면 에러). `src/api/http.ts`의 서버 분기가 **호출할 때** `process.env.API_INTERNAL_URL || 'http://localhost:8080/api/v2'`를 읽는다(모듈 최상위에서 읽지 않는다, 빈 문자열도 기본값). 기본값이 운영·스테이징 값과 같아 보통 지정하지 않는다. 바꿀 때는 compose의 `environment:`로 준다 |
 | 로컬 개발 API 출처 | `DEV_API_ORIGIN` | `next dev`만 | 없음. 브라우저 요청 `/api/*`을 이 출처로 넘기는 rewrite. **서버 프리페치는 rewrite를 타지 않으므로 로컬에서는 `API_INTERNAL_URL=${DEV_API_ORIGIN}/api/v2`도 함께 준다**(P0 2회차 검증에서 확인 — 빼면 `/`가 500) |
 | 검색엔진 소유 확인 | `GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION` | 런타임(선택) | 없음. `(public)` 레이아웃 `generateMetadata`가 요청 때 읽어 `<meta name="google-site-verification">`·`naver-site-verification`으로 넣는다. 비어 있으면 넣지 않는다(이슈 #8 — implementation-log) |
@@ -617,9 +617,9 @@ Sentry 등 외부 수집은 두지 않는다. 구조는 둔다.
 - **나가는 요청에서 한 번 더 가린다**(`fetch` · `sendBeacon` · `Image.src` 중 구글로 가는 것만 — gtag.js는 앞의 둘이 없거나 실패하면 이미지로 보낸다. `/g/collect`가 아닌 진단 · 광고 요청과 읽을 수 없는 본문은 버린다). `gtag('set')`만으로는 모자란다: 운영 속성의 gtag.js를 가로채 본 결과, 향상된 측정은 준 `page_location`을 쓰지 않고 진짜 주소를 읽는다 — 기록 변경 `page_view`의 `dl` · `dr`, 사이트 검색의 `search_term`(주소의 `keyword`), 폼의 `form_destination`, 바깥 링크의 `link_url`. 문서 제목(`dt`)도 우리가 정한 화면 이름이 아니면 바꾼다. GA 관리 화면 설정이 바뀌어도 새지 않게 코드에서 막는다.
 - 광고 신호 · 개인 맞춤 광고 · 광고 저장소 동의는 끄고 `user_id`는 쓰지 않는다. CSP는 구글 안내의 "광고 기능 없이" 목록만 연다.
 
-### 히트맵(PostHog, 2027-01-02)
+### 히트맵(Microsoft Clarity, 2027-01-03)
 
-코드만 있고 꺼져 있다. 처리방침을 시행한 뒤에 키를 넣는다. 공개 화면 네 곳에서 좌표와 가린 주소만 보내고, 주소 목록은 GA와 같이 쓴다. 규칙과 이유는 [`heatmap.md`](./heatmap.md).
+코드만 있고 꺼져 있다. 처리방침을 시행한 뒤에 ID를 넣는다. 공개 화면 네 곳에서 글자를 가린 화면 뼈대 · 좌표 · 가린 주소만 보내고, 주소 목록은 GA와 같이 쓴다. 공식 로더 대신 판을 못 박은 본체를 부르고 보내기 직전에 우리가 가린다. 규칙과 이유는 [`heatmap.md`](./heatmap.md).
 
 ## 14. 반응형
 

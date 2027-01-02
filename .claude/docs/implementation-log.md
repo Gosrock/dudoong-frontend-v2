@@ -6523,3 +6523,13 @@ Backend #1130이 오류 문구 325개를 해요체로 바꿔(코드 · HTTP 상�
 - 닉네임 글자 수는 서버대로 7(시안 10). Figma 코멘트로 물음.
 - 벨은 점 자리만 새 시안에 맞췄다. 시안의 종은 일반 변형(`type=outline`)인데 지금 `notification` 파일에는 concept 그림이 들어 있다 — 관제탑이 일반 아이콘을 되살리면 맞는다(사용자 지시 2027-01-03, concept는 `<이름>-concept` 키로 나눔). 프로필 설정의 카메라(`3002:3566`)는 `type=concept`라 그때 `camera-concept`로 바꾼다.
 - 배너 자리(`2834:10520`)는 보여 줄 것이 없어 그리지 않았다.
+
+## 히트맵을 PostHog에서 Microsoft Clarity로 — 꺼진 상태로 · `clarity-heatmap`
+
+2027-01-03
+
+**변경**: 사용자 결정. PostHog 코드 · 환경 변수 · e2e 파일을 지우고 Clarity로 바꿨다. 나가는 값 · 방법 · 켜는 순서는 [`heatmap.md`](./heatmap.md).
+- `NEXT_PUBLIC_POSTHOG_KEY` → `NEXT_PUBLIC_CLARITY_ID`. 비어 있으면 스크립트도 부르지 않는다.
+- 공식 로더 대신 판 · 해시를 못 박은 본체를 부르고, clarity-js의 `upload` 함수 자리에서 주소를 가린 뒤 보낸다. 가리는 기준은 GA와 같다.
+- clarity-js는 멈춘 뒤 부른 `stop`을 줄 세웠다가 다음 `start` 바로 뒤에 돌린다 — 도는 중(`clarity.v`)일 때만 멈춘다. 쿼리만 바뀌어도 스스로 멈춘다 — 우리가 다시 켠다.
+**🤖 Claude 판단**: 글자 · 이미지를 모두 가림 · 공식 로더를 쓰지 않음. 이유는 heatmap §4. 실제 프로젝트에서 데이터가 쌓이는지는 켤 때 확인한다.

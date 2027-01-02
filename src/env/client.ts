@@ -12,13 +12,13 @@ const schema = z.object({
       z.string().regex(/^G-[A-Z0-9]+$/, 'NEXT_PUBLIC_GA_ID 는 G-로 시작하는 측정 ID다'),
     ])
     .optional(),
-  // 비면 히트맵(PostHog)을 쓰지 않는다. 읽는 곳은 src/utils/analytics/heatmap.ts. 개인 API 키(phx_)는 비밀 값이라 막는다
-  NEXT_PUBLIC_POSTHOG_KEY: z
+  // 비면 히트맵(Clarity)을 쓰지 않는다. 읽는 곳은 src/utils/analytics/heatmap.ts
+  NEXT_PUBLIC_CLARITY_ID: z
     .union([
       z.literal(''),
       z
         .string()
-        .regex(/^phc_[A-Za-z0-9]+$/, 'NEXT_PUBLIC_POSTHOG_KEY 는 phc_로 시작하는 프로젝트 키다'),
+        .regex(/^[a-z0-9]+$/, 'NEXT_PUBLIC_CLARITY_ID 는 영문 소문자와 숫자로 된 프로젝트 ID다'),
     ])
     .optional(),
 });
@@ -26,5 +26,5 @@ const schema = z.object({
 export const clientEnv = schema.parse({
   NEXT_PUBLIC_KAKAO_JS_KEY: process.env.NEXT_PUBLIC_KAKAO_JS_KEY,
   NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
-  NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+  NEXT_PUBLIC_CLARITY_ID: process.env.NEXT_PUBLIC_CLARITY_ID,
 });
