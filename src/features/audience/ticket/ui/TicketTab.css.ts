@@ -71,6 +71,8 @@ export const title = style([
 ]);
 
 globalStyle(`${page}:has(${tabBody}[hidden]) ${title}`, visuallyHidden);
+// PC 입장 QR 층이 열리면 제목은 안 보이고 자리만 남는다(`2322:89142` · `2322:89404` · 메모 `2594:3111`) — 어둡게 비치지 않게
+globalStyle(`${page}:has(${tabBody}[data-layer-open]) ${title}`, { visibility: 'hidden' });
 // 선물 결과 화면은 아래 여백까지 스스로 둔다 — 겹치면 PC에서 세로 가운데보다 위로 간다(`2322:90227` · `2322:90358`)
 globalStyle(`${page}:has(${tabBody}[hidden])`, { paddingBottom: 0 });
 
@@ -316,8 +318,7 @@ export const layerSide = style({
     width: `calc(${cardWidth} * ${NEIGHBOR_SCALE})`,
     aspectRatio: '294 / 416',
     transform: 'translateY(-50%)',
-    // 옆 티켓 카드(`back`을 줄인 것)와 같은 모서리
-    borderRadius: `calc(${vars.radius[5]} * ${NEIGHBOR_SCALE})`,
+    borderRadius: vars.radius[5],
     background: vars.color.interaction.disabled,
   },
   selectors: {
@@ -360,6 +361,15 @@ export const back = style({
     // 이웃 티켓(`2301:70415` — #DDDCDA, Figma도 변수에 묶임 = interaction/disabled-bg)
     '&[data-active="false"]': { background: vars.color.interaction.disabled, cursor: 'pointer' },
   },
+});
+
+/** 줄어든 옆 카드도 눈에 보이는 모서리는 16(`2301:69830` · `2301:70415` "이전 티켓") — 칸을 배율로 줄이므로 그만큼 키워 둔다 */
+globalStyle(`${item}[data-active="false"] :is(${card}, ${stack}, ${back})`, {
+  borderRadius: `calc(${vars.radius[5]} / ${NEIGHBOR_SCALE})`,
+});
+globalStyle(`${item} :is(${card}, ${stack}, ${back})`, {
+  transition: 'border-radius 0.2s ease',
+  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
 /** 뒷면 내용(`2301:70415` — 폭 220, 간격 24) */

@@ -219,7 +219,11 @@ function TicketTabContent() {
       {giftDone && (
         <TicketGiftDone done={giftDone} onClose={closeGiftDone} onLeave={leaveGiftDone} />
       )}
-      <div className={doneCss.tabBody} hidden={shownDone}>
+      <div
+        className={doneCss.tabBody}
+        hidden={shownDone}
+        data-layer-open={openGroup ? '' : undefined}
+      >
         <div className={s.noticeWrap}>
           {/* FIGMA-CUSTOM: 공지 바(gui 2301:69519 "Frame 1707480432" — 2026-12-12 Ready) 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3) */}
           <NoticeBar bar={tab.notice} onShowTarget={showTarget} />
