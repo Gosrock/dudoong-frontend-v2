@@ -28,6 +28,7 @@ import { nicknameError, PROFILE_ERROR_MESSAGE } from './profile';
  *   아님)·업로드 실패는 `image.error`, `image.retry()`가 같은 파일로 **발급부터 다시** 한다. 확장자가 틀리거나 줄인 뒤 10MB를 넘으면 요청 없이 오류.
  *   PM-2가 올린 파일을 S3에서 확인하고 거절하면(`FILE_400_2`·`3`·`4` — 백엔드 #1014) 코드별 오류. `3`·`4`는 파일 탓이라 `canRetry: false`(다시 고르게)
  * - `image.reset()` — PM-2 `{profileImageKey: ''}`(기본 이미지)
+ *   셋 다 바꿨으면 `true`
  */
 export function useProfileEdit() {
   const queryClient = useQueryClient();
@@ -83,14 +84,15 @@ export function useProfileEdit() {
   });
   const imageBusy = useRef(false);
   const runImage = useCallback(
-    async (file: File | null) => {
-      if (imageBusy.current) return;
+    async (file: File | null): Promise<boolean> => {
+      if (imageBusy.current) return false;
       imageBusy.current = true;
       setImageError(null);
       setRetryable(true);
       lastFile.current = file;
       try {
         await imageMutation.mutateAsync(file);
+        return true;
       } catch (e) {
         const show = (code: keyof typeof PROFILE_ERROR_MESSAGE) => () =>
           setImageError(PROFILE_ERROR_MESSAGE[code]);
@@ -107,6 +109,7 @@ export function useProfileEdit() {
             setRetryable(canRetrySameFile(code as SavedImageErrorCode));
           }),
         });
+        return false;
       } finally {
         imageBusy.current = false;
       }
@@ -121,7 +124,7 @@ export function useProfileEdit() {
       change: (file: File) => runImage(file),
       reset: () => runImage(null),
       /** 마지막으로 고른 파일로 발급부터 다시(`USER_400_5`·S3 실패·`FILE_400_2` 뒤) */
-      retry: () => (lastFile.current ? runImage(lastFile.current) : Promise.resolve()),
+      retry: () => (lastFile.current ? runImage(lastFile.current) : Promise.resolve(false)),
       pending: imageMutation.isPending,
       error: imageError,
       /** 같은 파일로 [다시 올리기]해도 되는지 — 서버가 10MB 초과 · 형식으로 거절했으면(`FILE_400_3`·`4`) 다시 고르게 한다 */
