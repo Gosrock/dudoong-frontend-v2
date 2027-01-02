@@ -124,6 +124,9 @@ const ALLOWED_KEYS = new Set([
   '$heatmap_data',
 ]);
 
+// 점을 모아 보내는 것을 기다리느라 한 건에 9초쯤 걸린다. 화면 폭과 상관없어 PC에서 한 번만 돈다(main e2e 시간 제한)
+test.skip(({ isMobile }) => isMobile, '폭과 상관없어 desktop에서만');
+
 test.describe('운영 도메인', () => {
   test.use({ baseURL: ORIGIN });
 
