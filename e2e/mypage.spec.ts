@@ -38,16 +38,24 @@ test.describe('마이페이지(보호)', () => {
   test('마이페이지 → 관심 호스트 · 아카이빙 · 주문내역으로 이동한다(서버 조회 없음)', async ({
     page,
     mockApi,
-  }) => {
+  }, testInfo) => {
     await setMockSession(page, 'loggedIn');
     const res = await page.goto('/mypage');
     expect(res?.status()).toBe(200);
     await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
-    await page.getByRole('link', { name: '관심 호스트' }).click();
+    // PC는 화면 안 바로가기, 모바일은 햄버거 메뉴(#911 · #912)
+    const shortcut = async (name: RegExp) => {
+      if (testInfo.project.name === 'mobile') {
+        await page.goto('/');
+        await page.getByRole('button', { name: '메뉴 열기' }).click();
+      }
+      await page.getByRole('link', { name }).click();
+    };
+    await shortcut(/관심 호스트/);
     await expect(page).toHaveURL('/mypage/following');
     await expect(page.getByTestId('following-host').first()).toBeVisible();
     await page.goBack();
-    await page.getByRole('link', { name: '지난 관람 아카이빙' }).click();
+    await shortcut(/지난 .+ 아카이빙/);
     await expect(page).toHaveURL('/mypage/archive');
     await expect(page.getByTestId('archive-event').first()).toBeVisible();
     expect(

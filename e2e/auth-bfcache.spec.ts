@@ -25,6 +25,8 @@ test('로그아웃 뒤 뒤로가기로 bfcache에서 복원돼도 pageshow가 �
       if (e.persisted) sessionStorage.setItem('e2e:bfcache-restored', location.pathname);
     });
   });
+  // 마이페이지의 [로그아웃]은 PC에만 있다(모바일은 햄버거 메뉴 — #912). 보는 것은 폭과 상관없는 복원이다
+  await page.setViewportSize({ width: 1440, height: 900 });
   await setMockSession(page, 'loggedIn');
   await page.goto('/mypage');
   await expect(page.getByTestId('profile-name')).toHaveText(USER);

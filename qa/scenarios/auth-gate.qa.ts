@@ -35,7 +35,8 @@ scenario(
     await setMockSession(page, 'loggedIn');
     await step('보호 화면을 열면 로그인한 사용자 이름이 보인다', async () => {
       await page.goto('/mypage');
-      await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible();
+      // 모바일 제목은 "프로필 설정"(#912)
+      await expect(page.getByRole('heading', { name: /^(마이페이지|프로필 설정)$/ })).toBeVisible();
       await expect(page.getByTestId('profile-name')).toHaveText('두둥이');
       await expect(page).toHaveURL(/\/mypage$/);
     });
@@ -270,7 +271,7 @@ scenario(
       '같은 브라우저의 두 탭(같은 context의 page 둘). 탭 A의 로그아웃이 dd:session을 지우면 탭 B가 storage 이벤트로 캐시를 비우고, 보호 영역이라 /login?redirect=… 로 하드 이동한다.',
     basis: ['plan P4a 완료 기준 7·10', 'tech-decisions §4 인증 표 "다른 탭"', 'patterns §5-1'],
   },
-  async ({ page, step, note }) => {
+  async ({ page, step, note, testInfo }) => {
     await setMockSession(page, 'loggedIn');
     const other = await page.context().newPage();
     await step('두 탭에서 보호 화면을 연다', async () => {
@@ -280,7 +281,15 @@ scenario(
       await expect(other.getByTestId('profile-name')).toHaveText('두둥이');
     });
     await step('탭 A에서 로그아웃하면 탭 A는 / 로 간다', async () => {
-      await page.getByRole('main').getByRole('button', { name: '로그아웃' }).click();
+      // 모바일 로그아웃은 햄버거 메뉴에 있다(#911 · #912)
+      if (testInfo.project.name === 'mobile') {
+        await page.goto('/');
+        await page.getByRole('button', { name: '메뉴 열기' }).click();
+      }
+      await page
+        .getByRole(testInfo.project.name === 'mobile' ? 'dialog' : 'main')
+        .getByRole('button', { name: '로그아웃' })
+        .click();
       await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
       expect(await readSessionFlag(page)).toBeNull();
     });

@@ -19,7 +19,7 @@ test('끊긴 채 화면을 열면 안내가 남아 있고, 다시 연결되면 �
   await setMockSession(page, 'loggedIn');
   await page.goto('/');
   await page.getByRole('button', { name: '메뉴 열기' }).click();
-  const orders = page.getByRole('dialog').getByRole('link', { name: '주문내역' });
+  const orders = page.getByRole('dialog').getByRole('link', { name: '주문 내역' });
   await expect(orders).toBeVisible();
   // 끊기기 전에 화면 틀을 미리 받아 둔다
   await page.waitForLoadState('networkidle');

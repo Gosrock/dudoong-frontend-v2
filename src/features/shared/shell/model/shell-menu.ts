@@ -3,8 +3,8 @@ import { loginHref } from '@/features/shared/auth/model/login-href';
 import { hostHref } from '@/features/shared/routes';
 
 /**
- * 셸 메뉴(plan P4s-L) — 관객 모바일 햄버거 · 관객 PC 아바타 드롭다운 · 호스팅 모바일 드로어 · 호스팅 PC 아바타 드롭다운이
- * **같은 목록 하나**를 그린다. 그래서 `features/shared`다(audience ↔ hosting import 금지 — 호스팅 드로어도 같은 메뉴와 벨을 쓴다,
+ * 셸 메뉴(plan P4s-L) — 관객 · 호스팅의 PC 아바타 드롭다운과 비로그인 햄버거가 **같은 목록 하나**를 그린다.
+ * 로그인 햄버거(관객 · 호스팅 공용)만 새 시안의 자체 목록이다(`ShellDrawer` `SESSION_SHORTCUTS` · `SESSION_ITEMS`, #911) — 항목을 더하거나 뺄 때 둘 다 본다. 그래서 `features/shared`다(audience ↔ hosting import 금지 — 호스팅 드로어도 같은 메뉴와 벨을 쓴다,
  * tech-decisions §3 "호스팅 센터 셸").
  *
  * 항목은 GUI 햄버거 `331:11622`(로그인) · `331:11679`(미로그인)와 plan P4s L 범위. AD 칸 · 서비스 업데이트 노트는 목적지가 없어
