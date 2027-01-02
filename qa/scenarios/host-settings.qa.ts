@@ -485,7 +485,7 @@ scenario(
         expect(box?.width).toBe(960);
       });
       await step(
-        'PC 하단 바 — 화면 폭 바 · [저장하기] Large 342×56 오른쪽 끝 1200(1584:19829, #311) · 연락처 10줄 116 + 358 + ✕(1586:15515, #312)',
+        'PC 하단 바 — 화면 폭 바 · [저장하기] Large 342×56 오른쪽 끝 1200(1584:19829, #311) · 연락처 10줄(유형 칸 116 — 1586:15515, #312)',
         async () => {
           await page.goto(SETTINGS);
           await page.setViewportSize({ width: 1440, height: 1024 });

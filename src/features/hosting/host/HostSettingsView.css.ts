@@ -56,13 +56,12 @@ export const column = style({
 export const form = style({
   selectors: {
     '&&': {
-      maxWidth: 'none',
       paddingTop: `calc(${vars.space[5]} + ${vars.space[4]})`,
       paddingBottom: `calc(${vars.space[5]} + ${vars.space[4]})`,
       gap: 22,
     },
   },
-  '@media': { [media.desktop]: { selectors: { '&&': { gap: 27 } } } },
+  '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 'none', gap: 27 } } } },
 });
 
 /** 묶음 제목의 `*` — 밑줄 칸 라벨과 같은 모바일 16/700 · PC 18/700(`2862:22826`) */
@@ -118,7 +117,7 @@ globalStyle(`${contacts} ${contactType}${contactType}`, { flexBasis: 116 });
 globalStyle(`${contacts} ${removeButton}`, { margin: '-1px -12px' });
 
 // FIGMA-CUSTOM: 연락처 값 글자 — 모바일 16/500(gui 1452:40541 · 1478:9437 "input Field 3"이 DS 글자 20을 덮어씀),
-// PC 20/400(gui 1496:12683 등 7장 — `2429:15957` 한 장만 500)
+// PC 20/400(gui 1496:12683 등 7장 — `2429:15957` 한 장만 500) → DS(변형)
 const contactControl = `${contacts} ${contactValue}${contactValue} ${control}`;
 globalStyle(contactControl, {
   ...textOf('headingMd'),

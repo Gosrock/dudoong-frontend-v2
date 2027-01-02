@@ -40,7 +40,7 @@ export function openHostContacts(hostId: string) {
       // 호스팅형 시트 모양(막대 손잡이 · 위 모서리 16 — GUI `1481:7734` "바텀시트_연락처")
       sheetVariant="flat"
       modalBottomSpace={32}
-      // FIGMA-CUSTOM: PC 모달 제목 18(gui 1495:9257 · 1495:9572) — DS Modal 기본은 20 · 16(#890)
+      // FIGMA-CUSTOM: PC 모달 제목 18(gui 1495:9257 · 1495:9572) → DS Modal(변형 headSize=sm) — 기본은 20 · 16(#890)
       modalHeadSize="sm"
     >
       <HostContactsBody hostId={hostId} />

@@ -359,7 +359,7 @@ function PermissionGuideSheet({
       // 보기만 하는 시트 — 모바일은 ✕ 없음(`1452:54461`), PC 모달은 ✕(`1496:10001`)
       sheetShowClose={false}
       modalBottomSpace={32}
-      // FIGMA-CUSTOM: PC 모달 제목 18(gui 1496:10001) — DS Modal 기본은 20 · 16(#890)
+      // FIGMA-CUSTOM: PC 모달 제목 18(gui 1496:10001) → DS Modal(변형 headSize=sm) — 기본은 20 · 16(#890)
       modalHeadSize="sm"
     >
       <table className={s.guideTable}>
@@ -464,7 +464,7 @@ function InviteSheet({
       sheetVariant="flat"
       sheetBottomSpace={34}
       modalBottomSpace={34}
-      // FIGMA-CUSTOM: PC 모달 제목 18 · 설명 14(gui 1496:11298) — DS Modal 기본은 20 · 16(#890)
+      // FIGMA-CUSTOM: PC 모달 제목 18 · 설명 14(gui 1496:11298) → DS Modal(변형 headSize=sm) — 기본은 20 · 16(#890)
       modalHeadSize="sm"
       descriptionStyle="body"
       title="멤버 초대하기"

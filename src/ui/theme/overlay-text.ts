@@ -36,16 +36,19 @@ export const sheetTitleTypography = {
  * - `label` — `Label/md` 14/500 보조색, 제목 아래 8(선물 확인 시트 `908:12096`)
  *
  * 시트와 PC 모달은 DS가 글자를 하나로 정해(`Bottom sheet` #859 · `Modal` #842) `body` · `caption` · `label`도 `Body/lg` 16/400이고 색 · 간격만 다르다
- * (모달은 간격도 모두 4). 위 크기는 확인 팝업의 것이다.
+ * (모달은 간격도 모두 4). PC 모달 `headSize="sm"`(`modalSmall` — #890)만 `Body/md` 14/400이다. 위 크기는 확인 팝업의 것이다.
  * - `labelPrimary` — `Label/md` 14/500 진한색, 제목 아래 8(입금 확인 창 `567:9756`)
  */
 export type OverlayDescriptionStyle = 'default' | 'body' | 'caption' | 'label' | 'labelPrimary';
 
 type DescriptionText = { typography: Typography; color: string; gap: string };
 
-const DEFAULTS: Record<'sheet' | 'modal' | 'popup', DescriptionText> = {
+type OverlayKind = 'sheet' | 'modal' | 'modalSmall' | 'popup';
+
+const DEFAULTS: Record<OverlayKind, DescriptionText> = {
   sheet: { typography: 'bodyLg', color: colors.textSecondary, gap: gap8 },
   modal: { typography: 'bodyLg', color: colors.textSecondary, gap: gap4 },
+  modalSmall: { typography: 'bodyMd', color: colors.textSecondary, gap: gap4 },
   popup: { typography: 'labelMd', color: colors.textSecondaryLabel, gap: gap8 },
 };
 
@@ -58,12 +61,12 @@ const STYLES: Record<Exclude<OverlayDescriptionStyle, 'default'>, DescriptionTex
 
 export function overlayDescriptionText(
   style: OverlayDescriptionStyle,
-  kind: 'sheet' | 'modal' | 'popup',
+  kind: OverlayKind,
 ): DescriptionText {
   if (style === 'default') return DEFAULTS[kind];
   const text = STYLES[style];
   if (kind === 'popup' || style === 'labelPrimary') return text;
-  return kind === 'modal'
-    ? { ...DEFAULTS.modal, color: text.color }
-    : { ...text, typography: DEFAULTS.sheet.typography };
+  return kind === 'sheet'
+    ? { ...text, typography: DEFAULTS.sheet.typography }
+    : { ...DEFAULTS[kind], color: text.color };
 }

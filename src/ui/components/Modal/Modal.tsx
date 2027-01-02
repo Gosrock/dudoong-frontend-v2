@@ -156,11 +156,11 @@ export function Modal({
   const focus = useReturnFocus();
   const quiet = useQuietOpenFocus();
 
+  // 머리 글자는 md · lg 판만 `headSize`를 따른다(제목 · 설명 같은 조건)
+  const plain = !layout && size !== 'sm';
+  const smallHead = plain && headSize === 'sm';
   // Txt는 id·ref를 넘기지 않으므로 Radix Title·Description을 바깥에 두고 Txt를 안에 넣는다
-  const titleTypography =
-    layout || size === 'sm'
-      ? overlayTitleTypography[titleSize]
-      : overlayTitleTypography[headSize === 'sm' ? 'md2' : 'md'];
+  const titleTypography = overlayTitleTypography[plain ? (smallHead ? 'md2' : 'md') : titleSize];
   const titleNode = (
     <Dialog.Title className={titleAlign === 'center' ? `${s.title} ${s.titleCenter}` : s.title}>
       <Txt typography={titleTypography}>{title}</Txt>
@@ -178,7 +178,10 @@ export function Modal({
     </Dialog.Close>
   );
   const headerClose = floatingClose ? false : closeNode;
-  const desc = overlayDescriptionText(descriptionStyle, layout === 'compact' ? 'popup' : 'modal');
+  const desc = overlayDescriptionText(
+    descriptionStyle,
+    layout === 'compact' ? 'popup' : smallHead ? 'modalSmall' : 'modal',
+  );
   const contentClass = `${s.content} ${layout ? LAYOUT_CLASS[layout] : SIZE_CLASS[size]} ${s.bottomSpace[bottomSpace]}`;
 
   return (
@@ -226,10 +229,7 @@ export function Modal({
               )}
               {description && (
                 <Dialog.Description className={[s.description, desc.gap].join(' ')}>
-                  <Txt
-                    typography={!layout && headSize === 'sm' ? 'bodyMd' : desc.typography}
-                    color={desc.color}
-                  >
+                  <Txt typography={desc.typography} color={desc.color}>
                     {description}
                   </Txt>
                 </Dialog.Description>
