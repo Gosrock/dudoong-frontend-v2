@@ -97,16 +97,17 @@ function MyPage() {
             </label>
           </span>
           <div className={p.profileText}>
-            <span className={p.desktopOnly}>
-              <Txt typography="headingSmEmphasized" lines={1}>
-                <span data-testid="profile-name">{profile?.name}</span>
-              </Txt>
-            </span>
-            <span className={p.desktopOnly}>
-              <Txt typography="bodyMd" color={colors.textSecondaryLabel} lines={1}>
-                {profile?.email}
-              </Txt>
-            </span>
+            <Txt typography="headingSmEmphasized" lines={1} className={p.desktopOnly}>
+              <span data-testid="profile-name">{profile?.name}</span>
+            </Txt>
+            <Txt
+              typography="bodyMd"
+              color={colors.textSecondaryLabel}
+              lines={1}
+              className={p.desktopOnly}
+            >
+              {profile?.email}
+            </Txt>
             {profile?.profileImageUrl && (
               <span>
                 <Button

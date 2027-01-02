@@ -47,7 +47,11 @@ export function openShellDrawer({ noticesHref }: { noticesHref?: string } = {}) 
 
 /** 드로어 안은 overlay-kit이 따로 그리므로 메뉴 상태를 다시 읽는다(같은 캐시) */
 function DrawerBell() {
-  return <ShellBell state={useShellMenu()} replace onClick={useDrawerNavigate()} />;
+  return (
+    <span className={s.drawerBell}>
+      <ShellBell state={useShellMenu()} replace onClick={useDrawerNavigate()} />
+    </span>
+  );
 }
 
 /** ✕ 그림 — 로그인은 `ic_close`(`2834:10476`), 비로그인은 `ic_branding_close`(`2386:24102`) */

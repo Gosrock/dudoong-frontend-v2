@@ -4,6 +4,8 @@ import { insideBorder } from '@/ui/theme/inset';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
+import { bellDot } from './ShellParts.css';
+
 /**
  * 햄버거 드로어 — 로그인 `2834:10476`(Design Sync #911) · 비로그인 `2386:24102`. 드로어 본문의 좌우 24(`Drawer` `menu`)는 비로그인 값이라
  * 로그인 줄은 8을 더해 32에서 시작하고, 바로가기 칸은 그 24를 되돌려 화면 폭을 다 쓴다.
@@ -70,6 +72,10 @@ export const create = style({ columnGap: 43, rowGap: vars.space[4] });
 globalStyle(`${row} > svg, ${shortcut} > svg`, { flexShrink: 0 });
 
 // ─── 로그인(`2834:10476`) ───
+
+export const drawerBell = style({ display: 'inline-flex' });
+/** 새 알림 점 — 종 어깨에 겹친다: 24 아이콘의 왼쪽 위에서 (14, 1)(`2975:41564`). PC 상단 바는 그대로 */
+globalStyle(`${drawerBell} ${bellDot}`, { top: 1, left: 14 });
 
 /** 프로필 줄 — 머리 아래 18 · 좌우 32 · 아바타 60 ↔ 글자 12, 아래 28 */
 export const sessionProfile = style({
