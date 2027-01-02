@@ -68,16 +68,16 @@ const DRAWER_HOSTING_LABEL = '공연 준비하기';
 const DRAWER_HOST_MAX = 4;
 /** GUI 빈 호스트 칸 글자(`1175:15424`, 마침표 없음). PC 아바타 메뉴는 `SHELL_HOSTS_EMPTY_TEXT` 그대로 */
 const DRAWER_HOSTS_EMPTY = '아직 두둥에서 호스트가 없어요';
-/** 새 호스트 · 새 공연 — DS `ic_add host` · `ic_add concert` filled 24(`1128:1173` · `1128:1176`, 2026-12-19 #542 — 전에는 outline) */
+/** 새 호스트 · 새 공연 — GUI `1047:19428`: `ic_add host` concept 선(`1274:3204`) · `ic_add concert` concept 채움(`1274:3102`) */
 const DRAWER_CREATE_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
-  newHost: <Icon name="add-host" variant="filled" />,
+  newHost: <Icon name="add-host" />,
   newEvent: <Icon name="add-concert" variant="filled" />,
 };
 /**
- * 공지 목록 줄 — 로그인 `1047:32323` · 비로그인 `2386:24164` 모두 "공지사항" + DS `ic_update` filled.
+ * 공지 목록 줄 — 로그인 `1047:32323` · 비로그인 `2386:24164` 모두 "공지사항" + DS `ic_update`(로그인 프레임의 새 그림은 concept 선 `1285:3452` — 2027-01-02).
  * Design Sync #563 · #564(2026-12-20)로 두 프레임이 같아졌다(전에는 로그인 `ic_settings` · 비로그인 "업데이트 노트" — #545 🤖 판단의 답).
  */
-const DRAWER_NOTICE_ICON = <Icon name="update" variant="filled" />;
+const DRAWER_NOTICE_ICON = <Icon name="update" />;
 
 /**
  * 드로어 본문 — GUI 햄버거 `1047:19428`(로그인) · `2386:24102`(비로그인), Ready 2026-12-19(#542 · #543 — 옛 미로그인 `1174:15071`).

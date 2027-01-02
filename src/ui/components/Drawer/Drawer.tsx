@@ -59,7 +59,7 @@ export function Drawer({
           </VisuallyHidden>
           <div className={s.header[variant]}>
             <Vaul.Close className={s.iconButton} aria-label="닫기">
-              <Icon name="close" />
+              <Icon name="branding-close" />
             </Vaul.Close>
             <div className={s.trailing}>{headerTrailing}</div>
           </div>

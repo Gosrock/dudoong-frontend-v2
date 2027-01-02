@@ -192,7 +192,7 @@ export function NoticeLine({
       </Txt>
       {onDismiss && (
         <button type="button" className={s.noticeClose} aria-label="안내 닫기" onClick={onDismiss}>
-          <Icon name="close" size={12} />
+          <Icon name="branding-close" size={12} />
         </button>
       )}
     </Flex>
