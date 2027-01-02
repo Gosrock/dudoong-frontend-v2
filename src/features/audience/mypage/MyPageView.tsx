@@ -79,7 +79,7 @@ function MyPage() {
             />
             {/* 사진 고르기 — 모바일 카메라(`3002:3566`) · PC 연필(와이어 `128:2875`). 파일 칸은 숨기고 label로 연다 */}
             <label className={p.editBadge} aria-disabled={image.pending || undefined}>
-              <Icon name="camera" className={`${p.editIcon} ${p.mobileOnly}`} />
+              <Icon name="camera-concept" className={`${p.editIcon} ${p.mobileOnly}`} />
               <Icon name="edit" className={`${p.editIcon} ${p.desktopOnly}`} />
               <VisuallyHidden>프로필 이미지 바꾸기</VisuallyHidden>
               <VisuallyHidden asChild>

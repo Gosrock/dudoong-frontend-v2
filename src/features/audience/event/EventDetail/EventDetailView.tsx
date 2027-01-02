@@ -204,7 +204,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                   (placeMap ? (
                     // 장소 › — 줄 전체가 카카오맵 [지도보기](새 탭). [길찾기]는 없다(Design Sync #673)
                     <div className={`${s.iconRow} ${s.placeRow}`}>
-                      <Icon name="location" />
+                      <Icon name="location-concept" />
                       <a
                         href={placeMap}
                         target="_blank"
@@ -222,7 +222,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                     </div>
                   ) : null)}
                 <Link href={hostHref(event.host.hostId)} className={s.iconRow}>
-                  <Icon name="music" />
+                  <Icon name="music-concept" />
                   <Txt
                     typography="bodyLg"
                     color={colors.textPrimary}

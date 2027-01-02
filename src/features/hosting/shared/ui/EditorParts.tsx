@@ -137,7 +137,7 @@ export function EditorBottomBar({
           <Button
             variant={previewVariant}
             className={s.previewButton}
-            icon={<Icon name="preview" />}
+            icon={<Icon name="preview-concept" />}
             disabled={!canPreview}
             onClick={onPreview}
           >

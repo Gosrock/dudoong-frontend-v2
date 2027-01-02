@@ -35,7 +35,7 @@ export function HostCoverButtons({ settingsHref }: { settingsHref?: string }) {
       </button>
       {settingsHref && (
         <Link href={settingsHref} aria-label="설정" className={s.circle}>
-          <Icon name="settings" variant="filled" />
+          <Icon name="settings-concept" variant="filled" />
         </Link>
       )}
     </div>
@@ -88,7 +88,7 @@ export function HostHomeTopBar({
           trailing={
             settingsHref && (
               <Link href={settingsHref} aria-label="설정" className={iconButton}>
-                <Icon name="settings" variant="filled" />
+                <Icon name="settings-concept" variant="filled" />
               </Link>
             )
           }

@@ -30,10 +30,12 @@ export type NotificationInboxVariant = 'page' | 'popover';
 
 /**
  * 행 머리 아이콘 — 두 창 모두 `ic_*` filled(GUI 관객 `1047:4070` · 호스트 `2025:1471`). 선물 `ic_gift` · 주문(관객) `ic_ticket` ·
- * 주문(호스트) `ic_order-detail` · 멤버 `ic_people` · 공연 `ic_clock` · 관심 호스트 `ic_favorite`. 모르는 타입은 벨(`ic_notification` — Figma에 없음, 🤖)
+ * 주문(호스트) `ic_order-detail` concept · 멤버 `ic_people` · 공연 `ic_clock` · 관심 호스트 `ic_favorite`. 모르는 타입은 벨(`ic_notification` — Figma에 없음, 🤖)
  */
 function RowIcon({ icon }: { icon: NotificationIcon }) {
   if (icon === 'default') return <Icon name="notification" />;
+  // 호스트 주문 알림만 컨셉 그림(`2025:1471`) — 관객 창의 티켓은 일반 그림(`1047:4070`)
+  if (icon === 'order-detail') return <Icon name="order-detail-concept" variant="filled" />;
   return <Icon name={icon} variant="filled" />;
 }
 
