@@ -60,8 +60,9 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
      `concept`이 하나뿐인 세트는 앱이 쓰던 변형 자리에 넣고, `archiving`은 outline · filled 둘 다 같은 그림(`1285:3370`)이다. 다시 뽑을 때 기본 변형으로 덮어쓰지 않는다.
      `ic_branding_close`(`740:1247` · `740:1249`)는 `branding-close` 24 · 12(햄버거 메뉴 · 선택 칩 · 공연준비 홈 모바일 검색 · PC 공연 상세 고른 티켓). 그 밖의 닫기는 `close` 그대로.
      `circle-*-v2`는 새 `circle-*` filled와 같은 그림이라 지웠다. 틀이 18인 `ic_image` · `ic_trash` concept는 24로 키웠다.
-     `ic_camera` concept(`1274:3030`)는 짝인 `ic_camera_disable` 새 그림이 없고 크기가 작아 넣지 않았다.
-   - 세트 밖 낱개 `important` 24(`751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
+     `ic_camera` · `ic_camera_disable` concept(`1274:3030` · `1328:2185`)는 짝이 갖춰져 2027-01-03에 넣었다(#901).
+   - 2027-01-03: `important` · `lightbulb`를 새 그림 `important2`(`1321:2077` 확성기) · `lightbulb2`(`1325:2183`)로 바꿨다. 파일 이름은 그대로, 다시 뽑을 때 옛 노드로 덮지 않는다.
+   - 세트 밖 낱개 `important` 24(옛 `751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
 2. 파일을 `src/ui/icons/svg/`에 넣는다(같은 키의 기존 파일은 지운다).
 3. `node src/ui/icons/generate.mjs`
