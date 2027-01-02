@@ -130,53 +130,37 @@ export const counter = style([
 /**
  * 밑줄 모양(`look`) — 새 호스트 · 새 공연 만들기(모바일 #825, PC #841). 폭과 상관없이 높이 42 · 아래 선 1.5 · 글자 20.
  * - `line`: DS `input field 2`(모바일 `1253:1993` — 라벨 14 · 글자 수 12 · PC `1264:1919` — 라벨 16 · `*` 18 · 글자 수 14). 쓰는 중 라벨은 보라
- * - `lineMobile` · `lineCompactMobile`: 위 둘을 1024 아래에서만, PC는 `box` 그대로(호스트 홈 설정 `1452:40541` — PC `1496:12683`은 네모)
  * - `lineCompact`: 라벨 없는 줄 안 칸 — DS `input Field 3`(`1253:2048`), 드롭다운은 `dropdown2`(`1253:2028` — 선 1은 `Dropdown.css`)
  */
 export const line = style({});
 export const lineCompact = style({});
-export const lineMobile = style({});
-export const lineCompactMobile = style({});
 
-type Rule = Parameters<typeof globalStyle>[1];
-const always = (rule: Rule): Rule => rule;
-const mobileOnly = (rule: Rule): Rule => ({ '@media': { [media.belowDesktop]: rule } });
-
-for (const [look, at] of [
-  [line, always],
-  [lineCompact, always],
-  [lineMobile, mobileOnly],
-  [lineCompactMobile, mobileOnly],
-] as const) {
-  globalStyle(
-    `${look} > ${box}`,
-    at({
-      minHeight: 42,
-      borderWidth: '0 0 1.5px',
-      borderRadius: 0,
-      paddingLeft: 0,
-      paddingRight: 0,
-    }),
-  );
-  globalStyle(
-    `${look} ${control}`,
-    at({ ...textOf('headingMd'), height: 40, fontWeight: 500, letterSpacing: 0 }),
-  );
-  globalStyle(`${look} ${control}::placeholder`, at({ fontWeight: 400, letterSpacing: '-0.01em' }));
+for (const look of [line, lineCompact]) {
+  globalStyle(`${look} > ${box}`, {
+    minHeight: 42,
+    borderWidth: '0 0 1.5px',
+    borderRadius: 0,
+    paddingLeft: 0,
+    paddingRight: 0,
+  });
+  globalStyle(`${look} ${control}`, {
+    ...textOf('headingMd'),
+    height: 40,
+    fontWeight: 500,
+    letterSpacing: 0,
+  });
+  globalStyle(`${look} ${control}::placeholder`, { fontWeight: 400, letterSpacing: '-0.01em' });
 }
 // 줄 안 칸은 좁다 — 견본이 길면 끝을 …으로
 globalStyle(`${lineCompact} ${control}:placeholder-shown`, { textOverflow: 'ellipsis' });
-for (const [look, at] of [
-  [line, always],
-  [lineMobile, mobileOnly],
-] as const) {
-  globalStyle(`${look} > ${header}`, at({ marginBottom: 0 }));
-  globalStyle(`${look} ${label}`, at(textOf('labelMd')));
-  globalStyle(`${look} ${requiredMark}`, at(textOf('headingSmEmphasized')));
-  globalStyle(`${look}:focus-within ${label}`, at({ color: vars.color.brand.primary }));
-}
-globalStyle(`${line} ${label}`, { '@media': { [media.desktop]: textOf('labelLgMedium') } });
+globalStyle(`${line} > ${header}`, { marginBottom: 0 });
+globalStyle(`${line} ${label}`, {
+  ...textOf('labelMd'),
+  '@media': { [media.desktop]: textOf('labelLgMedium') },
+});
 globalStyle(`${line} ${requiredMark}`, {
+  ...textOf('headingSmEmphasized'),
   '@media': { [media.desktop]: textOf('headingMd2Emphasized') },
 });
+globalStyle(`${line}:focus-within ${label}`, { color: vars.color.brand.primary });
 globalStyle(`${line} ${counter}`, { '@media': { [media.desktop]: textOf('labelMd') } });

@@ -45,6 +45,8 @@ export type ResponsiveOverlayProps = {
   sheetShowClose?: boolean;
   /** PC 모달 아래 여백(`Modal` `bottomSpace`). 기본 24 */
   modalBottomSpace?: ModalProps['bottomSpace'];
+  /** PC 모달 머리 글자(`Modal` `headSize`). 모바일 시트에는 영향 없음. 기본 `md` */
+  modalHeadSize?: ModalProps['headSize'];
   /** 제목 크기(모달 · 시트 둘 다). 없으면 각자 기본 */
   titleSize?: OverlayTitleSize;
   /** 설명 글자(모달 · 시트 둘 다). 없으면 각자 기본 */
@@ -70,6 +72,7 @@ export function ResponsiveOverlay({
   sheetHeadGap,
   sheetShowClose,
   modalBottomSpace,
+  modalHeadSize,
   showModalTitle = false,
   ...props
 }: ResponsiveOverlayProps) {
@@ -90,6 +93,7 @@ export function ResponsiveOverlay({
       hideTitle={showModalTitle ? false : props.hideTitle}
       size={modalSize}
       bottomSpace={modalBottomSpace}
+      headSize={modalHeadSize}
       closeOnBack={false}
     />
   ) : (

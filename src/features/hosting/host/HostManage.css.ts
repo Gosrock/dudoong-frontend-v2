@@ -8,7 +8,5 @@ import { style } from '@vanilla-extract/css';
 /** 화면 — 하단 고정 바가 아래에 붙도록 남은 높이를 채운다 */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-export const body = style({ flex: '1 0 auto' });
-
 /** 글자(`Txt`)만 담은 문단 — 바탕 줄 높이가 작은 글자의 줄 높이를 이기지 않게 0 */
 export const note = style({ margin: 0, lineHeight: 0 });
