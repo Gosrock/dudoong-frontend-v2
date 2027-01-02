@@ -13,7 +13,6 @@ import { Checkbox } from '@/ui/components/Checkbox/Checkbox';
 import { TextArea } from '@/ui/components/TextArea/TextArea';
 import { toast } from '@/ui/components/Toast/Toast';
 import { useCloseOnBack } from '@/ui/hooks/useCloseOnBack';
-import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
@@ -29,6 +28,7 @@ import {
   cancelOrderCounts,
 } from '../model/event-cancel';
 import { useEventCancel } from '../model/useEventCancel';
+import { DashboardNotice } from './DashboardNotice';
 import * as s from './EventCancelSection.css';
 
 type EventCancel = ReturnType<typeof useEventCancel>;
@@ -38,7 +38,7 @@ const canceledAtLabel = (at: string) => `${formatKstDotDate(at)} ${formatKstTime
 
 /*
  * 공연 취소 E-11(Api 2.5.8 — 이슈 #136 §7). GUI Ready(Design Sync #326 · #332, 2026-11-21 — 전에는 디자인이 없어 DS로만 그렸다, Q122~Q124):
- * - 대시보드 맨 아래 `공연 취소` 자리(`1912:3126` PC · `1913:37061` 모바일) — 안내 아이콘 + 제목 + 안내 + 빨간 글자 [공연 취소하기]
+ * - 대시보드 맨 아래 `공연 취소` 자리(`1912:3126` PC · `1913:37061` 모바일) — 안내 아이콘 + 제목 + 안내 + 빨간 [공연 취소하기](Design Sync #891 · #893)
  * - 확인 창(`1912:3581` · `1913:37541` PC 모달 / `1912:4413` · `1913:37303` 모바일 시트) — 분홍 안내 · 사유(필수 · 100자) · 확인 체크 · 돌아가기 / 취소하기
  * - 취소된 공연 안내(`1912:3661` · `1912:4037` PC / `1912:4466` 모바일) — 머리 아래 분홍 상자 · 날짜 · 사유 · 결과 · [주문 처리하기] 또는 [문의하기]
  */
@@ -62,7 +62,12 @@ export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
         </Txt>
       )}
       {cancel.canceled && (cancel.canceledAt || cancel.cancelReason) && (
-        <Txt as="p" typography="labelMd" color={colors.textSecondaryLabel} className={s.lines}>
+        <Txt
+          as="p"
+          typography="bodyMd"
+          color={colors.textSecondaryLabel}
+          className={`${s.lines} ${s.canceledFacts}`}
+        >
           {cancel.canceledAt && <>날짜: {canceledAtLabel(cancel.canceledAt)}</>}
           {cancel.canceledAt && cancel.cancelReason && <br />}
           {cancel.cancelReason && <>사유: {cancel.cancelReason}</>}
@@ -86,7 +91,7 @@ export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
         </div>
       )}
       {contactCount !== null ? (
-        <div data-testid="event-cancel-contact">
+        <div data-testid="event-cancel-contact" className={s.boxAction}>
           {/* FIGMA-CUSTOM: [문의하기] 목적지(gui 1912:4037 "Button") — Figma에 없어 두둥 카카오톡 채널(공연홈 푸터와 같은 곳) 🤖 Q166 */}
           <a
             href={SUPPORT_CHANNEL_URL}
@@ -99,7 +104,7 @@ export function CanceledEventNotice({ cancel }: { cancel: EventCancel }) {
         </div>
       ) : (
         cancel.canRetry && (
-          <div>
+          <div className={s.boxAction}>
             <Button
               variant="secondary"
               size="md"
@@ -161,33 +166,24 @@ export function EventCancelSection({
   const ready = checked && cancel.reason.trim() !== '' && !cancel.pending;
   return (
     <section className={s.section} aria-labelledby="event-cancel-title" data-testid="event-cancel">
-      <span className={s.sectionIcon} aria-hidden>
-        <Icon name="circle-request" />
-      </span>
-      {/* 제목 ↔ 설명 4(`space/1`, Design Sync #404 — 2026-11-29). 버튼 줄은 위 8을 더한다 */}
-      <Flex direction="column" gap={1} style={{ minWidth: 0 }}>
-        <Txt as="h2" typography="labelMdEmphasized">
-          <span id="event-cancel-title">공연 취소</span>
-        </Txt>
-        <Txt as="p" typography="bodySm">
-          {CANCEL_SECTION_NOTICE}
-        </Txt>
-        <div className={s.textButtonRow}>
-          {/* FIGMA-CUSTOM: [공연 취소하기](gui 1912:3126 "공연 취소하기") 화면이 직접 그린 빨간 글자 버튼 → 커스텀 EventCancelSection.css.ts. DS 후보(글자 버튼) */}
-          <button type="button" className={s.textButton} onClick={() => setOpen(true)}>
-            <Txt typography="labelMdEmphasized" color={colors.textDangerLabel}>
-              공연 취소하기
-            </Txt>
-          </button>
-        </div>
-      </Flex>
+      <DashboardNotice
+        title="공연 취소"
+        titleId="event-cancel-title"
+        action={
+          <Button variant="warning" size="sm" onClick={() => setOpen(true)}>
+            공연 취소하기
+          </Button>
+        }
+      >
+        {CANCEL_SECTION_NOTICE}
+      </DashboardNotice>
       <ResponsiveOverlay
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : close())}
         closeOnBack={false}
         dismissible={!cancel.pending}
         title="공연을 취소할까요?"
-        // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat) · 분홍 안내는 제목 묶음(설명 자리)
+        // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat — 시안에는 ✕가 없지만 입력하는 시트라 둔다, 사용자 결정 2027-01-01) · 분홍 안내는 제목 묶음(설명 자리)
         titleSize="md2"
         sheetVariant="flat"
         descriptionStyle="body"
@@ -236,12 +232,18 @@ export function EventCancelSection({
             rows={2}
             error={cancel.reasonError ?? undefined}
           />
-          <Checkbox
-            tone="brand"
-            checked={checked}
-            onCheckedChange={setChecked}
-            label={<Txt typography="labelMd">{CANCEL_CONFIRM_CHECK}</Txt>}
-          />
+          <div className={s.checkRow}>
+            <Checkbox
+              tone="brand"
+              checked={checked}
+              onCheckedChange={setChecked}
+              label={
+                <Txt typography="labelLgMedium" className={s.checkLabel}>
+                  {CANCEL_CONFIRM_CHECK}
+                </Txt>
+              }
+            />
+          </div>
         </Flex>
       </ResponsiveOverlay>
     </section>

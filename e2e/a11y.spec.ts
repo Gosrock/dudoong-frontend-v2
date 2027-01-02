@@ -42,6 +42,8 @@ const CONTRAST_PENDING_DESIGN = new Set([
   '#e84230 #ffffff',
   '#e84230 #232220',
   '#feedec #e84230',
+  // DS Button Warning(흰 글자 · 빨강 채움) — 작은 버튼(14)이라 4.5:1에 못 미친다(3.72:1). 대시보드 [공연 취소하기](`712:1646`, Design Sync #893)
+  '#f7f7f6 #e84230',
   // green 400 — Chip green weak · border
   '#28a82e #edfaee',
   '#28a82e #f7f7f6',

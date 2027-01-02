@@ -90,18 +90,18 @@ export const vars = createGlobalTheme(':root', {
       purpleSubtle: palette.purple[50],
     },
     /**
-     * 대시보드 `티켓 판매 정보` 도넛·범례 색(design-system §3). GUI `티켓 판매 정보_색·범례 가이드`(`1904:2952`, Design Sync #331 —
-     * 2026-11-21)의 순서 그대로: 판매량 많은 티켓부터 1 하늘 · 2 민트 · 3 살구 · 4 옅은 보라 · 5 옅은 분홍 · 6 옅은 청록, 반복하지
-     * 않는다. `other` = 「기타」(7종 이상일 때 6번째부터 묶음) · 판매 0 티켓 점(60% 흐리게). 변수 없이 직접 값이라 그대로 옮겼다
+     * 대시보드 `티켓 판매 정보` 도넛·범례 색(design-system §3). GUI `티켓 판매 정보_색·범례 가이드`(`1904:2952`)의 순서 그대로:
+     * 판매량 많은 티켓부터 1 하늘 · 2 민트 · 3 살구 · 4 옅은 보라 · 5 옅은 분홍 · 6 옅은 청록, 반복하지 않는다. 2027-01-02
+     * (Design Sync #892)부터 팔레트 200 단계와 같은 값이다. `other` = 「기타」(7종 이상일 때 6번째부터 묶음) · 판매 0 티켓 점(60% 흐리게)
      */
     chart: {
-      1: '#b6ccff',
-      2: '#82d8ad',
-      3: '#ffd899',
-      4: '#cdb9ff',
-      5: '#ffb9d3',
-      6: '#86d3da',
-      other: '#dddcda',
+      1: palette.blue[200],
+      2: palette.green[200],
+      3: palette.yellow[200],
+      4: palette.violet[200],
+      5: palette.pink[200],
+      6: palette.teal[200],
+      other: palette.neutral[200],
     },
     /** 오버레이 딤·그림자 */
     overlay: {

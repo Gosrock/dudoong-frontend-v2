@@ -38,6 +38,7 @@ import * as s from './EventDashboardView.css';
 import { statCardsOf } from './model/dashboard-stats';
 import { useEventCancel } from './model/useEventCancel';
 import { useEventDashboard } from './model/useEventDashboard';
+import { DashboardNotice } from './ui/DashboardNotice';
 import { CanceledEventNotice, EventCancelSection } from './ui/EventCancelSection';
 
 type Dashboard = ReturnType<typeof useEventDashboard>;
@@ -286,17 +287,9 @@ function ChecklistSection({ d }: { d: Dashboard }) {
         </div>
       </div>
       <div className={s.notice}>
-        <span className={s.noticeIcon}>
-          <Icon name="circle-request" />
-        </span>
-        <Flex direction="column" gap={1}>
-          <Txt as="h2" typography="labelMdEmphasized">
-            유의사항
-          </Txt>
-          <Txt as="p" typography="bodySm">
-            기본 예매 마감, 환불 마감 시간은 공연 시작 시간 이전입니다.
-          </Txt>
-        </Flex>
+        <DashboardNotice title="유의사항">
+          기본 예매 마감, 환불 마감 시간은 공연 시작 시간 이전입니다.
+        </DashboardNotice>
       </div>
     </>
   );
@@ -395,27 +388,18 @@ function RegisteredStats({ d, eventId }: { d: Dashboard; eventId: string }) {
 /** 유의사항(등록 후) — GUI `748:33140`·`741:31934` 문구 그대로. 가운데 줄(*…)은 빨간 글자 */
 function RegisteredNotice() {
   return (
-    <div className={`${s.noticeRow} ${s.registeredNotice}`}>
-      <span className={s.noticeIcon}>
-        <Icon name="circle-request" />
-      </span>
-      <Flex direction="column" gap={1}>
-        <Txt as="h2" typography="labelMdEmphasized">
-          유의사항
+    <div className={s.registeredNotice}>
+      <DashboardNotice title="유의사항">
+        예매 마감, 환불 마감 시간은 공연 시작 시간 이전입니다.
+        <br />
+        공연이 등록된 이후에 이미 판매가 된 티켓은 티켓 수정, 삭제가 불가합니다.
+        <br />
+        <Txt typography="bodySm" color={colors.textDangerLabel}>
+          *이미 판매가 된 티켓 이란 사용자들에게 판매가 되어 재고의 감소가 일어난 티켓을 의미합니다.
         </Txt>
-        <Txt as="p" typography="bodySm">
-          예매 마감, 환불 마감 시간은 공연 시작 시간 이전입니다.
-          <br />
-          공연이 등록된 이후에 이미 판매가 된 티켓은 티켓 수정, 삭제가 불가합니다.
-          <br />
-          <Txt typography="bodySm" color={colors.textDangerLabel}>
-            *이미 판매가 된 티켓 이란 사용자들에게 판매가 되어 재고의 감소가 일어난 티켓을
-            의미합니다.
-          </Txt>
-          <br />
-          공연이 등록된 이후에도 티켓 추가가 가능합니다.
-        </Txt>
-      </Flex>
+        <br />
+        공연이 등록된 이후에도 티켓 추가가 가능합니다.
+      </DashboardNotice>
     </div>
   );
 }
