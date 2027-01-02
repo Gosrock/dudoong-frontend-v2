@@ -14,8 +14,8 @@ import { vars } from '../../theme/tokens.css';
  * 범례 줄: 점 10 + 간격 8 + 이름(`Label/sm` 회색, 남는 폭 · 1줄 말줄임) + 간격 8 + "N장"(`Label/sm`), 줄 간격 8.
  * 가로/세로는 카드 폭으로(컨테이너 쿼리 — 세로 프레임 폭 258, 가로 326 · 360). 화면 크기 JS 분기를 쓰지 않는다(patterns §1)
  * 글자는 모바일(`669:2787`) 값이 기본이고, PC(1024~)는 2026-11-29 Design Sync #408(`712:1646` 외 PC 프레임)로 한 단계씩 작다 —
- * 제목 `Heading/sm - emphasized` · 가운데 숫자 `Heading/md2 - emphasized` · "총액" `Label/md` · 금액 `Heading/md2 - emphasized` ·
- * 판매 전 문구 `Label/md`.
+ * 제목 `Heading/sm - emphasized` · 가운데 숫자 `Heading/md2 - emphasized` · "총액" `Label/md` · 금액 `Heading/md2 - emphasized`.
+ * 판매 전 문구는 모바일 · PC 모두 `Label/md`(`1913:37905` · `745:32726`).
  */
 const cardContainer = createContainer('sales-card');
 
@@ -141,9 +141,6 @@ export const totalLabel = style(desktopText('labelMd'));
 
 /** 금액 — 모바일 `Heading/md - emphasized`(20) / PC `Heading/md2 - emphasized`(18, #408) */
 export const totalAmount = style(desktopText('headingMd2Emphasized'));
-
-/** 판매 전 문구 — 모바일 `Body/md` / PC `Label/md`(14/500, #408) */
-export const emptyText = style(desktopText('labelMd'));
 
 /** 불러오는 중(GUI `2523:7367`) — 카드 간격 16 그대로, 막대 색 #DDDCDA(통계 카드 스켈레톤과 같음) */
 export const loading = style({ display: 'flex', flexDirection: 'column', gap: vars.space[4] });

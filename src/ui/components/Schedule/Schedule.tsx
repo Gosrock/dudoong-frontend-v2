@@ -28,7 +28,7 @@ const STATE_LABEL: Record<ScheduleStepState, string> = {
 
 /**
  * FIGMA-CUSTOM: 일정 패널(gui 1868:2240 "일정 패널_v2") 화면 로컬 컴포넌트가 DS `일정 패널`을 대신함 → 화면대로(R1). DS 후보(v2를 DS로)
- * 대시보드 우측 일정 패널 — GUI `일정 패널_v2`(`1868:2240`, Design Sync #335 · 2026-11-21 — 옛 DS `일정 패널` 주간 줄 + 단계 카드를
+ * 대시보드 우측 일정 패널 — GUI `일정 패널_v2`(`712:1646` 인스턴스, Design Sync #335 · 2026-11-21 — 옛 DS `일정 패널` 주간 줄 + 단계 카드를
  * 대신한다). 머리 "공연 일정 / 오늘 · M월 D일" + 세로 타임라인(왼쪽 레일 20: 점 + 선, 오른쪽 글자). 단계 · 상태는 화면이 정한다.
  */
 export function SchedulePanel({
@@ -44,24 +44,28 @@ export function SchedulePanel({
   return (
     <div className={s.panel}>
       <div className={s.head}>
-        <Txt as="h2" typography="headingSmEmphasized">
+        <Txt as="h2" typography="headingMd2Emphasized">
           {title}
         </Txt>
-        <Txt as="p" typography="bodySm" color={colors.textSecondaryLabel}>
+        <Txt as="p" typography="bodyMd" color={colors.textSecondaryLabel}>
           오늘 · {today}
         </Txt>
       </div>
       <ol className={s.timeline} aria-label={title}>
         {steps.map((step, i) => (
-          <ScheduleStep key={step.key} step={step} last={i === steps.length - 1} />
+          <ScheduleStep key={step.key} step={step} next={steps[i + 1]} />
         ))}
       </ol>
     </div>
   );
 }
 
-function ScheduleStep({ step, last }: { step: ScheduleTimelineStep; last: boolean }) {
-  const boxed = step.state === 'current' || step.state === 'canceled';
+/** 회색 상자로 그리는 단계 */
+const isBoxed = (step: ScheduleTimelineStep) =>
+  step.state === 'current' || step.state === 'canceled';
+
+function ScheduleStep({ step, next }: { step: ScheduleTimelineStep; next?: ScheduleTimelineStep }) {
+  const boxed = isBoxed(step);
   const titleColor =
     step.state === 'past'
       ? colors.textTertiaryLabel
@@ -77,18 +81,22 @@ function ScheduleStep({ step, last }: { step: ScheduleTimelineStep; last: boolea
     >
       <span className={s.rail} aria-hidden>
         <span className={`${s.dot} ${s.dotState[step.state]}`} />
-        {!last && <span className={`${s.line} ${s.lineState[step.state]}`} />}
+        {next && (
+          <span
+            className={`${s.line} ${s.lineState[step.state]} ${isBoxed(next) ? s.lineToBox : ''}`}
+          />
+        )}
       </span>
       <div className={boxed ? s.box : s.content}>
         {step.state === 'current' && (
           <span>
-            <Chip color="violet" theme="fill" shape="round">
+            <Chip color="violet" theme="fill" shape="round" size="lg">
               진행 중
             </Chip>
           </span>
         )}
         <span className={s.texts}>
-          <Txt typography="labelMdEmphasized" color={titleColor}>
+          <Txt typography="labelLgEmphasized" color={titleColor}>
             {step.title}
             {step.state !== 'current' && (
               <VisuallyHidden> ({STATE_LABEL[step.state]})</VisuallyHidden>
@@ -96,7 +104,7 @@ function ScheduleStep({ step, last }: { step: ScheduleTimelineStep; last: boolea
           </Txt>
           {step.date && (
             <Txt
-              typography={boxed ? 'labelXs' : 'labelSm'}
+              typography="labelMd"
               color={boxed ? colors.textSecondaryLabel : colors.textTertiaryLabel}
             >
               {step.date}
