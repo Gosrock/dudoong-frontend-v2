@@ -108,7 +108,7 @@ axe(WCAG 2.1 AA 1.4.3 — 작은 글자 4.5:1, 큰 글자 3:1)가 주요 화면 
 |---|---|---|---|---|---|
 | Q56 | `text/tertiary` · `tertiaryLabel` · `interaction/inactive` · `disabledText`(neutral 300) — 날짜 · 주소 · 보조 줄 · 탭 비활성 글자 · 상단 바 비활성 메뉴 | `#b8b7b3` → 흰 · `#f7f7f6` | 2.01 · 1.87 | 주문내역 · 알림함 · 공지 목록 · 공연 상세 · 탭 있는 화면 전부 | 읽어야 하는 글자는 neutral 400 이상(400은 3.32 — 큰 글자만), 작은 글자는 neutral 500(6.49). 비활성(누를 수 없는 것)은 WCAG 예외라 그대로 둬도 된다 — 탭 비활성은 누를 수 있으므로 해당 |
 | Q57 | Chip grey weak(neutral 400 / 100) · 표 상태 글자 | `#8e8d89` → `#eeeeed` · 흰 | 2.86 · 3.32 | 티켓 목록 · 주문내역 · 예매자 관리 · 공연 상세 태그 | 글자 neutral 500(5.59) |
-| Q58 | Chip red weak · fill(coral-red 400 / 50), 위험 안내 작은 글자(`text/danger*`), 티켓탭 어두운 카드 위 [티켓보기 →] | `#e84230` → `#feedec` · 흰 · `#232220`, fill `#feedec` → `#e84230` | 3.53 · 4.00 · 3.98 · 3.53 | 주문 상태 · 공연준비 홈 D-day · 티켓 목록 · 대시보드 유의사항 | weak 글자 coral-red 600(6.60), 흰 위 글자 coral-red 500(5.34) |
+| Q58 | Chip red weak · fill(coral-red 400 / 50), 위험 안내 작은 글자(`text/danger*`), 티켓탭 어두운 카드 위 [티켓보기 →] | `#e84230` → `#feedec` · 흰 · `#232220`, fill `#feedec` → `#e84230`, 2027-01-02 더함: Button Warning small 글자 `#f7f7f6` → `#e84230`(대시보드 [공연 취소하기] 14px) | 3.53 · 4.00 · 3.98 · 3.53 · 3.72 | 주문 상태 · 공연준비 홈 D-day · 티켓 목록 · 대시보드 유의사항 | weak 글자 coral-red 600(6.60), 흰 위 글자 coral-red 500(5.34) |
 | Q59 | Chip green weak · border(green 400) | `#28a82e` → `#edfaee` · `#f7f7f6` | 2.90 · 2.91 | 주문 승인완료 · 티켓 판매 중 | 글자 green 500(4.69) |
 | Q60 | Chip cyan weak(teal 400 / 50) | `#37c6cd` → `#e4fbfc` | 1.93 | 주문 승인 대기 · 티켓탭 | 글자 teal 700 이상(teal 600은 4.18) |
 | Q61 | 호스팅 사이드바 어두운 공연 카드의 호스트 · D-day(`text/secondary`, GUI 사이드바) | `#5f5e5a` → `#222221` | 2.45 | 공연 안 모든 호스팅 화면(PC) | 어두운 면용 보조 글자 — neutral 400(4.79) |

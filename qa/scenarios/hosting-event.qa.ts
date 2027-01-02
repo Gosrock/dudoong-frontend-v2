@@ -993,7 +993,8 @@ scenario(
         // 글자 수 "0/100"은 입력칸 상자 안(같은 부모)
         const reason = dialog.getByRole('textbox', { name: '취소 사유' });
         await expect(reason.locator('..')).toContainText('0/100');
-        await expect(dialog.getByRole('button', { name: '닫기' })).toHaveCount(
+        // 모바일에는 보이는 ✕가 없다 — 화면 읽기용 숨은 [닫기]만 남는다
+        await expect(dialog.locator('button[aria-label="닫기"]')).toHaveCount(
           isDesktop(testInfo) ? 1 : 0,
         );
         await expect(dialog.getByText('걸 확인했어요.', { exact: false })).toHaveCSS(
