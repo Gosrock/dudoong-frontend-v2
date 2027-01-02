@@ -1,7 +1,7 @@
 # 아이콘
 
 Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 세트 밖 낱개 `ic/ticket/filled/24`(`183:1130`)에서
-뽑은 SVG를 `<Icon />`으로 쓴다(2027-01-02 기준 74종 113개 — 주문상세 문의 버튼의 헤드셋 `chat` filled(gui `I2360:18357;1115:1320`, DS `ic_chat` filled 24) · 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 알림함 호스트 창의 `people` filled(`2371:43561`)와 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
+뽑은 SVG를 `<Icon />`으로 쓴다(2027-01-03 기준 79종 118개 — 햄버거 메뉴 `menu-*` 5개 더함. 2027-01-02 기준 74종 113개 — 주문상세 문의 버튼의 헤드셋 `chat` filled(gui `I2360:18357;1115:1320`, DS `ic_chat` filled 24) · 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 알림함 호스트 창의 `people` filled(`2371:43561`)와 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
 `lucide-react`는 쓰지 않는다(`.claude/docs/design-system.md` §4). 라이선스 고지는 루트 `THIRD_PARTY_NOTICES.md`.
 
 ```tsx
@@ -61,6 +61,9 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
      `ic_branding_close`(`740:1247` · `740:1249`)는 `branding-close` 24 · 12(햄버거 메뉴 · 선택 칩 · 공연준비 홈 모바일 검색 · PC 공연 상세 고른 티켓). 그 밖의 닫기는 `close` 그대로.
      `circle-*-v2`는 새 `circle-*` filled와 같은 그림이라 지웠다. 틀이 18인 `ic_image` · `ic_trash` concept는 24로 키웠다.
      `ic_camera` · `ic_camera_disable` concept(`1274:3030` · `1328:2185`)는 짝이 갖춰져 2027-01-03에 넣었다(#901).
+   - **`menu-*` outline 24(2027-01-03, #911)**: 세트 `햄버거바 아이콘`(`1339:2797`)의 다섯 변형 — `menu-order`(`1339:2792`) · `menu-favorite`(`1339:2793`) ·
+     `menu-archiving`(`1339:2794`) · `menu-notice`(`1339:2795`) · `menu-log-out`(`1339:2796`). 로그인 햄버거 메뉴에만 쓴다 — 같은 뜻의 `ic` 아이콘과 그림이 다르다.
+     컬러 바로가기 그림 세 개(`햄버거바 아이콘2` `1339:2801`)는 `src/ui/illustrations/menu-*.svg`다.
    - 2027-01-03: `important` · `lightbulb`를 새 그림 `important2`(`1321:2077` 확성기) · `lightbulb2`(`1325:2183`)로 바꿨다. 파일 이름은 그대로, 다시 뽑을 때 옛 노드로 덮지 않는다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
 2. 파일을 `src/ui/icons/svg/`에 넣는다(같은 키의 기존 파일은 지운다).

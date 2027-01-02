@@ -251,6 +251,8 @@ test.describe('로그아웃 뒤 뒤로가기(bfcache)', () => {
     page,
   }) => {
     await markRestores(page);
+    // 마이페이지의 [로그아웃]은 PC에만 있다(모바일은 햄버거 메뉴 — #912). 보는 것은 폭과 상관없는 복원이다
+    await page.setViewportSize({ width: 1440, height: 900 });
     await setMockSession(page, 'loggedIn');
     await page.goto('/mypage');
     await expect(profileName(page)).toHaveText(USER);

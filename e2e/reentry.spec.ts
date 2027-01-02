@@ -217,7 +217,8 @@ test('마이페이지 — 저장하지 않은 닉네임이 다시 들어왔을 �
   const name = page.getByRole('textbox', { name: '닉네임' });
   const saved = await name.inputValue();
   await name.fill('버릴이름');
-  await page.getByRole('main').getByRole('link', { name: '주문내역' }).click();
+  // 바로가기 줄은 PC에만 있다(#912) — 두 폭 모두 같은 클라이언트 이동으로
+  await clientPush(page, '/orders');
   await expect(page).toHaveURL('/orders');
   await clientPush(page, '/mypage');
   await expect(page).toHaveURL('/mypage');

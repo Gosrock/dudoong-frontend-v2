@@ -10,7 +10,7 @@ import { envelope, expect, http, HttpResponse, scenario } from '../scenario';
 
 /**
  * 마이페이지 · 주문내역 · 주문상세 · 환불 계좌 · 취소 · 호스트 문의 · 관심 호스트 · 아카이빙 · 탈퇴(plan P9 완료 기준 V).
- * 근거는 모두 와이어(GUI `331:*` Ready 아님) — 와이어 수준(DS 토큰·컴포넌트만). 프로필 편집 · 탈퇴 · 취소 시트 · 환불 계좌는 디자인 없음.
+ * 근거는 모두 와이어(GUI `331:*` Ready 아님) — 와이어 수준(DS 토큰·컴포넌트만). 모바일 프로필 설정만 GUI `3002:3529`(#912). 탈퇴 · 취소 시트 · 환불 계좌는 디자인 없음.
  *
  * 범주 검토
  * - 크롤러: 해당 없음 — 모두 보호 화면(브라우저 조회). 비로그인 → 로그인 이동은 e2e `mypage.spec`가 본다
@@ -125,11 +125,49 @@ scenario(
       await input.fill('두');
       await page.getByRole('button', { name: '저장' }).click();
       await expect(page.getByText('닉네임은 2~7자로 입력해 주세요')).toBeVisible();
+      await expect(page.getByText('1/7')).toBeVisible();
     });
     await step('"새두둥"으로 저장하면 프로필 이름이 바뀐다', async () => {
       await input.fill('새두둥');
       await page.getByRole('button', { name: '저장' }).click();
       await expect(page.getByTestId('profile-name')).toHaveText('새두둥');
+      await expect(page.getByText('저장했어요')).toBeVisible();
+    });
+  },
+);
+
+scenario(
+  'MY-1M',
+  '모바일 프로필 설정 — 카메라로 사진을 바꾸고 [기본 이미지로] 되돌린다, 알림 설정 · 탈퇴가 있다',
+  {
+    kind: '정상',
+    summary:
+      '시안은 아바타 · 카메라 · 닉네임 · 아래 [저장]. 바로가기 · 로그아웃은 햄버거에 있어 숨기고, 여기밖에 길이 없는 것만 남긴다.',
+    basis: ['GUI 3002:3529 마이페이지_프로필 설정(Design Sync #912)'],
+    viewports: ['mobile'],
+  },
+  async ({ page, step }) => {
+    reset();
+    await routeImages(page);
+    await setMockSession(page, 'loggedIn');
+    const photo = page.getByRole('img', { name: '프로필 이미지' });
+    await step('[저장]은 화면 아래에 있고 바로가기 · 로그아웃은 없다', async () => {
+      await page.goto('/mypage');
+      await expect(page.getByRole('button', { name: '저장' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: '로그아웃' })).toBeHidden();
+      await expect(page.getByRole('navigation', { name: '마이페이지 메뉴' })).toBeHidden();
+      await expect(page.getByRole('button', { name: '기본 이미지로' })).toHaveCount(0);
+      await expect(page.getByRole('switch', { name: '이벤트·혜택 정보 받기' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '회원 탈퇴' })).toBeVisible();
+    });
+    await step('사진을 고르면 새 사진과 [기본 이미지로]가 보인다', async () => {
+      await page.locator('input[type=file]').setInputFiles(PNG);
+      await expect(photo).toHaveAttribute('src', /image\.mock\.dudoong\.test/);
+      await expect(page.getByRole('button', { name: '기본 이미지로' })).toBeVisible();
+    });
+    await step('[기본 이미지로]를 누르면 다시 기본 캐릭터', async () => {
+      await page.getByRole('button', { name: '기본 이미지로' }).click();
+      await expect(photo).not.toHaveAttribute('src', /image\.mock/);
     });
   },
 );

@@ -38,7 +38,7 @@ const headerBase = style({
 
 /**
  * 머리 줄. `default` — Header(Top app bar)와 같은 높이·패딩(64, 아이콘 쪽 8).
- * `menu` — GUI 햄버거 `1047:19428` · `2386:24102`(Top app bar 64, 패딩 16 → 아이콘이 가장자리에서 24). 프로필 사진이 위에서 76에 온다
+ * `menu` — GUI 햄버거 `2834:10476` · `2386:24102`(Top app bar 64, 패딩 16 → 아이콘이 가장자리에서 24). 프로필 사진이 위에서 76에 온다
  */
 export const header = styleVariants({
   default: [headerBase, { minHeight: 64, padding: `${vars.space[2]} ${vars.space[2]}` }],
