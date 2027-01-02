@@ -53,7 +53,12 @@ export type ModalProps = {
    */
   bottomSpace?: 24 | 32 | 34;
   /**
-   * 제목 크기 — 모달(md · lg)은 늘 20/700(DS `Modal` `835:2889`, #842)이라 쓰이지 않는다(`ResponsiveOverlay`가 시트와 같이 넘긴다).
+   * 머리 글자(md · lg) — `md`(기본) 제목 20/700 · 설명 16/400(DS `Modal` `835:2889`, #842) ·
+   * `sm` 제목 18/700 · 설명 14/400(멤버 권한 · 초대 · 연락처 · 이미지 자르기 — gui `1496:10001` · `1496:11298` · `1495:9257` · `1556:15687`, #890)
+   */
+  headSize?: 'sm' | 'md';
+  /**
+   * 제목 크기 — 모달(md · lg)은 `headSize`가 정해 쓰이지 않는다(`ResponsiveOverlay`가 시트와 같이 넘긴다).
    * 작은 모달(`size="sm"`) · `layout` 판만 따른다 — sm 16(기본) · label `Label/lg-emphasized`
    */
   titleSize?: OverlayTitleSize;
@@ -139,6 +144,7 @@ export function Modal({
   size = 'md',
   bottomSpace = 24,
   layout,
+  headSize = 'md',
   titleSize = layout === 'summary' ? 'label' : 'sm',
   descriptionStyle = layout === 'summary' ? 'labelPrimary' : 'default',
   headerStart,
@@ -152,7 +158,9 @@ export function Modal({
 
   // Txt는 id·ref를 넘기지 않으므로 Radix Title·Description을 바깥에 두고 Txt를 안에 넣는다
   const titleTypography =
-    layout || size === 'sm' ? overlayTitleTypography[titleSize] : overlayTitleTypography.md;
+    layout || size === 'sm'
+      ? overlayTitleTypography[titleSize]
+      : overlayTitleTypography[headSize === 'sm' ? 'md2' : 'md'];
   const titleNode = (
     <Dialog.Title className={titleAlign === 'center' ? `${s.title} ${s.titleCenter}` : s.title}>
       <Txt typography={titleTypography}>{title}</Txt>
@@ -218,7 +226,10 @@ export function Modal({
               )}
               {description && (
                 <Dialog.Description className={[s.description, desc.gap].join(' ')}>
-                  <Txt typography={desc.typography} color={desc.color}>
+                  <Txt
+                    typography={!layout && headSize === 'sm' ? 'bodyMd' : desc.typography}
+                    color={desc.color}
+                  >
                     {description}
                   </Txt>
                 </Dialog.Description>

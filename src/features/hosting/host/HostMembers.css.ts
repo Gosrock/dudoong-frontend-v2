@@ -342,11 +342,10 @@ export const guideLabel = style([
   },
 ]);
 
-/** ✓ — 모바일 초록(`1452:54461` `status/success`), PC 보라 */
+/** ✓ — 초록 `status/success`(모바일 `1452:54461` · PC `1496:10001` #890) */
 export const check = style({
   display: 'inline-flex',
   color: vars.color.status.success,
-  '@media': { [media.desktop]: { color: vars.color.brand.primary } },
 });
 
 /** ✓ 칸 — 24 아이콘을 20으로(시트 `ic_circle-check` 20×20) */
