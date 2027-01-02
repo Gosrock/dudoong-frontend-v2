@@ -180,7 +180,7 @@ export function GiftLinkView({
           onClick={() => trackEvent('share', { method: 'sms', content_type: 'gift' })}
           className={`${button({ variant: 'secondary', size: 'md', iconText: true })} ${s.shareButton}`}
         >
-          <Icon name="mail" variant="filled" className={s.shareIcon} />
+          <Icon name="mail-concept" variant="filled" className={s.shareIcon} />
           {/* GUI 908:13105 글자는 '메세지' — 표준어 '메시지'로(이슈 #106 §1, Figma 코멘트) */}
           <span className={s.shareLabel}>메시지</span>
         </a>
@@ -188,7 +188,7 @@ export function GiftLinkView({
           variant="secondary"
           size="md"
           className={s.shareButton}
-          icon={<Icon name="open-chat" variant="filled" className={s.shareIcon} />}
+          icon={<Icon name="open-chat-concept" variant="filled" className={s.shareIcon} />}
           onClick={() => void shareKakao()}
         >
           <span className={s.shareLabel}>카카오톡</span>
@@ -197,7 +197,7 @@ export function GiftLinkView({
           variant="secondary"
           size="md"
           className={s.shareButton}
-          icon={<Icon name="link" className={s.shareIcon} />}
+          icon={<Icon name="link-concept" className={s.shareIcon} />}
           onClick={() => void copy()}
         >
           <span className={s.shareLabel}>링크복사</span>

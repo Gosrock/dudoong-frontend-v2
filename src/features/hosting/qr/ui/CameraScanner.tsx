@@ -66,7 +66,7 @@ export function CameraScanner({ onScan, onPhaseChange }: Props) {
     return (
       <div className={s.cameraNotice} role="alert" data-testid="camera-problem">
         <CameraNotice
-          icon="camera-disable"
+          icon="camera-disable-concept"
           title={problem.title}
           description={problem.description}
         />
@@ -93,7 +93,7 @@ export function CameraScanner({ onScan, onPhaseChange }: Props) {
     <div ref={wrapRef} className={s.scannerContainer}>
       {!started && (
         <div className={s.cameraNotice} role="status" data-testid="camera-waiting">
-          <CameraNotice icon="camera" title={hint.title} description={hint.description} />
+          <CameraNotice icon="camera-concept" title={hint.title} description={hint.description} />
         </div>
       )}
       <Scanner

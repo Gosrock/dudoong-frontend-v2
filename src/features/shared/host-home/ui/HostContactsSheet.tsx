@@ -166,7 +166,7 @@ export function ContactIcons({
       {hostId !== undefined && (
         <li>
           <Link href={hostHref(hostId)} replace className={s.iconButton} aria-label="호스트 홈">
-            <Icon name="home" variant="filled" />
+            <Icon name="home-concept" variant="filled" />
           </Link>
         </li>
       )}

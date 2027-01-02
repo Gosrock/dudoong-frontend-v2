@@ -200,9 +200,9 @@ const ANONYMOUS_ITEMS = [
 const HOSTING_LABEL = '공연 준비하기';
 /** GUI 빈 호스트 칸 글자(마침표 없음). PC 아바타 메뉴는 `SHELL_HOSTS_EMPTY_TEXT` 그대로 */
 const HOSTS_EMPTY = '아직 두둥에서 호스트가 없어요';
-/** 새 호스트 `ic_add host` concept 선(`1274:3204`) · 새 공연 `ic_add concert` concept 채움(`1274:3102`) */
+/** 새 호스트 `ic_add host` · 새 공연 `ic_add concert` — 비로그인 메뉴(`2386:24102`)는 둘 다 일반 채움 */
 const CREATE_ICON: Partial<Record<ShellLinkKey, ReactNode>> = {
-  newHost: <Icon name="add-host" />,
+  newHost: <Icon name="add-host" variant="filled" />,
   newEvent: <Icon name="add-concert" variant="filled" />,
 };
 
@@ -265,7 +265,7 @@ function AnonymousMenu({
 
       {noticesHref && (
         <DrawerLink link={{ href: noticesHref }} className={s.row}>
-          <Icon name="update" />
+          <Icon name="update" variant="filled" />
           <Txt typography="labelLg">{SHELL_NOTICES_LABEL}</Txt>
         </DrawerLink>
       )}

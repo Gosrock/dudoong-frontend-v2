@@ -231,7 +231,7 @@ function BlockedStage({ message, testId }: { message: ReactNode; testId?: string
   return (
     <div className={s.stage}>
       <div className={s.cameraNotice} role="status" data-testid={testId}>
-        <CameraNotice icon="camera-disable" title={message} muted />
+        <CameraNotice icon="camera-disable-concept" title={message} muted />
       </div>
     </div>
   );

@@ -38,12 +38,12 @@ type Scope = ReturnType<typeof useEventScope>;
 
 /** 메뉴 아이콘 — GUI 사이드바(`748:34025`·`767:39645`). 대시보드만 선택일 때 filled(`91:912`), 나머지는 선택이어도 outline(Figma 그대로) */
 const MENU_ICON: Record<EventMenuKey, IconSpec> = {
-  dashboard: { name: 'dashboard' },
-  info: { name: 'info' },
-  detail: { name: 'detail' },
-  tickets: { name: 'ticket' },
-  guests: { name: 'people' },
-  qr: { name: 'qr' },
+  dashboard: { name: 'dashboard-concept' },
+  info: { name: 'info-concept' },
+  detail: { name: 'detail-concept' },
+  tickets: { name: 'ticket-concept' },
+  guests: { name: 'people-concept' },
+  qr: { name: 'qr-concept' },
 };
 
 /** `/hosting/events/[id]/<여기>` — 공연 레이아웃 바로 아래 세그먼트. `tickets/new`도 `tickets` */
@@ -111,7 +111,7 @@ function EventSidebarBody({
                   onClick={inOverlay ? drawerNavigate : undefined}
                   icon={
                     selected && m.key === 'dashboard' ? (
-                      <Icon name="dashboard" variant="filled" />
+                      <Icon name="dashboard-concept" variant="filled" />
                     ) : (
                       <Icon {...MENU_ICON[m.key]} />
                     )
@@ -128,7 +128,7 @@ function EventSidebarBody({
       </div>
       {scope.publicHref && (
         <Link href={scope.publicHref} className={s.publicLink} target="_blank" rel="noopener">
-          <Icon name="pop-out" />
+          <Icon name="pop-out-concept" />
           <Txt typography="labelLg">공연 페이지 보기</Txt>
         </Link>
       )}
