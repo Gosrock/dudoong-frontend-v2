@@ -1,11 +1,14 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { insideBorder } from '@/ui/theme/inset';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
 import { vars } from '@/ui/theme/tokens.css';
 
+import { bellDot } from './ShellParts.css';
+
 /**
- * 햄버거 드로어 — GUI `1047:19428`(로그인) · `2386:24102`(비로그인), Ready 2026-12-19(#542 · #543). 본문은 세로 한 줄(간격 16)이고
- * 줄마다 아이콘 24 + 간격 8 + 글자.
+ * 햄버거 드로어 — 로그인 `2834:10476`(Design Sync #911) · 비로그인 `2386:24102`. 드로어 본문의 좌우 24(`Drawer` `menu`)는 비로그인 값이라
+ * 로그인 줄은 8을 더해 32에서 시작하고, 바로가기 칸은 그 24를 되돌려 화면 폭을 다 쓴다.
  */
 const reset = {
   display: 'flex',
@@ -45,28 +48,6 @@ export const loginLabel = style({
   gap: vars.space[1],
 });
 
-export const profileAvatar = style({ position: 'relative', display: 'inline-flex', flexShrink: 0 });
-
-/**
- * 아바타(60) 오른쪽 아래 연필 배지 20(`1047:31894` — 20 원 · 연필 14, 아바타 오른쪽 끝에서 4 밖). PC 아바타 메뉴(DS `My` — 45에 20)
- * · 마이페이지(80에 24 + 흰 테두리)와는 근거가 달라 묶지 않는다(코드 패턴 점검 A31)
- */
-export const editBadge = style({
-  position: 'absolute',
-  right: -4,
-  bottom: 0,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 20,
-  height: 20,
-  borderRadius: vars.radius.full,
-  background: vars.color.background.darkFixed,
-  color: vars.color.text.inverse,
-});
-
-export const editIcon = style({ width: 14, height: 14 });
-
 export const profileText = style({ display: 'flex', flexDirection: 'column', minWidth: 0 });
 
 export const list = style([sprinkles({ listStyle: 'none' }), { margin: 0, padding: 0 }]);
@@ -85,36 +66,65 @@ export const empty = style({
   background: vars.color.background.grey,
 });
 
-/**
- * 호스트 아바타 줄(`1989:37165` — 위아래 8, 간격 16, 네 칸 74). 네 칸이 344라 본문 342(390 화면)보다 넓어 칸은 최대 74로
- * 줄어들게 둔다(좁은 화면에서 드로어가 옆으로 넘치지 않게)
- */
-export const hostRow = style([
-  sprinkles({ listStyle: 'none' }),
-  {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 74px))',
-    // FIGMA-CUSTOM: 칸 높이 83 고정(`1047:31734`) — 이름이 두 줄이면 아래로 넘쳐 만들기 줄과의 간격은 그대로다
-    gridAutoRows: 83,
-    gap: vars.space[4],
-    margin: 0,
-    padding: `${vars.space[2]} 0`,
-  },
-]);
-
-/** 호스트 한 칸(`1047:31734` — 폭 최대 74, 아바타 60 가운데, 아바타 ↔ 이름 4) */
-export const host = style({
-  ...reset,
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: vars.space[1],
-  width: '100%',
-});
-
-/** 긴 이름은 칸 폭을 채우고 글자 중간에서 줄을 바꾼다(GUI `1047:19428`) */
-export const hostName = style({ maxWidth: '100%', textAlign: 'center', wordBreak: 'break-all' });
-
 /** 새 호스트 · 새 공연 만들기(`1047:32204` — 두 칸 사이 43. 토큰에 없는 GUI 값 그대로, 좁으면 줄바꿈) */
 export const create = style({ columnGap: 43, rowGap: vars.space[4] });
 
 globalStyle(`${row} > svg, ${shortcut} > svg`, { flexShrink: 0 });
+
+// ─── 로그인(`2834:10476`) ───
+
+export const drawerBell = style({ display: 'inline-flex' });
+/** FIGMA-CUSTOM: 새 알림 점 자리 — 종 어깨에 겹친다: 24 아이콘의 왼쪽 위에서 (14, 1)(`2975:41564`). PC 상단 바는 그대로 */
+globalStyle(`${drawerBell} ${bellDot}`, { top: 1, left: 14 });
+
+/** 프로필 줄 — 머리 아래 18 · 좌우 32 · 아바타 60 ↔ 글자 12, 아래 28 */
+export const sessionProfile = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space[3],
+  padding: `18px ${vars.space[2]} 28px`,
+});
+
+/** FIGMA-CUSTOM: DS Avatar에 테두리 1 #141413을 덮어씀(`2975:41499`) */
+export const sessionAvatar = style({
+  boxSizing: 'border-box',
+  border: `1px solid ${vars.color.text.primaryLabel}`,
+});
+
+globalStyle(`${sessionProfile} > ${profileText}`, { flex: 1 });
+
+/** FIGMA-CUSTOM: 바로가기 칸(`2834:10489`, DS에 없는 묶음 — 화면 폭 · 높이 105 · 테두리 1 · 모서리 12). 세 칸은 106씩 가운데 */
+export const quick = style([
+  sprinkles({ listStyle: 'none' }),
+  {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 106px))',
+    justifyContent: 'center',
+    margin: `0 calc(-1 * ${vars.space[5]})`,
+    padding: `${insideBorder(vars.space[4])} 0`,
+    border: `1px solid ${vars.color.surface.container}`,
+    borderRadius: vars.radius[4],
+  },
+]);
+
+export const quickLink = style({
+  ...reset,
+  flexDirection: 'column',
+  gap: vars.space[2],
+  whiteSpace: 'nowrap',
+});
+
+/** FIGMA-CUSTOM: 메뉴 줄 목록(DS에 없는 묶음) — 첫 아이콘이 칸 아래 24. 줄마다 위아래 10을 넣어 누르는 높이 44(시안의 24 + 사이 20) */
+export const sessionList = style([list, { paddingTop: 14 }]);
+
+export const sessionRow = style({
+  ...reset,
+  gap: vars.space[2],
+  width: '100%',
+  padding: `10px ${vars.space[2]}`,
+  textAlign: 'left',
+});
+
+export const sessionRowText = style({ flex: 1, minWidth: 0 });
+
+export const sessionChevron = style({ flexShrink: 0, color: vars.color.text.tertiaryLabel });

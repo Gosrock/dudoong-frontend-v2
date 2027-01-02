@@ -23,7 +23,7 @@ import { nicknameError, PROFILE_ERROR_MESSAGE } from './profile';
  * 프로필 편집(`/mypage` 안, GM-1 · PM-2 · PM-3). 보호 화면이라 세션(`Me`)은 이미 있다.
  * 성공 응답(`Me`, GM-1과 같은 모양)을 세션 키(`['me']`)에 바로 넣는다 — 헤더·햄버거가 같은 키를 읽는다(tech-decisions §4).
  *
- * - `name.save(값)` — 2~7자(앞뒤 공백 제거) 검증 뒤 PM-2 `{name}`. `USER_400_4`·400 `BAD_REQUEST` → 칸 오류
+ * - `name.save(값)` — 2~7자(앞뒤 공백 제거) 검증 뒤 PM-2 `{name}`. `USER_400_4`·400 `BAD_REQUEST` → 칸 오류. 저장했으면 `true`
  * - `image.change(file)` — 브라우저에서 줄이기(#465) → PM-3 발급 → S3 PUT → PM-2 `{profileImageKey}` 한 흐름(`uploadShrunkImage`). `USER_400_5`(본인 이미지가
  *   아님)·업로드 실패는 `image.error`, `image.retry()`가 같은 파일로 **발급부터 다시** 한다. 확장자가 틀리거나 줄인 뒤 10MB를 넘으면 요청 없이 오류.
  *   PM-2가 올린 파일을 S3에서 확인하고 거절하면(`FILE_400_2`·`3`·`4` — 백엔드 #1014) 코드별 오류. `3`·`4`는 파일 탓이라 `canRetry: false`(다시 고르게)
@@ -45,19 +45,21 @@ export function useProfileEdit() {
   // `isPending`은 다시 그린 뒤에야 바뀌어 같은 틱의 둘째 호출이 요청을 또 보냈다 — ref로 막는다(직접 써 보기 2026-12-19)
   const nameBusy = useRef(false);
   const saveName = useCallback(
-    async (raw: string) => {
+    async (raw: string): Promise<boolean> => {
       const local = nicknameError(raw);
       setNameError(local);
-      if (local || nameBusy.current) return;
+      if (local || nameBusy.current) return false;
       nameBusy.current = true;
       try {
         await nameMutation.mutateAsync({ name: raw.trim() });
+        return true;
       } catch (e) {
         handleError(e, {
           USER_400_4: () => setNameError(PROFILE_ERROR_MESSAGE.USER_400_4),
           // 닉네임만 보내므로 본문 검증 실패(공백만·길이 — #884 이후 공백만은 이 코드)는 닉네임 칸 오류다
           BAD_REQUEST: () => setNameError(PROFILE_ERROR_MESSAGE.USER_400_4),
         });
+        return false;
       } finally {
         nameBusy.current = false;
       }

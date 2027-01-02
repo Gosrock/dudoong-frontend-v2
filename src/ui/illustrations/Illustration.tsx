@@ -15,6 +15,9 @@ import invitationError from './invitation-error.svg';
 import login from './login.svg';
 import mapSearch from './map-search.svg';
 import mapUnavailable from './map-unavailable.svg';
+import menuBrowse from './menu-browse.svg';
+import menuHosting from './menu-hosting.svg';
+import menuTickets from './menu-tickets.svg';
 import noSearchResult from './no-search-result.svg';
 import noTicket from './no-ticket.svg';
 import posterPlaceholder from './poster-placeholder.svg';
@@ -39,6 +42,8 @@ import posterPlaceholder from './poster-placeholder.svg';
  *   (`GET /v1/images/0QD9tGSt8ZciDqe7ol2gYH?ids=…&format=svg`).
  * - `invitation-decline`(2026-11-22, #348 B72 초대 거절): 디자인 시스템 `img_초대장_decline`(`943:1334`) 170×170 — 초대 거절 완료(GUI `1470:5905`).
  *   같은 REST SVG 내보내기.
+ * - `menu-*`(2027-01-03, Design Sync #911): 디자인 시스템 `햄버거바 아이콘2`(`1339:2798` · `1339:2799` · `1339:2800`) 48×48 — 햄버거 메뉴 바로가기.
+ *   회색 판(모서리 13.7)까지 한 그림이다. 같은 REST SVG 내보내기.
  * 색은 고정이다(`<img>`라 CSS 토큰을 따르지 않는다).
  */
 const ILLUSTRATIONS = {
@@ -55,6 +60,9 @@ const ILLUSTRATIONS = {
   login: { asset: login, width: 285, height: 273 },
   'map-unavailable': { asset: mapUnavailable, width: 91, height: 70 },
   'map-search': { asset: mapSearch, width: 91, height: 70 },
+  'menu-browse': { asset: menuBrowse, width: 48, height: 48 },
+  'menu-hosting': { asset: menuHosting, width: 48, height: 48 },
+  'menu-tickets': { asset: menuTickets, width: 48, height: 48 },
   'dashboard-pending': { asset: dashboardPending, width: 36, height: 36 },
   'dashboard-approved': { asset: dashboardApproved, width: 36, height: 36 },
   'dashboard-rejected': { asset: dashboardRejected, width: 36, height: 36 },
