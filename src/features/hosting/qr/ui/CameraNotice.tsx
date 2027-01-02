@@ -8,7 +8,7 @@ import { colors } from '@/ui/theme/colors';
 
 import * as s from './QrCheckIn.css';
 
-/** 카메라 자리 안내 — 아이콘 48(회색) · 제목 `Heading/md2 - emphasized` · 설명 `Body/md` 회색(`1360:23233` 로컬 컴포넌트) */
+/** 카메라 자리 안내 — 아이콘 48(검정) · 제목 `Heading/md2 - emphasized` · 설명 `Body/md` 회색(`1360:23233` 로컬 컴포넌트) */
 export function CameraNotice({
   icon,
   title,
@@ -18,12 +18,12 @@ export function CameraNotice({
   icon: 'camera' | 'camera-disable';
   title: ReactNode;
   description?: string | null;
-  /** 공연 상태로 막힘(`1360:25870`) — 제목도 회색, 설명 없음 */
+  /** 공연 상태로 막힘(`1360:25870`) — 아이콘 · 제목 회색, 설명 없음 */
   muted?: boolean;
 }) {
   return (
     <>
-      <span className={s.noticeIcon} aria-hidden>
+      <span className={muted ? `${s.noticeIcon} ${s.noticeIconMuted}` : s.noticeIcon} aria-hidden>
         <Icon name={icon} />
       </span>
       <Txt

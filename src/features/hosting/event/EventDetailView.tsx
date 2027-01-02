@@ -25,6 +25,7 @@ import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
+import { colors } from '@/ui/theme/colors';
 
 import * as s from './EventDetailView.css';
 import { useEventSections } from './model/useEventSections';
@@ -189,7 +190,7 @@ function EventDetail({ eventId }: { eventId: string }) {
           <h1 id="detail-title" className={s.desktopTitle}>
             <Txt typography="headingLgEmphasized">상세 정보</Txt>
           </h1>
-          <Txt as="p" typography="bodyMd" className={s.description}>
+          <Txt as="p" typography="bodyMd" color={colors.textSecondary} className={s.description}>
             {'공연 상세 내용을 적어주세요.\n이미지는 드래그 앤 드롭으로도 첨부 가능해요.'}
           </Txt>
         </Flex>
