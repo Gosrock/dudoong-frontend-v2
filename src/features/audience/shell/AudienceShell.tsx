@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { LoginRequiredLink } from '@/features/shared/auth/LoginRequiredLink';
-import { NoticeBannerView } from '@/features/shared/notice/NoticeBannerView';
 import { useShellMenu } from '@/features/shared/shell/model/useShellMenu';
 import { barSpace } from '@/features/shared/shell/shell.css';
 import { ShellBellPopover } from '@/features/shared/shell/ShellBellPopover';
@@ -89,8 +88,7 @@ export function AudienceShell({ children }: { children: ReactNode }) {
           </>
         }
       />
-      {/* 서비스 공지 상단 배너 한 줄(P9c-V) — 고정 바 바로 아래에 고정, 흐름 안에는 배너 높이만큼 자리(사용자 요청 2026-12-20 — `NoticeBannerView`) */}
-      <NoticeBannerView audience="USER" />
+      {/* 서비스 공지 상단 배너는 공연준비(호스팅 셸)에만 둔다 — 관객은 메뉴의 공지사항으로 본다(사용자 결정 2027-01-03) */}
       <div className={s.body}>{children}</div>
     </div>
   );

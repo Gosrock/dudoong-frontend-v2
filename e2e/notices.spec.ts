@@ -17,7 +17,7 @@ const isListOrDetailCall = (c: { path: string }) =>
 /**
  * 서비스 공지(P9c-L) 라우트 로직 — 관객 상세(서버 조회)의 상태 코드·제목·본문 sanitize, 관객 목록(브라우저 조회),
  * 호스팅 센터 목록·상세(로그인 게이트, 서버 조회 없음). 화면 캡처는 QA `notices`(P9c-V).
- * 상단 배너는 셸(관객 · 호스팅)에 붙어 있다(P9c-V) — 아래 "상단 배너"에서 본다. GA-3(`/notices/banners`)은 모든 화면에서
+ * 상단 배너는 호스팅 셸에만 붙어 있다(사용자 결정 2027-01-03) — 아래 "상단 배너"에서 본다. GA-3(`/notices/banners`)은 모든 화면에서
  * 브라우저가 부르므로 목록·상세 호출을 셀 때는 뺀다.
  */
 
@@ -165,22 +165,19 @@ test.describe('호스팅 센터 공지', () => {
 });
 
 test.describe('상단 배너(셸)', () => {
-  test('관객: 공연홈에 첫 배너 한 줄 — 누르면 관객 상세, 닫으면 새로고침해도 다시 뜨지 않는다', async ({
+  test('관객 화면에는 배너가 없다 — 배너 조회도 하지 않는다(사용자 결정 2027-01-03)', async ({
     page,
   }) => {
+    const bannerCalls: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v2/notices/banners')) bannerCalls.push(r.url());
+    });
     await page.goto('/');
-    const banner = page.getByTestId('notice-banner');
-    await expect(banner).toContainText('[점검] 11월 2일 새벽 서버 점검 안내');
-    // 관객(USER)에게는 HOST 배너가 없다 — 하나뿐
-    await banner.getByRole('link').click();
-    await expect(page).toHaveURL(`/notices/${SANITIZE_NOTICE_ID}`);
-    await page.getByRole('button', { name: '배너 닫기' }).click();
-    await expect(banner).toHaveCount(0);
-    await page.reload();
-    await expect(
-      page.getByRole('heading', { name: '[점검] 11월 2일 새벽 서버 점검 안내' }),
-    ).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.goto('/notices');
+    await expect(page.getByTestId('notice').first()).toBeVisible();
     await expect(page.getByTestId('notice-banner')).toHaveCount(0);
+    expect(bannerCalls).toEqual([]);
   });
 
   test('호스팅 센터: 닫으면 다음 배너(HOST)가 뜨고 링크는 /hosting/notices/{id}', async ({
@@ -200,7 +197,8 @@ test.describe('상단 배너(셸)', () => {
 
   test('GA-3이 실패하면 배너 없이 화면은 그대로', async ({ page, mockApi }) => {
     mockApi.use(...noticeHandlers.bannersServerError);
-    await page.goto('/notices');
+    await setMockSession(page, 'loggedIn');
+    await page.goto('/hosting/notices');
     await expect(page.getByTestId('notice').first()).toBeVisible();
     await expect(page.getByTestId('notice-banner')).toHaveCount(0);
   });
