@@ -126,9 +126,9 @@ export const posterChip = style({
   top: vars.space[4],
   right: vars.space[4],
   // FIGMA-CUSTOM: PC의 D-day만 아직 옛 `Concert state chip`이라 좌우 10(테두리 1 포함, `727:23210` 40×22).
-  // PC "취소됨"(`1912:3661` 47)과 모바일(`669:2787` 36)은 `tag_v2` 그대로 8
+  // PC "취소됨"(`1912:3661` 47)과 모바일(`669:2787` 36)은 `tag_v2` 그대로 8. 색은 시안(빨강)이 아니라 보라다(디자이너 답 2027-01-01)
   '@media': {
-    [media.desktop]: { selectors: { '&&[data-color="red"]': { padding: '0 9px' } } },
+    [media.desktop]: { selectors: { '&&[data-color="violet"]': { padding: '0 9px' } } },
   },
 });
 
@@ -255,44 +255,32 @@ export const checkLabel = style({
 export const checkMark = style({ flexShrink: 0 });
 
 /**
- * 유의사항 — 아이콘 16(칸 20) + 간격 12. 모바일: 위 24(묶음 사이 12 + 위 12) · 좌우 36 · 아래 24(GUI `669:2787` · `727:23088` `AL`),
- * PC: 위 12 · 좌우 24 · 아래 24(등록 전 `1929:6181`)
+ * 등록 전 유의사항 자리(칸 안은 `DashboardNotice`) — 모바일: 위 24(묶음 사이 12 + 위 12) · 좌우 36 · 아래 24(GUI `727:23088` `AL`),
+ * PC: 위 12 · 좌우 24 · 아래 24(`1929:6181`)
  */
 export const notice = style({
-  display: 'flex',
-  gap: vars.space[3],
   padding: `${vars.space[5]} ${MOBILE_SIDE_WIDE}px`,
   '@media': {
     [media.desktop]: { padding: `${vars.space[3]} ${DESKTOP_BLOCK} ${DESKTOP_BLOCK}` },
   },
 });
 
-/** 등록 후 유의사항 — 모바일은 본문 묶음 안(좌우 4 → 화면 36 · 위 12) / PC 오른쪽 0(GUI `712:1646` `AL` 12 · 0 · 24 · 24) */
+/** 등록 후 유의사항 자리 — 모바일은 본문 묶음 안(좌우 4 → 화면 36 · 위아래 12 — `669:2787`) / PC 오른쪽 0(GUI `712:1646` `AL` 12 · 0 · 24 · 24) */
 export const registeredNotice = style({
-  padding: `${vars.space[3]} ${vars.space[1]} ${vars.space[5]}`,
+  padding: `${vars.space[3]} ${vars.space[1]}`,
   '@media': {
     [media.desktop]: { padding: `${vars.space[3]} 0 ${DESKTOP_BLOCK} ${DESKTOP_BLOCK}` },
   },
 });
 
-export const noticeIcon = style({
-  display: 'inline-flex',
-  flexShrink: 0,
-  width: 20,
-  height: 20,
-  alignItems: 'center',
-  justifyContent: 'center',
-});
-globalStyle(`${noticeIcon} > svg`, { width: 16, height: 16 });
-
 // ─── 등록 후(P13a-V) — GUI `669:2787`(모바일) · `712:1646`(1440) 등 ───
 
-/** 모바일: 본문 묶음(위 8 · 좌우 32 · 간격 12 — GUI `669:2787` `Frame 1707480325`) / PC: 묶음마다 패딩 */
+/** 모바일: 본문 묶음(위아래 8 · 좌우 32 · 간격 12 — GUI `669:2787` `Frame 1707480325`) / PC: 묶음마다 패딩 */
 export const registered = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[3],
-  padding: `${vars.space[2]} ${MOBILE_SIDE} 0`,
+  padding: `${vars.space[2]} ${MOBILE_SIDE}`,
   '@media': { [media.desktop]: { gap: 0, padding: 0 } },
 });
 
@@ -339,9 +327,6 @@ export const salesRow = style({
     },
   },
 });
-
-/** 유의사항 한 줄(아이콘 칸 + 글자) — 등록 후는 여백을 `registeredNotice`가 준다 */
-export const noticeRow = style({ display: 'flex', gap: vars.space[3] });
 
 /** PC 정보 값 — 글자 80%(GUI `712:1646` 값 줄 opacity 0.8) */
 export const factValue = style({ margin: 0, opacity: 0.8 });

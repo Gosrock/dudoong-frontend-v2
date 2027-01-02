@@ -932,7 +932,7 @@ scenario(
     basis: [
       '이슈 #136 §7',
       '백엔드 #932(E-11 응답 remaining · failed)',
-      'GUI 1912:3126 · 1912:3581 · 1913:37541 · 1912:3661 · 1912:4413 · 1913:37303 · 1912:4466(Design Sync #326 · #332)',
+      'GUI 1912:3126 · 1912:3581 · 1913:37541 · 1912:3661 · 1912:4413 · 1913:37303 · 1912:4466(Design Sync #326 · #332 · #891 · #893)',
     ],
   },
   async ({ page, step, testInfo }) => {
@@ -956,6 +956,16 @@ scenario(
         .boundingBox();
       expect(desc && titleBox).toBeTruthy();
       expect(Math.round(desc!.y - (titleBox!.y + titleBox!.height))).toBe(4);
+      // 제목 · 본문 · 버튼(Design Sync #891 · #893) — 모바일은 제목 16 · 본문이 왼쪽 끝부터, PC는 14 · 아이콘 옆 칸
+      const pc = isDesktop(testInfo);
+      const title = page.getByTestId('event-cancel').getByRole('heading', { name: '공연 취소' });
+      await expect(title).toHaveCSS('font-size', pc ? '14px' : '16px');
+      expect(Math.round(titleBox!.x - desc!.x)).toBe(pc ? 0 : 24);
+      const button = page.getByRole('button', { name: '공연 취소하기' });
+      await expect(button).toHaveCSS('font-size', '14px');
+      const buttonBox = await button.boundingBox();
+      expect(Math.round(buttonBox!.height)).toBe(32);
+      expect(Math.round(buttonBox!.y - (desc!.y + desc!.height))).toBe(pc ? 16 : 12);
     });
     await step(
       '누르면 분홍 안내(남은 주문 수) + 사유 칸 + 확인 체크 — 둘 다 없으면 [취소하기]가 꺼져 있다',
@@ -968,7 +978,7 @@ scenario(
       },
     );
     await step(
-      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, 모바일 시트는 ✕(Ready 전수조사 2026-12-06 · 1912:3581 · 1912:4413)',
+      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, ✕는 PC 창에만(1912:3581 · 1912:4413, Design Sync #891)',
       async () => {
         // 분홍 상자 = 안내 글자의 바깥 칸. 모바일 시트는 올라오는 중일 수 있어 한 번에 잰다
         const gap = () =>
@@ -983,7 +993,13 @@ scenario(
         // 글자 수 "0/100"은 입력칸 상자 안(같은 부모)
         const reason = dialog.getByRole('textbox', { name: '취소 사유' });
         await expect(reason.locator('..')).toContainText('0/100');
-        await expect(dialog.getByRole('button', { name: '닫기' }).first()).toBeVisible();
+        await expect(dialog.getByRole('button', { name: '닫기' })).toHaveCount(
+          isDesktop(testInfo) ? 1 : 0,
+        );
+        await expect(dialog.getByText('걸 확인했어요.', { exact: false })).toHaveCSS(
+          'font-size',
+          isDesktop(testInfo) ? '14px' : '16px',
+        );
       },
     );
     await step(

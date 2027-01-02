@@ -140,6 +140,13 @@ scenario(
           const panel = page.getByRole('complementary', { name: '공연 일정' });
           await expect(panel).toContainText(/오늘 · \d+월 \d+일/);
           await expect(panel.getByText('진행 중')).toBeVisible();
+          // 글자 크기(Design Sync #893) — 제목 18 · 오늘 14 · 단계 16 / 14
+          await expect(panel.getByRole('heading', { name: '공연 일정' })).toHaveCSS(
+            'font-size',
+            '18px',
+          );
+          await expect(panel.getByText(/오늘 · /)).toHaveCSS('font-size', '14px');
+          await expect(panel.getByText('공연 홍보 · 티켓 판매')).toHaveCSS('font-size', '16px');
           await expect(page.getByTestId('timeline-registered')).toHaveCount(0);
           await expect(page.getByTestId('timeline-promotion')).toHaveAttribute(
             'data-state',

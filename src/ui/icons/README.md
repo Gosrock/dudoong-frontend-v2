@@ -60,6 +60,8 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
      `concept`이 하나뿐인 세트는 앱이 쓰던 변형 자리에 넣고, `archiving`은 outline · filled 둘 다 같은 그림(`1285:3370`)이다. 다시 뽑을 때 기본 변형으로 덮어쓰지 않는다.
      `ic_branding_close`(`740:1247` · `740:1249`)는 `branding-close` 24 · 12(햄버거 메뉴 · 선택 칩 · 공연준비 홈 모바일 검색 · PC 공연 상세 고른 티켓). 그 밖의 닫기는 `close` 그대로.
      `circle-*-v2`는 새 `circle-*` filled와 같은 그림이라 지웠다. 틀이 18인 `ic_image` · `ic_trash` concept는 24로 키웠다.
+     같은 날 `design-891`이 사이드바 짝을 더했다 — `detail` outline(`1309:1806`) · `pop-out` outline(`1310:1936`) · `qr` outline(`1309:1780`) ·
+     `ticket` outline · filled(`1309:1834` · `1309:1856`) · `ticket-alert` outline(`1309:1866`).
      `ic_camera` concept(`1274:3030`)는 짝인 `ic_camera_disable` 새 그림이 없고 크기가 작아 넣지 않았다.
    - 세트 밖 낱개 `important` 24(`751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
@@ -90,5 +92,5 @@ Figma 원본이 고쳐지기 전까지는 아래 두 파일을 새 내보내기�
 - `home-outline-24.svg` (`120:972`): `SVG_STRING` 내보내기에서 바깥 윤곽(windingRule NONE 경로)이 빠지고
   문만 나온다. `home` filled(`120:975`) 경로가 같은 중심선이므로 그 경로를 선 2px로 그려 만들었다
   (Figma PNG와 비교 확인).
-- `ticket-alert-outline-24.svg` (`213:34`): 배지가 틀 밖으로 나가 28×28로 뽑힌다. 티켓은 24 틀 좌표로 되돌리고
+- `ticket-alert-outline-24.svg` (`1309:1866`, 옛 `213:34`): 배지가 틀 밖으로 나가 27×31로 뽑힌다(`translate(0.309 -5.025)`로 되돌림). 티켓은 24 틀 좌표로 되돌리고
   배지(지름 8, 중심이 오른쪽 위 모서리)는 `overflow="visible"`로 틀 밖에 그대로 둔다 — Figma 모양과 같다.

@@ -181,7 +181,7 @@ export function SalesCard({
       )}
       {!loading && !selling && (
         <div className={s.empty}>
-          <Txt as="p" typography="bodyMd" color={colors.textTertiaryLabel} className={s.emptyText}>
+          <Txt as="p" typography="labelMd" color={colors.textTertiaryLabel}>
             아직 판매된 티켓이 없어요!
           </Txt>
         </div>
