@@ -169,7 +169,7 @@ function MyPage() {
             showCount
             error={name.error ?? undefined}
             // 닉네임 = 예매자명·입금자명(서비스 운영자 결정, 이슈 #106 §4 — 화면 안내만 보강). 모바일은 칸 아래 작은 글자로
-            helper={<span className={p.desktopOnly}>{NAME_HELP}</span>}
+            helper={NAME_HELP}
           />
           <Txt
             as="p"

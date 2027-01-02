@@ -1,5 +1,6 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
+import { helper } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
 import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
@@ -29,7 +30,9 @@ export const desktopOnly = style({
 });
 
 /** 모바일은 아래 고정 바가 화면 끝까지 간다 */
-export const page = style({ '@media': { [media.belowDesktop]: { paddingBottom: 0 } } });
+export const page = style({
+  selectors: { '&&': { '@media': { [media.belowDesktop]: { paddingBottom: 0 } } } },
+});
 
 /** 프로필 — PC 한 줄(아바타 ↔ 글자 16 · 둘레 24), 모바일 가운데 세로(머리 아래 28 · 아바타 ↔ 닉네임 36 `3002:3529`) */
 export const profile = style({
@@ -100,6 +103,11 @@ export const editIcon = style({ width: 16, height: 16 });
 export const nameForm = style({
   padding: `0 ${vars.space[5]} ${vars.space[6]}`,
   '@media': { [media.desktop]: { padding: `${vars.space[4]} ${vars.space[5]} 0` } },
+});
+
+/** 모바일은 라벨과 칸 사이를 비우고(`3002:3570`) 안내를 칸 아래 `nameHelp`로 보인다 */
+globalStyle(`${nameForm} ${helper}`, {
+  '@media': { [media.belowDesktop]: { display: 'none' } },
 });
 
 export const nameHelp = style({ margin: `${vars.space[2]} 0 0` });
