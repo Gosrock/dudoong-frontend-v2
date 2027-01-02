@@ -85,15 +85,19 @@ scenario(
     ],
   },
   async ({ page, step }) => {
-    await step('목록을 열면 긴 제목이 행과 배너에서 한 줄로 잘려 보인다', async () => {
-      await page.goto('/notices');
-      await expect(rows(page)).toHaveCount(1);
-      await expect(banner(page)).toBeVisible();
-      for (const el of [rows(page).getByText(LONG_TITLE), banner(page).getByText(LONG_TITLE)]) {
-        const box = await el.boundingBox();
-        expect(box?.height ?? 0).toBeLessThan(30);
-      }
-    });
+    await step(
+      '목록을 열면 긴 제목이 행과 배너에서 한 줄로 잘려 보인다(배너는 공연준비에만)',
+      async () => {
+        await setMockSession(page, 'loggedIn');
+        await page.goto('/hosting/notices');
+        await expect(rows(page)).toHaveCount(1);
+        await expect(banner(page)).toBeVisible();
+        for (const el of [rows(page).getByText(LONG_TITLE), banner(page).getByText(LONG_TITLE)]) {
+          const box = await el.boundingBox();
+          expect(box?.height ?? 0).toBeLessThan(30);
+        }
+      },
+    );
   },
 );
 
