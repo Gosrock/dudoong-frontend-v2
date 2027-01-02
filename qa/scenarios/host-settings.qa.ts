@@ -82,15 +82,12 @@ scenario(
         await expect(page.getByTestId('contact-row')).toHaveCount(3);
         await expect(page.getByRole('button', { name: '문의처 추가' })).toBeVisible();
         await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
-        // 모바일은 밑줄 칸(이름 20 · 연락처 16 — Design Sync #867 `1452:40541`), PC는 네모 칸 16(`1496:12683`)
+        // 밑줄 칸 — 이름은 어디서나 20, 연락처 값은 모바일 16 · PC 20(Design Sync #867 `1452:40541` · #890 `1496:12683`)
         const mobile = page.viewportSize()!.width < 1024;
-        await expect(page.getByLabel('호스트 이름')).toHaveCSS(
-          'font-size',
-          mobile ? '20px' : '16px',
-        );
+        await expect(page.getByLabel('호스트 이름')).toHaveCSS('font-size', '20px');
         await expect(page.getByTestId('contact-row').first().getByRole('textbox')).toHaveCSS(
           'font-size',
-          '16px',
+          mobile ? '16px' : '20px',
         );
       },
     );
@@ -488,7 +485,7 @@ scenario(
         expect(box?.width).toBe(960);
       });
       await step(
-        'PC 하단 바 — 화면 폭 바 · [저장하기] Large 342×56 오른쪽 끝 1200(1584:19829, #311) · 연락처 10줄 116 + 358 + ✕(1586:15515, #312)',
+        'PC 하단 바 — 화면 폭 바 · [저장하기] Large 342×56 오른쪽 끝 1200(1584:19829, #311) · 연락처 10줄(유형 칸 116 — 1586:15515, #312)',
         async () => {
           await page.goto(SETTINGS);
           await page.setViewportSize({ width: 1440, height: 1024 });
@@ -1072,6 +1069,12 @@ scenario(
       await expect(dialog).toBeVisible();
       // 열림 애니메이션(크기 변화)이 끝난 뒤의 폭
       await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(480);
+      // 머리 글자 — 제목 18 · 설명 14(`1496:11298` #890, DS Modal 기본은 20 · 16)
+      await expect(dialog.getByText('멤버 초대하기', { exact: true })).toHaveCSS(
+        'font-size',
+        '18px',
+      );
+      await expect(dialog.getByText(/카카오톡에 가입한 이메일/)).toHaveCSS('font-size', '14px');
     });
   },
 );

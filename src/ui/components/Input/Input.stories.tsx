@@ -114,7 +114,6 @@ export const Line: Story = {
       <Input look="line" label="호스트 이름" required placeholder="최대 15자" maxLength={15} />
       <Input look="line" label="에러" defaultValue="잘못된 값" error="형식이 맞지 않아요." />
       <Input look="lineCompact" aria-label="연락처" placeholder="@dudoong" />
-      <Input look="lineMobile" label="모바일만 밑줄" required maxLength={15} defaultValue="두둥" />
     </Flex>
   ),
   play: async ({ canvasElement }) => {

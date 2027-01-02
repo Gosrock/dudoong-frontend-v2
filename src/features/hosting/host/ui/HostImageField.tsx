@@ -37,7 +37,7 @@ async function canDecode(file: File): Promise<boolean> {
 
 /**
  * 호스트 이미지 한 칸(GUI `741:31172` 미입력 · `1452:40541` 저장 가능 · `1524:13269` 업로드 중 · `1524:13380` 실패, Design Sync #260 · #278,
- * PC `1496:12683` · `1556:15393` · `1556:15548` — #294) — 제목(모바일 Label/md 14 · PC Heading/md2 - emphasized) → 미리보기 상자(채움 `surface/container` ·
+ * PC `1496:12683` · `1556:15393` · `1556:15548` — #294) — 제목(모바일 14/500 · PC 16/500) → 미리보기 상자(채움 `surface/container` ·
  * 테두리 · 모서리 12, 프로필 160 정사각 · 커버 폭 가득 × 171 — 모바일 2:1). 사진이 없으면 가운데 [이미지 업로드]
  * (DS Button Secondary medium + `image-add` — `1478:9475`), 있으면 오른쪽 위 연필(DS Button `small-round` — `2649:69308`, #754)
  * → 회색 안내(`1525:13517`) 또는 빨간 오류 + 빨간 테두리 → 이미지가 있으면 [기본 이미지로](Secondary small).

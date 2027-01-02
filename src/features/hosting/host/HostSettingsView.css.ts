@@ -1,7 +1,8 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { control, header as fieldHeader } from '@/ui/components/Input/Input.css';
+import { control } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
+import { insideBorder } from '@/ui/theme/inset';
 import { textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
@@ -48,79 +49,78 @@ export const column = style({
 });
 
 /**
- * 폼 — 제목 줄 → 첫 라벨 40(본문 위 24 + 묶음 위 16, GUI `1452:40549` · `1452:40551`), 마지막 묶음 → 삭제 선 40(아래 16 + 24).
- * 묶음 사이 모바일 24(아래 8 + 위 16 — `1452:40541`, 연락처 ↔ 이미지만 32 — `images`), PC는 32에 사이 8을 더해 40(`1496:12752` 간격 8) —
- * 글자 줄 상자가 Figma(정수로 반올림)보다 묶음마다 0.8 커서 39.2로 두어 뒤쪽 묶음이 밀리지 않게 한다. PC 칸은 960 가득(`1496:12758`)
+ * 폼 — 제목 줄 → 첫 라벨 40(본문 위 24 + 묶음 위 16, GUI `1452:40549` · `2808:30496`), 마지막 묶음 → 삭제 선 40(아래 16 + 24).
+ * FIGMA-CUSTOM: 묶음 사이 모바일 22(글자 수 줄까지 한 묶음으로 잰다 — gui 1452:40550, Design Sync #889) · PC 27(gui 1496:12752, #890) —
+ * 토큰 스케일(16 · 24 · 32)에 없는 Figma 값 그대로. PC 칸은 960 가득
  */
 export const form = style({
   selectors: {
     '&&': {
       paddingTop: `calc(${vars.space[5]} + ${vars.space[4]})`,
       paddingBottom: `calc(${vars.space[5]} + ${vars.space[4]})`,
-      gap: vars.space[5],
+      gap: 22,
     },
   },
-  '@media': {
-    [media.desktop]: {
-      selectors: {
-        '&&': { maxWidth: 'none', gap: 39.2 },
-      },
-    },
-  },
+  '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 'none', gap: 27 } } } },
 });
 
-/**
- * PC 라벨 ↔ 칸 12(GUI `1496:12753`, Design Sync #510). DS Input 머리 기본은 8. 모바일 밑줄 칸은 라벨 바로 아래(0 — `1452:40541`)라 `look`이 정한다
- */
-globalStyle(`${form} ${fieldHeader}`, {
-  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
-});
-
-/** 모바일 묶음 제목의 `*` — 밑줄 칸 라벨과 같은 16/700 */
+/** 묶음 제목의 `*` — 밑줄 칸 라벨과 같은 모바일 16/700 · PC 18/700(`2862:22826`) */
 export const requiredMark = style({
+  selectors: { '&&': textOf('headingMd2Emphasized') },
   '@media': { [media.belowDesktop]: { selectors: { '&&': textOf('headingSmEmphasized') } } },
 });
-/** 모바일 제목 ↔ 연락처 줄 12 — 안내 줄이 제목 안에 있다(`1452:40541`). `legend`는 flex 간격을 받지 않아 여백으로 */
-export const legend = style({
-  '@media': {
-    [media.belowDesktop]: { selectors: { '&&': { paddingBottom: vars.space[3] } } },
-  },
-});
+/** 제목 ↔ 연락처 줄 12 — 안내가 제목 안에 있다(`1452:40541` · PC `2862:22821`). `legend`는 flex 간격을 받지 않아 여백으로 */
+export const legend = style({ selectors: { '&&': { paddingBottom: vars.space[3] } } });
 
-/** 프로필 · 커버 한 묶음 — 사이 40 · 위 32(묶음 24 + 8), PC 24(GUI "호스트 이미지" `1452:40573` · `1496:12775`) */
+/** 프로필 · 커버 한 묶음 — 사이 모바일 40 · PC 48(GUI "호스트 이미지" `1452:40573` · `1496:12775`). `space[7]`이 폭마다 그 값이다 */
 export const images = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[7],
-  marginTop: vars.space[2],
-  '@media': { [media.desktop]: { gap: vars.space[5], marginTop: 0 } },
 });
 
-/** [+ 문의처 추가] 아이콘 — DS Button small 아이콘 자리 16(`1452:40572` ic 16). 코드 아이콘은 24 그림이라 줄여 그린다 */
-export const addIcon = style({ width: 16, height: 16 });
+const ADD_LABEL = textOf('labelLgMedium');
+/**
+ * [+ 추가] PC — DS Button medium(48 · 모서리 10 · 글자 16/500 · 아이콘 18 · 사이 5, `2862:22831`). 모바일은 small 그대로.
+ * 같은 DOM이라 크기만 CSS로 바꾼다(`EditorParts.css` `previewButton`과 같은 방식)
+ */
+export const addButton = style({
+  '@media': {
+    [media.desktop]: {
+      selectors: {
+        '&&': {
+          ...ADD_LABEL,
+          height: 48,
+          minWidth: 92,
+          padding: `0 ${insideBorder(vars.space[4])}`,
+          gap: 5,
+          borderRadius: vars.radius[3],
+        },
+      },
+    },
+  },
+});
+globalStyle(`${addButton}${addButton} > svg`, {
+  '@media': { [media.desktop]: { width: 18, height: 18 } },
+});
 
 /**
- * 연락처 — 유형 116 + 8 + 값 + 8 + ✕ 24(모바일 116 · 186 — `1478:9437`, PC 116 · 358 = 514 — `1586:15641`, Design Sync #312).
- * 안내 · 줄 · [문의처 추가] 사이 12 — 모바일 · PC 모두(`1452:40563` · `1586:15537` 간격 12, Design Sync #510 — 옛 PC 10 · 모바일 8).
- * ✕는 누르는 칸 44를 두고 좌우 −10으로 그림 24 자리에 맞춘다(모바일은 그림 20 · 줄 42라 좌우 −12 · 위아래 −1)
+ * 연락처 — 유형 116 + 8 + 값(남은 폭) + 8 + ✕ 20(모바일 `1478:9437` · PC `1586:15515` 116 · 808, 한 줄이면 836).
+ * 제목 · 줄 · [추가] 사이 12. ✕는 누르는 칸 44를 두고 그림 20 자리에 맞춘다(좌우 −12 · 위아래 −1).
+ * FIGMA-CUSTOM: 아래 여백 모바일 18(gui 2808:30498) · PC 21(gui 2862:22821) — 글자 수 줄이 없는 만큼 더 비워 다음 묶음과의 사이를 맞춘 값
  */
 export const contacts = style({
-  selectors: { '&&': { gap: vars.space[3] } },
-  '@media': { [media.desktop]: { maxWidth: 116 + 8 + 358 + 8 + 24 } },
+  selectors: { '&&': { gap: vars.space[3], paddingBottom: 18 } },
+  '@media': { [media.desktop]: { selectors: { '&&': { paddingBottom: 21 } } } },
 });
 globalStyle(`${contacts} ${contactType}${contactType}`, { flexBasis: 116 });
-// 값 칸 358 고정 — ✕가 없는 한 줄(연락처 1개 · `1496:12771`)도 358
-globalStyle(`${contacts} ${contactValue}${contactValue}`, {
-  '@media': { [media.desktop]: { flex: '0 1 358px' } },
-});
-globalStyle(`${contacts} ${removeButton}`, {
-  margin: '-1px -12px',
-  '@media': { [media.desktop]: { margin: '0 -10px' } },
-});
+globalStyle(`${contacts} ${removeButton}`, { margin: '-1px -12px' });
 
-// FIGMA-CUSTOM: 모바일 연락처 값(gui 1452:40541 · 1478:9437 "input Field 3")이 DS 글자 20을 16/500으로 덮어씀 → DS(변형)
+// FIGMA-CUSTOM: 연락처 값 글자 — 모바일 16/500(gui 1452:40541 · 1478:9437 "input Field 3"이 DS 글자 20을 덮어씀),
+// PC 20/400(gui 1496:12683 등 7장 — `2429:15957` 한 장만 500) → DS(변형)
 const contactControl = `${contacts} ${contactValue}${contactValue} ${control}`;
 globalStyle(contactControl, {
+  ...textOf('headingMd'),
   '@media': { [media.belowDesktop]: textOf('headingSm') },
 });
 globalStyle(`${contactControl}::placeholder`, {
@@ -181,11 +181,12 @@ export const deleteSection = style([
     padding: `${vars.space[5]} 24px`,
     borderTop: `1px solid ${vars.color.surface.defaultBorder}`,
     '@media': {
-      // FIGMA-CUSTOM: PC는 위 선에서 저장 바까지 157(gui 1496:12683 · 2429:15957 — y1240 → 1397, 사유가 있어도 같다)
+      // FIGMA-CUSTOM: PC는 위 선에서 저장 바까지 113(gui 1586:15515 — y1628 → 1741, 안쪽 70 + 20 + 23). 내용이 화면보다 짧으면
+      // 바가 아래에 붙으며 더 벌어진다(gui 1496:12683 — 1502 높이에서 195)
       // 위 23 — 위 선 1을 더해 선 → 글자 24(1496:12794). Figma 선은 바로 위 칸의 안쪽에 있다
       [media.desktop]: {
         boxSizing: 'border-box',
-        minHeight: 157,
+        minHeight: 113,
         paddingTop: 23,
         paddingLeft: 0,
         paddingRight: 0,
