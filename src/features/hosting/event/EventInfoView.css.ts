@@ -5,8 +5,8 @@ import { media } from '@/ui/theme/breakpoints';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
- * 기본 정보 — 모바일(GUI `748:33451`): 좌우 24, 칸 묶음 사이 8 · 묶음 안 위아래 16.
- * PC(`748:34006`): 본문 위아래 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 아래 24, 칸 묶음 사이 0(묶음 위아래 16이 간격),
+ * 기본 정보 — 모바일(GUI `748:33451`): 좌우 24, 칸 묶음 사이 12 · 묶음 안 위아래 16(#894).
+ * PC(`748:34006`): 본문 위아래 28 · 좌우 24, 제목 `Heading/lg-emphasized` + 아래 24, 칸 묶음 사이 24(#895 — 묶음 위아래 16은 따로),
  * 1280~ 두 열 342 | 50 | 오른쪽(칸 최대 600). 28 · 50은 토큰에 없는 값 그대로(분류표 H2, M-4 2026-11-08)
  */
 export const page = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
@@ -56,9 +56,9 @@ export const readOnly = style({
 export const columns = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[2],
+  gap: vars.space[3],
   '@media': {
-    [media.desktop]: { maxWidth: 600 },
+    [media.desktop]: { maxWidth: 600, gap: vars.space[5] },
     [media.desktopS]: {
       maxWidth: 'none',
       display: 'grid',
@@ -72,7 +72,7 @@ export const columns = style({
 export const fields = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[2],
+  gap: vars.space[3],
   minWidth: 0,
-  '@media': { [media.desktop]: { gap: 0 }, [media.desktopS]: { maxWidth: 600 } },
+  '@media': { [media.desktop]: { gap: vars.space[5] }, [media.desktopS]: { maxWidth: 600 } },
 });

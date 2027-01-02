@@ -302,21 +302,31 @@ scenario(
         await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
         const map = page.getByTestId('place-map');
         await expect(map).toHaveText('지도를 검색하면 지도가 보여요');
-        expect((await map.boundingBox())?.height).toBe(147);
+        expect((await map.boundingBox())?.height).toBe(isDesktop(testInfo) ? 147 : 170);
       },
     );
     await step(
-      '포스터 · [이미지 업로드]는 왼쪽 정렬(아이콘 왼쪽), "티켓 있음/없음" 글자 14, PC 문의처 ✕는 600 칸 밖(GUI 748:34006 · 748:33351, Ready 전수조사 #16 · #418 · #419)',
+      '포스터 · [이미지 업로드]는 왼쪽 정렬 — 모바일 primary 2 · 폭 180 · 가운데, PC Secondary. "티켓 있음/없음" 글자 16, PC 문의처 ✕는 600 칸 밖(GUI 748:34006 · 2959:56845, #894 · #895)',
       async () => {
         const posterBox = page.getByTestId('poster');
         const title = await posterBox.getByText('공연 포스터').boundingBox();
         const upload = posterBox.getByRole('button', { name: '이미지 업로드' });
         const b = await upload.boundingBox();
-        const icon = await upload.locator('svg').first().boundingBox();
         expect(Math.round(b?.x ?? 0)).toBe(Math.round(title?.x ?? -1));
-        expect(Math.round((icon?.x ?? 0) - (b?.x ?? 0))).toBeLessThanOrEqual(18);
-        await expect(page.getByText('티켓 있음', { exact: true })).toHaveCSS('font-size', '14px');
-        await expect(page.getByText('티켓 없음', { exact: true })).toHaveCSS('font-size', '14px');
+        const icon = upload.locator('svg').filter({ visible: true });
+        await expect(icon).toHaveCount(1);
+        const iconLeft = Math.round(((await icon.boundingBox())?.x ?? 0) - (b?.x ?? 0));
+        if (isDesktop(testInfo)) {
+          expect(iconLeft).toBeLessThanOrEqual(18);
+          await expect(upload).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        } else {
+          expect(Math.round(b?.width ?? 0)).toBe(180);
+          // 아이콘 + 글자가 가운데 — 왼쪽 여백(16)보다 안쪽
+          expect(iconLeft).toBeGreaterThan(25);
+          await expect(upload).toHaveCSS('background-color', 'rgb(242, 238, 255)');
+        }
+        await expect(page.getByText('티켓 있음', { exact: true })).toHaveCSS('font-size', '16px');
+        await expect(page.getByText('티켓 없음', { exact: true })).toHaveCSS('font-size', '16px');
         if (isDesktop(testInfo)) {
           const name = await page.getByRole('textbox', { name: /공연 이름/ }).boundingBox();
           const remove = await page.getByRole('button', { name: '문의처 1 삭제' }).boundingBox();
@@ -338,7 +348,10 @@ scenario(
         await page.getByRole('button', { name: '주소 검색 열기' }).click();
         const dialog = page.getByRole('dialog', { name: '주소 검색' });
         await expect(dialog.getByTestId('postcode')).toBeVisible();
-        await expect(dialog.getByRole('button', { name: '닫기' })).toBeVisible();
+        // ✕는 PC 모달만 — 모바일 시트에는 없다(1592:16559, #894)
+        const closeButton = dialog.locator('button[aria-label="닫기"]');
+        if (isDesktop(testInfo)) await expect(closeButton).toBeVisible();
+        else await expect(closeButton).toHaveCount(0);
         // 여는 애니메이션(크기 0.97 → 1)이 끝난 값으로 잰다
         await expect
           .poll(async () => (await dialog.getByTestId('postcode').boundingBox())?.height)
@@ -356,7 +369,8 @@ scenario(
             ),
           )
           .toBe(34);
-        await dialog.getByRole('button', { name: '닫기' }).click();
+        if (isDesktop(testInfo)) await closeButton.click();
+        else await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
       },
     );
@@ -370,13 +384,38 @@ scenario(
       await page.getByLabel('공연장 이름').fill('롤링홀');
     });
     await step(
-      '[미리보기]는 Secondary(흰 바탕 · 회색 테두리), [+ 문의처 추가]는 primary 2 small 32 · 바탕 Violet 50(Design Sync #398 · #399 · #409 · #410)',
+      '주소 칸 ✕를 누르면 주소와 지도가 비고, 다시 고를 수 있다(748:33489, #894)',
+      async () => {
+        await page.getByRole('button', { name: '주소 지우기' }).click();
+        const address = page.getByRole('textbox', { name: '주소 검색' });
+        await expect(address).toHaveValue('');
+        await expect(address).toBeFocused();
+        await expect(page.getByTestId('place-map')).toHaveText('지도를 검색하면 지도가 보여요');
+        await expect(page.getByRole('button', { name: '주소 지우기' })).toHaveCount(0);
+        await pickFakeAddress(page);
+        await expect(address).toHaveValue('서울 마포구 어울마당로 35');
+      },
+    );
+    await step(
+      '문의처 유형을 누르면 모바일은 바텀시트 "연락처 유형을 선택해 주세요."(2991:69863, #904), PC는 목록',
+      async () => {
+        const type = page.getByRole('combobox', { name: '문의처 유형 1' });
+        await type.click();
+        const sheet = page.getByRole('dialog', { name: '연락처 유형을 선택해 주세요.' });
+        if (isDesktop(testInfo)) await expect(sheet).toHaveCount(0);
+        else await expect(sheet).toBeVisible();
+        await page.getByRole('option', { name: '인스타그램' }).click();
+        await expect(page.getByRole('option')).toHaveCount(0);
+        await expect(type).toContainText('인스타그램');
+      },
+    );
+    await step(
+      '[미리보기]는 primary 2(바탕 Violet 50, #894 · #895), [+ 문의처 추가]는 primary 2 small 32 · 바탕 Violet 50(Design Sync #398 · #399 · #409 · #410)',
       async () => {
         const preview = page.getByRole('button', { name: '미리보기' });
         await expect(preview).toBeEnabled();
-        await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-        await expect(preview).toHaveCSS('border-top-color', 'rgb(221, 220, 218)');
-        await expect(preview).toHaveCSS('color', 'rgb(95, 94, 90)');
+        await expect(preview).toHaveCSS('background-color', 'rgb(242, 238, 255)');
+        await expect(preview).toHaveCSS('color', 'rgb(99, 62, 231)');
         const add = page.getByRole('button', { name: '문의처 추가' });
         // primary 2 바탕 Violet 50(#F2EEFF) — 2026-11-29 DS 판(#409), 전에는 Violet 100
         await expect(add).toHaveCSS('background-color', 'rgb(242, 238, 255)');
@@ -451,7 +490,10 @@ scenario(
     await step('등록된 공연(101) 기본 정보 — 티켓 여부가 잠겨 있다', async () => {
       await page.goto('/hosting/events/101/info');
       await expect(page.getByRole('radio', { name: '티켓 없음' })).toBeDisabled();
-      await expect(page.getByTestId('has-ticket-locked')).toBeVisible();
+      // 모바일은 라디오 아래, PC는 제목 옆(748:34543) — 어느 폭이든 하나만 보인다
+      await expect(
+        page.getByText('등록 후에는 바꿀 수 없어요').filter({ visible: true }),
+      ).toHaveCount(1);
     });
     await step(
       '이름을 바꿔 [저장하기]를 누르면 저장 전 확인 "변경 내용을 저장할까요?"(GUI 1595:2407, #319)',
@@ -883,23 +925,26 @@ scenario(
   {
     kind: '에러',
     summary:
-      '카카오맵 SDK를 불러오지 못하면 지도 칸(높이 147)이 GUI대로 일러스트와 안내 문구를 보인다. 저장된 좌표가 있는 공연도, 주소를 새로 고른 공연(좌표 찾기 실패)도 같은 칸이고, 주소 칸 아래 따로 안내 줄을 띄우지 않는다.',
+      '카카오맵 SDK를 불러오지 못하면 지도 칸(높이 모바일 170 · PC 147)이 GUI대로 일러스트와 안내 문구를 보인다. 저장된 좌표가 있는 공연도, 주소를 새로 고른 공연(좌표 찾기 실패)도 같은 칸이고, 주소 칸 아래 따로 안내 줄을 띄우지 않는다.',
     basis: [
       'GUI 1269:29502 · 1277:29907(Design Sync #181)',
-      'GUI 748:33351 · 748:33451 지도 높이 147(Design Sync #180)',
+      'GUI 748:33451 지도 높이 170(Design Sync #894) · 748:34006 147(#895)',
     ],
   },
   async ({ page, step, testInfo }) => {
     await setUp(page, testInfo);
     // setUp의 가짜 SDK보다 나중에 건 route가 먼저 잡는다
     await page.route('https://dapi.kakao.com/**', (route) => route.abort());
-    await step('좌표가 저장된 공연(101) — 지도 칸에 일러스트 + 문구, 높이 147', async () => {
-      await page.goto('/hosting/events/101/info');
-      const map = page.getByTestId('place-map');
-      await expect(map.getByRole('status')).toHaveText('지도 서비스를 불러오지 못했어요.');
-      expect((await map.boundingBox())?.height).toBe(147);
-      await map.scrollIntoViewIfNeeded();
-    });
+    await step(
+      '좌표가 저장된 공연(101) — 지도 칸에 일러스트 + 문구, 높이 모바일 170 · PC 147',
+      async () => {
+        await page.goto('/hosting/events/101/info');
+        const map = page.getByTestId('place-map');
+        await expect(map.getByRole('status')).toHaveText('지도 서비스를 불러오지 못했어요.');
+        expect((await map.boundingBox())?.height).toBe(isDesktop(testInfo) ? 147 : 170);
+        await map.scrollIntoViewIfNeeded();
+      },
+    );
     await step('주소를 새로 고른 공연(140) — 좌표를 못 찾아도 안내는 지도 칸 한 곳', async () => {
       await page.goto('/hosting/events/140/info');
       // 고르기 전은 지도 검색 전 안내(GUI 1588:53077, #313) — SDK 실패 안내가 아니다

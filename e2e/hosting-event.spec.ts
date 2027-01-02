@@ -306,7 +306,10 @@ test.describe('등록된 공연 수정', () => {
   }) => {
     await setMockSession(page, 'loggedIn');
     await page.goto('/hosting/events/101/info');
-    await expect(page.getByTestId('has-ticket-locked')).toBeVisible();
+    // 모바일은 라디오 아래, PC는 제목 옆(748:34543) — 어느 폭이든 하나만 보인다
+    await expect(
+      page.getByText('등록 후에는 바꿀 수 없어요').filter({ visible: true }),
+    ).toHaveCount(1);
     await expect(page.getByRole('radio', { name: '티켓 없음' })).toBeDisabled();
     await page.getByLabel('공연 이름').fill('고스락 제37회 정기공연 (앵콜)');
     await page.getByRole('button', { name: '저장하기' }).click();

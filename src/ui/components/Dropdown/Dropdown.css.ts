@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
 import { lineCompact } from '../Input/Input.css';
@@ -123,4 +124,10 @@ globalStyle(`${icon}[data-look="lineCompact"] > svg`, lineChevron);
 /** 읽기 전용(Disabled)은 회색 채움 없이 글자만 흐리게(🤖 시안 없음) */
 globalStyle(`${lineCompact} > ${trigger}${trigger}:disabled`, {
   background: vars.color.background.normal,
+});
+
+/** `mobileChevron` — 네모 칸의 모바일 ⌄ 24 · PC ⇅(회색은 `icon` 그대로) */
+export const boxMobileIcon = style({ '@media': { [media.desktop]: { display: 'none' } } });
+export const boxDesktopIcon = style({
+  '@media': { [media.belowDesktop]: { display: 'none' } },
 });
