@@ -41,14 +41,9 @@ test.describe('비로그인 /hosting/**', () => {
       await setMockSession(page, 'anonymous');
       await page.goto(path);
       await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(path)}`);
-      // 로그인 화면은 관객 셸이라 공지 배너(GA-3 audience=USER, 공개 GET — P9c-V)를 부른다. 호스팅 쪽 조회가 아니라 셈에서 뺀다
-      const calls = mockApi.calls().filter((c) => c.path.startsWith('/api/v2/'));
-      const banners = calls.filter((c) => c.path.startsWith('/api/v2/notices/banners'));
-      expect(banners.every((c) => c.from === 'browser' && c.path.includes('audience=USER'))).toBe(
-        true,
-      );
-      const api = calls
-        .filter((c) => !c.path.startsWith('/api/v2/notices/banners'))
+      const api = mockApi
+        .calls()
+        .filter((c) => c.path.startsWith('/api/v2/'))
         .map((c) => c.path.split('?')[0]);
       expect([...new Set(api)]).toEqual(['/api/v2/me']);
     });
@@ -130,13 +125,13 @@ test.describe('공지 배너 — 헤더 아래 고정', () => {
     { width: 1440, height: 900, barH: 58 },
   ]) {
     for (const { path, session } of [
-      { path: '/', session: null },
+      // 관객 셸에는 배너가 없다(사용자 결정 2027-01-03)
       { path: '/hosting', session: 'loggedIn' as const },
     ]) {
       test(`${width} ${path}: 스크롤 뒤에도 바로 아래 붙어 있고, 닫으면 변수가 0 · 새로고침해도 안 뜬다`, async ({
         page,
       }) => {
-        if (session) await setMockSession(page, session);
+        await setMockSession(page, session);
         await page.setViewportSize({ width, height });
         await page.goto(path);
         const banner = page.getByTestId('notice-banner');
@@ -167,10 +162,8 @@ test.describe('공지 배너 — 헤더 아래 고정', () => {
 
         // 호스팅은 배너가 둘(ALL 30 · HOST 28) — 닫으면 다음 배너가 같은 자리에 뜬다. 다 닫으면 변수 0
         await page.getByRole('button', { name: '배너 닫기' }).click();
-        if (session) {
-          await expect(banner).toContainText('[호스트]');
-          await page.getByRole('button', { name: '배너 닫기' }).click();
-        }
+        await expect(banner).toContainText('[호스트]');
+        await page.getByRole('button', { name: '배너 닫기' }).click();
         await expect(page.getByTestId('notice-banner')).toHaveCount(0);
         await expect.poll(bannerVar).toBe('0px');
 

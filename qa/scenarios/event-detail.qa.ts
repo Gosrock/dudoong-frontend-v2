@@ -120,17 +120,16 @@ scenario(
         },
       );
       await step(
-        '탭 줄은 스크롤하면 머리(64) + 공지 배너 아래에 붙고(#340 — sticky, 배너 고정 2026-12-20), 아래에 회색 선이 있다(`759:13060`)',
+        '탭 줄은 스크롤하면 머리(64) 아래에 붙고(#340 — sticky), 아래에 회색 선이 있다(`759:13060`)',
         async () => {
           const style = await page.evaluate(() => {
             const cs = getComputedStyle(document.querySelector('nav[aria-label="공연 안내"]')!);
             return { position: cs.position, top: cs.top, line: cs.boxShadow };
           });
-          const banner = await page.getByTestId('notice-banner').boundingBox();
-          await note(`탭 줄 top ${style.top} · 배너 높이 ${banner?.height ?? 0}`);
+          await note(`탭 줄 top ${style.top}`);
           expect(style).toEqual({
             position: 'sticky',
-            top: `${64 + (banner?.height ?? 0)}px`,
+            top: '64px',
             line: 'rgb(221, 220, 218) 0px -1px 0px 0px inset',
           });
         },
