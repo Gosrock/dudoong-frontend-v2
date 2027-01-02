@@ -125,12 +125,12 @@ function RemoveIcon({ look }: { look: RowLook }) {
     case 'box':
       return <Icon name="close" />;
     case 'lineCompact':
-      return <Icon name="circle-reject-v2" variant="filled" className={s.removeLine} />;
+      return <Icon name="circle-reject" variant="filled" className={s.removeLine} />;
     case 'lineCompactMobile':
       return (
         <>
           <Icon
-            name="circle-reject-v2"
+            name="circle-reject"
             variant="filled"
             className={`${s.removeLine} ${s.mobileOnly}`}
           />

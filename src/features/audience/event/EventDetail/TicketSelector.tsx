@@ -116,7 +116,7 @@ export function PickedTicket({
             aria-label="티켓 선택 취소"
             onClick={selection.clear}
           >
-            <Icon name="close" />
+            <Icon name="branding-close" />
           </button>
           <Txt typography="labelLgEmphasized" color={colors.textPrimaryLabel}>
             {formatTicketPrice(selection.amount)}

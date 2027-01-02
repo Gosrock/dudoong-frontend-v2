@@ -124,8 +124,8 @@ export function HostingHomeView() {
             aria-label="검색 닫기"
             onClick={closeSearch}
           >
-            <Icon name="close" className={s.closeMobile} />
-            <Icon name="circle-reject-v2" variant="filled" className={s.closeDesktop} />
+            <Icon name="branding-close" className={s.closeMobile} />
+            <Icon name="circle-reject" variant="filled" className={s.closeDesktop} />
           </button>
         </form>
       )}
