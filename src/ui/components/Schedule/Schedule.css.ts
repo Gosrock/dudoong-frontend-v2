@@ -9,7 +9,7 @@ const DOT_TOP = 5;
 const BOX_PADDING = vars.space[3];
 
 /**
- * GUI `일정 패널_v2`(`712:1646` 인스턴스, Design Sync #893 — 2027-01-02에 글자가 한 단계씩 커졌다). 패딩 24 · 오른쪽 40(1440부터 64) ·
+ * GUI `일정 패널_v2`(`712:1646` 인스턴스, Design Sync #893 — 2027-01-02에 글자가 한 단계씩 커졌다). 패딩 24 · 오른쪽 40(Figma 값 그대로 — `space[7]`은 PC에서 48, 1440부터 64) ·
  * 간격 24(머리 → 타임라인). 머리: "공연 일정" `Heading/md2 - emphasized` + 간격 4 + "오늘 · M월 D일" `Body/md` 회색.
  * 타임라인: 단계 아래 8. 단계 = 레일 20(위 5 · 점 + 간격 4 + 선 2, 가운데) + 간격 12 + 글자(제목 `Label/lg-emphasized` · 간격 4 · 날짜 `Label/md`).
  * 지금 · 취소 단계는 간격 4 + 회색 상자(#F7F7F6 · 모서리 12 · 패딩 12 · 간격 8), "진행 중" 칩은 large.
@@ -21,7 +21,7 @@ export const panel = style({
   flexDirection: 'column',
   gap: vars.space[5],
   padding: `${vars.space[5]} 40px ${vars.space[5]} ${vars.space[5]}`,
-  '@media': { [media.desktopL]: { paddingRight: 64 } },
+  '@media': { [media.desktopL]: { paddingRight: vars.space[8] } },
 });
 
 export const head = style({ display: 'flex', flexDirection: 'column', gap: vars.space[1] });

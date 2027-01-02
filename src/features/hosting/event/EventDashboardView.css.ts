@@ -125,7 +125,8 @@ export const posterChip = style({
   position: 'absolute',
   top: vars.space[4],
   right: vars.space[4],
-  // FIGMA-CUSTOM: PC의 D-day만 아직 옛 `Concert state chip`이라 좌우 10(테두리 1 포함, `727:23210` 40×22).
+  // FIGMA-CUSTOM: PC의 진행 상태 칩(준비중 · 예정 · D-day · 공연중 — 앱에서는 모두 보라)은 아직 옛 `Concert state chip`이라 좌우 10(테두리 1 포함,
+  // `727:23210` · `712:1646` 40×22).
   // PC "취소됨"(`1912:3661` 47)과 모바일(`669:2787` 36)은 `tag_v2` 그대로 8. 색은 시안(빨강)이 아니라 보라다(디자이너 답 2027-01-01)
   '@media': {
     [media.desktop]: { selectors: { '&&[data-color="violet"]': { padding: '0 9px' } } },
