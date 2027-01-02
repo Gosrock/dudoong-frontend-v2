@@ -359,6 +359,97 @@ for (const viewport of [
   });
 }
 
+/**
+ * 탭을 누른 뒤 위쪽 높이가 바뀌는 경우 — 티켓 목록(모바일은 탭 위, 브라우저에서만 읽음)이나 크기를 모르는 본문 이미지가 늦게 온다.
+ * 부드러운 스크롤은 누른 순간의 자리로 가므로 늘어난 만큼 어긋난 채 멈췄다(main e2e 53332754203 — 85px).
+ */
+test.describe('공연 상세 — 섹션 탭을 누른 뒤 위쪽 높이가 바뀔 때', () => {
+  /** 늦게 오는 응답을 붙잡아 둔다 — `release()`에서 한꺼번에 보낸다 */
+  async function holdResponses(page: Page, url: RegExp) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(url, async (route) => {
+      await gate;
+      await route.fallback();
+    });
+    return release;
+  }
+  /** 섹션 머리와 탭 줄 아래의 차이 */
+  const gapOf = (page: Page, title: string) =>
+    section(page, title).evaluate((el) => {
+      const nav = document.querySelector('nav[aria-label="공연 안내"]')!;
+      return Math.abs(
+        Math.round(el.getBoundingClientRect().top - nav.getBoundingClientRect().bottom),
+      );
+    });
+  const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+  /** 300ms 동안 스크롤이 그대로면 멈춘 것 */
+  const waitForScrollRest = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let last = window.scrollY;
+          let since = performance.now();
+          const tick = (now: number) => {
+            if (window.scrollY !== last) {
+              last = window.scrollY;
+              since = now;
+            }
+            if (now - since > 300) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+
+  for (const late of [
+    { name: '본문 이미지', url: /asset\.dudoong\.com/, mobileOnly: false },
+    { name: '티켓 목록', url: /\/ticket-items/, mobileOnly: true },
+  ]) {
+    test(`옮기는 사이에 ${late.name} 높이가 늘어도 그 섹션 머리에 멈춘다`, async ({
+      page,
+      mockApi,
+      isMobile,
+    }) => {
+      test.skip(late.mobileOnly && !isMobile, 'PC는 티켓 목록이 섹션 위가 아니라 옆에 있다');
+      mockApi.use(...eventDetailHandlers.tenSections(101));
+      const release = await holdResponses(page, late.url);
+      await page.goto('/events/101', { waitUntil: 'domcontentloaded' });
+      await expect(sectionTab(page, '섹션 1')).toHaveAttribute('aria-current', 'true');
+      const before = await pageHeight(page);
+      await sectionTab(page, '섹션 5').click();
+      await expect(section(page, '섹션 5')).toBeFocused();
+      release();
+      await expect.poll(() => pageHeight(page)).toBeGreaterThan(before);
+      await waitForScrollRest(page);
+      expect(await gapOf(page, '섹션 5')).toBeLessThanOrEqual(1);
+      await expect(sectionTab(page, '섹션 5')).toHaveAttribute('aria-current', 'true');
+    });
+  }
+
+  test('누른 뒤 직접 스크롤했으면 늦게 온 이미지가 끌어당기지 않는다', async ({
+    page,
+    mockApi,
+  }) => {
+    mockApi.use(...eventDetailHandlers.tenSections(101));
+    const release = await holdResponses(page, /asset\.dudoong\.com/);
+    await page.goto('/events/101', { waitUntil: 'domcontentloaded' });
+    await expect(sectionTab(page, '섹션 1')).toHaveAttribute('aria-current', 'true');
+    await sectionTab(page, '섹션 5').click();
+    await expect.poll(() => gapOf(page, '섹션 5')).toBeLessThanOrEqual(1);
+    await waitForScrollRest(page);
+    await page.mouse.move(150, 400);
+    await page.mouse.wheel(0, 300);
+    await waitForScrollRest(page);
+    expect(await gapOf(page, '섹션 5')).toBe(300);
+    const before = await pageHeight(page);
+    release();
+    await expect.poll(() => pageHeight(page)).toBeGreaterThan(before);
+    await waitForScrollRest(page);
+    expect(await gapOf(page, '섹션 5')).toBeGreaterThan(250);
+  });
+});
+
 test.describe('공연 상세 — 섹션이 하나뿐일 때', () => {
   test('섹션 하나 + 판매정보 — 탭 둘, 깨지지 않는다', async ({ page, mockApi }) => {
     mockApi.use(...eventDetailHandlers.xssSection(101));
