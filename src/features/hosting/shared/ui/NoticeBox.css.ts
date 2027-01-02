@@ -37,8 +37,8 @@ globalStyle(`${noticeButton} > svg:last-child`, { color: colors.textTertiary });
 export const noticeButtonText = style({ flex: '1 1 auto', minWidth: 0 });
 
 /**
- * 닫기 있는 변형 — GUI "일부 실패 안내"(`1269:27557` 342×76, 위 맞춤 · PC 인스턴스 `1269:28457` 1124×40, 가운데 맞춤).
- * 패딩 8 · 간격 4 · 모서리 8 · Yellow/50, 문구 14/19.6 primary, 닫기 ic close 16(primary)
+ * 닫기 있는 변형 — GUI "일부 실패 안내"(`1268:11906` 342×75, 위 맞춤 · PC 인스턴스 `1268:11182` 1124×48, 가운데 맞춤).
+ * 패딩 12 · 간격 8 · 모서리 8 · Yellow/50, 문구 14/500 primary, 닫기 ic close 16(primary)
  */
 export const dismissible = style([
   notice,
