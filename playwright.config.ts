@@ -53,6 +53,8 @@ export const baseConfig = defineConfig({
       NEXT_PUBLIC_KAKAO_JS_KEY: process.env.NEXT_PUBLIC_KAKAO_JS_KEY ?? 'e2e-placeholder',
       // 가짜 측정 ID. 운영 도메인에서만 켜지므로 127.0.0.1에서는 꺼져 있다 — `analytics.spec.ts`만 도메인을 dudoong.com으로 열어 본다
       NEXT_PUBLIC_GA_ID: 'G-E2E0000000',
+      // 가짜 히트맵 키. 위와 같이 운영 도메인에서만 켜진다 — `heatmap.spec.ts`
+      NEXT_PUBLIC_POSTHOG_KEY: 'phc_e2e',
       // QR 판독 주입(`dd:qr-scan`)을 켠 빌드 — 카메라 없는 hosting-checkin·hosting-qr이 쓴다. 운영 빌드에는 없다
       // (features/hosting/qr/ui/scan-injection.ts). E2E_SKIP_BUILD=1로 띄울 .next도 이 값으로 빌드돼 있어야 한다
       NEXT_PUBLIC_QR_SCAN_INJECTION: '1',

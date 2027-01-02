@@ -7,6 +7,7 @@ import { type ReactNode, Suspense } from 'react';
 import { kartrider } from '@/ui/theme/fonts';
 
 import { Analytics } from './Analytics';
+import { Heatmap } from './Heatmap';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>{children}</Providers>
         <Suspense fallback={null}>
           <Analytics />
+          <Heatmap />
         </Suspense>
       </body>
     </html>
