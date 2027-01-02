@@ -4,11 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { isCancelledError, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { withTimeout } from 'es-toolkit';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { type FieldPath, type Resolver, useForm, useWatch } from 'react-hook-form';
 
 import { hasSessionLostFired } from '@/api/auth-handlers';
 import { notifyError, toastError } from '@/api/error-toast';
+import { trackErrorShown } from '@/api/error-tracking';
 import {
   type ApiError,
   getErrorCode,
@@ -35,6 +36,8 @@ import {
 import { handleSessionLost } from '@/features/shared/auth/model/session-lost';
 import { eventHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
+import { eventItem, orderKindOf, paymentTypeOf, won } from '@/utils/analytics/events';
+import { trackEvent, trackOncePerScreen } from '@/utils/analytics/gtag';
 import { formatWon } from '@/utils/money';
 
 import {
@@ -231,6 +234,23 @@ export function useCheckout({
     shownQuantity.current = quantity;
   }, [quantity, wanted]);
 
+  // ─── 통계 ───
+  const checkoutValues = () => ({
+    ...won(amount),
+    items: eventItem(eventId, { total: amount, quantity }),
+    order_kind: orderKindOf(ticket),
+  });
+  const trackBegin = useEffectEvent(() => {
+    if (quantity >= 1) trackOncePerScreen('begin_checkout', checkoutValues());
+  });
+  useEffect(() => trackBegin(), []);
+  const trackPayment = useEffectEvent(() => {
+    const payment_type = paymentTypeOf(paymentChannel);
+    if (!payment_type || quantity < 1) return;
+    trackOncePerScreen('add_payment_info', { ...checkoutValues(), payment_type }, payment_type);
+  });
+  useEffect(() => trackPayment(), [paymentChannel]);
+
   // ─── 모드 · 수량 ───
   const setMode = useCallback(
     (next: OptionMode, fromTicket?: number): 'ok' | 'needsChoice' => {
@@ -354,6 +374,17 @@ export function useCheckout({
     meta: { rereadOnLost: false },
     onSuccess: (order) => {
       queryClient.setQueryData(myOrderQuery(order.orderUuid).queryKey, order);
+      const total = order.payment?.totalAmount ?? 0;
+      const payment_type = paymentTypeOf(order.paymentChannel);
+      trackEvent('purchase', {
+        ...won(total),
+        items: eventItem(eventId, { total, quantity: order.quantity }),
+        order_kind: orderKindOf({
+          payType: order.ticket.payType,
+          approvalRequired: order.approvalRequired,
+        }),
+        ...(payment_type && { payment_type }),
+      });
     },
   });
 
@@ -442,6 +473,7 @@ export function useCheckout({
       if (orderMayExist(e, retrying)) {
         // 주문내역이 바뀌었을 수 있다 — 다음에 열 때 새로 읽게 한다
         void queryClient.invalidateQueries({ queryKey: MY_ORDERS_INFINITE_KEY });
+        trackErrorShown(e);
         notifyError(uncertainMessageOf(e), `mutation:${getErrorCode(e) ?? 'UNKNOWN'}`);
         return;
       }
@@ -478,6 +510,8 @@ export function useCheckout({
     ticket,
     /** 입금 계좌(두둥 + 구매 가능일 때만). `null`이면 결제 정보 영역을 그리지 않는다 */
     account: kind === 'TRANSFER' ? account : null,
+    /** 취소·환불 기준(호스트 기준 + 두둥 기본 문구, #848) */
+    refundPolicy: checkout.refundPolicy,
     kind,
     ctaLabel: ctaLabel(kind),
     /** CTA 뒤 주문 확인 모달(요약 → [입금완료])을 거치는지 — 두둥만 */

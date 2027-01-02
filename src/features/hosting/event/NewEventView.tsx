@@ -42,7 +42,7 @@ type Wizard = ReturnType<typeof useNewEventWizard>;
  * `41:1996` 호스트 선택 · `41:2343` · `2252:36353` 새 호스트 만들기(빈 폼 / 입력) · `55:3164` · `82:2978` 공연 정보(빈 폼 / 입력) ·
  * `298:2617` 완료(토스트 — 대시보드에서, design-requests Q7).
  * 셸 로고 헤더 없이 DS Top app bar `no title`(←) → 짧은 진행 막대 72×7 → 단계 제목 20/700 → 내용 → 아래 고정 Primary Large.
- * PC는 GUI 데스크탑1440(Design Sync #514 — 완료 `2332:3763` 외 6장): 같은 DOM, 셸 상단 바 아래 가운데 960 · 안쪽 24 · 칸 520 · 아래 바 Large 342.
+ * PC는 GUI 데스크탑1440(Design Sync #514 — 완료 `2332:3763` 외 6장): 같은 DOM, 셸 상단 바 아래 가운데 960 · 안쪽 24 · 밑줄 칸 912(#841) · 아래 바 Large 342.
  */
 export function NewEventView() {
   // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`. `?step=2`로 가는 이동에서는 key가 그대로다
@@ -214,8 +214,8 @@ function PickHostStep({ w }: { w: Wizard }) {
 }
 
 /**
- * Step2(GUI `55:3164` 빈 폼 · `2788:17784` 입력됨 — 2027-01-01 #831 모바일 밑줄 칸 · 제목 24, 아래는 PC 값) — 제목 "<호스트>의\n공연을 새로 만들어볼까요?" + 안내 → 묶음(위아래 16) 셋: 공연 이름 ·
- * 공연 일정(날짜 + 시작 ~ 종료, 사이 10) · 티켓 여부(안내 + 라디오, 처음 "티켓 있음"). 아래 고정 [완료]는 칸이 비면 Disabled
+ * Step2(GUI `55:3164` 빈 폼 · `2788:17784` 입력됨, PC `2332:4586` · `2332:4687` — 밑줄 칸 · 제목 24) — 제목 "<호스트>의\n공연을 새로 만들어볼까요?" + 안내 → 묶음(위아래 16) 셋: 공연 이름 ·
+ * 공연 일정(날짜 + 시작 ~ 종료, 사이 12) · 티켓 여부(안내 + 라디오, 처음 "티켓 있음"). 아래 고정 [완료]는 칸이 비면 Disabled
  */
 function EventStep({ w }: { w: Wizard }) {
   const formId = useId();
@@ -224,8 +224,8 @@ function EventStep({ w }: { w: Wizard }) {
   return (
     <section aria-labelledby={titleId} className={s.eventStep}>
       <div className={s.intro}>
-        <Txt as="h1" typography="headingMdEmphasized" color={colors.textPrimary}>
-          <span id={titleId} className={s.preLine}>
+        <Txt as="h1" typography="headingLgEmphasized" color={colors.textPrimary}>
+          <span id={titleId} className={s.title}>
             {w.selectedHost && (
               <>
                 <span data-testid="selected-host">{w.selectedHost.name ?? UNNAMED_HOST}</span>의
@@ -236,7 +236,7 @@ function EventStep({ w }: { w: Wizard }) {
           </span>
         </Txt>
         {/* 안내 문구는 `55:3164` · PC `2332:4586` 판으로 통일(Design Sync #498 — 옛 "언제든 수정할 수 있어요.") */}
-        <Txt as="p" typography="bodyMd" className={s.introNote}>
+        <Txt as="p" typography="bodyMd" color={colors.textSecondary} className={s.introNote}>
           {'공연이 확정되기 전까지 수정할 수 있어요.\n자세한 정보는 나중에 더 추가할 수 있어요.'}
         </Txt>
       </div>
@@ -307,6 +307,7 @@ function EventStep({ w }: { w: Wizard }) {
           title="티켓 여부"
           required
           loose
+          line
           className={s.ticketSection}
           description={
             '버스킹처럼 티켓 없이 진행되는 공연은 티켓 없음을 선택하세요.\n무료 티켓을 발급하는 경우에도 티켓 있음을 선택해야 해요.'

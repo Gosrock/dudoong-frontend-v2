@@ -4,7 +4,7 @@ import { palette } from '../../theme/palette';
 import { vars } from '../../theme/tokens.css';
 
 /**
- * Figma ConcertCard(디자인 시스템, GUI 공연홈 `759:22415`) — 포스터 163×231 모서리 8, 간격 10, 날짜·제목 묶음 간격 4.
+ * Figma ConcertCard(디자인 시스템, GUI 공연홈 `759:22415`) — 포스터 163×231 모서리 8, 간격 10, 날짜·제목은 붙는다(`121:1063` 간격 0 — #870).
  * 폭은 놓이는 칸이 정한다(목록 2·3·4열, 캐러셀 고정 폭). 포스터는 Figma 비율(163:231)을 지킨다.
  */
 export const root = style({
@@ -74,23 +74,27 @@ export const posterImageEnded = style({ opacity: 0.8 });
 export const meta = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[1],
   minWidth: 0,
 });
 
 /**
- * 날짜 줄 — 높이를 글자 줄(Label/sm 12 × 1.2 = 14.4, GUI `121:1013`)에 맞춘다. 끝의 이동 표시(`LinkProgress` sm 16)가
- * 줄을 16으로 키워 날짜 ↔ 제목 간격이 Figma(4)보다 벌어지던 것을 막는다 — 표시는 위아래로 넘쳐 그려진다(Design Sync 2026-11-08 밤)
+ * 날짜 줄 — Body/sm 13 × 1.4 = 18.2(DS `121:1013`, Design Sync #869). 날짜가 없어도 한 줄을 지키고, 시안(163)보다 좁은 칸(360 · 320의
+ * 2열)에서는 두 줄로 접힌다
  */
-export const dateRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[1],
-  height: 14.4,
-  overflow: 'visible',
-});
+export const dateRow = style({ position: 'relative', display: 'block', minHeight: 18.2 });
 
-export const date = style({ flex: '1 1 auto', minWidth: 0 });
+export const date = style({ display: 'block' });
+
+/**
+ * 이동 표시 — 자리를 차지하면 163 칸에서 날짜(156~160)가 두 줄이 된다. 날짜 끝에 겹쳐 띄우고, 도는 동안만 바탕색으로 글자를 가린다
+ * (대기 중이 아니면 `LinkProgress`가 투명하다)
+ */
+export const progress = style({
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  background: vars.color.background.normal,
+});
 
 /**
  * 제목은 Kartrider Kor ExtraBold 18(Title 스타일 미연결 — design-system §1·§5 `titleSm` 요청). 크기·줄높이는

@@ -49,13 +49,13 @@ scenario(
         page.getByText('두둥에 로그인하여 다양한 공연을 즐겨보세요!').first(),
       ).toBeVisible();
       await expect(page.getByRole('button', KAKAO_BUTTON)).toBeEnabled();
-      // 카카오 로그인 버튼(디자이너 요청 2026-11-15) — 노란 배경 · 심볼 · 모서리 10 · Bold 14(GUI `1516:55992`, 2026-11-16)
+      // 카카오 로그인 버튼(디자이너 요청 2026-11-15) — 노란 배경 · 심볼 · 모서리 10 · Medium 16(GUI `1516:55992`, 2027-01-02)
       await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS(
         'background-color',
         'rgb(254, 229, 0)',
       );
       await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS('border-radius', '10px');
-      await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS('font-size', '14px');
+      await expect(page.getByRole('button', KAKAO_BUTTON)).toHaveCSS('font-size', '16px');
       await expect(page.getByRole('button', KAKAO_BUTTON).locator('svg')).toBeAttached();
       // 버튼 폭 294(GUI 2386:24813, #544 — 전에는 254)
       expect((await page.getByRole('button', KAKAO_BUTTON).boundingBox())?.width).toBe(294);

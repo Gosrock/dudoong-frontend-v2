@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import type { UseFormRegister } from 'react-hook-form';
 
 import { EVENT_CONTACT_VALUE_MAX, EVENT_TAGS_MAX } from '@/api/event/schema';
+import { REFUND_POLICY_MAX } from '@/api/shared/common-schema';
 import type { HostContactInput } from '@/features/hosting/shared/model/host-fields';
 import { ContactRows } from '@/features/hosting/shared/ui/ContactRows';
 import { FieldError, FormSection } from '@/features/hosting/shared/ui/EditorParts';
@@ -13,6 +14,7 @@ import { DatePicker } from '@/ui/components/DatePicker/DatePicker';
 import { Input } from '@/ui/components/Input/Input';
 import { Radio, RadioGroup } from '@/ui/components/Radio/Radio';
 import { TagButtonGroup } from '@/ui/components/TagButton/TagButton';
+import { TextArea } from '@/ui/components/TextArea/TextArea';
 import { TimePicker } from '@/ui/components/TimePicker/TimePicker';
 import { Icon } from '@/ui/icons/Icon';
 import { Illustration } from '@/ui/illustrations/Illustration';
@@ -350,6 +352,38 @@ export function ContactsSection({
           </Button>
         </div>
       )}
+    </FormSection>
+  );
+}
+
+/**
+ * 취소·환불 기준(#848, 선택) — 여러 줄 칸 + 글자 수. 비우면 두둥 기본 문구만 보인다(사용자 결정 2027-01-01).
+ * 🤖 시안에 없는 칸 — 이 화면의 묶음(`FormSection`)과 공용 `TextArea`로. 안내 문구도 잠정안
+ */
+export function RefundPolicySection({
+  register,
+  error,
+  readOnly,
+}: {
+  register: Register;
+  error: string | undefined;
+  readOnly: boolean;
+}) {
+  return (
+    <FormSection
+      title="취소·환불 기준"
+      description="두둥티켓을 구매자가 취소할 때 적용할 기준이에요. 비워 두면 두둥 기본 기준만 보여요. 바꿔도 이미 들어온 주문에는 적용되지 않아요."
+      testId="refund-policy-field"
+    >
+      <TextArea
+        aria-label="취소·환불 기준"
+        placeholder="예: 공연 3일 전까지 전액 환불, 그 뒤로는 환불되지 않아요."
+        rows={6}
+        maxLength={REFUND_POLICY_MAX}
+        readOnly={readOnly}
+        error={error}
+        {...register('refundPolicy')}
+      />
     </FormSection>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 
 import { FALLBACK_ERROR_MESSAGE, toastError, VALIDATION_ERROR_MESSAGE } from './error-toast';
@@ -100,5 +101,37 @@ describe('handlersFrom', () => {
     handleError(new ApiError(400, 'Option_400_9', '다른 실패'), handlers);
     expect(onCode).not.toHaveBeenCalled();
     expect(errorToast).toHaveBeenCalledWith('다른 실패', 'mutation:Option_400_9');
+  });
+});
+
+describe('통계(error_shown)', () => {
+  const sent = (code: string) => ['error_shown', { error_code: code }];
+
+  it('토스트 · 표의 처리 · 화면이 맡는 것 모두 한 실패에 한 번', () => {
+    const e = new ApiError(400, 'Order_400_9', '김두둥 님의 주문은 취소할 수 없어요');
+    handleError(e, { Order_400_9: toastError });
+    toastError(e);
+    handleError(new ApiError(400, 'Event_400_2', ''), { Event_400_2: () => {} });
+    handleError(new ApiError(0, 'NETWORK', ''), {}, { otherwise: () => {} });
+    expect(sentEvents()).toEqual([sent('Order_400_9'), sent('Event_400_2'), sent('NETWORK')]);
+  });
+
+  it('다시 실패하면 또 세고, 코드 모양이 아니면 UNKNOWN', () => {
+    toastError(new ApiError(400, 'Order_400_9', ''));
+    toastError(new ApiError(400, 'Order_400_9', ''));
+    toastError(new ApiError(400, '이상한 값', ''));
+    toastError(new TypeError('boom'));
+    expect(sentEvents()).toEqual([
+      sent('Order_400_9'),
+      sent('Order_400_9'),
+      sent('UNKNOWN'),
+      sent('UNKNOWN'),
+    ]);
+  });
+
+  it('세션 상실은 세지 않는다', () => {
+    handleError(new SessionLostError());
+    toastError(new SessionLostError());
+    expect(sentEvents()).toEqual([]);
   });
 });

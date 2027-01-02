@@ -21,6 +21,8 @@ import { Container } from '@/ui/primitives/Container';
 import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 import { colors } from '@/ui/theme/colors';
+import { eventItem } from '@/utils/analytics/events';
+import { trackOncePerScreen } from '@/utils/analytics/gtag';
 import { kakaoMapLink } from '@/utils/kakao-map';
 
 import { scheduleTimeRange } from '../model/event-schedule';
@@ -30,6 +32,7 @@ import {
   PICK_TICKET_FIRST,
   useTicketSelection,
 } from '../model/useTicketSelection';
+import { useViewTickets } from '../model/useViewTickets';
 import { IntermediaryNotice } from '../ui/IntermediaryNotice';
 import { openEventContacts } from './EventContactsOverlay';
 import * as s from './EventDetailView.css';
@@ -62,6 +65,7 @@ import { BuyButtons, TicketSheet } from './TicketSheet';
 export function EventDetailView({ eventId }: { eventId: string }) {
   const { event, title, schedule, hashtags, tabs } = useEventDetail(eventId);
   const tickets = useTicketSelection(eventId, event.displayStatus);
+  useViewTickets(event, tickets);
   const hasContacts = event.contacts.length > 0;
   // 호스트가 취소한 공연(E-11 `canceledAt`)은 티켓 옵션 · [티켓 구매하기]를 그리지 않는다(이슈 #136 §7 — 상세는 열린다)
   const canceled = isEventCanceled(event);
@@ -114,7 +118,14 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   }, [checkoutHref, router]);
   const goCheckout = () => checkoutHref && router.push(checkoutHref);
   // 모바일 하단 [티켓 구매하기] — 고른 티켓이 있으면 결제로(#347), 없으면 시트를 연다(#343)
-  const buyFromBar = () => (checkoutHref ? goCheckout() : setSheetOpen(true));
+  const buyFromBar = () => {
+    if (checkoutHref) {
+      goCheckout();
+      return;
+    }
+    trackOncePerScreen('open_ticket_list', { items: eventItem(eventId) });
+    setSheetOpen(true);
+  };
   // PC 예매 패널 [티켓 구매하기] — 고르기 전에도 활성(GUI `1989:28064` 보라 Primary). 고른 티켓이 없으면 안내 토스트
   // (Ready 전수조사 2026-12-06 · Q66 제안 — 🤖 문구). 살 수 있는 티켓이 없으면(매진 · 판매 전 등) 모바일과 같이 비활성
   const buyFromPanel = () =>
@@ -139,18 +150,20 @@ export function EventDetailView({ eventId }: { eventId: string }) {
       <div className={s.grid}>
         <article className={s.mainCol}>
           <section className={s.summary} aria-label="공연 정보">
-            <div className={s.posterWrap}>
-              <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
-              {/* 공유 — 모바일은 포스터 오른쪽 위(GUI `2251:13693`),
+            <div className={s.posterTrack}>
+              <div className={s.posterWrap}>
+                <EventPoster src={event.posterImageUrl} alt={`${title} 포스터`} />
+                {/* 공유 — 모바일은 포스터 오른쪽 위(GUI `2251:13693`),
                   PC는 포스터 왼쪽 위(GUI `2569:22894`, Design Sync #461 · #462 · #688) */}
-              <Button
-                className={s.posterShare}
-                variant="secondary"
-                size="md"
-                icon={<Icon name="link" />}
-                aria-label="공유하기"
-                onClick={share}
-              />
+                <Button
+                  className={s.posterShare}
+                  variant="secondary"
+                  size="md"
+                  icon={<Icon name="link" />}
+                  aria-label="공유하기"
+                  onClick={share}
+                />
+              </div>
             </div>
 
             <div className={`${s.info} ${s.sheetTop}`}>
@@ -313,7 +326,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
             >
               <SectionHeading>{SALE_INFO_TITLE}</SectionHeading>
               {/* 중개자 고지(legal-copy A-1) — 모바일은 상자 안 마지막 묶음(GUI `2556:3912`, #676), PC는 요약 표 아래(`noticePart`) */}
-              <SaleInfoCard>
+              <SaleInfoCard refundPolicy={event.refundPolicy}>
                 <div className={s.mobileOnly}>
                   <IntermediaryNotice typography="bodyMd" color={colors.textPrimary} />
                 </div>

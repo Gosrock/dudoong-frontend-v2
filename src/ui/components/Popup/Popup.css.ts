@@ -9,3 +9,6 @@ import { media } from '../../theme/breakpoints';
 export const mobileOnly = style({
   '@media': { [media.desktop]: { selectors: { '&&': { display: 'none' } } } },
 });
+
+/** 카카오 로그인 확인 버튼 — 옆 [취소](medium 48)와 같은 높이(GUI `1484:8168` · PC `1495:9888`). 홀로 있을 때는 45 */
+export const kakaoConfirm = style({ selectors: { '&&': { height: 48 } } });

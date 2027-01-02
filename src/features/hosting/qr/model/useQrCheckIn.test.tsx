@@ -21,6 +21,7 @@ import { checkInStatsQuery } from '@/api/check-in/queries';
 import { eventDashboardQuery } from '@/api/dashboard/queries';
 import { eventManageQuery } from '@/api/event/queries';
 import { hostIssuedTicketsKey } from '@/api/issued-ticket/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -232,6 +233,10 @@ describe('[호스트가 스캔](PQ-2)', () => {
     }
     expect(result.current.scan.state).toMatchObject({ value: TICKET_UUID.received });
     expect(await scanPosts(sent)).toHaveLength(2);
+    expect(sentEvents()).toEqual([
+      ['check_in', { event_id: '101', method: 'host_qr' }],
+      ['check_in', { event_id: '101', method: 'host_qr' }],
+    ]);
   });
 
   // 64자 이하 주소는 `normalizeScanValue`가 티켓 값으로 본다(판정은 서버) — 같이 잡혔을 때는 티켓이 이긴다
@@ -336,6 +341,24 @@ describe('[호스트가 스캔](PQ-2)', () => {
     expect(outcome).toBe('invalid');
     expect(result.current.scan.state).toEqual({ status: 'invalidQr' });
     expect(await scanPosts(sent)).toEqual([]);
+    expect(sentEvents()).toEqual([
+      ['check_in_fail', { event_id: '101', method: 'host_qr', reason: 'invalid_code' }],
+    ]);
+  });
+
+  it('막힌 QR을 계속 비춰도 check_in_fail은 한 번', async () => {
+    const { result, clock: c } = await setupScan('101');
+    act(() => result.current.scan.submitFrame([TICKET_UUID.single]));
+    await scanDone(result);
+    for (let i = 0; i < 10; i++) {
+      c.advance(500);
+      act(() => result.current.scan.submitFrame([TICKET_UUID.single]));
+    }
+    act(() => result.current.scan.reset());
+    act(() => result.current.scan.submitFrame([TICKET_UUID.single]));
+    expect(sentEvents()).toEqual([
+      ['check_in_fail', { event_id: '101', method: 'host_qr', reason: 'other_event' }],
+    ]);
   });
 
   it('네트워크 차단 → failed(network) + 토스트 없음, retry()가 같은 값을 다시 보내 입장', async () => {
@@ -386,6 +409,10 @@ describe('[호스트가 스캔](PQ-2)', () => {
       status: 'failed',
       failure: { kind: 'server', canRetry: true },
     });
+    expect(sentEvents()).toEqual([
+      ['error_shown', { error_code: 'GLOBAL_500_1' }],
+      ['check_in_fail', { event_id: '101', method: 'host_qr', reason: 'server_error' }],
+    ]);
   });
 
   it('Event_400_27(스캔 사이에 공연이 끝남) → 안내 + GE-3 다시 읽어 막힌 상태로', async () => {

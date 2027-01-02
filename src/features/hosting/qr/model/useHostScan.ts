@@ -26,6 +26,11 @@ import {
   type CheckInResultView,
   checkInResultView,
 } from '@/features/shared/checkin-result/model/checkin-result';
+import {
+  trackCheckIn,
+  trackCheckInError,
+  trackCheckInInvalid,
+} from '@/features/shared/checkin-result/model/track-check-in';
 import { tryCatch } from '@/utils/try-catch';
 
 export type HostScanState =
@@ -90,6 +95,7 @@ export function useHostScan(
   const mutation = useMutation({
     ...hostCheckInMutation(eventId),
     onSuccess: (res) => {
+      trackCheckIn({ event_id: eventId, method: 'host_qr' }, res);
       void invalidateAfterScan(queryClient, eventId, res.result);
     },
   });
@@ -143,6 +149,7 @@ export function useHostScan(
             finish(value, null, false);
             return;
           }
+          trackCheckInError({ event_id: eventId, method: 'host_qr' }, error);
           handleError(
             error,
             {},
@@ -188,6 +195,7 @@ export function useHostScan(
         if (pendingValue.current === null) {
           markSeen(seen.current, value, now(), cooldownMs);
           held.current = true;
+          trackCheckInInvalid({ event_id: eventId, method: 'host_qr' });
           setState({ status: 'invalidQr' });
         }
         return 'invalid';
@@ -199,7 +207,7 @@ export function useHostScan(
       send(value);
       return 'sent';
     },
-    [block, now, cooldownMs, send],
+    [block, now, cooldownMs, send, eventId],
   );
 
   /**

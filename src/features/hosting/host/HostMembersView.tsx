@@ -13,7 +13,6 @@ import { HostingBoundary } from '@/features/hosting/access/HostingBoundary';
 import { usePurgeOnAccessLost } from '@/features/hosting/access/model/access-lost';
 import { HOST_ROLE_LABEL } from '@/features/hosting/shared/model/host-role';
 import { parseHostIdParam } from '@/features/shared/host-home/model/host-home-rules';
-import { memberAvatarColor } from '@/features/shared/host-home/model/host-home-rules';
 import type { ActorRole } from '@/features/shared/permission/model/can';
 import { hostHref } from '@/features/shared/routes';
 import { SHELL_IMMERSIVE_ATTR } from '@/features/shared/shell/shell.css';
@@ -32,6 +31,7 @@ import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { useMediaQueries } from '@/ui/hooks/useMediaQueries';
 import { Icon } from '@/ui/icons/Icon';
 import { Txt } from '@/ui/primitives/Txt';
+import { breakpoints } from '@/ui/theme/breakpoints';
 import { colors } from '@/ui/theme/colors';
 
 import * as page from './HostManage.css';
@@ -108,7 +108,7 @@ function HostMembers({ hostId }: { hostId: string }) {
     <main className={page.page}>
       {/* 토스트는 DS Toast popup 358 · 모바일 좌우 16 그대로(gui `1422:1164` · `1422:1419` — Design Sync #568에서 342 → 358).
           멤버 화면의 다른 Ready(`1422:1719` · `1452:56710` · `1476:8144` · PC `1496:12051` · `1496:10576`)는 아직 342 — 한 화면이라 358 하나로 🤖.
-          모바일은 화면 아래에서 106(`1422:1164` · `1422:1419`) */}
+          끝났다는 토스트는 모바일이 머리 줄 자리(`doneToast`). 실패 토스트는 모바일 화면 아래 106 — [+] 위 */}
       <ToastBottomArea bottom={106} />
       <MembersHeader
         hostId={hostId}
@@ -129,7 +129,7 @@ function HostMembers({ hostId }: { hostId: string }) {
       <div className={s.body}>
         <button type="button" className={s.guideChip} onClick={openGuide}>
           <Icon name="information" size={16} />
-          <Txt typography="labelSm">멤버 권한에 대해서</Txt>
+          <Txt typography="bodyMd">멤버 권한에 대해서</Txt>
         </button>
         <ul aria-label="멤버 목록" className={s.list}>
           {members.members.map((member) => (
@@ -172,12 +172,20 @@ function MembersHeader({ hostId, invite }: { hostId: string; invite: ReactNode }
 }
 
 /**
+ * 끝났다는 토스트 — 모바일은 머리 줄 아래 끝(`1422:1164` · `1422:1719` · `1452:56710` · `1476:8144` 등, Design Sync #871), PC는 화면 아래.
+ * 누른 뒤에만 부르니 폭을 바로 읽어도 된다
+ */
+function doneToast(message: string) {
+  toast(message, { position: window.innerWidth < breakpoints.desktop ? 'onHeader' : 'bottom' });
+}
+
+/**
  * 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 성공이면 토스트와 함께 닫히고, 이미 없는 멤버(`'missing'` — HOST_404_2)는
  * 다시 읽은 목록이 답이라 닫힌다. 그새 내 역할이 바뀐 것(`'reread'` — 403)도 같다. 실패 안내는 모두 훅이 토스트로 한다
  */
 async function confirmed(action: Promise<MemberActionResult>, doneMessage: string) {
   const result = await action;
-  if (result === true) toast(doneMessage);
+  if (result === true) doneToast(doneMessage);
   return result !== false;
 }
 
@@ -193,6 +201,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
     // 팝업 안 드롭다운의 지금 값 — 확인을 누를 때 읽는다
     const picked = { role: initial };
     void openConfirm({
+      titleSize: 'md2',
       title: '멤버 권한 변경',
       description: '멤버의 권한이 다음과 같이 변경됩니다.',
       content: (
@@ -218,6 +227,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
   const transferMaster = () => {
     void openConfirm({
       intent: 'delete', // 확인 버튼 빨강(Warning) — GUI `1422:1395`
+      titleSize: 'md2',
       title: '마스터 권한을 양도하시겠어요?',
       description:
         '마스터는 1명만 지정할 수 있으며, 권한을 양도하면 현재 마스터는 매니저 권한으로 변경돼요.',
@@ -229,6 +239,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
   const removeMember = () => {
     // 확인 버튼 보라(Primary) — GUI `1422:1695`(R1: 화면대로. #187 정리에서는 Warning이었다)
     void openConfirm({
+      titleSize: 'md2',
       title: `${name}님을 멤버에서 삭제할까요?`,
       confirmLabel: '삭제하기',
       onConfirm: () => confirmed(m.remove(member.userId), '멤버를 삭제했어요.'),
@@ -244,12 +255,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
   return (
     <li className={s.memberRow} data-testid="member-row">
       <div className={s.memberMain}>
-        <Avatar
-          size={60}
-          color={memberAvatarColor(member.userId)}
-          className={s.memberAvatar}
-          src={member.profileImageUrl}
-        />
+        <Avatar size={60} className={s.memberAvatar} src={member.profileImageUrl} />
         <div className={s.memberText}>
           <Txt typography="headingSmEmphasized" lines={1}>
             <span data-testid="member-name">{name}</span>
@@ -257,7 +263,7 @@ function MemberItem({ member, m }: { member: MemberRow; m: Members }) {
             {member.isMe && '(나)'}
           </Txt>
           <span data-testid="member-role" data-role={member.role} className={s.memberRole}>
-            <Txt typography="bodySm" color={ROLE_COLOR[member.role]}>
+            <Txt typography="bodyMd" color={ROLE_COLOR[member.role]}>
               {member.roleLabel}
             </Txt>
           </span>
@@ -327,7 +333,8 @@ function RoleChangeFields({
 const GUIDE_ROLES = ['MASTER', 'MANAGER', 'GUEST'] as const;
 
 /**
- * 권한 안내 시트 `1452:54461` "멤버 권한에 대해서" — 막대 손잡이 · 제목 16 · ✕, 표(머리 아래 진한 선 · 줄마다 옅은 선).
+ * 권한 안내 시트 `1452:54461` "멤버 권한에 대해서" — 막대 손잡이 · 제목 18, 표(머리 아래 진한 선 · 줄마다 옅은 선).
+ * 표 글자는 모바일 14/700 머리 · 13/400 검정 줄 · 초록 ✓(Design Sync #872), PC는 12 · 14 회색 · 보라 ✓ 그대로(`1496:10001`).
  * 행 데이터는 `PERMISSION_GUIDE`(`can()`에서 나옴, 문구는 이 시트). PC는 같은 내용의 모달
  */
 function PermissionGuideSheet({
@@ -347,7 +354,10 @@ function PermissionGuideSheet({
       onOpenChange={(o) => !o && onClose()}
       onExited={onExited}
       title="멤버 권한에 대해서"
+      titleSize="md2"
       sheetVariant="flat"
+      // 보기만 하는 시트 — 모바일은 ✕ 없음(`1452:54461`), PC 모달은 ✕(`1496:10001`)
+      sheetShowClose={false}
       modalBottomSpace={32}
     >
       <table className={s.guideTable}>
@@ -357,7 +367,9 @@ function PermissionGuideSheet({
         <thead>
           <tr>
             <th scope="col" className={`${s.guideHead} ${s.guideLabelCol}`}>
-              <Txt typography="labelSm">권한</Txt>
+              <Txt typography="labelMdEmphasized" className={s.guideHeadText}>
+                권한
+              </Txt>
             </th>
             {GUIDE_ROLES.map((role) => (
               <th
@@ -365,7 +377,9 @@ function PermissionGuideSheet({
                 scope="col"
                 className={`${s.guideHead} ${role === 'GUEST' ? s.guideGuestCol : s.guideRoleCol}`}
               >
-                <Txt typography="labelSm">{HOST_ROLE_LABEL[role]}</Txt>
+                <Txt typography="labelMdEmphasized" className={s.guideHeadText}>
+                  {HOST_ROLE_LABEL[role]}
+                </Txt>
               </th>
             ))}
           </tr>
@@ -374,11 +388,7 @@ function PermissionGuideSheet({
           {guide.map((row) => (
             <tr key={row.label}>
               <th scope="row" className={`${s.guideCell} ${s.guideLabelCol}`}>
-                <Txt
-                  typography="labelMd"
-                  color={colors.textSecondaryLabel}
-                  className={s.guideLabel}
-                >
+                <Txt typography="bodySm" className={s.guideLabel}>
                   {row.label}
                 </Txt>
               </th>
@@ -388,7 +398,9 @@ function PermissionGuideSheet({
                   className={`${s.guideCell} ${role === 'GUEST' ? s.guideGuestCol : s.guideRoleCol}`}
                 >
                   {row[role].note ? (
-                    <Txt typography="labelSm">{row[role].note}</Txt>
+                    <Txt typography="bodySm" className={s.guideNote}>
+                      {row[role].note}
+                    </Txt>
                   ) : row[role].allowed ? (
                     <span role="img" aria-label="가능" className={s.check}>
                       <Icon name="circle-check" />
@@ -417,7 +429,7 @@ const INVITE_DESCRIPTION =
  * "일반" 고정) + [초대하기]. **모든 초대는 H-16**(가입한 이메일도 — #348 B71): 보내면 시트를 닫고 토스트 "초대장을 보냈어요"(`1452:56710`),
  * 줄은 "초대 대기"에 생긴다. 미가입 이메일 · 링크 만들기 장면(`1427:4143` · `1427:4357` · `1427:4566`)은 이 흐름에서 생기지 않는다.
  * 줄 아래 빨간 사유(간격 8): 이미 멤버(`HOST_400_15`, `1476:6806`) · 초대 한도(`HOST_400_21`, `1476:7242`). 같은 이메일에 대기 초대가 있으면
- * 분홍 안내(`1476:7459` — 다시 초대하면 이전 링크는 무효)
+ * 회색 상자 안내(`1476:7459` — 다시 초대하면 이전 링크는 무효)
  */
 function InviteSheet({
   open,
@@ -448,12 +460,11 @@ function InviteSheet({
       onExited={onExited}
       dismissible={!busy}
       sheetVariant="flat"
-      titleSize="md2"
       sheetBottomSpace={34}
       modalBottomSpace={34}
       descriptionStyle="body"
       title="멤버 초대하기"
-      description={<span className={s.preLine}>{INVITE_DESCRIPTION}</span>}
+      description={<span className={s.inviteDescription}>{INVITE_DESCRIPTION}</span>}
       footer={
         <Button
           type="submit"
@@ -479,7 +490,7 @@ function InviteSheet({
             if (!result) return;
             // 보내는 사이 다른 이메일로 고쳤으면(`'kept'`) 시트를 열어 둔다 — 고친 이메일은 아직 보내지 않았다
             if (result === true) onClose();
-            toast('초대장을 보냈어요');
+            doneToast('초대장을 보냈어요');
           });
         }}
       >
@@ -519,9 +530,9 @@ function InviteSheet({
           )}
         </div>
         {reinvite && (
-          // GUI `1476:7459` "이전 링크 무효 안내" — 분홍 상자. 같은 이메일 대기 초대는 다시 보내면 무효가 된다(H-16)
-          <p className={s.dangerBox} data-testid="invite-reinvite-notice">
-            <Txt typography="labelSm" color={colors.textDangerLabel}>
+          // GUI `1476:7459` — 회색 안내 상자 안 빨간 글(13/400, Design Sync #875 — 옛 분홍 상자). 같은 이메일 대기 초대는 다시 보내면 무효가 된다(H-16)
+          <p className={s.reinviteBox} data-testid="invite-reinvite-notice">
+            <Txt typography="bodySm" color={colors.textDangerLabel}>
               이미 보낸 초대가 있어요. 다시 초대하면 이전 링크는 쓸 수 없게 돼요.
             </Txt>
           </p>
@@ -552,6 +563,7 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
   const cancel = (invitationId: number) => {
     // 확인 버튼 보라(Primary) · [닫기] — GUI `1476:7882`(R1: 화면대로. #187 정리에서는 Warning이었다)
     void openConfirm({
+      titleSize: 'md2',
       title: '초대를 취소할까요?',
       description: '보낸 초대 링크는 더 이상 쓸 수 없어요.',
       cancelLabel: '닫기',
@@ -569,7 +581,7 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
         {inv.rows.map((row) => (
           <li key={row.invitationId} className={s.pendingRow} data-testid="invitation-row">
             <div className={s.pendingText}>
-              <Txt typography="headingSm" lines={1}>
+              <Txt typography="labelLgEmphasized" lines={1}>
                 {row.email}
               </Txt>
               <Txt typography="labelMd" color={colors.textSecondaryLabel}>
@@ -597,6 +609,6 @@ function PendingInvitations({ hostId, myRole }: { hostId: string; myRole: ActorR
 /** 확인 창 계약(patterns §6) — 실패(`false`)면 열린 채. 이미 없는 초대(`'missing'`)는 닫힌다. 실패 안내는 훅의 토스트 */
 async function cancelled(action: Promise<CancelInvitationResult>) {
   const result = await action;
-  if (result === true) toast('초대를 취소했어요.');
+  if (result === true) doneToast('초대를 취소했어요.');
   return result !== false;
 }

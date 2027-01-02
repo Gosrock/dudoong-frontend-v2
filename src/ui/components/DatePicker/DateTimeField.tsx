@@ -27,7 +27,7 @@ export type DateTimeFieldProps = Omit<
   helper?: ReactNode;
   error?: string;
   className?: string;
-  /** `line` — 1024 아래에서 밑줄 · 아이콘 20 · 글자 20(GUI `55:3164`, #831). 기본 `box` */
+  /** `line` — 밑줄 · 아이콘 20 · 글자 20(GUI `55:3164` · PC `2332:4586`). 기본 `box` */
   look?: Extract<FieldLook, 'box' | 'line'>;
   /**
    * 앞 아이콘 선 굵기 — 기본 `regular` 1.33, `bold` 2. FIGMA-CUSTOM: 새 공연 만들기(gui 82:2978 · 2332:4586)만 굵은 아이콘이라 변형을 뒀다.

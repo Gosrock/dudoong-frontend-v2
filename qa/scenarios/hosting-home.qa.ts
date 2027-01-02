@@ -293,7 +293,7 @@ scenario(
       'plan P10a 완료 기준 V "연락처 유형 6종 · placeholder"',
       '와이어 495:14815 · 495:14931',
       'design-requests Q8 · Q19 · Q49',
-      'GUI 61:3484 · 2769:100857 · 2783:110000 · 2314:47440 (Design Sync #494 · #495 · #513 · #825)',
+      'GUI 61:3484 · 2769:100857 · 2783:110000 · 2314:47440 · PC 2331:55316 · 2332:4048 (Design Sync #494 · #495 · #513 · #825 · #841)',
     ],
   },
   async ({ page, mockApi, step }) => {
@@ -310,6 +310,13 @@ scenario(
       await expect(page.getByText('0/15')).toBeVisible();
       await expect(page.getByText('0/255')).toBeVisible();
       await expect(value).toHaveAttribute('placeholder', 'du@dudoong.com');
+    });
+    await step('이름 칸은 모바일 · PC 모두 아래 밑줄만 있고 글자 20이다(#841)', async () => {
+      const name = page.getByLabel('호스트 이름');
+      await expect(name).toHaveCSS('font-size', '20px');
+      const box = name.locator('..');
+      await expect(box).toHaveCSS('border-top-width', '0px');
+      await expect(box).not.toHaveCSS('border-bottom-width', '0px');
     });
     await step('[+ 문의처 추가]를 누르면 줄이 하나 늘고 줄마다 ✕가 생긴다', async () => {
       await expect(page.getByRole('button', { name: /삭제/ })).toHaveCount(0);
@@ -425,6 +432,25 @@ scenario(
         expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
         await value.fill('@dudoong');
         await expect(error).toHaveCount(0);
+      },
+    );
+    await step(
+      '전화 · 이메일도 형식이 틀리면 요청 없이 그 칸 아래 오류, 고치면 사라진다(#864)',
+      async () => {
+        const value = page.getByLabel('연락처 1', { exact: true });
+        for (const [type, wrong, message] of [
+          ['전화번호', '문자 주세요', '전화번호를 확인해 주세요'],
+          ['이메일', 'band at example', '이메일 주소를 확인해 주세요'],
+        ] as const) {
+          await page.getByRole('combobox', { name: '연락처 유형 1' }).click();
+          await page.getByRole('option', { name: type }).click();
+          await value.fill(wrong);
+          await page.getByRole('button', { name: '완료', exact: true }).click();
+          await expect(page.getByText(message)).toBeVisible();
+          expect(mockApi.calls().filter((c) => c.method === 'POST')).toEqual([]);
+        }
+        await value.fill('band@example.com');
+        await expect(page.getByText('이메일 주소를 확인해 주세요')).toHaveCount(0);
       },
     );
     await step(

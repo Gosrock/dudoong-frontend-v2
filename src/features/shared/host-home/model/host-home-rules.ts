@@ -2,7 +2,6 @@ import type { HostEvent } from '@/api/host/schema';
 import type { HostRole } from '@/api/shared/common-schema';
 import { can, type HostAction } from '@/features/shared/permission/model/can';
 import { eventHref } from '@/features/shared/routes';
-import type { AvatarColor } from '@/ui/components/Avatar/Avatar';
 
 /**
  * 주소의 `[hostId]` → 백엔드에 보낼 id. 숫자가 아니면 null(라우트가 `notFound()`).
@@ -78,7 +77,7 @@ export const hostEventsHref = (hostId: string | number) => `/hosts/${hostId}/eve
  * - `link` — 인스타그램 · 유튜브 · 오픈채팅 · 기타(링크)는 바로 연다(#281 "바로 링크가 열림")
  * - `popup` — 전화 · 이메일 · 기타(글자)는 연락처 팝업(`1529:13695` — 값 + 복사 + [전화 걸기] · [메일 쓰기] · [닫기])
  * 링크로 열 수 없는 인스타그램 · 유튜브 · 오픈채팅 값(형식이 안 맞는 글자)은 팝업으로 글자를 보여 준다(디자이너 답 2026-12-27, Q242).
- * 호스팅 폼은 이런 값을 새로 받지 않지만(`contactLinkError`) 옛 값과 다른 클라이언트가 저장한 값은 온다.
+ * 호스팅 폼은 이런 값을 새로 받지 않지만(`contactFormatError`) 옛 값과 다른 클라이언트가 저장한 값은 온다.
  */
 export type HostContactTap = 'login' | 'sheet' | 'link' | 'popup';
 
@@ -108,15 +107,4 @@ export function hostContactPopupActionOf(contact: {
   if (contact.type === 'INSTAGRAM')
     return { label: '인스타그램 바로가기', href: contact.href, external: true };
   return null;
-}
-
-/** 멤버 목록 GUI(`1421:755` · `1496:9302`)의 줄 순서 색 — 보라 · 주황 · 회색 · 청록 */
-const MEMBER_AVATAR_COLORS: readonly AvatarColor[] = ['indigo', 'orange', 'grey', 'teal'];
-
-/**
- * 사진이 없는 멤버의 캐릭터 색. GUI에는 누구에게 어떤 색을 주는지 규칙이 없다(호스트 홈 PC · 모바일 · 멤버 목록이 서로 다름) —
- * 회원 번호로 정해 같은 사람이 호스트 홈과 멤버 목록에서 늘 같은 색이게 한다 🤖
- */
-export function memberAvatarColor(userId: number): AvatarColor {
-  return MEMBER_AVATAR_COLORS[Math.abs(userId - 1) % MEMBER_AVATAR_COLORS.length]!;
 }

@@ -10,6 +10,7 @@ import { myHostsQuery } from '@/api/host/queries';
 import { flattenPages, infiniteListControls } from '@/api/shared/page';
 import { applyCreated } from '@/features/hosting/shared/model/event-cache';
 import { useCreateHost } from '@/features/hosting/shared/model/useCreateHost';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   createdEventHref,
@@ -117,7 +118,13 @@ export function useNewEventWizard({ now = () => new Date() }: { now?: () => Date
 
   const mutation = useMutation({
     ...createEventMutation(),
-    onSuccess: () => applyCreated(queryClient),
+    onSuccess: ({ eventId }, body) => {
+      trackEvent('create_event', {
+        event_id: String(eventId),
+        ticketing: body.hasTicket ? 'yes' : 'no',
+      });
+      applyCreated(queryClient);
+    },
   });
 
   const submit = useCallback(async () => {

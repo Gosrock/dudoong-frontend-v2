@@ -33,6 +33,7 @@ import {
   type SavedImageErrorCode,
   UPLOAD_ERROR_MESSAGE,
 } from '@/features/shared/image-upload/upload-errors';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   BASIC_INFO_FIELD_ERRORS,
@@ -73,6 +74,7 @@ const SAVED_FIELDS = [
   'contacts',
   'tagIds',
   'hasTicket',
+  'refundPolicy',
 ] as const satisfies readonly (keyof BasicInfoValues)[];
 
 /** 등록 뒤 티켓 여부 변경(`Event_400_18`) */
@@ -269,7 +271,10 @@ export function useEventBasicInfo(
   // ─── 저장(PE-4) ───
   const saveMutation = useMutation({
     ...updateEventBasicMutation(eventId),
-    onSuccess: (saved) => applySavedBasic(queryClient, eventId, saved),
+    onSuccess: (saved) => {
+      trackEvent('save_event_info', { event_id: eventId, section: 'basic' });
+      applySavedBasic(queryClient, eventId, saved);
+    },
   });
 
   // 손대지 않은 폼은 다시 온 서버 값을 따라간다(patterns §4-4). 여기서 저장한 뒤에는 문의처를 다시 미리 채우지 않는다(Q76)

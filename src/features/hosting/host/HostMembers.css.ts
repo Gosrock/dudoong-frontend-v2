@@ -3,6 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { fabClearance, fabCorner } from '@/ui/components/Fab/Fab.css';
 import { media } from '@/ui/theme/breakpoints';
 import { sprinkles } from '@/ui/theme/sprinkles.css';
+import { desktopText } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 
 /**
@@ -68,7 +69,7 @@ export const body = style({
 });
 
 /**
- * "ⓘ 멤버 권한에 대해서"(GUI 로컬 `멤버 권한이란` `1418:39693`) — 28h · 모서리 12 · 안쪽 6/10 · `surface/container` 채움.
+ * "ⓘ 멤버 권한에 대해서"(GUI 로컬 `멤버 권한이란` `1418:39693`) — 32h · 모서리 12 · 안쪽 6/10 · `surface/container` 채움(모바일 · PC 같음).
  * FIGMA-CUSTOM: DS 밖에서 직접 그린 칩(GUI 컴포넌트 #269) → 커스텀 HostMembers.css.ts. DS 후보(design-system §3)
  */
 export const guideChip = style({
@@ -76,7 +77,7 @@ export const guideChip = style({
   alignItems: 'center',
   gap: vars.space[1],
   alignSelf: 'flex-start',
-  height: 28,
+  height: 32,
   // 안쪽 6/10 — `1418:39693` p6/10, 토큰 스케일(4 · 8 · 12)에 없는 Figma 값 그대로
   padding: `6px 10px`,
   border: 'none',
@@ -147,7 +148,7 @@ export const memberText = style({
   minWidth: 0,
 });
 
-/** 역할 글자 줄 — 바탕 줄 높이(19.2)가 이기지 않게(이름 21 + 역할 18 → 줄 56 안) */
+/** 역할 글자 줄 — 바탕 줄 높이(19.2)가 이기지 않게(이름 21 + 역할 20 → 줄 56 안) */
 export const memberRole = style({ display: 'flex' });
 
 /** ⋮ — 44 터치 영역 */
@@ -241,7 +242,13 @@ export const inviteField = style({
   gap: vars.space[2],
 });
 
-/** 줄바꿈이 있는 문구(설명 두 줄) */
+/** 초대 시트 설명 두 줄 — 모바일 시트는 보조색(`1423:4341` 외, Design Sync #871 · #874 · #875), PC 모달은 진한색 그대로(`1496:11298`) */
+export const inviteDescription = style({
+  whiteSpace: 'pre-line',
+  '@media': { [media.belowDesktop]: { color: vars.color.text.secondary } },
+});
+
+/** 줄바꿈이 있는 문구(사유 두 줄) */
 export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 이메일(넓게) + 역할 116, 간격 8 */
@@ -261,17 +268,17 @@ export const inviteRole = style({ flex: '0 0 116px' });
 globalStyle(`${inviteRole} button[data-disabled] > span[aria-hidden]`, { display: 'none' });
 
 /**
- * 분홍 안내(`1476:7673` "이전 링크 무효 안내" — 모든 초대 승인 방식(#348) 뒤로는 칸 아래 바로) — 꽉 찬 폭 · 안쪽 16 · 모서리 12 · `status/warning-subtle`(Coral-red 50).
- * FIGMA-CUSTOM: 화면이 직접 그린 상자(채움 변수) → 커스텀 HostMembers.css.ts. DS 후보(design-system §3 — 회색 안내 상자와 같은 모양)
+ * 다시 초대 안내(`1476:7459` "초대 링크 안내" — 모든 초대 승인 방식(#348) 뒤로는 칸 아래 바로) — 꽉 찬 폭 · 안쪽 16 · 모서리 12 · `surface/container`.
+ * FIGMA-CUSTOM: 화면이 직접 그린 상자(채움 변수) → 커스텀 HostMembers.css.ts. DS 후보(design-system §3)
  */
-export const dangerBox = style({
+export const reinviteBox = style({
   alignSelf: 'stretch',
   margin: 0,
-  // 글자 줄 높이만 쓴다(위 `note`) — 두 줄 28 + 32 = 60(`1476:7673`)
+  // 글자 줄 높이만 쓴다(위 `note`)
   lineHeight: 0,
   padding: vars.space[4],
   borderRadius: vars.radius[4],
-  background: vars.color.status.warningSubtle,
+  background: vars.color.surface.container,
 });
 
 // ─── 권한 안내 표(`1452:54461`) ─────────────────────────────
@@ -317,10 +324,30 @@ export const guideGuestCol = style({
   '@media': { [media.desktop]: { width: `${(88 / 432) * 100}%` } },
 });
 
-/** 줄바꿈 자리는 PC만(`1496:10001`) — 모바일은 134 폭에서 저절로 나뉜다(`1452:54461`) */
-export const guideLabel = style({ '@media': { [media.desktop]: { whiteSpace: 'pre-line' } } });
+/** 모바일 칸은 좁아 낱말 중간에서도 나눈다(`1452:54461` "(대시|보드") — 앱 기본은 낱말째(`keep-all`) */
+const guideWrap = { [media.belowDesktop]: { wordBreak: 'normal' } } as const;
 
-export const check = style({ display: 'inline-flex', color: vars.color.brand.primary });
+/** 표 글자 — 모바일이 기본값(`1452:54461`), PC는 `1496:10001`(머리 · 메모 12/500, 줄 14/500 회색) */
+export const guideHeadText = style(desktopText('labelSm'));
+export const guideNote = style([desktopText('labelSm'), { '@media': guideWrap }]);
+
+/** 줄바꿈 자리는 PC만(`1496:10001`) — 모바일은 134 폭에서 저절로 나뉜다(`1452:54461`) */
+export const guideLabel = style([
+  desktopText('labelMd'),
+  {
+    '@media': {
+      ...guideWrap,
+      [media.desktop]: { whiteSpace: 'pre-line', color: vars.color.text.secondaryLabel },
+    },
+  },
+]);
+
+/** ✓ — 모바일 초록(`1452:54461` `status/success`), PC 보라 */
+export const check = style({
+  display: 'inline-flex',
+  color: vars.color.status.success,
+  '@media': { [media.desktop]: { color: vars.color.brand.primary } },
+});
 
 /** ✓ 칸 — 24 아이콘을 20으로(시트 `ic_circle-check` 20×20) */
 globalStyle(`${check} > svg`, { width: 20, height: 20 });

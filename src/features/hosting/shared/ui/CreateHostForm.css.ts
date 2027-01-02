@@ -1,38 +1,23 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { header as fieldHeader } from '@/ui/components/Input/Input.css';
 import { media } from '@/ui/theme/breakpoints';
-import { textOf } from '@/ui/theme/text-style';
+import { desktopText } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
-import { pcFieldWidth } from './CreatePageFrame.css';
-
-/**
- * 새 호스트 만들기 폼(GUI `61:3484`). 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다.
- * 제목 ↔ 칸은 모바일 · PC 모두 12(디자이너 답 2026-12-27, 코멘트 `2045048580`). PC(Design Sync #513 `2331:55316` · `2332:4048`)는 칸 520
- */
+/** 새 호스트 만들기 폼(GUI `61:3484` · PC `2331:55316`, Design Sync #841). 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다 */
 export const root = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-/** 제목 20/700 + 4 + 안내 14, 아래 24(`2260:55935` 간격 4 · 아래 24). 본문 위 12(`467:3301` 위 12) */
+/** 제목 24/700 + 12 + 안내 16, 위 12 · 아래 24(`61:3484` · PC `2796:18719`) */
 export const intro = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[1],
+  gap: vars.space[3],
   paddingTop: vars.space[3],
   paddingBottom: vars.space[5],
-  '@media': { [media.belowDesktop]: { gap: vars.space[3] } },
 });
-export const introNote = style({ color: vars.color.text.primary });
-/** 모바일 제목 24/700 · 안내 16/500 보조색 · 사이 12(#825 · 간편 공연 만들기 안 `41:2343` #831) */
-globalStyle(`${intro} > :is(h1, h2)`, {
-  '@media': { [media.belowDesktop]: textOf('headingLgEmphasized') },
-});
-globalStyle(`${intro} ${introNote}`, {
-  '@media': {
-    [media.belowDesktop]: { ...textOf('labelLgMedium'), color: vars.color.text.secondary },
-  },
-});
+/** 안내 — 모바일 16/500, PC 16/400(`2796:18721`) */
+export const introNote = style(desktopText('bodyLg'));
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `467:3309` · `467:3314` · `467:3317`) */
 export const form = style({
@@ -42,27 +27,13 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 이름 · 소개글 묶음 — 위아래 16(모바일 위 16 · 아래 8, 라벨 바로 아래 칸 — #825). PC 라벨 ↔ 칸 12(`467:3309` · `467:3314` — DS Input 머리 기본 8을 덮는다), PC 칸 520(`2331:55327` · `2331:55331`) */
-export const field = style({
-  padding: `${vars.space[4]} 0 ${vars.space[2]}`,
-  '@media': { [media.desktop]: { maxWidth: pcFieldWidth, paddingBottom: vars.space[4] } },
-});
-globalStyle(`${field} ${fieldHeader}`, {
-  '@media': { [media.desktop]: { marginBottom: vars.space[3] } },
-});
+/** 이름 · 소개글 묶음 — 위 16 · 아래 8, 라벨 바로 아래 칸(DS `input field 2`) */
+export const field = style({ padding: `${vars.space[4]} 0 ${vars.space[2]}` });
 
-export const mobileNote = style({ '@media': { [media.desktop]: { display: 'none' } } });
-export const desktopNote = style({ '@media': { [media.belowDesktop]: { display: 'none' } } });
-
-/** 연락처 묶음 — 안내 ↔ 줄 12(`467:3317` · PC `2331:55337`). `FormSection` 기본 10을 덮는다 */
+/** 연락처 묶음 — 제목 ↔ 줄 12(`467:3317` · PC `2791:3443`). `FormSection` 기본 10을 덮는다 */
 export const contactSection = style({ selectors: { '&&': { gap: vars.space[3] } } });
 
-/** 모바일은 제목 아래 안내 줄이 비어 있다 — 그 사이 4를 없앤다 */
-globalStyle(`${contactSection} > :first-child`, {
-  '@media': { [media.belowDesktop]: { gap: '0 !important' } },
-});
-
-/** 연락처 줄 · 오류 · [+ 문의처 추가] — 사이 12(`467:3317` · PC `2331:55337`) */
+/** 연락처 줄 · 오류 · [+ 추가] — 사이 12(`467:3317` · PC `2791:3443`) */
 export const contacts = style({
   display: 'flex',
   flexDirection: 'column',
@@ -73,14 +44,10 @@ export const contacts = style({
 const contactRow = style({ display: 'flex', alignItems: 'flex-start', gap: vars.space[2] });
 /** DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 — CSS 청크 순서와 상관없이 DS 기본값을 덮게 */
 const contactType = style({ selectors: { '&&': { flex: '0 0 116px' } } });
-/** 값 칸 — 모바일 남은 폭, PC 396(`2331:55451` — 유형 116 + 8 + 396 = 520, ✕가 있어도 같다) */
-const contactValue = style({
-  selectors: { '&&': { flex: 1, minWidth: 0 } },
-  '@media': { [media.desktop]: { selectors: { '&&': { flex: `0 1 ${pcFieldWidth - 124}px` } } } },
-});
+/** 값 칸 — 남은 폭(PC 788, ✕가 있으면 760 — `2791:3497` · `2791:3450`) */
+const contactValue = style({ selectors: { '&&': { flex: 1, minWidth: 0 } } });
 /**
- * ✕ — 누르는 칸 44, 그림 24 자리에 맞춰 좌우 −10(호스트 설정 `1478:9437`과 같다).
- * 모바일은 그림 20(`2769:100893`)이라 −12, 칸 높이 42 가운데에 오고 줄이 늘지 않게 위아래 −1
+ * ✕ — 누르는 칸 44, 그림 20(`2769:100893` · PC `2791:3451`) 자리에 맞춰 좌우 −12. 칸 높이 42 가운데에 오고 줄이 늘지 않게 위아래 −1
  */
 const removeButton = style({
   display: 'inline-flex',
@@ -89,8 +56,7 @@ const removeButton = style({
   flexShrink: 0,
   width: 44,
   height: 44,
-  marginLeft: -10,
-  marginRight: -10,
+  margin: '-1px -12px',
   padding: 0,
   border: 'none',
   borderRadius: vars.radius.full,
@@ -98,7 +64,6 @@ const removeButton = style({
   color: vars.color.text.primaryLabel,
   cursor: 'pointer',
   selectors: { '&:hover': { background: vars.color.surface.container } },
-  '@media': { [media.belowDesktop]: { margin: '-1px -12px' } },
 });
 
 export const contactClasses = {
@@ -108,17 +73,7 @@ export const contactClasses = {
   remove: removeButton,
 };
 
-export const addMobile = style({
-  alignSelf: 'flex-start',
-  '@media': { [media.desktop]: { selectors: { '&&': { display: 'none' } } } },
-});
-export const addDesktop = style({
-  alignSelf: 'flex-start',
-  '@media': { [media.belowDesktop]: { selectors: { '&&': { display: 'none' } } } },
-});
-
-/** [+ 문의처 추가] 아이콘 16(DS Button small 아이콘 자리) — 코드 아이콘은 24 그림이라 줄여 그린다 */
-export const addIcon = style({ width: 16, height: 16 });
+export const add = style({ alignSelf: 'flex-start' });
 
 /**
  * 아래 고정 바(`467:3333` — 위아래 36 · 좌우 24, Large 342×56). 모바일은 셸 본문 좌우 24를 되돌려 화면 폭 가득. PC는 그대로
@@ -133,24 +88,10 @@ export const bottom = style({
 });
 
 const LABEL = typographySpecs.headingMd2Medium;
-/** 버튼 글자 18/500(`467:3334` — Button Large, #813). PC md(독립 화면)는 아래에서 16/500 */
+/** 버튼 글자 18/500(`467:3334` · PC `2788:18167` — Button Large, #813) */
 globalStyle(`${bottom} button[type='submit']`, {
   fontSize: LABEL.size,
   fontWeight: LABEL.weight,
   lineHeight: LABEL.lineHeight,
   letterSpacing: LABEL.letterSpacing,
-});
-const MD_LABEL = typographySpecs.labelLgMedium;
-/** PC 독립 화면 [완료] — DS Button md 342×48 · 모서리 10 · 글자 16/500(`2331:55348` · `2332:4048`). 바 기본 PC md는 221 폭이라 폭만 덮는다 */
-globalStyle(`${bottom}[data-desktop-button='md'] button[type='submit']`, {
-  '@media': {
-    [media.desktop]: {
-      width: 342,
-      height: 48,
-      fontSize: MD_LABEL.size,
-      fontWeight: MD_LABEL.weight,
-      lineHeight: MD_LABEL.lineHeight,
-      letterSpacing: MD_LABEL.letterSpacing,
-    },
-  },
 });

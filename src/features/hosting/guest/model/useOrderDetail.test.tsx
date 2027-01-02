@@ -18,6 +18,7 @@ import { server } from '@/api/__mocks__/server';
 import { setTicketSold } from '@/api/__mocks__/ticket-store';
 import { UNCERTAIN_ERROR_MESSAGE } from '@/api/error-toast';
 import { eventTicketItemsQuery, ticketItemsManageQuery } from '@/api/ticket-item/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { fastForward, holdResponse, loseResponse } from '@/test/lost-response';
@@ -141,6 +142,9 @@ describe('주문 상세(GR-2) · 승인(PR-3)', () => {
     });
     expect((await sent.lines()).filter((l) => l.startsWith('POST'))).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+    expect(sentEvents()).toEqual([
+      ['approve_order', { event_id: EVENT, count: 1, method: 'detail' }],
+    ]);
   });
 
   it.each([
@@ -456,6 +460,7 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     expect(errorToast).toHaveBeenLastCalledWith(UNCERTAIN_ERROR_MESSAGE, 'mutation:NETWORK');
     expect(result.current.detail.pending).toBeNull();
     expect(await posts(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'NETWORK' }]]);
   });
 
   it('거절됨 → 성공', async () => {
@@ -465,6 +470,9 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     loseResponse('post', `${PATH}/refuse`, { applied: true });
     expect(await act(() => result.current.detail.refuse())).toBe(true);
     expect(result.current.detail.detail?.order.status).toBe('REFUSED');
+    expect(sentEvents()).toEqual([
+      ['refuse_order', { event_id: EVENT, count: 1, method: 'detail' }],
+    ]);
   });
 
   it('승인을 보냈는데 그 사이 거절된 주문은 승인으로 보지 않는다', async () => {
@@ -483,6 +491,9 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     loseResponse('post', `${PATH}/cancel`, { applied: true });
     expect(await act(() => result.current.detail.cancel())).toBe(true);
     expect(result.current.detail.detail?.order.status).toBe('CANCELED');
+    expect(sentEvents()).toEqual([
+      ['host_cancel_order', { event_id: EVENT, currency: 'KRW', value: 30000 }],
+    ]);
   });
 
   it('환불 완료됨 → 상세 · 환불 탭 모두 성공', async () => {
@@ -491,6 +502,7 @@ describe('끊긴 변경 — 다시 보내지 않고 GR-2로 확인한다(pattern
     loseResponse('post', '*/api/v2/events/:eventId/refunds/:orderUuid/complete', { applied: true });
     expect(await act(() => result.current.detail.completeRefund())).toBe(true);
     expect(result.current.detail.detail?.order.refundStatus).toBe('COMPLETED');
+    expect(sentEvents()).toEqual([['refund', { event_id: EVENT, currency: 'KRW', value: 15000 }]]);
   });
 });
 

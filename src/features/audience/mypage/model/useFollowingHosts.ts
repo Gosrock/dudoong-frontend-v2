@@ -16,6 +16,7 @@ import type { FollowingHost, FollowingHostFilter, FollowingHostSort } from '@/ap
 import { filterPages, flattenPages, infiniteListControls, type Page } from '@/api/shared/page';
 import { queryStatus } from '@/api/shared/query-status';
 import { eventHref, hostHref } from '@/features/shared/routes';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { FOLLOWING_TABS, representativeBadge } from './lists';
 
@@ -55,6 +56,7 @@ export function useFollowingHosts() {
     mutationFn: (hostId: number, context) =>
       unfollowHostMutation(hostId).mutationFn!(undefined, context),
     onSuccess: (res, hostId) => {
+      trackEvent('unfollow_host', {});
       queryClient.setQueriesData<FollowingPages>({ queryKey: [...FOLLOWING_HOSTS_KEY] }, (d) =>
         filterPages(d, (h) => h.hostId !== hostId),
       );

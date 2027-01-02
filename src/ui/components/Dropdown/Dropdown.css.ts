@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { media } from '../../theme/breakpoints';
 import { vars } from '../../theme/tokens.css';
 import { typography } from '../../theme/typography.css';
-import { lineCompact } from '../Input/Input.css';
+import { lineCompact, lineCompactMobile } from '../Input/Input.css';
 
 /**
  * Figma Dropdown(`284:1737`): 44h, 모서리 8, 여백 위아래 12 · 왼쪽 12 · 오른쪽 8, 간격 4, 아이콘 `up-down` 24(회색 — 아래 `icon`).
@@ -114,20 +114,24 @@ export const item = style([
 export const itemIndicator = style({ display: 'inline-flex', flexShrink: 0, marginLeft: 'auto' });
 
 /**
- * 밑줄 모양(`look="lineCompact"`, DS `dropdown2` `1253:2028`) — 1024 아래에서 높이 42(#834 — 옛 44) · 아래 선 1 · 오른쪽 8 · `ic_chevron-down` 20(보조색).
- * PC는 네모 칸 + ⌃⌄. 두 아이콘을 다 그리고 CSS로 하나만 보인다
+ * 밑줄 모양(`look="lineCompact"`, DS `dropdown2` `1253:2028`) — 높이 42(#834) · 아래 선 1 · 오른쪽 8 · `ic_chevron-down` 20(보조색)
  */
-globalStyle(`${lineCompact} > ${trigger}${trigger}`, {
-  '@media': {
-    [media.belowDesktop]: { height: 42, borderBottomWidth: 1, paddingRight: vars.space[2] },
-  },
+const lineTrigger = { height: 42, borderBottomWidth: 1, paddingRight: vars.space[2] };
+const lineChevron = { width: 20, height: 20, color: vars.color.text.secondary };
+globalStyle(`${lineCompact} > ${trigger}${trigger}`, lineTrigger);
+globalStyle(`${icon}[data-look="lineCompact"] > svg`, lineChevron);
+
+/** `lineCompactMobile` — 1024 아래만 위 모양. 읽기 전용(Disabled)은 회색 채움 없이 글자만 흐리게(🤖 시안 없음) */
+globalStyle(`${lineCompactMobile} > ${trigger}${trigger}`, {
+  '@media': { [media.belowDesktop]: lineTrigger },
 });
-globalStyle(`${icon}[data-look="lineCompact"] > svg:last-child`, {
-  width: 20,
-  height: 20,
-  color: vars.color.text.secondary,
+globalStyle(`${lineCompactMobile} > ${trigger}${trigger}:disabled`, {
+  '@media': { [media.belowDesktop]: { background: vars.color.background.normal } },
+});
+export const mobileIcon = style({
+  ...lineChevron,
   '@media': { [media.desktop]: { display: 'none' } },
 });
-globalStyle(`${icon}[data-look="lineCompact"] > svg:first-child`, {
+export const desktopIcon = style({
   '@media': { [media.belowDesktop]: { display: 'none' } },
 });

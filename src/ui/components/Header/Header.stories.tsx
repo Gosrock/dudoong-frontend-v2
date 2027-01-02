@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 const menu = <HeaderIconButton icon={<Icon name="menu" />} aria-label="메뉴" />;
 const bell = <HeaderIconButton icon={<Icon name="notification" />} aria-label="알림" />;
-const profile = <Avatar size={32} color="grey" alt="내 프로필" />;
+const profile = <Avatar size={32} alt="내 프로필" />;
 
 /** Figma `Default, leading icon=true, profile=true` */
 export const DefaultLeadingProfile: Story = {

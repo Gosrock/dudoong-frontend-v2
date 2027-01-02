@@ -1,3 +1,4 @@
+import { trackEvent } from '@/utils/analytics/gtag';
 import { log } from '@/utils/log';
 
 import type { KakaoFeedTemplate } from './feed-template';
@@ -81,7 +82,11 @@ export function resetKakaoSdkForTest() {
 export async function shareKakaoOrCopy(
   template: KakaoFeedTemplate,
   copy: () => Promise<void>,
+  contentType: 'event' | 'gift',
 ): Promise<void> {
-  if ((await shareKakaoFeed(template)) === 'shared') return;
+  if ((await shareKakaoFeed(template)) === 'shared') {
+    trackEvent('share', { method: 'kakao', content_type: contentType });
+    return;
+  }
   await copy();
 }

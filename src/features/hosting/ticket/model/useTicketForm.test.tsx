@@ -19,6 +19,7 @@ import {
   CreateTicketItemRequestSchema,
   UpdateTicketItemRequestSchema,
 } from '@/api/ticket-item/schema';
+import { sentEvents } from '@/test/analytics';
 import { expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -122,6 +123,7 @@ describe('새 티켓(P10/T-2)', () => {
     ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: key, exact: true });
     }
+    expect(sentEvents()).toEqual([['create_ticket', { event_id: '140', order_kind: 'transfer' }]]);
   });
 
   it('무제한이면 재고 공개를 끄고 비활성 — 켜려 해도 바뀌지 않는다', async () => {
@@ -156,6 +158,9 @@ describe('새 티켓(P10/T-2)', () => {
       approvalRequired: false,
       isQuantityPublic: false,
     });
+    expect(sentEvents()).toEqual([
+      ['create_ticket', { event_id: '140', order_kind: 'free_instant' }],
+    ]);
   });
 
   it('두둥이면 승인을 끌 수 없다', async () => {

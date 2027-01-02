@@ -13,6 +13,7 @@ import { GIFT_ERROR_REASONS, giftHandlers } from '@/api/__mocks__/gift.handlers'
 import { server } from '@/api/__mocks__/server';
 import { GiftMemoRequestSchema } from '@/api/gift/schema';
 import { myTicketQuery, myTicketsQuery } from '@/api/my-ticket/queries';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { settled, stallGets } from '@/test/lost-response';
@@ -319,6 +320,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([send('동생'), send('동생')]);
     });
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['send_gift', {}]]);
   });
 
   it('선물 메모 [저장] — PATCH 한 번, 둘째는 false', async () => {
@@ -345,6 +347,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
     });
     expect(await writes(sent)).toHaveLength(1);
     expect(oks).toEqual([true, false]);
+    expect(sentEvents()).toEqual([['cancel_gift', {}]]);
   });
 
   it('[선물 반환] — POST 한 번', async () => {
@@ -356,6 +359,7 @@ describe('두 번 빨리 누르기(같은 틱 — 다시 그리기 전) — 요�
       await Promise.all([giveBack(), giveBack()]);
     });
     expect(await writes(sent)).toHaveLength(1);
+    expect(sentEvents()).toEqual([['return_gift', {}]]);
   });
 });
 

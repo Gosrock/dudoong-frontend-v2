@@ -44,6 +44,13 @@ export const Default: Story = {
     const box = img.parentElement!.getBoundingClientRect();
     await expect(Math.round(box.width)).toBe(163);
     await expect(Math.round(box.height)).toBe(230);
+    // 날짜 Body/sm 13, 제목과 붙는다(DS `137:706` — #869)
+    const date = c.getByText('2026.01.01 수요일 (18:00)');
+    await expect(getComputedStyle(date).fontSize).toBe('13px');
+    const title = c.getByText('두둥 페스티벌 공연');
+    await expect(
+      Math.round(title.getBoundingClientRect().top - date.getBoundingClientRect().bottom),
+    ).toBe(0);
   },
 };
 

@@ -91,6 +91,8 @@ export function EventListView() {
             align="start"
             open={tagPanelOpen}
             onOpenChange={setTagPanelOpen}
+            // 바깥을 누르면 닫기만 하고 카드로 들어가지 않는다 · 열린 동안 바탕 스크롤을 멈춘다(사용자 요청 2027-01-02)
+            modal
           >
             <TagPanel tags={list.tags} onToggle={list.toggleTag} onReset={list.resetTags} />
           </Popover>
@@ -132,7 +134,7 @@ export function EventListView() {
           <ul className={s.grid} aria-hidden>
             {Array.from({ length: SKELETON_COUNT }, (_, i) => (
               <li key={i} className={s.skeletonCard}>
-                <Skeleton className={s.skeletonPoster} />
+                <Skeleton height="auto" className={s.skeletonPoster} />
                 <SkeletonText lines={2} lineHeight={16} />
               </li>
             ))}

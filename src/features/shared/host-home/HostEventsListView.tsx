@@ -9,17 +9,15 @@ import { FAB_ATTR } from '@/ui/components/Fab/fab-attrs';
 import { Header } from '@/ui/components/Header/Header';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { LoadMoreSentinel } from '@/ui/components/LoadMoreSentinel/LoadMoreSentinel';
-import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
 import { Icon } from '@/ui/icons/Icon';
 import { Container } from '@/ui/primitives/Container';
-import { Flex } from '@/ui/primitives/Flex';
 import { Txt } from '@/ui/primitives/Txt';
 
 import * as s from './HostEventsListView.css';
 import { HOST_EVENTS_EMPTY, hostManageActions } from './model/host-home-rules';
 import { useHostEvents, useHostViewer } from './model/useHostEvents';
-import { HostEventCard } from './ui/HostEventCard';
+import { HostEventCard, HostEventCardSkeleton } from './ui/HostEventCard';
 
 /**
  * 호스트 공연 리스트 `/hosts/[hostId]/events`(Design Sync #262) — GUI `1423:2651` 마스터·매니저 뷰(준비중 포함 + [+]) ·
@@ -63,10 +61,7 @@ export function HostEventsListView({ hostId }: { hostId: string }) {
       {events.status === 'pending' ? (
         <div className={s.grid} aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
-            <Flex key={i} direction="column" gap={2}>
-              <Skeleton className={s.skeletonPoster} />
-              <Skeleton shape="text" width="80%" />
-            </Flex>
+            <HostEventCardSkeleton key={i} />
           ))}
         </div>
       ) : events.status === 'error' ? (

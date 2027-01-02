@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/api/__mocks__/server';
 import { ticketItemHandlers, ticketItemSets } from '@/api/__mocks__/ticket-item.handlers';
 import type { EventDisplayStatus } from '@/api/event/schema';
+import { sentEvents } from '@/test/analytics';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -47,6 +48,7 @@ describe('티켓 선택 — 조회', () => {
       [503, 'PURCHASABLE'],
     ]);
     expect(result.current.listState).toBe('AVAILABLE');
+    expect(sentEvents()).toEqual([]);
   });
 
   it.each([
@@ -187,6 +189,7 @@ describe('티켓 선택 — 1주문 1종류', () => {
     act(() => result.current.select(501));
     expect(result.current.quantity).toBe(2);
     expect(result.current.warning).toBe(false);
+    expect(sentEvents()).toEqual([['select_item', { items: [{ item_id: '101' }] }]]);
   });
 
   it('매진 티켓을 눌러도 경고가 켜지지 않는다', async () => {
@@ -194,6 +197,7 @@ describe('티켓 선택 — 1주문 1종류', () => {
     act(() => result.current.select(501));
     act(() => result.current.select(502));
     expect(result.current.warning).toBe(false);
+    expect(sentEvents()).toEqual([['select_item', { items: [{ item_id: '101' }] }]]);
   });
 });
 

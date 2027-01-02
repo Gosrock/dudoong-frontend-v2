@@ -8,7 +8,9 @@ import {
   getKakaoProfile,
   loginWithKakao,
 } from '@/api/auth/calls';
+import { trackErrorShown } from '@/api/error-tracking';
 import { getErrorCode, getErrorStatus } from '@/api/errors';
+import { trackOncePerTab } from '@/utils/analytics/gtag';
 import { log } from '@/utils/log';
 
 import { type AuthFailure, classifyAuthFailure, readCallbackParams } from './auth-outcome';
@@ -99,6 +101,8 @@ export function useKakaoCallback(search: URLSearchParams | string): KakaoCallbac
       (result) => {
         if (!active) return;
         if (result.kind === 'register') {
+          // 이메일 동의를 받고 돌아와도 같은 가입이다 — 마칠 때(`finishLogin`) 지운다
+          trackOncePerTab('sign_up_start', { method: 'kakao' });
           setPhase({
             status: 'register',
             input: { idToken: result.idToken, profile: result.profile },
@@ -106,7 +110,7 @@ export function useKakaoCallback(search: URLSearchParams | string): KakaoCallbac
           return;
         }
         setPhase({ status: 'redirecting' });
-        finishLogin();
+        finishLogin('login');
       },
       (e: unknown) => {
         if (!active) return;
@@ -117,7 +121,10 @@ export function useKakaoCallback(search: URLSearchParams | string): KakaoCallbac
           code: getErrorCode(e),
         });
         if (failure === 'restart') restart();
-        else setPhase({ status: 'error', failure, loginHref: loginHref(readLoginRedirect()) });
+        else {
+          trackErrorShown(e);
+          setPhase({ status: 'error', failure, loginHref: loginHref(readLoginRedirect()) });
+        }
       },
     );
     return () => {

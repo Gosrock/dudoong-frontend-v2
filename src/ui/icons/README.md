@@ -1,7 +1,7 @@
 # 아이콘
 
 Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 세트 밖 낱개 `ic/ticket/filled/24`(`183:1130`)에서
-뽑은 SVG를 `<Icon />`으로 쓴다(2026-12-27 기준 76종 114개 — 주문상세 문의 버튼의 헤드셋 `chat` filled(gui `I2360:18357;1115:1320`, DS `ic_chat` filled 24) · 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 알림함 호스트 창의 `people` filled(`2371:43561`)와 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
+뽑은 SVG를 `<Icon />`으로 쓴다(2027-01-02 기준 74종 113개 — 주문상세 문의 버튼의 헤드셋 `chat` filled(gui `I2360:18357;1115:1320`, DS `ic_chat` filled 24) · 호스트 홈 제목 옆 좁은 꺾쇠 `chevron-right-narrow` 20(gui `741:30925`) · 알림함 호스트 창의 `people` filled(`2371:43561`)와 화면이 20 틀에 따로 그린 `search` · `check` 20, 손그림 원 `circle-*-v2` filled 더함. 2026-12-25 판 기준 72종 106개 — `lock` filled 더함. 2026-11-15 판 기준 71종 99개 — `youtube` filled 더함. 2026-11-08 밤 판 기준 67종 95개 — `github` filled · `instagram` gray 더함. 그 전 66종 93개 — 세트 밖 낱개 `lightbulb`·`important` 24, ic_v2의 gift filled 5종·`link` 포함, 새 세트 `ic_add host` · `ic_add concert` outline 24).
 `lucide-react`는 쓰지 않는다(`.claude/docs/design-system.md` §4). 라이선스 고지는 루트 `THIRD_PARTY_NOTICES.md`.
 
 ```tsx
@@ -56,6 +56,11 @@ Figma 「디자인 시스템」 파일의 `ic` 컴포넌트 세트(`36:178`)와 
      코드에서 쓰는 곳이 없었고 GUI 햄버거바가 ic_v2 판을 쓴다. 다시 뽑을 때 ic 세트 것으로 덮어쓰지 않는다.
    - 2026-12-25 판의 새 세트 `ic_lock`(`1164:20`)에서 filled 24(`1164:21`, 단색)를 `lock-filled-24.svg`로 넣었다(#622 상세 정보 "판매정보" 탭).
      outline 24(`1164:38`)는 쓰는 화면이 없어 넣지 않았다(design-system §8 반영 대기).
+   - **2027-01-02 손그림 아이콘**: ic_v2 세트에 새로 생긴 `type=concept*` 변형(없으면 바뀐 기본 변형)을 같은 이름의 파일에 넣었다 — 파일 이름은 그대로 `outline` · `filled`다.
+     `concept`이 하나뿐인 세트는 앱이 쓰던 변형 자리에 넣고, `archiving`은 outline · filled 둘 다 같은 그림(`1285:3370`)이다. 다시 뽑을 때 기본 변형으로 덮어쓰지 않는다.
+     `ic_branding_close`(`740:1247` · `740:1249`)는 `branding-close` 24 · 12(햄버거 메뉴 · 선택 칩 · 공연준비 홈 모바일 검색 · PC 공연 상세 고른 티켓). 그 밖의 닫기는 `close` 그대로.
+     `circle-*-v2`는 새 `circle-*` filled와 같은 그림이라 지웠다. 틀이 18인 `ic_image` · `ic_trash` concept는 24로 키웠다.
+     `ic_camera` concept(`1274:3030`)는 짝인 `ic_camera_disable` 새 그림이 없고 크기가 작아 넣지 않았다.
    - 세트 밖 낱개 `important` 24(`751:1654`, 다색)도 따로 내보내 `important-outline-24.svg`로 저장한다.
    - 세트 밖 낱개 프레임 `ic`(`662:722`·`662:726`)·`icon/music-4`(`662:730`)는 2026-10-31에 지워졌다.
 2. 파일을 `src/ui/icons/svg/`에 넣는다(같은 키의 기존 파일은 지운다).

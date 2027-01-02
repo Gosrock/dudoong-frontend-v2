@@ -584,6 +584,7 @@ GitHub Actions. Dockerfile 하나(`output: 'standalone'`, 멀티 스테이지). 
 | 값 | 이름 | 언제 정해지나 | 검증 |
 |---|---|---|---|
 | 카카오 JS 키 | `NEXT_PUBLIC_KAKAO_JS_KEY` | 빌드(인라인) | 빌드 때 — `next.config.ts`가 `env/client.ts`를 import해 누락 시 빌드 실패 |
+| GA4 측정 ID | `NEXT_PUBLIC_GA_ID` | 빌드(인라인, 선택) | 있으면 `G-…` 모양인지만. 비면 GA를 부르지 않고, 있어도 운영 도메인에서만 켠다(§13 "GA4") |
 | 서버 내부용 API 주소 | `API_INTERNAL_URL` | 런타임 | `/api/v2`로 끝나는지 요청할 때 검사(아니면 에러). `src/api/http.ts`의 서버 분기가 **호출할 때** `process.env.API_INTERNAL_URL || 'http://localhost:8080/api/v2'`를 읽는다(모듈 최상위에서 읽지 않는다, 빈 문자열도 기본값). 기본값이 운영·스테이징 값과 같아 보통 지정하지 않는다. 바꿀 때는 compose의 `environment:`로 준다 |
 | 로컬 개발 API 출처 | `DEV_API_ORIGIN` | `next dev`만 | 없음. 브라우저 요청 `/api/*`을 이 출처로 넘기는 rewrite. **서버 프리페치는 rewrite를 타지 않으므로 로컬에서는 `API_INTERNAL_URL=${DEV_API_ORIGIN}/api/v2`도 함께 준다**(P0 2회차 검증에서 확인 — 빼면 `/`가 500) |
 | 검색엔진 소유 확인 | `GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION` | 런타임(선택) | 없음. `(public)` 레이아웃 `generateMetadata`가 요청 때 읽어 `<meta name="google-site-verification">`·`naver-site-verification`으로 넣는다. 비어 있으면 넣지 않는다(이슈 #8 — implementation-log) |
@@ -605,6 +606,15 @@ Sentry 등 외부 수집은 두지 않는다. 구조는 둔다.
 - nginx 접근 로그는 쿼리스트링을 지우고 경로까지 남긴다(Deploy `nginx.conf`). 경로에 있는 `giftToken`은 남는다 — 로그 보존 기간과 접근 권한은 Deploy 저장소 · 운영 계정 몫이라 P14 보안에서 사용자 대기로 남겼다(implementation-log "P14 — 보안", progress "사용자 대기"). 앱 쪽 로그는 토큰을 남기지 않는다(`routePattern`, CSP 보고는 화면 패턴만).
 
 **포기한 것**: 프로덕션 장애의 실시간 알림. 필요해지면 `onError`에 연결만 추가하면 된다.
+
+### GA4(2027-01-01, 이슈 #840)
+
+- `gtag` · `dataLayer`는 `src/utils/analytics/gtag.ts`만 만진다. 스크립트와 화면 이동은 `src/app/Analytics.tsx`(루트 레이아웃 한 곳).
+- **운영 도메인(`dudoong.com`)에서만 켠다.** `release.yml`이 스테이징 이미지(`:dev`)에 버전 태그만 붙여 운영에 올리므로 측정 ID만으로는 스테이징을 끌 수 없다.
+- `page_view`는 직접 보낸다(`send_page_view: false`). 경로가 바뀔 때만이라 쿼리(필터 · 탭)는 세지 않고, 주소에서 토큰만 지우는 것도 세지 않는다.
+- **주소는 허용 목록으로 가린다**(`analytics/routes.ts`). 목록에 없는 주소는 `/not-found`, 숫자가 아닌 id 자리는 통과하지 못한다. 쿼리는 `utm_*`만 남긴다. 화면을 더하면 목록에도 더한다 — 테스트가 `src/app`을 훑어 막는다.
+- **나가는 요청에서 한 번 더 가린다**(`fetch` · `sendBeacon` · `Image.src` 중 구글로 가는 것만 — gtag.js는 앞의 둘이 없거나 실패하면 이미지로 보낸다. `/g/collect`가 아닌 진단 · 광고 요청과 읽을 수 없는 본문은 버린다). `gtag('set')`만으로는 모자란다: 운영 속성의 gtag.js를 가로채 본 결과, 향상된 측정은 준 `page_location`을 쓰지 않고 진짜 주소를 읽는다 — 기록 변경 `page_view`의 `dl` · `dr`, 사이트 검색의 `search_term`(주소의 `keyword`), 폼의 `form_destination`, 바깥 링크의 `link_url`. 문서 제목(`dt`)도 우리가 정한 화면 이름이 아니면 바꾼다. GA 관리 화면 설정이 바뀌어도 새지 않게 코드에서 막는다.
+- 광고 신호 · 개인 맞춤 광고 · 광고 저장소 동의는 끄고 `user_id`는 쓰지 않는다. CSP는 구글 안내의 "광고 기능 없이" 목록만 연다.
 
 ## 14. 반응형
 

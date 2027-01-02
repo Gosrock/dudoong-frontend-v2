@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { eventDetailHandlers } from '@/api/__mocks__/event-detail.handlers';
 import { server } from '@/api/__mocks__/server';
+import { ticketItemHandlers } from '@/api/__mocks__/ticket-item.handlers';
+import { sentEvents } from '@/test/analytics';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -56,6 +58,9 @@ describe('공연 상세 화면 상태(useEventDetail)', () => {
     ]);
     // fixture의 "유의사항"은 내용이 없어 숨긴다(#782-2)
     expect(s.tabs.map((t) => t.title)).toEqual(['공연 소개', '예매안내', '세트리스트']);
+    expect(sentEvents()).toEqual([
+      ['view_item', { items: [{ item_id: '101' }], event_status: 'upcoming', ticketing: 'yes' }],
+    ]);
   });
 
   it('서버 섹션이 없는 공연은 탭이 없다', async () => {
@@ -120,6 +125,27 @@ describe('공연 상세 화면(EventDetailView)', () => {
       'true',
     );
     expect(sale).toHaveFocus();
+  });
+
+  it('티켓 목록이 오면 판매 상태를 한 번 보낸다 — view_item은 먼저 나간다', async () => {
+    server.use(...ticketItemHandlers.soldOut);
+    renderWithProviders(<EventDetailView eventId="101" />);
+    await waitFor(() => expect(sentEvents('view_tickets')).toHaveLength(1));
+    expect(sentEvents().map(([name]) => name)).toEqual(['view_item', 'view_tickets']);
+    expect(sentEvents('view_tickets')).toEqual([
+      ['view_tickets', { items: [{ item_id: '101' }], sale_status: 'sold_out' }],
+    ]);
+  });
+
+  it('모바일 [티켓 구매하기]로 시트를 열면 open_ticket_list', async () => {
+    const { user } = renderWithProviders(<EventDetailView eventId="101" />);
+    const buy = () => screen.getAllByRole('button', { name: '티켓 구매하기' }).at(-1)!;
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(buy()).toBeEnabled());
+    await user.click(buy());
+    expect(sentEvents('open_ticket_list')).toEqual([
+      ['open_ticket_list', { items: [{ item_id: '101' }] }],
+    ]);
   });
 
   it('재고(잔여)는 GP-3·GE-5가 아니라 브라우저의 GP-5로만 그린다', async () => {

@@ -1,14 +1,13 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { pcFieldWidth } from '@/features/hosting/shared/ui/CreatePageFrame.css';
 import { media } from '@/ui/theme/breakpoints';
-import { textOf } from '@/ui/theme/text-style';
+import { desktopText, textOf } from '@/ui/theme/text-style';
 import { vars } from '@/ui/theme/tokens.css';
 import { typographySpecs } from '@/ui/theme/typography.css';
 
 /**
  * 간편 공연 만들기(GUI `41:1996` · `55:3164` · `82:2978`, 새 호스트는 `shared/ui/CreateHostForm.css.ts`). 모바일 한 장씩이다.
- * PC는 GUI 데스크탑1440(Design Sync #514 `2332:4231` · `2332:4586` …) — 가운데 960 틀은 `CreatePageFrame.css` `page`, 칸 520 · 일정 342
+ * PC는 GUI 데스크탑1440(Design Sync #514 `2332:4231` · `2332:4586` …) — 가운데 960 틀은 `CreatePageFrame.css` `page`, 밑줄 칸 912(#841)
  */
 export const page = style({
   display: 'flex',
@@ -63,7 +62,6 @@ export const step = style({
 });
 
 export const plain = style({ margin: 0 });
-export const preLine = style({ whiteSpace: 'pre-line' });
 
 /** 호스트 줄들 · [더 보기] · 새 호스트 추가 — 사이 12(`2245:33251`) */
 export const hostList = style({ display: 'flex', flexDirection: 'column', gap: vars.space[3] });
@@ -159,25 +157,22 @@ export const createHost = style({
 /** Step2 — 아래 고정 바가 화면 아래에 붙도록 남은 높이를 채운다 */
 export const eventStep = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
-/** 제목 + 안내 — 모바일 위 24 · 아래 24 · 사이 12(`55:3174` #831), PC 위 32 · 사이 4(`2332:4652`) */
+/** 제목 + 안내 — 위 24 · 아래 24 · 사이 12(`55:3174` #831), PC 위 32(`2332:4753` #841) */
 export const intro = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[3],
   paddingTop: vars.space[5],
   paddingBottom: vars.space[5],
-  '@media': { [media.desktop]: { gap: vars.space[1], paddingTop: vars.space[6] } },
+  '@media': { [media.desktop]: { paddingTop: vars.space[6] } },
 });
-/** 모바일 제목 24/700(#831) — PC 20 */
-globalStyle(`${intro} > h1`, {
-  '@media': { [media.belowDesktop]: textOf('headingLgEmphasized') },
-});
-/** 안내 — 모바일 보조색(#831), PC 진한색 */
-export const introNote = style({
+/** 모바일은 호스트 이름 뒤에서 줄을 바꾸고 PC는 한 줄로 잇는다(`2332:4754`) */
+export const title = style({
   whiteSpace: 'pre-line',
-  color: vars.color.text.secondary,
-  '@media': { [media.desktop]: { color: vars.color.text.primary } },
+  '@media': { [media.desktop]: { whiteSpace: 'normal' } },
 });
+/** 안내 — 모바일 14, PC 16(`2332:4755`) */
+export const introNote = style([{ whiteSpace: 'pre-line' }, desktopText('bodyLg')]);
 
 /** 묶음 셋이 사이 없이 이어진다(각 묶음 위아래 16 — `55:3178` · `55:3183` · `55:3186`) */
 export const form = style({
@@ -187,58 +182,51 @@ export const form = style({
   paddingBottom: vars.space[4],
 });
 
-/** 공연 이름 묶음 — 위아래 16(모바일 아래 8 — #831). 라벨 ↔ 칸은 DS Input 머리. PC 칸 520(`2331:55991`) */
-export const field = style({
-  padding: `${vars.space[4]} 0 ${vars.space[2]}`,
-  '@media': { [media.desktop]: { maxWidth: pcFieldWidth, paddingBottom: vars.space[4] } },
-});
+/** 공연 이름 묶음 — 위 16 · 아래 8(DS `input field 2`) */
+export const field = style({ padding: `${vars.space[4]} 0 ${vars.space[2]}` });
 
-/** PC 공연 일정 칸 342(`2332:4765` 날짜 · `2332:4766` 시각 묶음) */
-export const schedule = style({
-  '@media': { [media.desktop]: { selectors: { '&&': { maxWidth: 342 } } } },
-});
+/** 공연 일정 — 제목 ↔ 날짜 ↔ 시각 12(`2788:17798` #839 · PC `2791:3598`). `FormSection` 기본 10을 덮는다 */
+export const schedule = style({ selectors: { '&&': { gap: vars.space[3] } } });
 
 /**
- * 시작 ~ 종료 — 사이 10(`60:3340`). 모바일은 `~` 자리 48이라 칸이 137씩(`2787:17312` #831).
+ * 시작 ~ 종료 — 사이 12, `~` 자리 48(`2788:17803` 칸 135씩 · PC `2791:3603` 420씩).
  * 네이티브 칸은 "오후 06:30"으로 길어(시안은 "18:30") 좁은 폰(360 · 320)에서는 칸 대신 `~` 자리 · 사이가 먼저 줄어든다
  */
 export const times = style({
   display: 'flex',
   alignItems: 'center',
-  gap: 10,
-  '@media': { [media.belowDesktop]: { gap: 'clamp(4px, calc((100vw - 320px) / 4), 10px)' } },
+  gap: `clamp(${vars.space[1]}, calc((100vw - 320px) / 4), ${vars.space[3]})`,
 });
-export const time = style({
-  flex: '1 1 0',
-  minWidth: 0,
-  '@media': { [media.belowDesktop]: { flexBasis: 130 } },
-});
+export const time = style({ flex: '1 1 130px', minWidth: 0 });
 export const tilde = style({
-  '@media': { [media.belowDesktop]: { flex: '0 1000 48px', minWidth: 11, textAlign: 'center' } },
+  flex: '0 1000 48px',
+  minWidth: 11,
+  textAlign: 'center',
+  '@media': {
+    [media.desktop]: { selectors: { '&&': { ...textOf('headingMd'), fontWeight: 500 } } },
+  },
 });
 
-/** 티켓 여부 — 모바일 위아래 24 · 제목 ↔ 안내 8 · 안내 보조색(`55:3186` #831) */
+/** 티켓 여부 — 위아래 24 · 제목 ↔ 안내 8 · 안내 보조색(`55:3186` #831) · 안내 ↔ 라디오 16. PC는 안내 16 · 안내 ↔ 라디오 24(`2791:3624`) */
 export const ticketSection = style({
-  '@media': {
-    [media.belowDesktop]: {
-      selectors: { '&&': { paddingTop: vars.space[5], paddingBottom: vars.space[5] } },
-    },
-  },
+  selectors: { '&&': { paddingTop: vars.space[5], paddingBottom: vars.space[5] } },
+  '@media': { [media.desktop]: { selectors: { '&&': { gap: vars.space[5] } } } },
 });
-globalStyle(`${ticketSection} > :first-child`, {
-  '@media': { [media.belowDesktop]: { gap: `${vars.space[2]} !important` } },
-});
+globalStyle(`${ticketSection} > :first-child`, { gap: `${vars.space[2]} !important` });
 globalStyle(`${ticketSection} > :first-child > p`, {
-  '@media': { [media.belowDesktop]: { color: vars.color.text.secondary } },
+  color: vars.color.text.secondary,
+  '@media': { [media.desktop]: textOf('bodyLg') },
 });
 
-/** 티켓 있음 ↔ 없음 34(`61:3394`). DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 */
-export const radios = style({ selectors: { '&&': { display: 'flex', gap: 34 } } });
-/** 모바일 라디오 글자 16/500(`61:3378` #831) — PC 14 */
+/** 티켓 있음 ↔ 없음 32(`2788:17814` #839 · PC `2791:3630`). DS 컴포넌트에 붙는 클래스는 `'&&'`로 세기를 올린다 */
+export const radios = style({
+  selectors: { '&&': { display: 'flex', columnGap: vars.space[6] } },
+});
+/** 동그라미 ↔ 글자 12(#839) · 글자 모바일 16/500(`2788:17817`), PC 18/400(`2791:3633`) */
 globalStyle(`${radios} > label`, {
-  '@media': {
-    [media.belowDesktop]: textOf('labelLgMedium'),
-  },
+  ...textOf('labelLgMedium'),
+  gap: vars.space[3],
+  '@media': { [media.desktop]: textOf('headingMd2') },
 });
 
 /** 아래 고정 바(`55:3171` — 위아래 36 · 좌우 24, Large 342×56). 모바일은 셸 본문 좌우 24를 되돌려 화면 폭 가득 */

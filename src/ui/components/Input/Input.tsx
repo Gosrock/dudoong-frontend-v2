@@ -30,7 +30,7 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'children
   trailing?: ReactNode;
   /** `maxLength`가 있을 때 글자 수 카운터를 보일지. 기본 true */
   showCount?: boolean;
-  /** 칸 모양 — `line`(라벨 있는 큰 글자) · `lineCompact`(줄 안 작은 칸)는 모바일에서 밑줄만. 기본 `box` */
+  /** 칸 모양 — `line`(라벨 있는 큰 글자) · `lineCompact`(줄 안 칸)는 밑줄만, `…Mobile`은 1024 아래만. 기본 `box` */
   look?: FieldLook;
   /** 바깥 틀(라벨·칸·에러 묶음)의 class */
   className?: string;

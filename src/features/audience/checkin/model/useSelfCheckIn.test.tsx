@@ -13,6 +13,7 @@ import {
 } from '@/api/__mocks__/fixtures/my-ticket';
 import { server } from '@/api/__mocks__/server';
 import { SelfCheckInRequestSchema } from '@/api/check-in/schema';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -80,6 +81,7 @@ describe('셀프 체크인 — 미리보기 없이(옛 서버 404) useSelfCheckI
     const sentPosts = await posts(sent);
     expect(sentPosts.map((r) => r.body)).toEqual([{ token: CHECK_IN_TOKEN.single }]);
     expect(SelfCheckInRequestSchema.safeParse(sentPosts[0]!.body).success).toBe(true);
+    expect(sentEvents()).toEqual([['check_in', { method: 'self_qr' }]]);
   });
 
   it('여러 장이면 후보를 고르고, 고른 티켓으로 {token, ticketUuid}를 다시 보낸다', async () => {
@@ -120,6 +122,10 @@ describe('셀프 체크인 — 미리보기 없이(옛 서버 404) useSelfCheckI
         error: { kind: 'NOT_MY_TICKET', title: '내 티켓이 아니에요', canRetry: false },
       }),
     );
+    expect(sentEvents()).toEqual([
+      ['error_shown', { error_code: 'IssuedTicket_400_1' }],
+      ['check_in_fail', { method: 'self_qr', reason: 'not_my_ticket' }],
+    ]);
     act(() => result.current.reselect());
     // 미리보기를 다시 못 읽으면 전 목록 그대로
     await waitFor(() => expect(result.current.state).toMatchObject({ status: 'select' }));
@@ -385,6 +391,10 @@ describe('미리보기(PQ-5b — B105 · Q326)', () => {
       view: { result: 'GIFT_PENDING', ticket: { ownerName: '두둥이' } },
     });
     expect(await posts(sent)).toEqual([]);
+    expect(sentEvents()).toEqual([
+      ['check_in_fail', { method: 'self_qr', reason: 'other_event' }],
+      ['check_in_fail', { method: 'self_qr', reason: 'gift_pending' }],
+    ]);
   });
 
   it('미리보기 뒤 상태가 바뀌면 PQ-5의 결과를 따른다', async () => {
@@ -416,13 +426,14 @@ describe('미리보기(PQ-5b — B105 · Q326)', () => {
   });
 
   it.each([
-    ['invalid-token', 'INVALID_QR'],
-    [CHECK_IN_TOKEN.ended, 'EVENT_NOT_OPEN'],
-  ])('%s → 입장 요청 없이 %s', async (token, kind) => {
+    ['invalid-token', 'INVALID_QR', 'invalid_code'],
+    [CHECK_IN_TOKEN.ended, 'EVENT_NOT_OPEN', 'event_not_open'],
+  ])('%s → 입장 요청 없이 %s', async (token, kind, reason) => {
     const sent = recordRequests();
     const { result } = await open(token, { start: false });
     expect(result.current.state).toMatchObject({ status: 'error', error: { kind } });
     expect(await posts(sent)).toEqual([]);
+    expect(sentEvents('check_in_fail')).toEqual([['check_in_fail', { method: 'self_qr', reason }]]);
     expect(errorToast).not.toHaveBeenCalled();
   });
 

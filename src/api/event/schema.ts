@@ -6,6 +6,8 @@ import {
   ContactSchema,
   HostRoleSchema,
   PlaceSchema,
+  REFUND_POLICY_MAX,
+  RefundPolicySchema,
 } from '../shared/common-schema';
 import { kstDateTime } from '../shared/date';
 import { openEnum } from '../shared/open-enum';
@@ -154,6 +156,8 @@ export const EventDetailSchema = z.object({
   contacts: z.array(ContactSchema),
   displayStatus: EventDisplayStatusSchema,
   ...eventCancelFields,
+  /** 지금 취소·환불 기준(Api 2.5.44, #848) */
+  refundPolicy: RefundPolicySchema,
 });
 export type EventDetail = z.infer<typeof EventDetailSchema>;
 
@@ -294,6 +298,8 @@ export const EventManageSchema = z.object({
       refundRequested: z.number().int(),
     })
     .nullable(),
+  /** 호스트가 적은 취소·환불 기준 그대로(Api 2.5.44, #848). 적지 않았으면 null */
+  refundPolicy: z.string().nullable(),
 });
 export type EventManage = z.infer<typeof EventManageSchema>;
 
@@ -308,6 +314,8 @@ export const CreateEventRequestSchema = z
     startAt: kstDateTime,
     endAt: kstDateTime,
     hasTicket: z.boolean(),
+    /** 취소·환불 기준(선택, Api 2.5.44). 만들기 화면에는 칸이 없어 보내지 않는다(#848) */
+    refundPolicy: z.string().max(REFUND_POLICY_MAX).optional(),
   })
   .strict();
 export type CreateEventRequest = z.infer<typeof CreateEventRequestSchema>;
@@ -328,7 +336,7 @@ export type EventPlaceRequest = z.infer<typeof EventPlaceRequestSchema>;
 
 /**
  * PE-4 기본 정보 부분 수정(매니저 이상). 키가 없으면 변경 안 함(patterns §23). `posterImageKey` `""`는 포스터 제거.
- * `place`·`contacts`·`tagIds`는 통째로 교체. `hasTicket`은 준비중일 때만(`Event_400_18`)
+ * `place`·`contacts`·`tagIds`는 통째로 교체. `hasTicket`은 준비중일 때만(`Event_400_18`). `refundPolicy` `""`는 호스트 기준을 지운다
  */
 export const UpdateEventBasicRequestSchema = z
   .object({
@@ -340,6 +348,7 @@ export const UpdateEventBasicRequestSchema = z
     contacts: z.array(eventContactRequest).max(EVENT_CONTACTS_MAX),
     hasTicket: z.boolean(),
     tagIds: z.array(z.number().int()).max(EVENT_TAGS_MAX),
+    refundPolicy: z.string().max(REFUND_POLICY_MAX),
   })
   .partial()
   .strict();
@@ -404,3 +413,19 @@ export const EventCancelResultSchema = z.object({
   remaining: z.number().int(),
 });
 export type EventCancelResult = z.infer<typeof EventCancelResultSchema>;
+
+// ─── 취소·환불 기준 변경 이력 (E-12, Api 2.5.44) ─────────────
+
+/** E-12 한 건(`V2RefundPolicyHistoryResponse`) — 최근 변경부터 */
+export const RefundPolicyHistorySchema = z.object({
+  historyId: z.number().int(),
+  /** 바꾸기 전 기준. null이면 호스트 기준 없음 */
+  previousPolicy: z.string().nullable(),
+  /** 바꾼 기준. null이면 지움 */
+  newPolicy: z.string().nullable(),
+  /** 바꾼 회원 id(이름은 오지 않는다) */
+  changedByUserId: z.number().int(),
+  changedAt: kstDateTime.nullable(),
+});
+export type RefundPolicyHistory = z.infer<typeof RefundPolicyHistorySchema>;
+export const RefundPolicyHistoryPageSchema = pageSchema(RefundPolicyHistorySchema);

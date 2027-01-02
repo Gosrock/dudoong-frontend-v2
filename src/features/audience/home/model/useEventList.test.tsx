@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eventBrowseSets } from '@/api/__mocks__/event.handlers';
 import { ok } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
+import { sentEvents } from '@/test/analytics';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
 
@@ -103,6 +104,7 @@ describe('공연 리스트 — 조회', () => {
     expect((await listRequests(sent)).map((r) => r.query)).toEqual([
       { keyword: '고스락', tagIds: '1,2', includePast: 'true', page: '0' },
     ]);
+    expect(sentEvents()).toEqual([]);
   });
 
   it('결과가 없으면 empty', async () => {
@@ -204,6 +206,7 @@ describe('공연 리스트 — 필터와 주소', () => {
       .findAll({ queryKey: ['events', 'infinite'] })
       .map((q) => q.queryKey);
     expect(keys).toEqual([['events', 'infinite', { tagIds: [1, 2] }]]);
+    expect(sentEvents()).toEqual([]);
   });
 
   it('초기화는 태그만 비우고 검색어·지난공연은 둔다', async () => {
@@ -301,6 +304,7 @@ describe('공연 리스트 — 필터와 주소', () => {
     expect(result.current.keywordInput).toBe('고스락 ');
     await waitFor(() => expect(result.current.events.status).not.toBe('pending'));
     expect((await listRequests(sent)).map((r) => r.query.keyword)).toEqual(['고스락']);
+    expect(sentEvents()).toEqual([['search', {}]]);
   });
 
   it('엔터(submitKeyword)는 기다리지 않고 바로 반영한다', async () => {

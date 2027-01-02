@@ -219,8 +219,13 @@ export const sectionLink = style({
   },
 });
 
-/** 제목 옆 > 20(GUI `741:30925`) */
-export const sectionChevron = style({ width: 20, height: 20, flexShrink: 0 });
+/** 제목 옆 > 20 · 회색 `text/tertiary`(GUI `741:30925` · PC `1495:8810`, #866) */
+export const sectionChevron = style({
+  width: 20,
+  height: 20,
+  flexShrink: 0,
+  color: vars.color.text.tertiary,
+});
 
 /** 가로로 넘기는 줄(멤버 · 공연) — 모바일은 화면 끝까지 넘친다, 사이 16 */
 export const scroller = style([
@@ -234,6 +239,8 @@ export const scroller = style([
     paddingLeft: 24,
     paddingRight: 24,
     paddingBottom: vars.space[1],
+    // 포커스 테두리 자리(4)가 다음 섹션까지의 40을 늘리지 않게(GUI 멤버 끝 607 → 공연 리스트 647)
+    marginBottom: `calc(-1 * ${vars.space[1]})`,
     overflowX: 'auto',
     scrollSnapType: 'x proximity',
     scrollPaddingLeft: 24,
@@ -251,7 +258,7 @@ export const scroller = style([
   },
 ]);
 
-/** 멤버 칸 — Avatar 60 + 이름 Label/sm, 사이 4(GUI `741:30927`) */
+/** 멤버 칸 — Avatar 60 + 이름 Label/md, 사이 4(GUI 로컬 "member" `2801:50635` · PC `2808:25436`, #866) */
 export const member = style({
   display: 'flex',
   flexDirection: 'column',

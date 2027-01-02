@@ -4,9 +4,11 @@ import { formatKstDotDateWeekday, formatKstTime } from '@/api/shared/date';
 import { UNNAMED_EVENT } from '@/features/shared/event-labels';
 import { Chip } from '@/ui/components/Chip/Chip';
 import { ConcertCard } from '@/ui/components/ConcertCard/ConcertCard';
+import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 
 import { HOST_EVENT_CANCELED_LABEL } from '../model/host-home-rules';
 import type { HostEventCard as HostEventCardItem } from '../model/useHostHome';
+import * as s from './HostEventCard.css';
 
 /** ConcertCard 날짜 줄 — `2026.01.01 수요일 (18:00)`(GUI `741:30947` · 공연홈과 같은 꼴). 시작 일시가 없으면 null */
 export function hostEventCardDate(startAt: string | null): string | null {
@@ -43,6 +45,19 @@ export function HostEventCard({
         badge={ended ? ENDED_CHIP : hostEventChip(item)}
       />
     </li>
+  );
+}
+
+/** 카드 하나의 로딩 자리 — 호스트 홈 가로 줄 · 공연 리스트 2열이 같이 쓴다 */
+export function HostEventCardSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={className ? `${s.skeleton} ${className}` : s.skeleton}>
+      <Skeleton height="auto" className={s.skeletonPoster} />
+      <div className={s.skeletonMeta}>
+        <Skeleton shape="text" height={13} width="90%" />
+        <Skeleton shape="text" height={18} width="70%" />
+      </div>
+    </div>
   );
 }
 

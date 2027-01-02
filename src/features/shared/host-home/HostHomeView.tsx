@@ -12,7 +12,6 @@ import { fab, tone as fabTone } from '@/ui/components/Fab/Fab.css';
 import { FAB_ATTR } from '@/ui/components/Fab/fab-attrs';
 import { InlineError } from '@/ui/components/InlineError/InlineError';
 import { Spinner } from '@/ui/components/Loader/Loader';
-import { Skeleton } from '@/ui/components/Skeleton/Skeleton';
 import { ToastNarrowArea } from '@/ui/components/Toast/Toast';
 import { UploadedImage } from '@/ui/components/UploadedImage/UploadedImage';
 import { useActivityMarker } from '@/ui/hooks/useActivityMarker';
@@ -30,7 +29,6 @@ import {
   hostContactTapOf,
   hostEventsHref,
   type HostManageKey,
-  memberAvatarColor,
 } from './model/host-home-rules';
 import { useHostHome } from './model/useHostHome';
 import { openHostContacts } from './ui/HostContactListSheet';
@@ -39,7 +37,7 @@ import {
   openHostContactPopup,
   openLoginForContacts,
 } from './ui/HostContactPopup';
-import { HostEventCard } from './ui/HostEventCard';
+import { HostEventCard, HostEventCardSkeleton } from './ui/HostEventCard';
 import * as card from './ui/HostEventCard.css';
 import { HostCoverButtons, HostHomeTopBar } from './ui/HostHomeTopBar';
 import * as bar from './ui/HostHomeTopBar.css';
@@ -226,8 +224,8 @@ export function HostHomeView({ hostId }: { hostId: string }) {
               <ul className={s.scroller} aria-label="멤버">
                 {home.members.map((m) => (
                   <li key={m.userId} className={s.member}>
-                    <Avatar size={60} color={memberAvatarColor(m.userId)} src={m.profileImageUrl} />
-                    <Txt typography="labelSm" lines={1} align="center" className={s.memberName}>
+                    <Avatar size={60} src={m.profileImageUrl} />
+                    <Txt typography="labelMd" lines={1} align="center" className={s.memberName}>
                       {m.name ?? '이름 없음'}
                     </Txt>
                   </li>
@@ -315,10 +313,7 @@ function HostEvents({ events }: { events: Events }) {
     return (
       <div className={s.scroller} aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <Flex key={i} direction="column" gap={2} className={card.item}>
-            <Skeleton className={card.skeletonPoster} />
-            <Skeleton shape="text" width="80%" />
-          </Flex>
+          <HostEventCardSkeleton key={i} className={card.item} />
         ))}
       </div>
     );

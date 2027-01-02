@@ -10,6 +10,7 @@ import { resetHostMockState } from '@/api/__mocks__/host.handlers';
 import { actAsRole } from '@/api/__mocks__/host-store';
 import { resetHostingStore } from '@/api/__mocks__/hosting.handlers';
 import { server } from '@/api/__mocks__/server';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -70,6 +71,10 @@ describe('티켓 번호로 입장(PQ-2b — #926)', () => {
     expect((await posts(sent)).map((r) => r.body)).toEqual([
       { ticketNo: 't1000001' },
       { ticketNo: '1000001' },
+    ]);
+    expect(sentEvents()).toEqual([
+      ['check_in', { event_id: '101', method: 'ticket_no' }],
+      ['check_in_fail', { event_id: '101', method: 'ticket_no', reason: 'already_entered' }],
     ]);
   });
 

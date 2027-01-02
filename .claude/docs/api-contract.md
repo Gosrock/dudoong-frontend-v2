@@ -246,6 +246,8 @@ GH-14 순서(**Api 2.5.28**, 백엔드 #1061 → #581): 예정(시작이 가까�
 
 **호스트 삭제 H-22**(Api **2.5.16**, 백엔드 #961 → Frontend #348 B73 · Design Sync #293, DEC-013 폐기). `DELETE /hosts/{hostId}` — 활성 마스터만(아니면 403, SUPER_ADMIN도 프론트는 열지 않는다 — `can(deleteHost)`). 응답 `{hostId, deletedEventCount}`. **준비중이 아닌 공연**(등록 · 정산중 · 종료, 취소된 공연 포함)이 하나라도 있으면 400 `HOST_400_22` "등록한 공연이 있는 호스트는 삭제할 수 없습니다.". 준비중 공연은 함께 삭제(다른 멤버가 있어도 삭제됨). 확인 창 값은 GH-3 · PH-4 응답의 `preparingEventCount: number | null` · `deletable: boolean | null` · `deleteBlockedReason: string | null`(지금은 `"HOST_400_22"`만) — 활성 마스터에게만 값, 그 밖 null. 삭제 뒤 그 호스트의 GH-3 · GH-14 등 404, GH-1 · GM-4에서 빠진다. 화면: 0개 `1549:15221` · n개 `1551:104649`, 토스트 "호스트를 삭제했습니다." + 공연 준비 홈(`/hosting?tab=hosts`, replace)
 
+**취소·환불 기준 `refundPolicy`**(Api **2.5.44**, 백엔드 #870 · PR #1198 — 이슈 #848. 스테이징 · 운영 2027-01-02 반영): `{hostPolicy: string | null, defaultPolicy: string}` — 둘 다 줄바꿈만 있는 일반 글자(HTML 아님), `hostPolicy`가 있으면 `defaultPolicy` **위에**. P-3 · O-0은 지금 기준(무료 티켓의 O-0은 `hostPolicy` 늘 null), O-3 · R-2는 **주문할 때의 기준**(v2 두둥티켓 주문만 — 무료 · v1 · 이 기능 전 주문은 null → 그리지 않고 지금 기준으로 대신하지 않는다). E-3 · E-4 응답은 호스트 글 그대로 `string | null`, E-2 · E-4 요청은 최대 1,000자(서버가 줄바꿈 통일 · 탭 → 공백 · 앞뒤 공백 제거, 비면 null). `defaultPolicy` 네 줄은 legal-copy A-7 "BE-274 확정 문구"와 글자까지 같다(2027-01-01 대조).
+
 **주문 상세 옵션 답 · 선물 메모**(Api **2.5.16**, #348 B67): `optionAnswers[]`에 `optionType: "SUBJECTIVE" | "YES_NO" | "MULTIPLE_CHOICE" | null`(옵션 삭제면 null) · `choices: string[] | null`(`YES_NO`는 `["예","아니요"]`, 객관식은 등록된 선택지, 주관식 null) — **지금 옵션 기준**(주문 때 값 아님). O-3 · R-2 · I-2 · T-2 · 선물 응답 모두 같은 형식. O-3 `issuedTickets[].giftMemo: string | null` — 선물 대기(PENDING) · 완료(SENT) 티켓만. 화면은 객관식을 [예][아니요] 버튼(서버 글자 그대로), 답이 지금 선택지에 없으면 입력칸으로. 모두 zod `nullable().optional()`
 
 **관심 호스트 정렬**(Api **2.5.16**, #348 B68): GM-4 `sort=FOLLOWED`(기본 — 최근 팔로우 순) · `LATEST_EVENT`(다가오는 공연(진행 중 · 예정, 취소 제외)의 시작이 가까운 호스트부터, 없는 호스트는 뒤에서 최근 팔로우 순). `status` 필터 · 페이지와 함께. 화면 라벨 "최신공연순"이라 `LATEST_EVENT`로 읽는다 **2.5.28**(#581 B74): `NAME` 이름순 — 한글 → 영문 → 숫자 → 그 밖, `status` · 페이지와 함께.
@@ -260,14 +262,15 @@ GH-14 순서(**Api 2.5.28**, 백엔드 #1061 → #581): 예정(시작이 가까�
 |---|---|---|
 | GE-1 | GET `/me/events?sort=SCHEDULE` | U |
 | PE-2 | POST `/events` | M+ |
-| GE-3 | GET `/events/{eventId}/manage` — PE-4 응답도 같은 모양. 취소된 공연이면 `cancelRemainingCount` · `cancelRetryable`(**Api 2.5.9**, B44), `cancelResult: {refused, canceled, refundRequested}`(**2.5.28**, #581 B78 — 여러 번 처리한 합, `refundRequested`는 환불을 끝내도 줄지 않음, 취소 안 된 공연은 null) | G+ |
-| PE-4 | PATCH `/events/{eventId}/basic` | M+ |
+| GE-3 | GET `/events/{eventId}/manage` — PE-4 응답도 같은 모양. 취소된 공연이면 `cancelRemainingCount` · `cancelRetryable`(**Api 2.5.9**, B44), `cancelResult: {refused, canceled, refundRequested}`(**2.5.28**, #581 B78 — 여러 번 처리한 합, `refundRequested`는 환불을 끝내도 줄지 않음, 취소 안 된 공연은 null) · `refundPolicy: string \| null`(**2.5.44**, 아래 "취소·환불 기준") | G+ |
+| PE-4 | PATCH `/events/{eventId}/basic` — `refundPolicy`(**2.5.44**, 최대 1,000자): 키 없음 · null = 그대로, `""` = 지움 | M+ |
 | GE-5 | GET `/events/{eventId}/sections` | P (준비중은 멤버만) |
 | PE-6 | PUT `/events/{eventId}/sections` | M+ |
 | GE-7 | GET `/events/{eventId}/checklist` | G+ |
 | PE-8 | POST `/events/{eventId}/open` | M+ |
 | DE-9 | DELETE `/events/{eventId}` | M+ |
 | E-11 | POST `/events/{eventId}/cancel` `{reason}` — 공연 취소(**Api 2.5.8**, 백엔드 #932 · 이슈 #136 §7). 응답 `{eventId, canceledAt, cancelReason, refused, canceled, failed, failedOrderUuids, remaining}` | MS |
+| E-12 | GET `/events/{eventId}/refund-policy/history?page=&size=`(기본 10) — 취소·환불 기준 변경 이력(**2.5.44**, 최근 변경부터). `{historyId, previousPolicy, newPolicy, changedByUserId, changedAt}` — 바꾼 사람 이름은 없다. **화면 없음**(API 층만) | M+ |
 | PE-10 | POST `/events/{eventId}/images` | M+ |
 | GE-11 | GET `/tags` | P |
 

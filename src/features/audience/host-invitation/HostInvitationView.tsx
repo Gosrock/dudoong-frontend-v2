@@ -107,7 +107,7 @@ export function HostInvitationView({ token }: { token: string | null }) {
             illustration="invitation-decline"
             title="초대를 거절했어요"
             // 설명은 평문(GUI `1470:5905` — "호스트" 밑줄 없음, 디자이너 Figma 코멘트 `2036126039` 2026-12-13로 #434의 밑줄 링크를 걷음)
-            description={['다시 참여하려면 호스트에게 새 초대를 요청해 주세요.']}
+            description={['다시 참여하려면 호스트에게', '새 초대를 요청해 주세요.']}
             href={hostHref(state.result.hostId)}
             actionLabel={HOST_HOME_LABEL}
           />
@@ -146,6 +146,7 @@ export function HostInvitationView({ token }: { token: string | null }) {
       // 확인 창 계약(patterns §6) — 성공 · 쓸 수 없는 초대면 닫고 결과 화면, 그 밖 실패(공용 토스트)는 열린 채. 확인 버튼 보라(Primary) — `1470:5877`
       const confirmReject = () =>
         void openConfirm({
+          titleSize: 'md2',
           title: '초대를 거절할까요?',
           description: '거절하면 이 초대 링크는 다시 쓸 수 없어요.',
           confirmLabel: '거절하기',

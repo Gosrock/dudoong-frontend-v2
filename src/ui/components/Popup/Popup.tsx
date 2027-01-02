@@ -60,6 +60,11 @@ export type PopupProps = {
    * (`텍스트` 묶음 간격 8 안에 제목 · 입력칸 — Ready 전수조사 2026-12-06)
    */
   tightBody?: boolean;
+  /**
+   * 제목 글자(`Modal` 같은 이름) — 기본 16(DS `다이얼로그` `758:1714`), `md2` 18.
+   * FIGMA-CUSTOM: 로그인 필요(gui 1484:8106) · 호스트 설정 · 멤버 · 초대 수락 확인 창(gui 1549:15221 · 1422:1395 · 1470:5877 등, PC 1496:10812)이 DS 제목을 18로 덮어씀 → DS(변형)
+   */
+  titleSize?: ModalProps['titleSize'];
 };
 
 /** `variant` → Modal 판 */
@@ -97,6 +102,7 @@ export function Popup({
   variant = 'dialog',
   hideCancelOnDesktop,
   tightBody,
+  titleSize,
 }: PopupProps) {
   const summary = variant === 'summary';
   return (
@@ -113,6 +119,7 @@ export function Popup({
       role="alertdialog"
       layout={POPUP_LAYOUT[variant]}
       tightBody={tightBody}
+      titleSize={titleSize}
       footer={
         <>
           {!summary && cancelLabel !== null && (
@@ -132,6 +139,7 @@ export function Popup({
           <Button
             variant={CONFIRM_VARIANT[intent]}
             size={summary ? 'lg' : 'md'}
+            className={intent === 'kakaoLogin' ? s.kakaoConfirm : undefined}
             disabled={loading || confirmDisabled}
             aria-busy={loading || undefined}
             onClick={onConfirm}

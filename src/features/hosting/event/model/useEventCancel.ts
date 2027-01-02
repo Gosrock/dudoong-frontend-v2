@@ -13,6 +13,7 @@ import { MY_TICKETS_KEY } from '@/api/my-ticket/queries';
 import { confirmLost, readNow, rereadAfterLost } from '@/api/uncertain';
 import { useEventScope } from '@/features/hosting/shared/model/useEventScope';
 import { can } from '@/features/shared/permission/model/can';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import {
   canCancelEvent,
@@ -120,12 +121,20 @@ export function useEventCancel(eventId: string) {
   // `isPending`은 다시 그린 뒤에야 바뀌어 더블클릭의 둘째 호출이 요청을 또 보냈다(#808) — ref로 막는다
   const inflight = useRef(false);
 
+  // 아직 세지 않은 [공연 취소]. 응답 전에 GE-3을 다시 읽어 `canceled`가 먼저 바뀔 수 있어 누른 때를 적어 둔다
+  const uncounted = useRef(false);
+
   const mutation = useMutation({
     mutationFn: (body: { reason: string }) =>
       confirmLost(cancelEventMutation(eventId).mutationFn, () =>
         readCancelResult(queryClient, eventId, canceled),
       )(body),
-    onSuccess: (r) => applyEventCanceled(queryClient, eventId, r),
+    onSuccess: (r) => {
+      // 이미 취소된 공연의 [주문 처리하기]도 같은 API다 — 그건 세지 않는다
+      if (uncounted.current) trackEvent('cancel_event', { event_id: eventId });
+      uncounted.current = false;
+      applyEventCanceled(queryClient, eventId, r);
+    },
   });
 
   const refetchEvent = useCallback(
@@ -151,6 +160,8 @@ export function useEventCancel(eventId: string) {
         setResult(await mutation.mutateAsync(body));
         return true;
       } catch (e) {
+        // 끊겼으면 취소됐을 수 있다 — 다시 눌러 성공한 때 센다
+        if (!isUncertainChange(e)) uncounted.current = false;
         let outcome: CancelEventActionResult = false;
         const reread = (err: unknown) => {
           toastError(err);
@@ -201,6 +212,7 @@ export function useEventCancel(eventId: string) {
       return false;
     }
     sentReason.current = reason.trim();
+    uncounted.current = true;
     const ok = await run({ reason: sentReason.current });
     if (ok === true) setReasonState('');
     return ok;

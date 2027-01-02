@@ -13,7 +13,7 @@ import { typographySpecs } from '@/ui/theme/typography.css';
  *
  * 모바일 구조: 포스터가 머리 아래에 붙어 있고(sticky) 그 위로 흰 판이 스크롤해 올라온다. 흰 판은 한 덩어리가 아니라
  * 정보(`sheetTop`) · 티켓 · 섹션들(탭 줄 + 섹션 + 판매정보, `sheetPart`)가 각자 흰 바탕 + 화면 폭이라 사이로 포스터가 비치지 않는다
- * (PC 두 열 배치와 DOM을 같이 쓰려고). 포스터의 sticky 범위가 글 전체(`mainCol`)가 되게 모바일에서는 `summary`를 `contents`로 푼다.
+ * (PC 두 열 배치와 DOM을 같이 쓰려고). 포스터가 붙어 있는 범위는 흰 판에 다 덮일 때까지(`posterTrack`)다.
  */
 
 const mobileOnlyMedia = `screen and (max-width: ${breakpoints.desktop - 1}px)`;
@@ -61,6 +61,8 @@ export const mainCol = style({
   display: 'flex',
   flexDirection: 'column',
   minWidth: 0,
+  // `posterTrack`의 기준
+  position: 'relative',
   '@media': {
     [media.desktop]: {
       display: 'grid',
@@ -72,8 +74,27 @@ export const mainCol = style({
   },
 });
 
-/** 포스터 + 요약. 모바일은 풀어서(`contents`) 포스터가 글 전체 범위에서 붙어 있게, PC도 풀어서 `mainCol` 격자에 놓는다 */
+/** 포스터 + 요약. 풀어서(`contents`) 모바일은 포스터 자리(`posterTrack`)의 기준이, PC는 격자가 `mainCol`이 되게 한다 */
 export const summary = style({ display: 'contents' });
+
+/** 모바일 포스터 높이 — 화면 폭 × 400/282. `mainCol`의 자식에서 쓴다(`100%` = 본문 폭, 좌우 여백을 더하면 화면 폭) */
+const MOBILE_POSTER_HEIGHT = `(100% + ${MOBILE_GUTTER * 2}px) * 400 / 282`;
+
+/**
+ * 모바일 포스터가 붙어 있는 범위 — 포스터 높이의 두 배(282:800). 흰 판이 포스터를 다 덮은 뒤에는 포스터도 같이 올라가 화면에서 빠진다.
+ * 글 전체 범위로 붙여 두면, 빠르게 스크롤할 때 iOS가 흰 판을 아직 그리지 못한 동안 뒤의 포스터가 비쳤다가 글이 튀어나온다(사용자 제보 2027-01-02).
+ * 글이 더 짧으면(넓은 태블릿) 글 끝까지만 — 페이지가 늘어나지 않게. 흐름 밖이라 포스터 자리는 `sheetTop`의 위 여백이 비운다
+ */
+export const posterTrack = style({
+  position: 'absolute',
+  top: 0,
+  left: -MOBILE_GUTTER,
+  zIndex: 0,
+  width: `calc(100% + ${MOBILE_GUTTER * 2}px)`,
+  maxHeight: '100%',
+  aspectRatio: '282 / 800',
+  '@media': { [media.desktop]: { display: 'contents' } },
+});
 
 /**
  * 포스터 — 모바일은 화면 폭 390 × 551(GUI `759:13002`, 비율 282:400과 같다) · 모서리 없음 · 머리(64) 아래 고정
@@ -83,33 +104,30 @@ export const posterWrap = style({
   position: 'sticky',
   // 머리 + 공지 배너(있으면, 사용자 요청 2026-12-20) 아래
   top: belowBars(HEADER_HEIGHT),
-  zIndex: 0,
-  marginInline: -MOBILE_GUTTER,
   aspectRatio: '282 / 400',
   overflow: 'hidden',
   background: vars.color.surface.imageBg,
-  flexShrink: 0,
   '@media': {
     [media.desktop]: {
       position: 'relative',
       top: 'auto',
       gridColumn: 1,
       gridRow: '1 / span 2',
-      marginInline: 0,
       borderRadius: vars.radius[2],
     },
   },
 });
 
 /**
- * 포스터는 칸(282:400)에 맞춰 줄이고 자르지 않는다(`contain`) — 3:4 포스터를 `cover`로 채우면 좌우 글자가 잘렸다
- * (이슈 #93 §1 'GOSROCK' → 'OSROCK'). 남는 칸은 `posterWrap`의 이미지 바탕색(Q65)
+ * 모바일은 화면 폭을 채우고 위에 맞춘다(사용자 요청 2027-01-02) — 높이는 원본 비율대로라 좌우가 잘리지 않고, 칸보다 길면 아래가,
+ * 짧으면 아래에 이미지 바탕색(Q65)이 남는다. PC는 칸(282:400)에 맞춰 줄이고 자르지 않는다(`contain` — `cover`면 3:4 포스터의 좌우
+ * 글자가 잘렸다, 이슈 #93 §1 'GOSROCK' → 'OSROCK')
  */
 export const poster = style({
   display: 'block',
   width: '100%',
-  height: '100%',
-  objectFit: 'contain',
+  height: 'auto',
+  '@media': { [media.desktop]: { height: '100%', objectFit: 'contain' } },
 });
 
 /**
@@ -165,25 +183,23 @@ export const sheetEnd = style({
 });
 
 /**
- * 흰 판 맨 위(정보) — 포스터에 20 겹쳐 올라온다 · 위 모서리 20 · 위로 그림자 y −4 blur 6 15% · 안쪽 위 32(GUI `759:13003`)
+ * 흰 판 맨 위(정보) — 포스터에 20 겹쳐 올라온다 · 위 모서리 20 · 안쪽 위 32 · 그림자 없음(GUI `759:13003`, 2027-01-02)
  */
 export const sheetTop = style({
   position: 'relative',
   zIndex: 1,
-  marginTop: -20,
+  marginTop: `calc(${MOBILE_POSTER_HEIGHT} - 20px)`,
   marginInline: -MOBILE_GUTTER,
   padding: `${vars.space[6]} ${MOBILE_GUTTER}px 0`,
   borderTopLeftRadius: vars.radius[6],
   borderTopRightRadius: vars.radius[6],
   background: vars.color.background.normal,
-  boxShadow: `0 -4px 6px ${vars.color.overlay.shadow}`,
   '@media': {
     [media.desktop]: {
       marginTop: 0,
       marginInline: 0,
       padding: 0,
       borderRadius: 0,
-      boxShadow: 'none',
     },
   },
 });

@@ -34,6 +34,7 @@ import {
   eventSectionsQuery,
   isEventManageQueryKey,
   myEventsQuery,
+  refundPolicyHistoryQuery,
 } from './queries';
 import {
   CreateEventRequestSchema,
@@ -551,5 +552,48 @@ describe('E-11 공연 취소(Api 2.5.8 — 백엔드 #932)', () => {
     const page = await listFn({ pageParam: 0, signal: new AbortController().signal });
     expect(page.content.length).toBeGreaterThan(0);
     expect(page.content.map((e) => e.eventId)).not.toContain(OPEN);
+  });
+});
+
+describe('취소·환불 기준(Api 2.5.44, 이슈 #848) — E-3 · E-4 · P-3 · E-12', () => {
+  type Detail = { refundPolicy?: { hostPolicy: string | null; defaultPolicy: string } };
+  type History = { content: { previousPolicy: string | null; newPolicy: string | null }[] };
+  const history = (eventId: number) =>
+    (
+      refundPolicyHistoryQuery(eventId).queryFn as unknown as (c: {
+        pageParam: number;
+        signal: AbortSignal;
+      }) => Promise<History>
+    )({ pageParam: 0, signal: new AbortController().signal });
+  const write = (refundPolicy: string) =>
+    call(updateEventBasicMutation(101), { refundPolicy }) as Promise<EventManage>;
+
+  it('저장하면 정리된 글이 E-3 · P-3에 나오고, 빈 문자열이면 지운다. 바뀔 때만 이력이 최근부터 쌓인다', async () => {
+    expect((await get<EventManage>(eventManageQuery(101))).refundPolicy).toBeNull();
+    expect((await write(' 3일 전: 전액\r\n당일: 불가 ')).refundPolicy).toBe(
+      '3일 전: 전액\n당일: 불가',
+    );
+    const detail = await get<Detail>(eventDetailQuery(101));
+    expect(detail.refundPolicy?.hostPolicy).toBe('3일 전: 전액\n당일: 불가');
+    await write('3일 전: 전액\n당일: 불가');
+    expect((await write('')).refundPolicy).toBeNull();
+    expect((await get<Detail>(eventDetailQuery(101))).refundPolicy?.defaultPolicy).toContain(
+      '취소 기한',
+    );
+    expect((await history(101)).content).toMatchObject([
+      { previousPolicy: '3일 전: 전액\n당일: 불가', newPolicy: null },
+      { previousPolicy: null, newPolicy: '3일 전: 전액\n당일: 불가' },
+    ]);
+  });
+
+  it('1,000자까지 — 넘으면 보내기 전에 막는다', () => {
+    const ok = (n: number) =>
+      UpdateEventBasicRequestSchema.safeParse({ refundPolicy: '가'.repeat(n) }).success;
+    expect([ok(1000), ok(1001)]).toEqual([true, false]);
+  });
+
+  it('이력은 매니저 이상 — 일반 멤버는 403 HOST_400_1', async () => {
+    actAsRole(11, 'GUEST');
+    expect(await codeOf(history(101))).toEqual([403, 'HOST_400_1']);
   });
 });

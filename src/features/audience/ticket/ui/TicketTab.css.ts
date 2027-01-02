@@ -71,6 +71,8 @@ export const title = style([
 ]);
 
 globalStyle(`${page}:has(${tabBody}[hidden]) ${title}`, visuallyHidden);
+// PC 입장 QR 층이 열리면 제목은 안 보이고 자리만 남는다(`2322:89142` · `2322:89404` · 메모 `2594:3111`) — 어둡게 비치지 않게
+globalStyle(`${page}:has(${tabBody}[data-layer-open]) ${title}`, { visibility: 'hidden' });
 // 선물 결과 화면은 아래 여백까지 스스로 둔다 — 겹치면 PC에서 세로 가운데보다 위로 간다(`2322:90227` · `2322:90358`)
 globalStyle(`${page}:has(${tabBody}[hidden])`, { paddingBottom: 0 });
 
@@ -297,35 +299,6 @@ export const layerItem = style([
   },
 ]);
 
-/**
- * FIGMA-CUSTOM: 넘길 티켓이 없는 쪽 회색 카드(gui 2313:1688 "이전 티켓") 커스텀 → 커스텀 TicketTab.css.ts. DS 후보(design-system §3)
- * 모바일 첫 티켓의 왼쪽 · 마지막 티켓의 오른쪽 회색 카드(GUI `2301:70415` — `(1/3)`인데 양옆 모두 #DDDCDA). 넘길 티켓이 없는 자리라
- * 그림만 있고 누를 수 없다. 화면 밖으로 나간 몫은 이 칸이 잘라 가로 스크롤이 생기지 않는다. PC는 옆 카드가 없다
- */
-export const layerSide = style({
-  position: 'absolute',
-  inset: 0,
-  overflow: 'hidden',
-  pointerEvents: 'none',
-  '@media': { [media.desktop]: { display: 'none' } },
-  '::before': {
-    content: '""',
-    position: 'absolute',
-    // 카드 세로 가운데 — 위 여백 10(`layerCarousel`) + 카드 높이의 반
-    top: `calc(10px + ${cardWidth} * ${416 / 294 / 2})`,
-    width: `calc(${cardWidth} * ${NEIGHBOR_SCALE})`,
-    aspectRatio: '294 / 416',
-    transform: 'translateY(-50%)',
-    // 옆 티켓 카드(`back`을 줄인 것)와 같은 모서리
-    borderRadius: `calc(${vars.radius[5]} * ${NEIGHBOR_SCALE})`,
-    background: vars.color.interaction.disabled,
-  },
-  selectors: {
-    '&[data-side="prev"]::before': { right: `calc(50% + ${cardWidth} / 2 + ${vars.space[5]})` },
-    '&[data-side="next"]::before': { left: `calc(50% + ${cardWidth} / 2 + ${vars.space[5]})` },
-  },
-});
-
 /** PC 좌우 넘김(56 원형) — 카드에서 24 떨어져 카드 세로 가운데(`2322:89431` · `2322:89440`). 모바일은 숨김 */
 export const layerArrow = style({
   position: 'absolute',
@@ -360,6 +333,15 @@ export const back = style({
     // 이웃 티켓(`2301:70415` — #DDDCDA, Figma도 변수에 묶임 = interaction/disabled-bg)
     '&[data-active="false"]': { background: vars.color.interaction.disabled, cursor: 'pointer' },
   },
+});
+
+/** 줄어든 옆 카드도 눈에 보이는 모서리는 16(`2301:69830` · `2301:70415` "이전 티켓") — 칸을 배율로 줄이므로 그만큼 키워 둔다 */
+globalStyle(`${item}[data-active="false"] :is(${card}, ${stack}, ${back})`, {
+  borderRadius: `calc(${vars.radius[5]} / ${NEIGHBOR_SCALE})`,
+});
+globalStyle(`${item} :is(${card}, ${stack}, ${back})`, {
+  transition: 'border-radius 0.2s ease',
+  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
 /** 뒷면 내용(`2301:70415` — 폭 220, 간격 24) */

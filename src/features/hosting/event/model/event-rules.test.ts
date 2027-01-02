@@ -84,6 +84,7 @@ const manage = (patch: Partial<EventManage> = {}): EventManage => ({
     canOpen: false,
   },
   cancelResult: null,
+  refundPolicy: null,
   ...patch,
 });
 
@@ -401,6 +402,21 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     });
   });
 
+  it('취소·환불 기준(#848): 바뀌었을 때만, 지우면 "", 앞뒤 공백만 다르면 보내지 않는다, 1,000자까지', () => {
+    const saved = basicInfoValuesOf(manage({ refundPolicy: '당일 불가' }));
+    const body = (refundPolicy: string) =>
+      toUpdateEventBasicBody(saved, { ...saved, refundPolicy });
+    expect(body('당일 불가')).toEqual({});
+    expect(body(' 당일 불가\n')).toEqual({});
+    expect(body('3일 전까지\n전액')).toEqual({ refundPolicy: '3일 전까지\n전액' });
+    expect(body('')).toEqual({ refundPolicy: '' });
+    const errorOf = (refundPolicy: string) =>
+      validateBasicInfo(saved, { ...saved, refundPolicy }, { registered: false, now: NOW })
+        .refundPolicy;
+    expect(errorOf('가'.repeat(1000))).toBeNull();
+    expect(errorOf('가'.repeat(1001))).toBe('취소·환불 기준은 1,000자까지 입력할 수 있어요');
+  });
+
   it('바뀐 칸만 검사한다 — 손대지 않은 빈 이름이 다른 칸 저장을 막지 않는다', () => {
     const noName = basicInfoValuesOf(manage({ name: null }));
     const values = { ...noName, hasTicket: false };
@@ -431,8 +447,12 @@ describe('기본 정보 — 바뀐 필드만 PE-4', () => {
     [{ type: null, value: 'x' }, '문의처 유형을 골라 주세요'],
     [{ type: 'PHONE' as const, value: ' ' }, '문의처를 입력해 주세요'],
     [{ type: 'ETC' as const, value: 'a'.repeat(201) }, '문의처는 200자까지 입력할 수 있어요'],
-    // 공연 문의처에는 호스트 연락처의 전화 15자 제한이 없다
-    [{ type: 'PHONE' as const, value: '0'.repeat(20) }, null],
+    // 공연 문의처는 글자 수가 아니라 숫자 15자리까지다(호스트 연락처는 글자 15자)
+    [{ type: 'PHONE' as const, value: '+82 (10) 1234-5678' }, null],
+    [{ type: 'PHONE' as const, value: '0'.repeat(16) }, '전화번호를 확인해 주세요'],
+    [{ type: 'PHONE' as const, value: '문자 주세요' }, '전화번호를 확인해 주세요'],
+    [{ type: 'EMAIL' as const, value: 'band@example.com' }, null],
+    [{ type: 'EMAIL' as const, value: 'band at example' }, '이메일 주소를 확인해 주세요'],
     // 링크로 열리는 값만(Q242)
     [{ type: 'INSTAGRAM' as const, value: '@dudoong' }, null],
     [

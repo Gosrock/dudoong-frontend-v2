@@ -27,6 +27,7 @@ import { browserLocation } from '@/features/shared/auth/model/browser-location';
 import { heldSessionLostContext } from '@/features/shared/auth/model/expired-notice';
 import { useProtectedArea } from '@/features/shared/auth/model/protected-area';
 import { registerAuth } from '@/features/shared/auth/model/register-auth';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -262,6 +263,38 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
     expect(r.result.current.amount).toBe(50_000);
     expect(order.payment?.totalAmount).toBe(r.result.current.amount);
     expect(r.result.current.submission.pending).toBe(true);
+    expect(sentEvents()).toEqual([
+      [
+        'begin_checkout',
+        {
+          currency: 'KRW',
+          value: 30000,
+          items: [{ item_id: '101', price: 15000, quantity: 2 }],
+          order_kind: 'transfer',
+        },
+      ],
+      [
+        'add_payment_info',
+        {
+          currency: 'KRW',
+          value: 50000,
+          items: [{ item_id: '101', price: 25000, quantity: 2 }],
+          order_kind: 'transfer',
+          payment_type: 'bank_transfer',
+        },
+        'bank_transfer',
+      ],
+      [
+        'purchase',
+        {
+          currency: 'KRW',
+          value: 50000,
+          items: [{ item_id: '101', price: 25000, quantity: 2 }],
+          order_kind: 'transfer',
+          payment_type: 'bank_transfer',
+        },
+      ],
+    ]);
   });
 
   it('무료 승인형: 신청하기, FREE + 입금자명 없음 → 승인 대기, 결제 정보 없음', async () => {
@@ -290,6 +323,26 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
     });
     const order = r.queryClient.getQueryData<MyOrderDetail>(myOrderQuery(created()!).queryKey)!;
     expect(order).toMatchObject({ status: 'PENDING_APPROVE', payment: null, issuedTickets: [] });
+    expect(sentEvents()).toEqual([
+      [
+        'begin_checkout',
+        {
+          currency: 'KRW',
+          value: 0,
+          items: [{ item_id: '101', price: 0, quantity: 1 }],
+          order_kind: 'free_approval',
+        },
+      ],
+      [
+        'purchase',
+        {
+          currency: 'KRW',
+          value: 0,
+          items: [{ item_id: '101', price: 0, quantity: 1 }],
+          order_kind: 'free_approval',
+        },
+      ],
+    ]);
   });
 
   it('무료 선착순: 신청하기 → 즉시 발급(APPROVED, 발급 티켓 = 수량)', async () => {
@@ -301,6 +354,26 @@ describe('3분기 — 주문 생성 응답의 상태, 실제 보낸 본문, 완�
     const order = r.queryClient.getQueryData<MyOrderDetail>(myOrderQuery(created()!).queryKey)!;
     expect(order.status).toBe('APPROVED');
     expect(order.issuedTickets).toHaveLength(2);
+    expect(sentEvents()).toEqual([
+      [
+        'begin_checkout',
+        {
+          currency: 'KRW',
+          value: 0,
+          items: [{ item_id: '101', price: 0, quantity: 2 }],
+          order_kind: 'free_instant',
+        },
+      ],
+      [
+        'purchase',
+        {
+          currency: 'KRW',
+          value: 0,
+          items: [{ item_id: '101', price: 0, quantity: 2 }],
+          order_kind: 'free_instant',
+        },
+      ],
+    ]);
   });
 
   it('완료 주소에서 새로고침(새 캐시)해도 G11/O-3이 같은 내용을 준다', async () => {
@@ -391,6 +464,7 @@ describe('제출 — 중복 방지 · 검증', () => {
     await act(() => r.result.current.submission.submit());
     expect(await posted(sent)).toHaveLength(1);
     expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(sentEvents('purchase')).toEqual([['purchase', expect.anything()]]);
   });
 
   it('검증 실패(옵션 미응답·미동의)면 요청을 보내지 않고 칸 오류', async () => {
@@ -600,6 +674,9 @@ describe('무료 선착순 확정 실패 — 주문이 아니라 에러', () => 
     await submitAndWait(r.result);
     expectReasonToast('Ticket_Item_400_1');
     expect(router.replace).not.toHaveBeenCalled();
+    expect(sentEvents('purchase', 'error_shown')).toEqual([
+      ['error_shown', { error_code: 'Ticket_Item_400_1' }],
+    ]);
   });
 
   it('5xx는 토스트로 알리고, 다시 내면 주문된다', async () => {
@@ -679,12 +756,14 @@ describe('Idempotency-Key(#923) — 시도마다 새 키, 재시도에만 같은
     await submitAndWait(r.result);
     expectUncertainToast();
     expect(mockOrderCount()).toBe(before + 1);
+    expect(sentEvents('error_shown')).toHaveLength(1);
 
     await submitAndWait(r.result);
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
     expect(mockOrderCount()).toBe(before + 1);
     expect(readMockOrder(created()!)).toBeDefined();
+    expect(sentEvents('purchase')).toEqual([['purchase', expect.anything()]]);
   });
 
   it.each(['Order_400_26', 'Redisson_500_1'] as const)(

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { trackErrorShown } from '@/api/error-tracking';
 import { getErrorCode, getErrorStatus } from '@/api/errors';
 import { log } from '@/utils/log';
 
@@ -49,6 +50,7 @@ export function useKakaoLogin(redirect: string | null | undefined) {
       browserLocation.assign(await getCheckedKakaoLink());
     } catch (e) {
       starting.current = false;
+      trackErrorShown(e);
       log('warn', 'auth.kakao_link_failed', { status: getErrorStatus(e), code: getErrorCode(e) });
       setState({ status: 'error', failure: 'failed' });
     }

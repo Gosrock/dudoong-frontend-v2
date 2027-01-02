@@ -11,6 +11,7 @@ import { VALIDATION_ERROR_MESSAGE } from '@/api/error-toast';
 import { MY_EVENTS_KEY } from '@/api/event/queries';
 import { CreateEventRequestSchema } from '@/api/event/schema';
 import { typeInto } from '@/features/hosting/shared/model/rhf-test';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { createTestQueryClient } from '@/test/render';
@@ -203,6 +204,9 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     expect(CreateEventRequestSchema.safeParse(create!.body).success).toBe(true);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: MY_EVENTS_KEY });
     expect(nav.router.replace).toHaveBeenCalledWith('/hosting/events/7001/dashboard?created=1');
+    expect(sentEvents()).toEqual([
+      ['create_event', { event_id: expect.stringMatching(/^\d+$/), ticketing: 'no' }],
+    ]);
   });
 
   it('칸 오류가 있으면 요청하지 않는다(이름 · 지난 시작). 티켓 여부는 처음에 "티켓 있음"(GUI 55:3164)', async () => {
@@ -228,6 +232,7 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     fillStep2(result);
     await act(() => result.current.submit());
     expect(result.current.scheduleServerError).toBe('종료 시각을 다시 확인해 주세요');
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'Event_400_2' }]]);
     expect(errorToast).not.toHaveBeenCalled();
     expect(nav.router.replace).not.toHaveBeenCalled();
     act(() => result.current.setSchedule({ endTime: '02:00' }));
@@ -241,5 +246,6 @@ describe('간편 공연 만들기 Step2 — PE-2', () => {
     await act(() => result.current.submit());
     expect(errorToast).toHaveBeenCalledWith(VALIDATION_ERROR_MESSAGE, 'mutation:BAD_REQUEST');
     expect(result.current.submitting).toBe(false);
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'BAD_REQUEST' }]]);
   });
 });

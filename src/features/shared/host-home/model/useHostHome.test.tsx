@@ -11,6 +11,7 @@ import { hasAccessToken } from '@/api/__mocks__/respond';
 import { server } from '@/api/__mocks__/server';
 import { hostEventsQuery } from '@/api/host/queries';
 import type { HostRole } from '@/api/shared/common-schema';
+import { sentEvents } from '@/test/analytics';
 import { errorToast } from '@/test/error-toast';
 import { createTestQueryClient } from '@/test/render';
 import { recordRequests } from '@/test/requests';
@@ -371,6 +372,12 @@ describe('호스트 홈 — 관심(♡, PH-13)', () => {
       'PUT include',
       'DELETE include',
     ]);
+    await waitFor(() =>
+      expect(sentEvents()).toEqual([
+        ['follow_host', {}],
+        ['unfollow_host', {}],
+      ]),
+    );
   });
 
   it.each([
@@ -414,6 +421,7 @@ describe('호스트 홈 — 관심(♡, PH-13)', () => {
       '일시적인 오류가 발생했어요. 문제가 계속되면 고객센터로 문의해 주세요.',
       'mutation:GLOBAL_500_1',
     );
+    expect(sentEvents()).toEqual([['error_shown', { error_code: 'GLOBAL_500_1' }]]);
   });
 
   it('팔로우는 공개 키(followerCount)를 바꾸거나 무효화하지 않는다', async () => {

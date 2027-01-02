@@ -96,8 +96,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # 공개 값만 빌드 인자로 받는다(이미지가 공개된다). 서버 값(API_INTERNAL_URL)은 런타임에 읽는다.
 ARG NEXT_PUBLIC_KAKAO_JS_KEY
+ARG NEXT_PUBLIC_GA_ID=
 ARG GIT_SHA
 ENV NEXT_PUBLIC_KAKAO_JS_KEY=$NEXT_PUBLIC_KAKAO_JS_KEY \
+    NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID \
     GIT_SHA=$GIT_SHA \
     NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=cache,target=/app/.next/cache pnpm build

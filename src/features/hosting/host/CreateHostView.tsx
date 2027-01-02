@@ -18,7 +18,7 @@ import * as s from './CreateHostView.css';
  * `/hosting/new/hosts` 호스트 만들기(plan P10a V) — 모바일 **GUI 근거** `61:3484`(공연준비_홈_새 호스트 만들기_모바일, Design Sync #427).
  * 셸 로고 헤더 없이 DS Top app bar `no title`(← 만 — 공연준비 홈 호스트 탭으로) → 폼(`CreateHostForm` — 간편 공연 만들기와 같이 쓴다).
  * CTA는 "완료"(Design Sync #494 — 옛 "만들기" Q19), 만든 뒤 공연준비 홈 호스트 탭 + 토스트.
- * PC는 GUI `2331:55316` · `2332:4048`(Design Sync #513) — 셸 상단 바 아래 가운데 960 · 안쪽 24 · 칸 520 · 아래 바 [완료] md 342.
+ * PC는 GUI `2331:55316` · `2332:4048`(Design Sync #513) — 셸 상단 바 아래 가운데 960 · 안쪽 24 · 밑줄 칸 912 · 아래 바 [완료] Large 342(#841).
  */
 export function CreateHostView() {
   // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`
@@ -32,7 +32,7 @@ function CreateHost() {
   return (
     <main className={`${s.page} ${frame.page}`}>
       <CreateHostHeader />
-      <CreateHostForm host={host} submitLabel="완료" titleAs="h1" desktopButton="md" />
+      <CreateHostForm host={host} submitLabel="완료" titleAs="h1" />
     </main>
   );
 }

@@ -8,6 +8,8 @@ import { orderTotalAmount } from '@/api/order/price';
 import { queryStatus } from '@/api/shared/query-status';
 import { eventTicketItemsQuery } from '@/api/ticket-item/queries';
 import { checkoutHref } from '@/features/audience/checkout/model/checkout-params';
+import { eventItem } from '@/utils/analytics/events';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { ticketListState, type TicketView, toTicketView } from './ticket-state';
 
@@ -73,6 +75,7 @@ export function useTicketSelection(
     if (selected) return true;
     setWarning(false);
     setPicked({ ticketItemId, quantity: 1 });
+    trackEvent('select_item', { items: eventItem(eventId) });
     return true;
   };
 
@@ -103,6 +106,8 @@ export function useTicketSelection(
     tickets,
     /** 목록 전체 상태(매진·판매 불가·지난 공연·없음). 조회 전에는 `null` */
     listState,
+    /** 목록을 받은 때(ms). 앞서 본 캐시인지 가른다 */
+    updatedAt: query.dataUpdatedAt,
     /** 고른 티켓(최신 GP-5 기준으로 맞춘 수량). 없으면 `null` */
     selected,
     quantity,

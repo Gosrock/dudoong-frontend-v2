@@ -15,6 +15,7 @@ import { confirmLost, readNow } from '@/api/uncertain';
 import { useSession } from '@/features/shared/auth/model/useSession';
 import { ticketsTabHref } from '@/features/shared/routes';
 import { toast } from '@/ui/components/Toast/Toast';
+import { trackEvent } from '@/utils/analytics/gtag';
 
 import { findReceivedGiftId, refreshAfterGiftChange } from './gift-cache';
 import { GIFT_ERROR_TABLE, type GiftErrorOutcome } from './gift-errors';
@@ -147,7 +148,10 @@ export function useGiftLanding(giftToken: string) {
       },
     ),
     // 다시 읽기를 기다리지 않는다 — 서버가 느리면 받았는데도 화면이 멈춰 있다
-    onSuccess: () => refreshAfterGiftChange(queryClient),
+    onSuccess: () => {
+      trackEvent('accept_gift', {});
+      refreshAfterGiftChange(queryClient);
+    },
   });
   const reject = useMutation<ReceiveResult>({
     mutationFn: confirmLost<ReceiveResult, void>(
@@ -159,6 +163,7 @@ export function useGiftLanding(giftToken: string) {
     ),
     // 확인 창이 다시 읽기를 기다리지 않게(patterns §6) 결과를 먼저 넣는다
     onSuccess: () => {
+      trackEvent('reject_gift', {});
       queryClient.setQueryData(giftLandingViewerQuery(giftToken).queryKey, (prev) =>
         prev ? { ...prev, viewState: 'REJECTED' as const } : prev,
       );

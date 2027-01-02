@@ -22,6 +22,7 @@ import {
   MY_EVENTS_KEY,
 } from '@/api/event/queries';
 import { type EventManage, UpdateEventBasicRequestSchema } from '@/api/event/schema';
+import { sentEvents } from '@/test/analytics';
 import { errorToast, expectErrorToast } from '@/test/error-toast';
 import { installLoggedInFetch } from '@/test/login-fetch';
 import { holdResponse } from '@/test/lost-response';
@@ -211,6 +212,7 @@ describe('기본 정보 — 포스터 · 저장 · 등록된 공연', () => {
     const sent = recordRequests();
     expect(await save(result)).toBe(false);
     expect(await sent.list()).toEqual([]);
+    expect(sentEvents()).toEqual([]);
   });
 
   it('저장 뒤 GE-7·GE-1·관객 공연 상세 공개 키를 무효화한다 — 공연 상세를 열면 바로 반영', async () => {
@@ -274,6 +276,7 @@ describe('기본 정보 — 포스터 · 저장 · 등록된 공연', () => {
       endAt: '2027.03.21 01:00',
       contacts: GOSROCK_CONTACTS,
     });
+    expect(sentEvents()).toEqual([['save_event_info', { event_id: PREPARING, section: 'basic' }]]);
   });
 });
 
@@ -589,5 +592,22 @@ describe('기본 정보 — 저장(전수 리뷰 5-3 · 5-4 · 5-5)', () => {
     const body = (await writes(sent))[0]!.body as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['contacts', 'name']);
     expect(result.current.status.dirty).toBe(false);
+  });
+});
+
+describe('기본 정보 — 취소·환불 기준(#848)', () => {
+  it('고치면 그 칸만 보내고, 비우면 ""를 보낸다', async () => {
+    const { result } = setup(OPEN);
+    await loaded(result);
+    expect(result.current.values.refundPolicy).toBe('');
+    act(() => result.current.edit('refundPolicy', '3일 전까지 전액\n당일 불가'));
+    const sent = recordRequests();
+    expect(await save(result)).toBe(true);
+    expect((await writes(sent))[0]!.body).toEqual({ refundPolicy: '3일 전까지 전액\n당일 불가' });
+    expect(result.current.status.dirty).toBe(false);
+    act(() => result.current.edit('refundPolicy', ''));
+    expect(await save(result)).toBe(true);
+    expect((await writes(sent)).at(-1)!.body).toEqual({ refundPolicy: '' });
+    expect(storedEvent(101)!.refundPolicy.hostPolicy).toBeNull();
   });
 });

@@ -145,7 +145,8 @@ export const menuButton = style({
   border: 'none',
   borderRadius: vars.radius.full,
   background: 'transparent',
-  color: vars.color.text.primaryLabel,
+  // `text/secondary`(`2332:2749` · 모바일 `303:2479`)
+  color: vars.color.text.secondary,
   cursor: 'pointer',
   selectors: {
     '&:hover': { background: vars.color.background.grey },

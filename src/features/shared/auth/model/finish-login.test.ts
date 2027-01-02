@@ -27,7 +27,7 @@ describe('finishLogin — 콜백 주소를 기록에 남기지 않는다', () =>
     });
 
     // When: 가입 성공
-    finishLogin();
+    finishLogin('login');
 
     // Then: 오버레이 항목을 뒤로 소비한 뒤(맨 위가 콜백 항목일 때) 돌아올 곳으로 바꾼다 — 뒤로가기가 콜백(쓴 코드)으로 오지 않게
     await vi.waitFor(() => expect(replaced).toHaveLength(1));
@@ -36,7 +36,7 @@ describe('finishLogin — 콜백 주소를 기록에 남기지 않는다', () =>
 
   it('오버레이 기록이 없으면(기존 사용자 로그인) 바로 바꾼다', () => {
     const replace = vi.spyOn(browserLocation, 'replace').mockImplementation(() => {});
-    finishLogin();
+    finishLogin('login');
     expect(replace).toHaveBeenCalledWith('/orders');
   });
 });

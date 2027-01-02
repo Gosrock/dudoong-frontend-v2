@@ -56,9 +56,6 @@ export const grid = style([
   },
 ]);
 
-/** 로딩 자리 포스터 — DS ConcertCard 포스터 비율(163:231) */
-export const skeletonPoster = style({ width: '100%', aspectRatio: '163 / 231' });
-
 /** 오른쪽 아래 [+] — 호스트 홈과 같은 자리. PC는 제목 줄의 [공연 추가하기](`1496:12596`) */
 export const fab = style({
   position: 'fixed',

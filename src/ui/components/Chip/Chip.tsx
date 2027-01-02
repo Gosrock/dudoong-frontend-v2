@@ -90,7 +90,7 @@ export function RemovableChip({
     >
       {label}
       <span className={removeIcon} aria-hidden>
-        <Icon name="close" size={12} />
+        <Icon name="branding-close" size={12} />
       </span>
     </button>
   );
