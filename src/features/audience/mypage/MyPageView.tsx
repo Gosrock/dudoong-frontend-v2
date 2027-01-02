@@ -3,7 +3,7 @@
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/api/me/schema';
 import { logoutOrRetry } from '@/features/shared/auth/logout-retry';
@@ -11,6 +11,8 @@ import { useLogout } from '@/features/shared/auth/model/useLogout';
 import { Avatar } from '@/ui/components/Avatar/Avatar';
 import { Button } from '@/ui/components/Button/Button';
 import { Input } from '@/ui/components/Input/Input';
+import { requiredMark } from '@/ui/components/Input/Input.css';
+import { toast, ToastBottomArea } from '@/ui/components/Toast/Toast';
 import { Icon } from '@/ui/icons/Icon';
 import { Divider } from '@/ui/primitives/Divider';
 import { Flex } from '@/ui/primitives/Flex';
@@ -23,6 +25,8 @@ import { MarketingSetting } from './ui/MarketingSetting';
 import * as s from './ui/mypage.css';
 import { openWithdraw } from './ui/WithdrawPopup';
 
+const NAME_HELP = `${NICKNAME_MIN}~${NICKNAME_MAX}자로 지어 주세요. 예매자명·입금자명으로 호스트에게 보여요`;
+
 /** 마이페이지 바로가기(와이어 햄버거 `128:2875`의 세 줄 — 아이콘·문구 같음) */
 const SHORTCUTS = [
   { href: '/orders', label: '주문내역', icon: 'order-detail' },
@@ -31,10 +35,12 @@ const SHORTCUTS = [
 ] as const;
 
 /**
- * `/mypage` — 프로필(사진 · 닉네임 · 이메일) · 바로가기 · 알림 설정(마케팅 수신 — E-1, 디자인 없음 Q153) · 로그아웃 · 회원 탈퇴(P9-V).
- * 근거: 와이어 햄버거 `128:2875`의 프로필 줄(아바타 + 연필 배지 · 닉네임 · 이메일)과 메뉴. 프로필 편집 화면 · 탈퇴는 GUI·와이어에 없어
- * DS 컴포넌트로만 만들었다(Figma 코멘트 — 디자인 없음). 사진을 바꾸면 세션 키가 바뀌어 헤더 · 햄버거 아바타도 같이 바뀐다.
- * 보호 레이아웃(게이트)이 세션을 확정한 뒤에만 그려진다.
+ * `/mypage` — 한 DOM, 폭마다 다른 화면(CSS).
+ * - 모바일: "프로필 설정"(GUI `3002:3529`, Design Sync #912) — 아바타 + 카메라 · 밑줄 닉네임 칸 · 아래 고정 [저장].
+ *   🤖 시안에 없지만 여기밖에 길이 없는 것만 남긴다: [기본 이미지로](사진이 있을 때) · 마케팅 수신 철회(법적 의무) · 회원 탈퇴.
+ *   바로가기 · 로그아웃은 햄버거 메뉴에 있어 숨긴다.
+ * - PC(1024~): 시안이 없어 옛 "마이페이지" 그대로(와이어 `128:2875`).
+ * 사진을 바꾸면 세션 키가 바뀌어 헤더 · 햄버거 아바타도 같이 바뀐다. 보호 레이아웃(게이트)이 세션을 확정한 뒤에만 그려진다.
  */
 export function MyPageView() {
   // 다시 들어오면 새 폼(뒤로 · 앞으로 가기는 이어서) — patterns §6 `bfcacheId`
@@ -46,25 +52,35 @@ function MyPage() {
   const { profile, name, image } = useProfileEdit();
   const logout = useLogout();
   const [draft, setDraft] = useState(profile?.name ?? '');
+  const nameFormId = useId();
 
   const onSubmitName = (e: FormEvent) => {
     e.preventDefault();
-    void name.save(draft);
+    void name.save(draft).then((ok) => ok && toast('저장했어요', { id: 'profile-saved' }));
   };
 
   return (
-    <main className={s.narrowPage}>
+    <main className={`${s.narrowPage} ${p.page}`}>
+      {/* 알림이 아래 고정 [저장](높이 128)을 덮지 않게 */}
+      <ToastBottomArea bottom={144} />
       <Txt as="h1" typography="headingMdEmphasized" className={s.title}>
-        마이페이지
+        <span className={p.mobileOnly}>프로필 설정</span>
+        <span className={p.desktopOnly}>마이페이지</span>
       </Txt>
 
       <section aria-label="프로필">
-        <Flex align="center" gap={4} paddingX={5} paddingY={5}>
+        <div className={p.profile}>
           <span className={p.avatarWrap}>
-            <Avatar size={80} src={profile?.profileImageUrl} alt="프로필 이미지" />
-            {/* 연필 배지 = 사진 고르기(와이어 `128:2875`). 파일 칸은 숨기고 label로 연다 */}
+            <Avatar
+              size={80}
+              src={profile?.profileImageUrl}
+              alt="프로필 이미지"
+              className={p.avatar}
+            />
+            {/* 사진 고르기 — 모바일 카메라(`3002:3566`) · PC 연필(와이어 `128:2875`). 파일 칸은 숨기고 label로 연다 */}
             <label className={p.editBadge} aria-disabled={image.pending || undefined}>
-              <Icon name="edit" className={p.editIcon} />
+              <Icon name="camera" className={`${p.editIcon} ${p.mobileOnly}`} />
+              <Icon name="edit" className={`${p.editIcon} ${p.desktopOnly}`} />
               <VisuallyHidden>프로필 이미지 바꾸기</VisuallyHidden>
               <VisuallyHidden asChild>
                 <input
@@ -80,13 +96,17 @@ function MyPage() {
               </VisuallyHidden>
             </label>
           </span>
-          <Flex direction="column" gap={1} className={s.grow}>
-            <Txt typography="headingSmEmphasized" lines={1}>
-              <span data-testid="profile-name">{profile?.name}</span>
-            </Txt>
-            <Txt typography="bodyMd" color={colors.textSecondaryLabel} lines={1}>
-              {profile?.email}
-            </Txt>
+          <div className={p.profileText}>
+            <span className={p.desktopOnly}>
+              <Txt typography="headingSmEmphasized" lines={1}>
+                <span data-testid="profile-name">{profile?.name}</span>
+              </Txt>
+            </span>
+            <span className={p.desktopOnly}>
+              <Txt typography="bodyMd" color={colors.textSecondaryLabel} lines={1}>
+                {profile?.email}
+              </Txt>
+            </span>
             {profile?.profileImageUrl && (
               <span>
                 <Button
@@ -99,8 +119,8 @@ function MyPage() {
                 </Button>
               </span>
             )}
-          </Flex>
-        </Flex>
+          </div>
+        </div>
         {image.pending && (
           <div role="status">
             <Flex paddingX={5}>
@@ -125,35 +145,62 @@ function MyPage() {
           </div>
         )}
 
-        <form onSubmit={onSubmitName} aria-label="닉네임 바꾸기">
-          <Flex direction="column" gap={3} paddingX={5} paddingY={4}>
-            <Input
-              label="닉네임"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              maxLength={NICKNAME_MAX}
-              showCount
-              error={name.error ?? undefined}
-              // 닉네임 = 예매자명·입금자명(서비스 운영자 결정, 이슈 #106 §4 — 화면 안내만 보강)
-              helper={`${NICKNAME_MIN}~${NICKNAME_MAX}자로 지어 주세요. 예매자명·입금자명으로 호스트에게 보여요`}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              fullWidth
-              loading={name.pending}
-              disabled={name.pending || draft.trim() === profile?.name}
-            >
-              저장
-            </Button>
-          </Flex>
+        <form
+          id={nameFormId}
+          noValidate
+          onSubmit={onSubmitName}
+          aria-label="닉네임 바꾸기"
+          className={p.nameForm}
+        >
+          <Input
+            look="lineMobile"
+            label={
+              <>
+                닉네임
+                <span aria-hidden className={`${requiredMark} ${p.mobileOnly}`}>
+                  *
+                </span>
+              </>
+            }
+            aria-required
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={NICKNAME_MAX}
+            showCount
+            error={name.error ?? undefined}
+            // 닉네임 = 예매자명·입금자명(서비스 운영자 결정, 이슈 #106 §4 — 화면 안내만 보강). 모바일은 칸 아래 작은 글자로
+            helper={<span className={p.desktopOnly}>{NAME_HELP}</span>}
+          />
+          <Txt
+            as="p"
+            typography="labelSm"
+            color={colors.textSecondaryLabel}
+            className={`${p.nameHelp} ${p.mobileOnly}`}
+          >
+            {NAME_HELP}
+          </Txt>
         </form>
       </section>
 
-      <Divider variant="section" />
+      {/* 모바일은 화면 아래 고정(`3002:3588`), PC는 닉네임 칸 바로 아래 */}
+      <div className={p.saveBar}>
+        <Button
+          type="submit"
+          form={nameFormId}
+          variant="primary"
+          size="md"
+          fullWidth
+          className={p.saveButton}
+          loading={name.pending}
+          disabled={name.pending || draft.trim() === profile?.name}
+        >
+          저장
+        </Button>
+      </div>
 
-      <nav aria-label="마이페이지 메뉴">
+      <Divider variant="section" className={p.desktopOnly} />
+
+      <nav aria-label="마이페이지 메뉴" className={p.desktopOnly}>
         <ul className={s.list}>
           {SHORTCUTS.map((l) => (
             <li key={l.href}>
@@ -176,7 +223,7 @@ function MyPage() {
       <Flex direction="column">
         <button
           type="button"
-          className={p.menuRow}
+          className={`${p.menuRow} ${p.desktopOnly}`}
           onClick={() => void logoutOrRetry(logout.logout)}
           disabled={logout.disabled}
         >
