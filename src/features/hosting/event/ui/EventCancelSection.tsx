@@ -183,10 +183,9 @@ export function EventCancelSection({
         closeOnBack={false}
         dismissible={!cancel.pending}
         title="공연을 취소할까요?"
-        // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 시트(DS Bottom sheet flat, ✕ 없음 — [돌아가기]로 닫는다) · 분홍 안내는 제목 묶음(설명 자리)
+        // GUI `1912:3581` · `1912:4413`: 제목 18 · 모바일은 막대 손잡이 + ✕ 시트(DS Bottom sheet flat — 시안에는 ✕가 없지만 입력하는 시트라 둔다, 사용자 결정 2027-01-01) · 분홍 안내는 제목 묶음(설명 자리)
         titleSize="md2"
         sheetVariant="flat"
-        sheetShowClose={false}
         descriptionStyle="body"
         description={
           <span className={s.warnBox}>

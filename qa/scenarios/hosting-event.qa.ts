@@ -978,7 +978,7 @@ scenario(
       },
     );
     await step(
-      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, ✕는 PC 창에만(1912:3581 · 1912:4413, Design Sync #891)',
+      '확인 창 배치 — 제목 ↔ 분홍 안내 PC 4 · 모바일 16, 글자 수 "0/100"은 칸 안, ✕는 PC 창 · 모바일 시트 모두(입력하는 시트 — 사용자 결정 2027-01-01. 1912:3581 · 1912:4413)',
       async () => {
         // 분홍 상자 = 안내 글자의 바깥 칸. 모바일 시트는 올라오는 중일 수 있어 한 번에 잰다
         const gap = () =>
@@ -993,10 +993,7 @@ scenario(
         // 글자 수 "0/100"은 입력칸 상자 안(같은 부모)
         const reason = dialog.getByRole('textbox', { name: '취소 사유' });
         await expect(reason.locator('..')).toContainText('0/100');
-        // 모바일에는 보이는 ✕가 없다 — 화면 읽기용 숨은 [닫기]만 남는다
-        await expect(dialog.locator('button[aria-label="닫기"]')).toHaveCount(
-          isDesktop(testInfo) ? 1 : 0,
-        );
+        await expect(dialog.locator('button[aria-label="닫기"]')).toBeVisible();
         await expect(dialog.getByText('걸 확인했어요.', { exact: false })).toHaveCSS(
           'font-size',
           isDesktop(testInfo) ? '14px' : '16px',
