@@ -15,7 +15,7 @@ export function CameraNotice({
   description,
   muted,
 }: {
-  icon: 'camera' | 'camera-disable';
+  icon: 'camera-concept' | 'camera-disable-concept';
   title: ReactNode;
   description?: string | null;
   /** 공연 상태로 막힘(`1360:25870`) — 아이콘 · 제목 회색, 설명 없음 */

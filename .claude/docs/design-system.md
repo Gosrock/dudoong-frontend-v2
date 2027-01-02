@@ -31,6 +31,7 @@
 >
 > **2026-12-06 갱신(2)(`ready-fix-confirm-dialog`)**: 지금 판(`2429868389529950096`, 12-06T13:57Z)을 13:47Z 판과 비교 — `Design: 디자인 시스템` #421(`dropdown` `284:1737` 화살표). 아이콘 `ic_up-down` `741:1222` 모양이 위아래 화살표 → 두 꺾쇠(10×5.83 둘), dropdown 안 색 Neutral/400 #8e8d89(`VariableID:36:90`). **반영함** — 기준 버전을 올린다. §8.
 >
+> **2027-01-03 갱신(`icon-concept-split`, 사용자 결정)**: ic_v2의 `concept*` 변형은 일반 아이콘과 **다른 아이콘**이다. 코드 키도 나눈다(`calendar` / `calendar-concept`). 어느 쪽인지는 자리마다 시안이 정하고, 시안이 없으면 일반. 아래 2027-01-02의 "같은 이름에 덮어쓰기"를 대신한다. 자리 표는 `src/ui/icons/README.md`.
 > **2027-01-02 갱신(`icon-swap`)**: DS Icons 페이지(2027-01-01T19:56Z 판)의 손그림 아이콘을 반영했다 — 바뀐 기본 변형과 `concept` 변형. 짝 표와 넣지 않은 것은 `src/ui/icons/README.md`.
 >
 > **2026-12-26 갱신(`parity-parts`)**: DS 판은 그대로, Ready 화면과 다르던 코드 값을 고쳤다. ① 1px 테두리가 있는 상자의 여백은 테두리를 포함한다(`src/ui/theme/inset.ts` `insideBorder`) ② Button Secondary 아이콘만 = `text/primary`, `compact` 30h ③ Chip `wide`(좌우 10 — 옛 Concert state chip small 자리) ④ TagButton 최소 폭 78 ⑤ Radio 글자 사이 10(사유 목록 8) ⑥ SelectButton 읽기 전용은 고른 것 selected · 나머지 Default, `gap` 8 / 16 ⑦ SearchField 돋보기 20 전용 그림 · #AAAAAA ⑧ Checkbox ✓ 20 전용 그림 ⑨ `Fab tone="dark"` #0A0A09 ⑩ Badge 보라 숫자 #FFFFFF ⑪ Dropdown은 열려도 테두리 그대로 ⑫ Avatar 4색을 DS 원본으로(얼굴 #F7F7F6).

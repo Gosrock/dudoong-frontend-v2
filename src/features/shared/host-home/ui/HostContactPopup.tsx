@@ -23,13 +23,13 @@ import * as s from './HostContactPopup.css';
  * 이슈 없이 생긴 새 세트, 사용자 허락), 기타는 `ic_link`. 모르는 유형은 링크. ⋯(전체 보기)는 `etc` filled.
  */
 export const HOST_CONTACT_ICON: Record<ContactType, IconProps> = {
-  PHONE: { name: 'phone', variant: 'filled' },
-  EMAIL: { name: 'mail', variant: 'filled' },
+  PHONE: { name: 'phone-concept', variant: 'filled' },
+  EMAIL: { name: 'mail-concept', variant: 'filled' },
   INSTAGRAM: { name: 'instagram' },
-  OPEN_CHAT: { name: 'open-chat', variant: 'filled' },
+  OPEN_CHAT: { name: 'open-chat-concept', variant: 'filled' },
   YOUTUBE: { name: 'youtube', variant: 'filled' },
-  ETC: { name: 'link' },
-  UNKNOWN: { name: 'link' },
+  ETC: { name: 'link-concept' },
+  UNKNOWN: { name: 'link-concept' },
 };
 
 /** 연락처 유형 이름 — 팝업 제목 · 전체 보기 줄(GUI `1529:13695` · `1481:7194` — "이메일" · "전화번호" · "인스타그램" · "오픈채팅" · "유튜브" · "기타") */
