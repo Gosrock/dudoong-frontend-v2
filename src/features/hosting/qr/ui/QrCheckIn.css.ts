@@ -302,10 +302,12 @@ export const noticeTitleMuted = style({
   '@media': { [media.desktop]: { maxWidth: 'none' } },
 });
 
+/** 아이콘 — 손그림 카메라, 검정(`1360:23233`). 공연 상태로 막히면 글자와 같은 회색(`1360:25870`) */
 export const noticeIcon = style({
   display: 'inline-flex',
-  color: vars.color.text.tertiary,
+  color: vars.color.text.primaryLabel,
 });
+export const noticeIconMuted = style({ color: vars.color.text.tertiary });
 globalStyle(`${noticeIcon} > svg`, { width: 48, height: 48 });
 
 export const noticeAction = style({ paddingTop: vars.space[3] });

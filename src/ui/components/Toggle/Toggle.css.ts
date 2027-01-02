@@ -11,12 +11,13 @@ const knobTravel = createVar();
 
 /**
  * Figma Toggle(`77:8`) `Size` 축(2026-11-28 새로, Design Sync #390 · #391):
- * - `24`: 트랙 45×24, 손잡이 19.5 · 안쪽 2.25, 켜짐 손잡이 x 23.25 — Knob `77:4` 값 그대로(M-2 2026-11-08).
- * - `18`: 트랙 34×18, 손잡이 14 · 안쪽 2, 켜짐 손잡이 x 18 — `1033:143` · `1033:156`.
+ * 손잡이 둘레 간격은 모두 3(Design Sync #910 — 옛 2.25 · 2).
+ * - `24`: 트랙 45×24, 손잡이 18, 켜짐 손잡이 x 24.
+ * - `18`: 트랙 34×18, 손잡이 12, 켜짐 손잡이 x 19.
  */
 const SIZES = {
-  18: { width: '34px', height: '18px', knob: '14px', inset: '2px', travel: '16px' },
-  24: { width: '45px', height: '24px', knob: '19.5px', inset: '2.25px', travel: '21px' },
+  18: { width: '34px', height: '18px', knob: '12px', inset: '3px', travel: '16px' },
+  24: { width: '45px', height: '24px', knob: '18px', inset: '3px', travel: '21px' },
 } as const;
 
 type ToggleSize = keyof typeof SIZES;

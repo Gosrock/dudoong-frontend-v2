@@ -5,23 +5,14 @@ import { vars } from '@/ui/theme/tokens.css';
 
 import { textOf } from './text-style';
 
-/** PC 목록 머리의 "티켓 옵션이란?"은 내용 폭(오른쪽 12) · 높이 45(GUI `821:23557` — RF2-B1 2026-12-13) */
+/** PC 목록 머리의 "티켓 옵션이란?"은 내용 폭(GUI `956:4063` 171×48 — 2027-01-02) */
 export const noticeInline = style({
   '@media': {
     [media.desktop]: {
       width: 'auto',
-      minHeight: 45,
       alignSelf: 'flex-start',
-      paddingRight: vars.space[3],
     },
   },
-});
-
-/** PC "티켓 옵션이란?" 글자는 `Heading/sm`(GUI `767:46943` · `821:26240`, Figma 전수조사 2026-11-07) */
-globalStyle(`${noticeInline} > span`, { '@media': { [media.desktop]: textOf('headingSm') } });
-/** 상자가 글자보다 높은 45라 아이콘도 가운데(`NoticeBox`의 첫 줄 맞춤을 푼다) */
-globalStyle(`${noticeInline}${noticeInline} > svg`, {
-  '@media': { [media.desktop]: { alignSelf: 'center' } },
 });
 
 /**

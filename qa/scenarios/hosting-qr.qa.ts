@@ -72,7 +72,7 @@ const QR = '/hosting/events/101/qr';
 const GIFT_CANCELED = '선물 대기 중이던 티켓이라 선물은 취소했어요.';
 const result = (page: Page) => page.getByRole('region', { name: '스캔 결과' });
 
-/** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 40, 통계와 사이 모바일 16 · PC 20) */
+/** 끝난 공연 안내(#605) — 통계 바로 위 노란 상자 하나(높이 48, 통계와 사이 모바일 16 · PC 20) */
 async function expectEndedNotice(page: Page) {
   const notice = page.getByRole('paragraph').filter({ has: page.getByTestId('read-only') });
   await expect(notice).toHaveText('끝난 공연은 수정할 수 없어요.');
@@ -82,7 +82,7 @@ async function expectEndedNotice(page: Page) {
     notice.boundingBox(),
     page.getByTestId('checkin-stats').boundingBox(),
   ]);
-  expect(Math.round(box?.height ?? 0)).toBe(40);
+  expect(Math.round(box?.height ?? 0)).toBe(48);
   const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
   expect(Math.round((stats?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0))).toBe(desktop ? 20 : 16);
 }
@@ -675,8 +675,8 @@ scenario(
         closing.locator('p').boundingBox(),
       ]);
       if ((page.viewportSize()?.width ?? 0) >= 1024) {
-        expect(Math.round(box!.height)).toBe(48);
-        expect(Math.round(box!.x + box!.width - b!.x - b!.width)).toBe(8);
+        expect(Math.round(box!.height)).toBe(56);
+        expect(Math.round(box!.x + box!.width - b!.x - b!.width)).toBe(12);
       } else {
         expect(Math.round(b!.x)).toBe(Math.round(text!.x));
         expect(Math.round(b!.y - text!.y - text!.height)).toBe(8);
