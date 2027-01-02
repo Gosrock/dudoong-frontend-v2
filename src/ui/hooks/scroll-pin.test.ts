@@ -68,7 +68,10 @@ describe('scrollToAndHold — 누른 요소를 사용자가 움직이기 전까�
     vi.mocked(el().scrollIntoView).mockImplementation(() => {});
     setScrollY(600);
     stop = scrollToAndHold(el(), 'smooth', onMoving);
-    end();
+    end(); // 아직 움직이지 않았다 — 앞 스크롤의 것이라 그대로 둔다
+    expect(calls()).toEqual(['smooth']);
+    setScrollY(900);
+    end(); // 가다가 끊겼다 — 이어서
     expect(calls()).toEqual(['smooth', 'smooth']);
     expect(onMoving.mock.calls).toEqual([[true]]);
     setScrollY(2000);
@@ -106,6 +109,18 @@ describe('scrollToAndHold — 누른 요소를 사용자가 움직이기 전까�
     window.dispatchEvent(new Event('scroll'));
     grow(85);
     expect(window.scrollY).toBe(1500);
+  });
+
+  it('옮기는 중 입력 신호 없이 목적지에서 멀어지면(스크롤바 · iOS 상태 줄) 놓는다', () => {
+    vi.mocked(el().scrollIntoView).mockImplementation(() => {});
+    stop = scrollToAndHold(el(), 'smooth', vi.fn());
+    for (const y of [400, 900, 300]) {
+      setScrollY(y);
+      window.dispatchEvent(new Event('scroll'));
+    }
+    end();
+    grow(85);
+    expect(calls()).toEqual(['smooth']);
   });
 
   it('그만두면 옮기는 중도 끝났다고 알리고 더는 맞추지 않는다', () => {
